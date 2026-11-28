@@ -1,6 +1,8 @@
+import { examineFirst } from './context-event';
+import { seedJourney } from './journey-fixture';
 import { expect, test } from '@playwright/test';
 
-const base = '?map=field_map_twins&seed=twin-review&door=open&firsts=off&chatter=off';
+const base = '?map=field_map_twins&seed=twin-review&door=open&firsts=off&chatter=off&events=off';
 
 test('a walking stranger answers T at dusk on the eastern causeway approach', async ({ page }) => {
   await page.goto(base + '&hour=18&at=46,33');
@@ -29,7 +31,37 @@ test('tapping a causeway carrier hails them, approaches over the bridge, and rem
   await card.getByRole('button').last().click();
   await card.getByRole('button', { name: 'Go on', exact: true }).click();
   await page.reload();
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('south-of-tethys:twin-review') ?? '{}').met ?? [])).toContain('field_map_twins:company_carrier');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('south-of-tethys-v20:journey:twin-review') ?? '{}').met ?? [])).toContain('field_map_twins:company_carrier');
+});
+
+test('the carrier recognises the reed bank observation and remembers the same face', async ({ page }) => {
+  await seedJourney(page, 'twin-review', { seenEvents: ['happening_valley_seam'] });
+  const road = base + '&hour=18&at=46,33';
+  const card = page.locator('.activity-card');
+  const reedTopic = card.getByRole('button', { name: 'Ask about the Reedwright’s Bank' });
+  await page.goto(road);
+  const row = page.locator('.tile-action button', { hasText: /^Walk with / });
+  await expect(row).toBeEnabled({ timeout: 30_000 });
+  await page.keyboard.press('KeyT');
+  await expect(card.locator('h2')).toHaveText('Company on the road');
+  const portrait = await card.locator('img.stranger-face').getAttribute('src');
+  await reedTopic.click();
+  await expect(card.locator('.event-topic-reply')).toContainText('They say Irekha');
+  await card.getByRole('button', { name: 'Walk together a while' }).click();
+  await card.getByRole('button', { name: 'Go on', exact: true }).click();
+
+  await page.goto(base + '&hour=12&at=poi_reedwright_bank');
+  await expect(page.getByRole('heading', { name: "The Reedwright's Bank" })).toBeVisible({ timeout: 30_000 });
+  await examineFirst(page);
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+
+  await page.goto(road);
+  await expect(row).toBeEnabled({ timeout: 30_000 });
+  await page.keyboard.press('KeyT');
+  await expect(card.locator('h2')).toContainText('On the road with');
+  await expect(card.locator('img.stranger-face')).toHaveAttribute('src', portrait!);
+  await reedTopic.click();
+  await expect(card.locator('.event-topic-reply')).toContainText('for yourself');
 });
 
 test.describe('touch conversations', () => {

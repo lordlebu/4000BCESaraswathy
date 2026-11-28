@@ -22,6 +22,10 @@ import droverUrl from '../../assets/traveller-drover-overworld.png';
 import pilgrimUrl from '../../assets/traveller-pilgrim-overworld.png';
 import nomadUrl from '../../assets/traveller-nomad-overworld.png';
 import asuraUrl from '../../assets/traveller-asura-overworld.png';
+import adultManUrl from '../../assets/traveller-adult-m-overworld.png?no-inline';
+import adultWomanUrl from '../../assets/traveller-adult-f-overworld.png?no-inline';
+import elderManUrl from '../../assets/traveller-elder-m-overworld.png?no-inline';
+import elderWomanUrl from '../../assets/traveller-elder-f-overworld.png?no-inline';
 import princessUrl from '../../assets/asura-princess-overworld.png';
 import twinMasonUrl from '../../assets/twin-mason-overworld.png?no-inline';
 import twinGardenerUrl from '../../assets/twin-gardener-overworld.png?no-inline';
@@ -96,6 +100,10 @@ export type CharacterId = keyof typeof CHARACTERS;
  */
 export const TRAVELLER_ART = {
   'traveller-carrier': { key: 'traveller-carrier', name: 'A carrier', url: carrierUrl },
+  'traveller-adult-m': { key: 'traveller-adult-m', name: 'A bareheaded man', url: adultManUrl },
+  'traveller-adult-f': { key: 'traveller-adult-f', name: 'A bareheaded woman', url: adultWomanUrl },
+  'traveller-elder-m': { key: 'traveller-elder-m', name: 'An elder man', url: elderManUrl },
+  'traveller-elder-f': { key: 'traveller-elder-f', name: 'An elder woman', url: elderWomanUrl },
   'traveller-drover': { key: 'traveller-drover', name: 'A drover', url: droverUrl },
   'traveller-pilgrim': { key: 'traveller-pilgrim', name: 'A pilgrim', url: pilgrimUrl },
   // Asset 9: the upland Maru nomad, for every Maru drover. Built in a wider cell -- see `frame`.

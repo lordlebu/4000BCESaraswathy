@@ -21,19 +21,16 @@ It squares the image, strips a painted frame, drops the watermark strip and writ
 `Gemini face-kia-m-01.png` lands as `kia-m-01.png`. Add each accepted face to
 `src/ui/art-kept.json`, like all art.
 
-**Nothing waits for the set.** A stranger whose people have no faces yet is dealt one of the
-`any-` faces, and failing that the drawn face in their own dyes. So these can arrive one at a
-time, in any order.
-
 ## How the pool is read
 
-`<culture>-<f|m>-NN` or `any-NN`, and nothing else — `test/faces.test.ts` refuses any other name,
-because a misnamed face matches no people and is never dealt. A stranger is dealt a face from
-their own people's and the `any-` ones, by rendezvous hash of who they are, so adding a face
-moves only the strangers it wins.
+Use `<culture>-<f|m>-NN` for new generated portraits. Existing `any-NN` paintings are
+retained in the library. Add an accepted portrait to `PAINTED_APPEARANCE` in
+`src/content/npcAppearance.ts` and pair it with a sprite whose headwear, visible shoulder
+garment and age agree. Keep an established kit ID when extending a wardrobe.
 
-The gender is the painting's and goes no further. Every line of event prose calls a stranger
-*they*.
+The NPC factory assigns a compatible portrait from the person's culture and favours variety
+within a group. Narration uses *they*. See the [portrait audit](npc-portrait-audit.md) for the
+original library and [generated NPCs](generated-npcs.md) for artwork that joined it.
 
 ## How these people look, and where that comes from
 
@@ -69,7 +66,7 @@ anything stronger, because image tools read the stronger words as a request to g
 cloth, and the seventeen painted portraits follow it. Whether to repaint them in their people's dress
 is the owner's call; nothing here assumes it.
 
-## What arrived — 26 September 2026
+## Production notes from 26 September 2026
 
 **Twenty-four faces are in the pool**: all twenty-two asked for, and two the owner added —
 `kia-f-03` and `maru-f-03`. Any number is fine; the pool deals whatever is there.

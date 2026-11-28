@@ -22,6 +22,10 @@
   "cell": { "width": 26, "height": 40 },
 
   "characters": [
+    { "id": "traveller-adult-m", "name": "A bareheaded man", "builder": "twin-people", "jrpgSource": "assets/source/npcs/traveller-adult-m.png" },
+    { "id": "traveller-adult-f", "name": "A bareheaded woman", "builder": "twin-people", "jrpgSource": "assets/source/npcs/traveller-adult-f.png" },
+    { "id": "traveller-elder-m", "name": "An elder man", "builder": "twin-people", "jrpgSource": "assets/source/npcs/traveller-elder-m.png" },
+    { "id": "traveller-elder-f", "name": "An elder woman", "builder": "twin-people", "jrpgSource": "assets/source/npcs/traveller-elder-f.png" },
     { "id": "elamite-wool-dresser", "name": "The wool dresser", "builder": "twin-people", "jrpgSource": "assets/source/twins/people/elamite-wool-dresser-nes-jrpg.png" },
     { "id": "elamite-apprentice", "name": "The apprentice", "builder": "twin-people", "jrpgSource": "assets/source/twins/people/elamite-apprentice-nes-jrpg.png" },
     { "id": "elamite-artisan", "name": "The artisan", "builder": "twin-people", "jrpgSource": "assets/source/twins/people/elamite-artisan-nes-jrpg.png" },
