@@ -1,4 +1,4 @@
-import { journeyFixture, journeyStorageKey } from './journey-fixture';
+import { seedJourney } from './journey-fixture';
 // Changing map, in a browser: the card after the road has a picture, and somebody can tell you how
 // a map is left. The owner's report of 3 October 2026 -- "one art appears and the second one comes as
 // blank", and "we need someone to tell us how to change map".
@@ -46,12 +46,9 @@ test("Guyuk's word does not come over the road's cards, only once the traveller 
   // day (1.8), so the ride ends on the third: written into the save before the page loads, as the
   // camp specs do. Begun on the first day it never showed, which is why the first version of this
   // test passed with the fix taken out.
-  const seed = `herbalist-${Date.now()}`;
+  const seed = 'herbalist-crossing';
   const DAY_MS = 60 * 60 * 1000;
-  await page.addInitScript(({ key, defaults, travelled }) => {
-    const saved = JSON.parse(localStorage.getItem(key) ?? defaults);
-    localStorage.setItem(key, JSON.stringify({ ...saved, travelled }));
-  }, { key: journeyStorageKey(seed), defaults: JSON.stringify(journeyFixture()), travelled: Math.round(DAY_MS * 1.8) });
+  await seedJourney(page, seed, { travelled: Math.round(DAY_MS * 1.8) });
   await page.goto(`?seed=${seed}&map=field_map_lothal&at=poi_lothal_camp`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
@@ -76,16 +73,20 @@ test("Guyuk's word does not come over the road's cards, only once the traveller 
   await song.getByRole('button', { name: /listen/i }).click();
   await song.getByRole('button', { name: 'Go on' }).click();
   await expect(song).toHaveCount(0);
-  // South, down the path from the Rail-Head: the tile east of it is rock. Focus is left on the Travel
-  // button by the crossing, and an arrow key there moves nothing on the map.
+  const place = page.locator('.place');
+  await expect(place.getByRole('heading', { name: /Rail.Head/i })).toBeVisible({ timeout: 20_000 });
+  await place.getByRole('button', { name: 'Leave', exact: true }).click();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  for (let i = 0; i < 3; i += 1) {
-    await page.keyboard.press('ArrowDown');
-    if (await page.getByRole('dialog', { name: 'Word of a herbalist' }).count()) break;
-    await page.waitForTimeout(600);
-  }
+  const position = () => page.evaluate(() => {
+    const walker = (window as unknown as { __walker?: () => { x: number; y: number; moving: boolean } }).__walker?.();
+    return walker && { x: walker.x, y: walker.y, moving: walker.moving };
+  });
+  const from = await position();
+  if (!from) throw new Error('The crossing must set the walker down');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(position, { timeout: 15_000 }).toMatchObject({ x: from.x, y: from.y + 1, moving: false });
   const word = page.getByRole('dialog', { name: 'Word of a herbalist' });
   await expect(word).toBeVisible({ timeout: 15_000 });
-  // The owner's painting of 4 October 2026, canon's `art` on the beat -- not the small-talk fallback.
+  // Guyuk's authored beat displays its assigned painting.
   await expect(word.locator('img.activity-scene')).toHaveAttribute('src', /guyuk-word/);
 });

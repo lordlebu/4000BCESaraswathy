@@ -99,9 +99,8 @@ for (const mobile of [false, true]) {
         { texture: 'twins:harappa-neem-shadow', visible: true }
       ]);
       await page.screenshot({ path: info.outputPath('courtyard-world.png') });
-      await expect.poll(() => page.evaluate(() => (window as any).__happen?.('arriving', undefined, undefined, 'poi_harappa_court') ?? false)).toBe(true);
-      const card = page.locator('.activity-card');
-      await expect(card.locator('h2')).toHaveText('A Courtyard Worth Shading');
+      const card = page.getByRole('dialog', { name: 'A Courtyard Worth Shading' });
+      await expect(card).toBeVisible({ timeout: 20_000 });
       const painting = card.locator('img.activity-scene');
       await expect(painting).toHaveAttribute('src', /happening_twin_courtyard-painted/);
       await expect.poll(() => painting.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 512)).toBe(true);

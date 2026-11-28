@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import { seedJourney } from './journey-fixture';
 // Consumer contract, independent of the pose implementation: at least 12s per 128px tile.
 const MIN_STEP_MS=12_000,TILE_PX=128;
 
@@ -49,6 +50,7 @@ test('the river uses changing small ripple textures without texture errors',asyn
 });
 
 test('only a small explored patch of desert carries the drifting haze',async({page},info)=>{
+  await seedJourney(page, 'twin-landscape-review', { seenEvents: ['happening_twin_beedu_flight'] });
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'&survey=on&at=poi_desert_ground',{waitUntil:'domcontentloaded',timeout:90000});
   await expect.poll(async()=> (await state(page))?.twinAmbience?.visibleHaze,{timeout:45000}).toBeGreaterThan(0);

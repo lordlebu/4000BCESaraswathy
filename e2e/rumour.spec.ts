@@ -23,9 +23,12 @@ test('a place a stranger sent you to keeps the promise on arriving', async ({ pa
   await step(page, 'ArrowDown');
   await step(page, 'ArrowDown');
 
-  const card = page.locator('.activity-card');
+  const place = page.locator('.place');
+  await expect(place.getByRole('heading', { name: 'The Drowned Dockyard' })).toBeVisible({ timeout: 20_000 });
+  const card = page.getByRole('dialog', { name: 'As you were told' });
+  await expect(card).toHaveCount(0);
+  await place.getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(card).toBeVisible({ timeout: 20_000 });
-  await expect(card.locator('h2')).toHaveText('As you were told');
   await expect(card.locator('.activity-prose')).toContainText('the Drowned Dockyard');
   // Its own painting, not a borrowed scene or the blank band.
   await expect(card.locator('img.activity-scene')).toHaveAttribute('src', /woven-rumour-kept/);

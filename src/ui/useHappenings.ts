@@ -114,6 +114,8 @@ export function useHappenings({
   const road = useRef<{ at: { x: number; y: number }; day: number; map: string } | null>(null);
 
   useEffect(() => {
+    // The visual review links use a quiet map. Manual actions and witnessed scenes remain available.
+    const ambient = new URLSearchParams(window.location.search).get('events') !== 'off';
     const canOpen = () => !blocked.current && !latest.current.activityOpen &&
       !cardOpenRef.current && !pageOpenRef.current && !crossing.current;
     const openCard = (event: GameEvent, remember = true) => {
@@ -299,6 +301,7 @@ export function useHappenings({
         road.current = null;
       }
       if (walked && hasLeftArrival(visit.arrival, at)) visit.leftArrival = true;
+      if (!ambient) return;
       if (walked && visit.roadDay !== day && road.current?.day !== day) road.current = { at, day, map: fieldMapId };
       const world = latest.current.world;
       if (!world || latest.current.fieldMapId !== fieldMapId) return;
@@ -347,6 +350,7 @@ export function useHappenings({
 
     happens.current = maybeHappens;
     const queuePlace = (poiId: string, returning: boolean) => {
+      if (!ambient) return;
       const at = fieldPlaced.current.find(place => place.poiId === poiId)?.at;
       if (at) enqueue({ kind: 'place', id: poiId, at, returning });
     };
@@ -381,7 +385,9 @@ export function useHappenings({
       const visit = encounters.current;
       const current = latest.current;
       if (!canOpen() || !current.world || !visit || visit.map !== current.fieldMapId) return;
-      const index = visit.pending.findIndex((item) => item.kind !== 'beedu' || beeduSafe.current);
+      const index = visit.pending.findIndex(({ kind }) =>
+        (ambient || (kind !== 'place' && kind !== 'camp')) && (kind !== 'beedu' || beeduSafe.current)
+      );
       const pending = index >= 0 ? visit.pending.splice(index, 1)[0] : undefined;
       if (pending) {
         switch (pending.kind) {

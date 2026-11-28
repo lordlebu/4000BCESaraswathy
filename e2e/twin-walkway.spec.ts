@@ -23,11 +23,17 @@ test('the approved rail bridge, mixed verges and covered walkway lamps render at
 
 test('a moving otter leaves a bounded ripple trail on water',async({page},info)=>{
  await page.emulateMedia({reducedMotion:'no-preference'});
- // Phase zero is 06:00. These public inputs start just before the seeded swim (32,31) -> (32,32).
- await page.goto(base+'&hour=17.952&at=34,31',{waitUntil:'domcontentloaded',timeout:90000});
+ // Start while the otter is on the previous water tile. One wetland step advances the
+ // journey clock past its next waypoint even when the browser takes longer to boot.
+ await page.goto(base+'&hour=16.2&at=34,51',{waitUntil:'domcontentloaded',timeout:90000});
  await expect.poll(()=>page.evaluate(()=>(window as any).__otterWake?.()?.pool),{timeout:45000}).toBe(8);
- await expect.poll(()=>page.evaluate(()=>(window as any).__otterWake?.()?.emitted),{timeout:20000}).toBeGreaterThan(3);
- await expect.poll(()=>page.evaluate(()=>(window as any).__otterWake?.()?.visible)).toBeGreaterThan(0);
+ await expect.poll(()=>page.evaluate(()=>(window as any).__wanderers?.().find((animal:any)=>animal.id==='river-otter')?.at),
+   {timeout:10000}).toEqual({x:32,y:51});
+ await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>{
+   const wake=(window as any).__otterWake?.();
+   return wake?.emitted>3&&wake.visible>0;
+ },undefined,{timeout:20000});
  await page.keyboard.press('Escape');
  await page.screenshot({path:info.outputPath('otter-water-trail.png')});
  expect(await page.evaluate(()=>(window as any).__otterWake().pool)).toBe(8);
@@ -35,7 +41,7 @@ test('a moving otter leaves a bounded ripple trail on water',async({page},info)=
 
 test('reduced motion suppresses the optional otter wake',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto(base+'&hour=17.952&at=34,31',{waitUntil:'domcontentloaded',timeout:90000});
+ await page.goto(base+'&hour=16.2&at=34,51',{waitUntil:'domcontentloaded',timeout:90000});
  await expect.poll(()=>page.evaluate(()=>Boolean((window as any).__walker)),{timeout:45000}).toBe(true);
  expect(await page.evaluate(()=>(window as any).__otterWake?.())).toBeNull();
 });

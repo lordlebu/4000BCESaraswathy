@@ -145,7 +145,8 @@ test('walk from the settlement to the landmark and get a page for it', { tag: '@
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
 
-  await page.goto(`?seed=${SEED}`);
+  // This route exercises navigation and Records. The encounter specs drive queued conversations.
+  await page.goto(`?seed=${SEED}&events=off&chatter=off`);
   const canvas = page.locator('.map-surface canvas');
   await expect(canvas).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).not.toHaveText('Travel Journal', { timeout: 20_000 });

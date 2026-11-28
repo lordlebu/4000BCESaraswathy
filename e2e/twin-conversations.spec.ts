@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const base = '?map=field_map_twins&seed=twin-review&door=open&firsts=off&chatter=off';
+const base = '?map=field_map_twins&seed=twin-review&door=open&firsts=off&chatter=off&events=off';
 
 test('a walking stranger answers T at dusk on the eastern causeway approach', async ({ page }) => {
   await page.goto(base + '&hour=18&at=46,33');
