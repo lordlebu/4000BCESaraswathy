@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { campPeople, doingLine } from '../src/content/campLife';
 import { campable, encampmentOn, wayIn } from '../src/content/encampments';
 import type { Circumstance, EventStranger } from '../src/content/events';
+import type { DiaryEventEntry } from '../src/content/diaryEvents';
 import { happeningNow, surroundingsAt } from '../src/content/happenings';
 import { strangersMet } from '../src/content/people';
 import { fieldMap } from '../src/content/places';
 import type { Rumour } from '../src/content/rumours';
 import { ambientTopics } from '../src/content/npcDialogue';
+import { npcProfile } from '../src/content/npcFactory';
 import { twinCampDressingSpots, twinCampRouteTiles } from '../src/content/twinCampDressing';
 import { travellersOn, walkedRoad } from '../src/content/travellers';
 import { paintedFaceFor } from '../src/ui/StrangerFace';
@@ -42,6 +44,73 @@ describe('Twin Cities ambient conversations', () => {
     }
     const other = ambientTopics(`${TWIN_MAP}:company_pilgrim`, road, 10, history);
     expect(other.every((topic) => !(topic.historyKey in history))).toBe(true);
+  });
+
+  it('moves from hearsay to observed reeds and unlocks a speaker-specific follow-up', () => {
+    const context = { ...road, map: TWIN_MAP };
+    const first = ambientTopics(speaker, context, 9);
+    const heard = first.find(({ id }) => id === 'reedBank')!;
+    expect(heard.line).toContain('They say Irekha');
+    expect(first).toHaveLength(5);
+    expect(first.some(({ id }) => id === 'reedWork')).toBe(false);
+
+    const after = { ...context, holds: ['discovery_twin_banks'] };
+    const second = ambientTopics(speaker, after, 9, { [heard.historyKey]: 9 });
+    const observed = second.find(({ id }) => id === 'reedBank')!;
+    expect(observed.line).toContain('for yourself');
+    expect(second.some(({ id }) => id === 'reedWork')).toBe(false);
+    const on = { [observed.historyKey]: 9 };
+    expect(ambientTopics(speaker, after, 10, on).some(({ id }) => id === 'reedWork')).toBe(true);
+    expect(ambientTopics(speaker, after, 10, on).some(({ id }) => id === 'reedBank')).toBe(false);
+    expect(ambientTopics(`${TWIN_MAP}:company_pilgrim`, after, 10, on).some(({ id }) => id === 'reedWork')).toBe(false);
+  });
+
+  it.each([
+    ['field_map_lothal', 'discovery_ghost_mangrove_channel'],
+    ['field_map_narmada', 'discovery_terrace_water'],
+    ['field_map_dwarka', 'discovery_seawall_courses'],
+    ['field_map_aravali', 'discovery_three_crossings']
+  ])('responds to finished field work at %s', (map, observation) => {
+    const person = `${map}:company_carrier`;
+    const context = { ...road, map, occupation: 'carrier', holds: [observation] };
+    const fieldNotes = ({ id }: { id: string }) => id === 'fieldNotes';
+    expect(ambientTopics(person, context, 9).some(fieldNotes)).toBe(false);
+    expect(ambientTopics(person, { ...context, completed: [observation] }, 9).some(fieldNotes)).toBe(true);
+  });
+
+  it('reconstructs personal history from a meal with this caravan master alone', () => {
+    const { world, placed } = built;
+    const positions = placed.map(({ poi, at }) => ({ poiId: poi.id, at }));
+    const camp = Array.from({ length: 60 }, (_, day) => encampmentOn(world, TWIN_MAP, positions, day))
+      .find((camp) => camp?.caravan)!;
+    const [master, handler] = campPeople(camp, TWIN_MAP, world.seed);
+    const around = surroundingsAt(world, camp.at, TWIN_MAP, null, roll)!;
+    const eventAt = (person: typeof master, diaryEvents: readonly DiaryEventEntry[] = []) =>
+      happeningNow({ ...now, day: camp.from + 1, diaryEvents }, roll, {
+        ...around, campPerson: { person, doing: 'by the fire', activity: 'meal', meal: true }
+      }, [], campTalk)!;
+    const first = eventAt(master);
+    const meal: DiaryEventEntry = {
+      id: '1', eventId: first.id, origin: 'woven', choiceId: 'eat', choiceLabel: 'Eat with them',
+      title: first.title, prose: first.prose, outcome: '', fieldMapId: TWIN_MAP, day: camp.from + 1, art: null
+    };
+    expect(first.topics?.some(({ id }) => id === 'mealMemory')).toBe(false);
+    expect(eventAt(master, [{ ...meal, choiceId: 'go' }]).topics?.some(({ id }) => id === 'mealMemory')).toBe(false);
+    expect(eventAt(handler, [meal]).topics?.some(({ id }) => id === 'mealMemory')).toBe(false);
+    const remembered = eventAt(master, [meal]);
+    expect(remembered.topics?.find(({ id }) => id === 'mealMemory')?.line).toContain('the bowl we shared');
+    expect(remembered.choices).toEqual(first.choices);
+  });
+
+  it('derives identity details consistently and rolls attributes independently of appearance', () => {
+    const person = { ...stranger, id: 'company_carrier', culture: 'harappan' } as const;
+    const first = npcProfile(TWIN_MAP, 'camps', person);
+    expect(npcProfile(TWIN_MAP, 'twins:camps', person)).toEqual(first);
+    expect(new Set(first.traits).size).toBe(2);
+    expect(Object.values(first.attributes).every((value) => value >= 1 && value <= 5)).toBe(true);
+    expect(npcProfile(TWIN_MAP, 'camps', {
+      ...person, culture: 'kia', look: { ...person.look, portraitId: 'kia-m-03' }
+    }).attributes).toEqual(first.attributes);
   });
 
   it('shows live news while retaining the existing choice effects, and works on other maps', () => {

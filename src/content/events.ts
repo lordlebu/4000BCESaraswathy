@@ -1,3 +1,4 @@
+import type { DiaryEventEntry } from './diaryEvents';
 // Something happening to you, as opposed to something you did.
 //
 // **A framework with no content yet, and that is the whole intent.** A dream on the third night. An
@@ -263,6 +264,8 @@ export interface Circumstance {
   /** Everything the player holds: discovery ids, word ids, recipe ids. */
   holds: readonly string[];
   completed?: readonly string[];
+  diaryEvents?: readonly DiaryEventEntry[];
+  seed?: string;
   /** Event ids already seen, so a `once` event does not come round again. */
   seen: readonly string[];
   /** Strangers an event has already introduced, by their event id. Absent means nobody yet. */

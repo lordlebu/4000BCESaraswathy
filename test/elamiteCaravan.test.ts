@@ -4,7 +4,7 @@ import { preferredArtSelection } from '../src/ui/art';
 import { campPeople, campPlacements, doingLine } from '../src/content/campLife';
 import { happeningNow, surroundingsAt } from '../src/content/happenings';
 import { strangersMet } from '../src/content/people';
-import { ELAMITE_DIALOGUE } from '../src/content/elamiteDialogue';
+import dialogue from '../data/npc-dialogue.json';
 import { atHour } from '../src/content/travellers';
 import { caravanStage, elamiteCaravanVisit, westernCaravanRoute } from '../src/content/elamiteCaravan';
 import { campGround, CYCLE_DAYS, encampmentOn } from '../src/content/encampments';
@@ -84,7 +84,7 @@ describe('Elamite caravan planning', () => {
       }
     }, [], { kind: 'camp-talk', asked: true });
     expect(preferredArtSelection('events', meal?.art)?.key).toBe('woven-camp-meal-elamite');
-    expect(Object.values(ELAMITE_DIALOGUE).flat()).toHaveLength(42);
+    expect(dialogue.lines.filter((line) => line.scope === 'elamite')).toHaveLength(44);
   });
 
   it('derives every stage and reverses the route from the camp clock', () => {

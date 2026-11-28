@@ -26,7 +26,8 @@ import { tileHash, weightedPickFor } from '../world/rng';
 import { givenNames } from './places';
 import { CAVE_POI } from './twinStories';
 import { TWIN_MAP } from '../world/twinGeneration';
-import { npcAppearance } from './npcAppearance';
+import { knownNpcKit } from './npcAppearance';
+import { dealNpcRoster, npcWardrobe } from './npcFactory';
 import { elamiteIdentity, elamiteResidentId, type ElamiteRole } from './elamitePeople';
 import { CAMP_DAY, MEET_HOURS, RUNNER_PACE, VISIT_HOURS, VISIT_PACE_CAP } from './tiers';
 import { FIRST_DAY, PROPS_AROUND, campIsOpen, caravanPhase, campKindFor, campSpots, campable, type CampKind, type Encampment, type WayIn } from './encampments';
@@ -38,6 +39,7 @@ import {
   hourOf,
   hoursFor,
   indexAlong,
+  isGeneratedTraveller,
   travellersOn,
   wayBetween,
   type GeneratedTraveller
@@ -121,10 +123,15 @@ function caveCookPerson(cycle: number, seed: string): CampPerson {
   const names = givenNames[culture];
   const givenName = names && weightedPickFor(names, seed, { x: cycle, y: 0 }, 'cave-cook', (name) => name, () => 1);
   if (!givenName) throw new Error('Missing Harappan names for the cave cook');
-  const look = npcAppearance(TWIN_MAP, seed, id, 'traveller-carrier', culture);
+  const nearby = travellersOn(TWIN_MAP, seed).filter(isGeneratedTraveller).map(({ look }) => look.portraitId);
+  const previous = knownNpcKit(TWIN_MAP, seed, `cave-cook-${cycle - 1}`);
+  if (previous) nearby.push(previous.portraitId);
+  const [identity] = dealNpcRoster(TWIN_MAP, seed, [{
+    id, givenName, occupation: 'camp cook', culture, bodies: npcWardrobe(culture, 'traveller-carrier')
+  }], nearby);
   return {
-    id, name: 'The visiting cook', role: 'camp cook', title: 'visiting cook', npcId: null,
-    circuit: [], conveyance: null, art: look.body, look, culture, givenName,
+    id, name: 'The visiting cook', title: 'visiting cook', npcId: null,
+    circuit: [], conveyance: null, ...identity!,
     campId: `cave-cook-visit:${cycle}`, slot: 'watch', kind: 'adventurers', cook: true
   };
 }
@@ -149,12 +156,12 @@ export function campPeople(camp: Encampment, fieldMapId: string, seed = ''): Cam
 function campRoster(campId: string, kind: CampKind, fieldMapId: string, seed: string): CampPerson[] {
   const words = CAMP_WORDS[kind];
   const turn = campId.split(':').pop() ?? '0';
+  const road = travellersOn(fieldMapId, seed);
   const taken = new Set(
-    travellersOn(fieldMapId, seed)
-      .map((t) => t.givenName)
+    road.map((t) => t.givenName)
       .filter((n): n is string => Boolean(n))
   );
-  return CAMP_SLOTS.map((slot) => {
+  const briefs = CAMP_SLOTS.map((slot) => {
     const who = words.people[slot];
     const id = `camp-${turn}-${slot}`;
     const culture = who.culture;
@@ -166,18 +173,24 @@ function campRoster(campId: string, kind: CampKind, fieldMapId: string, seed: st
       weightedPickFor(free, 'camp-name', { x: 0, y: 0 }, `${campId}:${slot}`, (n) => n, () => 1);
     if (!givenName) throw new Error(`No name dealt to ${fieldMapId}:${id}`);
     taken.add(givenName);
-    const kit = npcAppearance(fieldMapId, seed, id, who.body, culture);
+    const bodies = npcWardrobe(culture, who.body, kind === 'pilgrims' && slot === 'leader');
+    return { id, givenName, occupation: who.about, culture, bodies };
+  });
+  const prior = Number(turn) - 1;
+  const nearby = [
+    ...road.filter(isGeneratedTraveller).map(({ look }) => look.portraitId),
+    ...CAMP_SLOTS.flatMap((slot) => knownNpcKit(fieldMapId, seed, `camp-${prior}-${slot}`)?.portraitId ?? [])
+  ];
+  const roster = dealNpcRoster(fieldMapId, seed, briefs, nearby);
+  return CAMP_SLOTS.map((slot, index) => {
+    const who = words.people[slot];
     return {
-      id,
+      id: briefs[index]!.id,
       name: `The ${who.title}`,
-      role: who.about,
       npcId: null,
       circuit: [],
       conveyance: null,
-      art: kit.body,
-      look: kit,
-      culture,
-      givenName,
+      ...roster[index]!,
       campId,
       slot,
       kind,
@@ -205,18 +218,18 @@ function elamiteCampPerson(fieldMapId: string, id: string, seed: string): CampPe
   const identity = elamiteIdentity(fieldMapId, id, seed);
   if (!identity) return undefined;
   const { cycle, role, givenName, culture, kit } = identity;
+  const [resident] = dealNpcRoster(fieldMapId, seed, [{
+    id, givenName, occupation: kit.title, culture,
+    look: { body: kit.spriteId, skin: 'as-painted', cloth: 'undyed', second: 'indigo', portraitId: kit.portraitId }
+  }]);
   return {
     id,
     name: `The ${kit.title}`,
     title: kit.title,
-    role: kit.title,
     npcId: null,
     circuit: [],
     conveyance: null,
-    art: kit.spriteId,
-    look: { body: kit.spriteId, skin: 'as-painted', cloth: 'undyed', second: 'indigo', portraitId: kit.portraitId },
-    culture,
-    givenName,
+    ...resident!,
     campId: `${fieldMapId}:${cycle}`,
     slot: role === 'master' ? 'leader' : role === 'handler' ? 'runner' : 'watch',
     kind: campKindFor(seed, fieldMapId, cycle),

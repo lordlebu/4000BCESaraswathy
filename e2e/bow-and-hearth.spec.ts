@@ -151,3 +151,47 @@ test('the first overnight offer can be declined, then records the host visit on 
   })]));
   expect(journey.diaryEvents.find((entry: { subjectId?: string }) => entry.subjectId === camp.id).campResidents).toHaveLength(3);
 });
+
+test('the caravan master remembers the meal after a reload', async ({ page }) => {
+  await page.goto(path + '&hour=12');
+  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __camp?: unknown }).__camp), { timeout: 20_000 }).toBe('function');
+  const camp = await findVisit(page, false);
+  if (!camp) throw new Error('Expected a western caravan');
+  await installCampClock(page);
+  const hour = 17.25;
+  const day = camp.from + 1;
+  const fixture = path + `&hour=${hour}&caravanFixture=${day}-${hour}`;
+  await page.goto(fixture + `&at=${camp.at.x},${camp.at.y}`);
+  const masterTile = () => page.evaluate((campId) =>
+    (window as unknown as { __travellers?: () => { camp: string | null; slot: string | null; tile: Point | null }[] })
+      .__travellers?.().find((p) => p.camp === campId && p.slot === 'leader')?.tile ?? null, camp.id);
+  await expect.poll(masterTile, { timeout: 20_000 }).not.toBeNull();
+  const at = (await masterTile())!;
+  const card = page.locator('.activity-card');
+  const talk = async (name: string | RegExp = /Talk to .*caravan master/i) => {
+    const button = page.getByRole('button', { name });
+    await expect(button).toBeEnabled({ timeout: 20_000 });
+    await button.click();
+  };
+  await page.goto(fixture + `&at=${at.x},${at.y}`);
+  const welcome = page.getByRole('dialog', { name: 'The western caravan' });
+  await talk();
+  await expect(welcome).toBeVisible({ timeout: 20_000 });
+  await welcome.locator('.activity-choice').first().click();
+  await welcome.getByRole('button', { name: 'Go on', exact: true }).click();
+  await talk();
+
+  const memory = card.getByRole('button', { name: 'Remember the shared meal' });
+  await expect(card.getByRole('button', { name: 'Eat with them' })).toBeVisible();
+  await expect(memory).toHaveCount(0);
+  const masterName = (await card.locator('h2').textContent())!.split(',')[0]!.trim();
+  await card.getByRole('button', { name: 'Eat with them' }).click();
+  await card.getByRole('button', { name: 'Go on', exact: true }).click();
+  await expect.poll(async () => (await readJourney(page)).diaryEvents?.some(
+    (entry: { choiceId: string }) => entry.choiceId === 'eat')).toBe(true);
+
+  await page.reload();
+  await talk(`Talk to ${masterName}`);
+  await memory.click();
+  await expect(card.locator('.event-topic-reply')).toContainText('the bowl we shared');
+});

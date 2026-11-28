@@ -34,6 +34,7 @@ import { occurrenceId, type DiaryEventEntry } from '../content/diaryEvents';
 export interface Latest {
   activityOpen?: boolean;
   progress: Progress;
+  diaryEvents: readonly DiaryEventEntry[];
   satchel: Satchel;
   world: World | null;
   fieldMapId: string;
@@ -185,6 +186,8 @@ export function useHappenings({
           seen: seenEvents.current,
           met: metStrangers.current,
           last: eventDays.current,
+          diaryEvents: latest.current.diaryEvents,
+          seed: world.seed,
           flags: journeyFlags.current,
           poiId: extra.poiId ?? null,
           cameFrom: extra.cameFrom ?? null,

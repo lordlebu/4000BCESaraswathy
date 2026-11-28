@@ -12,6 +12,7 @@ export interface BodyPalette {
   second: readonly string[];
   /** Which garment a drawn face wears, or a painted colour for one that is never dyed. */
   face: { headwear: FacePart; shoulders: FacePart };
+  paintedShoulders?: string;
 }
 
 /** `cloth`, `second`, or a literal `#rrggbb` for a garment the dyes do not touch. */
@@ -151,15 +152,17 @@ const toneById = new Map(SKIN_TONES.map((t) => [t.id, t]));
  * Keys are the sheet's own colours as lower-case `#rrggbb`; a colour not in the table is left as
  * painted, which is the outline, the eyes, the load and everything else that is not cloth or skin.
  */
-export function recolourTable(look: Look): Map<string, string> {
+export function recolourTable(
+  look: Look, swatches?: Pick<BodyPalette, 'skin' | 'second'>
+): Map<string, string> {
   const body = BODIES[look.body];
   const out = new Map<string, string>();
   if (!body) return out;
   const tone = toneById.get(look.skin);
   const cloth = dyeById.get(look.cloth);
   const second = dyeById.get(look.second);
-  if (tone) for (const hex of body.skin) out.set(hex, toned(hex, tone));
+  if (tone) for (const hex of swatches?.skin ?? body.skin) out.set(hex, toned(hex, tone));
   if (cloth) for (const hex of body.cloth) out.set(hex, dyed(hex, cloth));
-  if (second) for (const hex of body.second) out.set(hex, dyed(hex, second));
+  if (second && look.second !== body.paintedShoulders) for (const hex of swatches?.second ?? body.second) out.set(hex, dyed(hex, second));
   return out;
 }

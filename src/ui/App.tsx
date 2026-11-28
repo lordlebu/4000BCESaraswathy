@@ -18,7 +18,7 @@ const Ending = lazy(() => import('./Ending').then(module => ({default: module.En
 import { initialSurface, surfaceReducer } from './surface';
 import { readShowing, writeShowing, type ReadingSize } from './preferences';
 import { arrivalPoint, DEFAULT_FIELD_MAP, fieldMap, fieldMaps, poi } from '../content/places';
-import { walkers } from '../game/characters';
+import { characterFor, walkers } from '../game/characters';
 import { isGeneratedTraveller, travellerAttributes, travellersOn } from '../content/travellers';
 import { SatchelStrip } from './SatchelStrip';
 import type { RecordTab } from './Records';
@@ -40,7 +40,6 @@ import type { CanonStatus, Place } from './canonClient';
 import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
 import { type Collection, emptyCollection, metOnTile, size } from '../content/collection';
-import { downloadImage, downloadText } from './exportJournal';
 import { buildTravelLog, travelLogFilename, travelLogToText } from '../content/travelLog';
 import { clearJourney, hasBegun, loadJourney, saveJourney } from '../save';
 import { Opening } from './Opening';
@@ -60,7 +59,6 @@ import {
   rungOf,
   type WorldMoment
 } from '../journey';
-import { characterFor } from '../game/player';
 import type { World } from '../world/types';
 import { isAnimal, isWaterSpecies } from '../content/species';
 import {
@@ -365,6 +363,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
    */
   const latest = useRef<Latest>({
     progress: initialJourney.current.progress,
+    diaryEvents,
     satchel: initialJourney.current.satchel ?? emptySatchel(),
     /**
      * What the night needs to know, for the same reason the rest of this ref exists.
@@ -392,7 +391,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   useEffect(() => {
     latest.current.progress = progress;
     latest.current.satchel = satchel;
-  }, [progress, satchel]);
+    latest.current.diaryEvents = diaryEvents;
+  }, [progress, satchel, diaryEvents]);
 
 
   // The three scales. `fieldMapId` is the country under foot; `poiId` is the authored place
@@ -1662,14 +1662,16 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // Re-run when the notes appear or disappear, so the observer watches the current set.
   }, [hasNotes]);
 
-  const exportText = useCallback(() => {
+  const exportText = useCallback(async () => {
     if (!travelLog || !world) return;
+    const { downloadText } = await import('./exportJournal');
     downloadText(travelLogToText(travelLog), travelLogFilename(world, 'md'));
   }, [travelLog, world]);
 
-  const exportImage = useCallback(() => {
+  const exportImage = useCallback(async () => {
     if (!travelLog || !world) return;
-    void downloadImage(travelLog, travelLogFilename(world, 'png'));
+    const { downloadImage } = await import('./exportJournal');
+    await downloadImage(travelLog, travelLogFilename(world, 'png'));
   }, [travelLog, world]);
 
   if (fieldSessionFailed) return <RecoveryScreen seed={seed} />;
