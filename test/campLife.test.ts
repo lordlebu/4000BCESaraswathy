@@ -32,6 +32,7 @@ import { CAMP_DAY, VISIT_PACE_CAP } from '../src/content/tiers';
 import { whoSpeaksFirst } from '../src/content/bumping';
 import { CAMP_FLAMES, CAMP_LAYOUT, CROSSED_GROUND, PRINTED_GROUND, carriesTint, troddenColour } from '../src/game/campArt';
 import { spendNight } from '../src/game/night';
+import { lookKey } from '../src/content/looks';
 import type { Point } from '../src/world/types';
 
 // `h` holds the Aravali's roadless northern landmass, where a camp's way leaves from a place.
@@ -88,6 +89,14 @@ describe('who keeps a camp', () => {
     const a = campPeople(camp, 'field_map_lothal');
     const b = campPeople({ ...camp, id: 'field_map_lothal:4' }, 'field_map_lothal');
     expect(a.map((p) => p.id)).not.toEqual(b.map((p) => p.id));
+  });
+
+  it('deals three distinct painted faces and sprites to a camp of Maru drovers', () => {
+    const map = 'field_map_narmada';
+    const drovers = campPeople({ ...camp, id: `${map}:3` }, map, 'camps');
+    expect(drovers.map(({ culture }) => culture)).toEqual(['maru', 'maru', 'maru']);
+    expect(new Set(drovers.map(({ look }) => look.portraitId)).size).toBe(3);
+    expect(new Set(drovers.map(({ look }) => lookKey(look))).size).toBe(3);
   });
 
   it('agrees with the scene about how many things stand round the fire', () => {

@@ -6,8 +6,9 @@ import type { NpcLook } from './looks';
 type Wardrobe = { culture: GeneratedCulture; bodies: readonly string[] } | { culture: 'elamite'; look: NpcLook };
 export type NpcBrief = Wardrobe & { id: string; givenName: string; occupation: string };
 
-/** Extra bodies accompany the painted carrier wardrobe where culture and age agree. */
+/** Widen a roster with painted bodies that agree on culture, age, and colors. */
 export function npcWardrobe(culture: GeneratedCulture, body: string, elder = false): readonly string[] {
+  if (culture === 'maru' && body === 'traveller-nomad') return [body, 'traveller-adult-m', 'traveller-adult-f'];
   if (body !== 'traveller-carrier') return [body];
   if (culture === 'harappan') return [body, 'traveller-adult-m', 'traveller-pilgrim'];
   if (culture !== 'kia') return [body];
