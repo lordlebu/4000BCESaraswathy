@@ -27,8 +27,8 @@
 // Node.
 
 import { DiscoveryNotice, type DiscoveryNoticeProps } from './DiscoveryNotice';
-import type { ReactNode } from 'react';
-import { Conversation, type ConversationProps } from './Conversation';
+import { lazy, Suspense, type ReactNode } from 'react';
+import type { ConversationProps } from './Conversation';
 import { JournalPanel, type JournalPanelProps } from './JournalPanel';
 import { PlacePanel, type PlacePanelProps } from './PlacePanel';
 import { SkyDial } from './SkyDial';
@@ -49,6 +49,8 @@ const HANDLE_LABEL: Record<DockHeight, string> = {
   read: 'Open the field notes further',
   full: 'Put the field notes away'
 };
+
+const Conversation = lazy(() => import('./Conversation').then(({ Conversation }) => ({ default: Conversation })));
 
 export interface HereProps {
   /** Whether the surface holds the screen at all. */
@@ -179,7 +181,9 @@ export function Here({
 
       <div className="dock-body">
         {conversation ? (
-          <Conversation {...conversation} />
+          <Suspense fallback={<p role="status">Opening conversation…</p>}>
+            <Conversation {...conversation} />
+          </Suspense>
         ) : reading ? (
           <PlacePanel key={place.poiId} {...place} />
         ) : (

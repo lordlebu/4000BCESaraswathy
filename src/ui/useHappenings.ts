@@ -241,6 +241,7 @@ export function useHappenings({
      * carrying where they were and what shelter they had, and read by nothing.
      */
     const onNight = ({ at, shelter, hostedBy, hospitality, startDay, campResidents }: GameToUi['night-passed']) => {
+      for (const resident of campResidents ?? []) eventDays.current[`ambient:${resident}:night`] = startDay ?? latest.current.day;
       if (hospitality) {
         completedHospitality.current = { visit: hospitality, day: startDay, residents: campResidents };
         return;
@@ -515,14 +516,14 @@ export function useHappenings({
     // is a written journal and a thing that happened to you is a line in it.
     setMemory(choice.line);
     const news = event.topics?.find(({ id }) => id === 'news');
-    const prose = [event.prose, news?.line, topic?.id === 'news' ? null : topic?.line].filter(Boolean).join(' ');
+    const prose = [event.prose, choice.id === 'ask' && topic?.id !== 'news' ? news?.line : null, topic?.line].filter(Boolean).join(' ');
     setDiaryEvents((entries) => [
       ...entries,
       {
         id: occurrenceId(event.id, entries),
         eventId: event.id,
         origin: event.origin ?? (event.id.startsWith('happening_') ? 'happening' : 'woven'),
-        ...(event.subjectId ? { subjectId: event.subjectId } : {}),
+        ...((event.subjectId || stranger) ? { subjectId: event.subjectId ?? stranger?.id } : {}),
         title: event.title,
         prose,
         choiceId: choice.id,
@@ -542,10 +543,14 @@ export function useHappenings({
     }
   }
 
-  const hearTopic = useCallback(({ historyKey, day }: AmbientTopic) => {
-    if (eventDays.current[historyKey] === day) return;
-    eventDays.current = { ...eventDays.current, [historyKey]: day };
-  }, [eventDays]);
+  const hearTopic = useCallback(({ historyKey, day, discloses }: AmbientTopic, selected = false) => {
+    const speaker = happening?.event.stranger;
+    const disclosure = selected && discloses && speaker ? `ambient:${speaker.id}:disclosed:${discloses}` : null;
+    if (eventDays.current[historyKey] === day && (!disclosure || eventDays.current[disclosure] !== undefined)) return;
+    eventDays.current[historyKey] = day;
+    if (disclosure) eventDays.current[disclosure] = day;
+    if (speaker) rememberNpcAppearance(npcAppearances.current, speaker.id, speaker.look);
+  }, [eventDays, happening, npcAppearances]);
 
   /** The event card's props, or null while nothing is open. */
   const card: EventCardProps | null = happening

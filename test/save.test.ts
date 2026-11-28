@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { SAVE_VERSION, hasBegun, loadJourney, saveJourney } from '../src/save';
 import { emptyProgress } from '../src/journey';
+import { fieldMaps } from '../src/content/places';
+import { bindNpcAppearances, rememberNpcAppearance } from '../src/content/npcAppearance';
+import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
 import { hasLeftArrival } from '../src/content/encounterState';
 import { eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
 
@@ -26,6 +29,22 @@ function writeRaw(payload: unknown): void {
 }
 
 describe('current journeys', () => {
+  it.each(fieldMaps.map(({ id }) => id))('restores NPC identity and compact history on %s', (map) => {
+    const before = loadJourney(SEED);
+    const journal = {};
+    bindNpcAppearances(SEED, journal);
+    const traveller = travellersOn(map, SEED).find(isGeneratedTraveller)!;
+    const person = `${map}:${traveller.id}`;
+    rememberNpcAppearance(journal, person, traveller.look);
+    const eventDays = { [`ambient:${person}:greeting`]: 2, [`ambient:${person}:disclosed:sample`]: 2 };
+    saveJourney(SEED, { ...before, met: [person], npcAppearances: journal, eventDays });
+    const restored = loadJourney(SEED);
+    bindNpcAppearances(SEED, restored.npcAppearances ?? {});
+    expect(travellersOn(map, SEED).find(({ id }) => id === traveller.id)).toEqual(traveller);
+    expect(restored.met).toEqual([person]);
+    expect(restored.eventDays).toEqual(eventDays);
+  });
+
   it('round trips every part of a snapshot, including a pending wagon after arrival', () => {
     const journey = {
       ...loadJourney(SEED),

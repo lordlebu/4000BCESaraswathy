@@ -4,7 +4,7 @@
 // formats, because they are for different things: the text file is for keeping and pasting, the
 // image is for showing someone.
 
-import type { TravelLog } from '../content/travelLog';
+import { buildTravelLog, travelLogFilename, travelLogToText, type TravelLog } from '../content/travelLog';
 
 function download(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -135,4 +135,14 @@ export async function downloadImage(log: TravelLog, filename: string): Promise<v
   const canvas = renderJournalImage(log);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (blob) download(blob, filename);
+}
+
+export async function exportTravelLog(
+  world: Parameters<typeof buildTravelLog>[0], journey: Parameters<typeof buildTravelLog>[1],
+  origin: string, format: 'md' | 'png'
+): Promise<void> {
+  const log = buildTravelLog(world, journey, origin);
+  const filename = travelLogFilename(world, format);
+  if (format === 'md') downloadText(travelLogToText(log), filename);
+  else await downloadImage(log, filename);
 }

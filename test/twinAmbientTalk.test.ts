@@ -58,6 +58,8 @@ describe('Twin Cities ambient conversations', () => {
     const second = ambientTopics(speaker, after, 9, { [heard.historyKey]: 9 });
     const observed = second.find(({ id }) => id === 'reedBank')!;
     expect(observed.line).toContain('for yourself');
+    expect(observed.followUps?.[0]).toMatchObject({ id: 'reedWork' });
+    expect(observed.followUps?.[0]?.followUps?.[0]).toMatchObject({ id: 'riverDetail' });
     expect(second.some(({ id }) => id === 'reedWork')).toBe(false);
     const on = { [observed.historyKey]: 9 };
     expect(ambientTopics(speaker, after, 10, on).some(({ id }) => id === 'reedWork')).toBe(true);
@@ -75,7 +77,27 @@ describe('Twin Cities ambient conversations', () => {
     const context = { ...road, map, occupation: 'carrier', holds: [observation] };
     const fieldNotes = ({ id }: { id: string }) => id === 'fieldNotes';
     expect(ambientTopics(person, context, 9).some(fieldNotes)).toBe(false);
-    expect(ambientTopics(person, { ...context, completed: [observation] }, 9).some(fieldNotes)).toBe(true);
+    const after = { ...context, completed: [observation] };
+    const share = ambientTopics(person, after, 9).find(fieldNotes)!;
+    expect(share.discloses).toBe(observation);
+    expect(share.followUps).toHaveLength(1);
+    const memory = { [share.historyKey]: 9, [`ambient:${person}:disclosed:${observation}`]: 9 };
+    expect(ambientTopics(person, after, 10, memory).find(fieldNotes)).toMatchObject({ label: 'Ask what they remember' });
+  });
+
+  it('gives quest news only to a local role during the relevant beat', () => {
+    const map = 'field_map_aravali';
+    const id = `${map}:company_carrier`;
+    const rumour = 'story:storyline_guyuk:rumour';
+    const absent = 'story:storyline_guyuk:absent';
+    const context = { ...road, map, occupation: 'carrier' };
+    const has = (facts: typeof context & { flags?: string[] }) =>
+      ambientTopics(id, facts, 9).some(({ id }) => id === 'questNews');
+    expect(has(context)).toBe(false);
+    expect(has({ ...context, flags: [rumour] })).toBe(true);
+    expect(has({ ...context, occupation: 'pilgrim', flags: [rumour] })).toBe(false);
+    expect(has({ ...context, map: 'field_map_lothal', flags: [rumour] })).toBe(false);
+    expect(has({ ...context, flags: [rumour, absent] })).toBe(false);
   });
 
   it('reconstructs personal history from a meal with this caravan master alone', () => {
@@ -100,6 +122,10 @@ describe('Twin Cities ambient conversations', () => {
     const remembered = eventAt(master, [meal]);
     expect(remembered.topics?.find(({ id }) => id === 'mealMemory')?.line).toContain('the bowl we shared');
     expect(remembered.choices).toEqual(first.choices);
+    const stay = { ...meal, choiceId: 'stay', subjectId: camp.id, campResidents: [`${TWIN_MAP}:${master.id}`] };
+    expect(eventAt(master, [stay]).topics?.some(({ id }) => id === 'fireAgain')).toBe(true);
+    expect(eventAt(handler, [stay]).topics?.some(({ id }) => id === 'fireAgain')).toBe(false);
+    expect(eventAt(master, [{ ...stay, subjectId: 'different-visit' }]).topics?.some(({ id }) => id === 'fireAgain')).toBe(false);
   });
 
   it('derives identity details consistently and rolls attributes independently of appearance', () => {

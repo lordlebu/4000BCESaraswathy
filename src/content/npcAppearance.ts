@@ -41,7 +41,7 @@ export const PAINTED_APPEARANCE: Readonly<Record<string, PaintedFace>> = {
 };
 
 const BARE_BODY: Readonly<Record<string, readonly string[]>> = {
-  'traveller-adult-m': ['harappan-m-03'],
+  'traveller-adult-m': ['harappan-m-01', 'harappan-m-03', 'harappan-m-06', 'kia-m-04'],
   'traveller-adult-f': ['kia-f-01'],
   'traveller-elder-m': ['harappan-m-04', 'kia-m-03'],
   'traveller-elder-f': ['kia-f-04']

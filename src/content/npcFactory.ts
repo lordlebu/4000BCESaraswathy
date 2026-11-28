@@ -9,9 +9,9 @@ export type NpcBrief = Wardrobe & { id: string; givenName: string; occupation: s
 /** Extra bodies accompany the painted carrier wardrobe where culture and age agree. */
 export function npcWardrobe(culture: GeneratedCulture, body: string, elder = false): readonly string[] {
   if (body !== 'traveller-carrier') return [body];
-  if (culture === 'harappan') return [body, 'traveller-adult-m'];
+  if (culture === 'harappan') return [body, 'traveller-adult-m', 'traveller-pilgrim'];
   if (culture !== 'kia') return [body];
-  return elder ? ['traveller-elder-m', 'traveller-elder-f'] : [body, 'traveller-adult-f'];
+  return elder ? ['traveller-elder-m', 'traveller-elder-f'] : [body, 'traveller-adult-f', 'traveller-adult-m'];
 }
 
 const PERSONALITIES = ['patient', 'direct', 'curious', 'practical', 'observant', 'reserved', 'generous', 'dry-witted'] as const;

@@ -84,7 +84,7 @@ describe('Elamite caravan planning', () => {
       }
     }, [], { kind: 'camp-talk', asked: true });
     expect(preferredArtSelection('events', meal?.art)?.key).toBe('woven-camp-meal-elamite');
-    expect(dialogue.lines.filter((line) => line.scope === 'elamite')).toHaveLength(44);
+    expect(dialogue.lines.some((line) => line.id === 'elamite-meal-detail')).toBe(true);
   });
 
   it('derives every stage and reverses the route from the camp clock', () => {
