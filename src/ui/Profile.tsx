@@ -18,6 +18,8 @@ import { JourneySeed } from './journeySeed';
 import type { Npc } from '../content/places';
 import { poi } from '../content/places';
 import { PEOPLE_NAMES, strangersMet, type StrangerMet } from '../content/people';
+import { ENKIDU_ID } from '../content/enkidu';
+import { npcProfile } from '../content/npcFactory';
 import { fieldMap } from '../content/places';
 import { Modal } from './Modal';
 import { PersonPortrait } from './PersonPortrait';
@@ -46,7 +48,7 @@ export function ProfileCard({ who, open, onClose }: ProfileCardProps) {
   if (who.kind === 'named') return <NamedCard npc={who.npc} helped={who.helped ?? false} open={open} onClose={onClose} />;
   const met = strangersMet([who.key], seed)[0];
   if (!met) return null;
-  return <StrangerCard met={met} known={who.known} open={open} onClose={onClose} />;
+  return <StrangerCard met={met} known={who.known} seed={seed} open={open} onClose={onClose} />;
 }
 
 function NamedCard({ npc, helped, open, onClose }: { npc: Npc; helped: boolean; open: boolean; onClose: () => void }) {
@@ -81,11 +83,13 @@ function NamedCard({ npc, helped, open, onClose }: { npc: Npc; helped: boolean; 
 function StrangerCard({
   met,
   known,
+  seed,
   open,
   onClose
 }: {
   met: StrangerMet;
   known: boolean;
+  seed: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -94,6 +98,8 @@ function StrangerCard({
   const name = known ? traveller.givenName : traveller.name;
   const people = traveller.culture ? PEOPLE_NAMES[traveller.culture] : null;
   const map = fieldMap(met.fieldMapId)?.name ?? null;
+  const profile = known && traveller.culture && traveller.id !== ENKIDU_ID
+    ? npcProfile(met.fieldMapId, seed, { ...traveller, culture: traveller.culture }) : null;
   return (
     <Modal open={open} label={name} onClose={onClose} veilClassName="diary-veil plate-card-veil">
       <section className="plate-card profile-card">
@@ -119,6 +125,10 @@ function StrangerCard({
             {map && <span>{map}</span>}
             {traveller.campId && <span>Temporary camp</span>}
           </p>
+          {profile && <p className="plate-card-prose">
+            {capital(profile.traits.join(' and '))}, {profile.name} {profile.background}.
+            {' '}They want to {profile.motivation}.
+          </p>}
           {met.between.length >= 2 && (
             <p className="plate-card-prose">
               Walks the road between {met.between.slice(0, -1).join(', ')} and {met.between.at(-1)}.
@@ -160,7 +170,7 @@ export function ProfileButton({ who, name, children }: ProfileButtonProps) {
       >
         {children}
       </button>
-      <ProfileCard who={who} open={open} onClose={() => setOpen(false)} />
+      {open && <ProfileCard who={who} open onClose={() => setOpen(false)} />}
     </>
   );
 }

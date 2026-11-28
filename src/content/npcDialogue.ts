@@ -17,6 +17,8 @@ export interface AmbientTopic {
   line: string;
   historyKey: string;
   day: number;
+  followUps?: readonly AmbientTopic[];
+  discloses?: string;
 }
 
 type Context = {
@@ -27,6 +29,11 @@ type Context = {
   completed?: readonly string[];
   sharedMeal?: boolean;
   traits?: readonly string[];
+  attributes?: { observation: number; endurance: number; craft: number };
+  flags?: readonly string[];
+  seen?: readonly string[];
+  sharedNight?: boolean;
+  culture?: StrangerCulture | null;
 } & (
   | { road: true; culture: StrangerCulture | null; biome: BiomeId; standing: Standing; warm: boolean }
   | { road: false; kind: CampKind; slot: CampSlot; activity?: CampActivity; elamite?: boolean; cook?: boolean }
@@ -50,16 +57,25 @@ interface Conditions {
   heard?: string;
   trait?: string;
   sharedMeal?: boolean;
+  sharedNight?: boolean;
+  flag?: string;
+  withoutFlag?: string;
+  seen?: string;
+  disclosed?: string;
+  undisclosed?: string;
+  skilled?: 'observation' | 'endurance' | 'craft';
 }
 
 interface Line {
   id: string;
   topic: Topic;
-  scope: 'road' | 'camp' | 'cook' | 'elamite' | 'regional';
+  scope: 'road' | 'camp' | 'cook' | 'elamite' | 'resident' | 'regional';
   text: string;
+  label?: string;
   when?: Conditions;
   priority?: number;
   cooldown?: number;
+  discloses?: string;
 }
 
 const LINES: readonly Line[] = [
@@ -75,7 +91,7 @@ function fits(
 ): boolean {
   return (!when.map || when.map === context.map) &&
     (!when.speaker || `${context.map}:${when.speaker}` === speaker) &&
-    (!when.culture || (context.road && context.culture === when.culture)) &&
+    (!when.culture || context.culture === when.culture) &&
     (!when.biomes || (context.road && when.biomes.includes(context.biome))) &&
     (when.familiar === undefined || when.familiar === (context.familiar !== false)) &&
     (!when.warm || (context.road && context.warm)) &&
@@ -89,7 +105,14 @@ function fits(
     (!when.missing || !context.holds?.includes(when.missing)) &&
     (!when.heard || dateOf(when.heard) !== undefined) &&
     (!when.trait || Boolean(context.traits?.includes(when.trait))) &&
-    (!when.sharedMeal || context.sharedMeal === true);
+    (!when.sharedMeal || context.sharedMeal === true) &&
+    (!when.sharedNight || context.sharedNight === true) &&
+    (!when.flag || Boolean(context.flags?.includes(when.flag))) &&
+    (!when.withoutFlag || !context.flags?.includes(when.withoutFlag)) &&
+    (!when.seen || Boolean(context.seen?.includes(when.seen))) &&
+    (!when.disclosed || dateOf(`disclosed:${when.disclosed}`) !== undefined) &&
+    (!when.undisclosed || dateOf(`disclosed:${when.undisclosed}`) === undefined) &&
+    (!when.skilled || (context.attributes?.[when.skilled] ?? 0) >= 4);
 }
 
 export function ambientTopics(
@@ -108,12 +131,27 @@ export function ambientTopics(
   const intro: Topic = context.road ? 'greeting' : 'camp';
   const age = (line: Line) => day - (dateOf(line.id) ?? -Infinity);
   const rank = (id: string, at = 0) => tileHash(speaker, at, 0, id);
-  const available = LINES.filter((line) =>
-    (line.scope === scope || line.scope === 'regional') &&
+  const applicable = (line: Line, heard: typeof dateOf) =>
+    (line.scope === scope || line.scope === 'regional' || (line.scope === 'resident' && !context.road)) &&
     (line.topic !== 'greeting' || context.road || context.familiar !== false) &&
-    (!line.when || fits(line.when, context, speaker, dateOf)) &&
-    (line.topic === intro || age(line) === 0 || age(line) >= (line.cooldown ?? 3))
-  );
+    (!line.when || fits(line.when, context, speaker, heard)) &&
+    (line.topic === intro || age(line) === 0 || age(line) >= (line.cooldown ?? 3));
+
+  // A parent reply is part of this conversation even before React writes its history.
+  // Build children from the same catalogue and evidence as the opening topics.
+  const reply = (line: Line, trail: readonly string[] = []): AmbientTopic => {
+    const path = [...trail, line.id];
+    const heard = (id: string) => path.includes(id) ? day : dateOf(id);
+    const children = LINES.filter((child) => child.when?.heard === line.id &&
+      !path.includes(child.id) && applicable(child, heard));
+    return {
+      ...topic(line.topic, line.text, key(line.id)),
+      ...(line.label ? { label: line.label } : {}),
+      ...(line.discloses ? { discloses: line.discloses } : {}),
+      ...(children.length ? { followUps: children.map((child) => reply(child, path)) } : {})
+    };
+  };
+  const available = LINES.filter((line) => applicable(line, dateOf));
   const priority = (line: Line) => line.priority ?? 0;
   const best = new Map<Topic, Line>();
   available.sort((a, b) =>
@@ -132,7 +170,7 @@ export function ambientTopics(
   const expanded = pilot || ordered.some((line) => priority(line) > 1);
   const options = news ? [topic('news', news.text, key(news.id))] : [];
   for (const line of ordered.slice(0, (expanded ? 5 : 3) - options.length)) {
-    options.push(topic(line.topic, line.text, key(line.id)));
+    options.push(reply(line));
   }
   return options;
 }

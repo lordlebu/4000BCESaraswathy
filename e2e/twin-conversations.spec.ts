@@ -39,6 +39,7 @@ test('the carrier recognises the reed bank observation and remembers the same fa
   const road = base + '&hour=18&at=46,33';
   const card = page.locator('.activity-card');
   const reedTopic = card.getByRole('button', { name: 'Ask about the Reedwright’s Bank' });
+  const shareReeds = card.getByRole('button', { name: 'Tell them what you saw at the bank' });
   await page.goto(road);
   const row = page.locator('.tile-action button', { hasText: /^Walk with / });
   await expect(row).toBeEnabled({ timeout: 30_000 });
@@ -60,8 +61,30 @@ test('the carrier recognises the reed bank observation and remembers the same fa
   await page.keyboard.press('KeyT');
   await expect(card.locator('h2')).toContainText('On the road with');
   await expect(card.locator('img.stranger-face')).toHaveAttribute('src', portrait!);
-  await reedTopic.click();
+  const profile = page.locator('.profile-card');
+  const openProfile = card.getByRole('button', { name: /see their portrait/ });
+  await openProfile.click();
+  const description = profile.getByText(/They want to/);
+  await expect(description).toBeVisible();
+  const biography = await description.textContent();
+  await profile.getByRole('button', { name: 'Close' }).click();
+  await shareReeds.click();
   await expect(card.locator('.event-topic-reply')).toContainText('for yourself');
+  await card.getByRole('button', { name: 'Ask how the reeds are cut' }).click();
+  await expect(card.locator('.event-topic-reply')).toContainText('from the dry side');
+  await card.getByRole('button', { name: 'Ask how they would read the bank' }).click();
+  await expect(card.locator('.event-topic-reply')).toContainText('still have roots');
+  await card.getByRole('button', { name: 'Back to topics' }).click();
+  await expect(shareReeds).toBeVisible();
+
+  await page.reload();
+  await expect(row).toBeEnabled({ timeout: 30_000 });
+  await page.keyboard.press('KeyT');
+  await reedTopic.click();
+  await expect(card.locator('.event-topic-reply')).toContainText('what you told me');
+  await expect(card.locator('img.stranger-face')).toHaveAttribute('src', portrait!);
+  await openProfile.click();
+  await expect(description).toHaveText(biography!);
 });
 
 test.describe('touch conversations', () => {

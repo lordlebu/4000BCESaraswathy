@@ -40,7 +40,7 @@ export interface EventCardProps {
   /** Called once, with the choice taken and the line it writes. */
   onChoose: (choice: Choice, art: ArtSelection | null, topic?: AmbientTopic) => void;
   onClose: () => void;
-  onTopicHeard?: (topic: AmbientTopic) => void;
+  onTopicHeard?: (topic: AmbientTopic, selected?: boolean) => void;
 }
 
 export function EventCard(props: EventCardProps) {
@@ -62,11 +62,17 @@ export function EventCardBody({
    * moment some outcome is legitimately empty.
    */
   const [taken, setTaken] = useState<{ line: string; art: ArtSelection | null } | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState<AmbientTopic['id'] | null>(null);
-  const topic = taken ? undefined : event.topics?.find(({ id }) => id === selectedTopic) ?? event.topics?.[0];
+  const [branch, setBranch] = useState<AmbientTopic[]>([]);
+  const topic = taken ? undefined : branch.at(-1) ?? event.topics?.find((reply) => !reply.discloses);
+  const followUps = branch.length ? topic?.followUps : undefined;
+  const visibleTopics = followUps ?? (branch.length > 1 ? [] : event.topics);
   useEffect(() => {
-    if (topic) onTopicHeard?.(topic);
-  }, [topic, onTopicHeard]);
+    if (topic && branch.length === 0 && !topic.discloses) onTopicHeard?.(topic);
+  }, [topic, branch.length, onTopicHeard]);
+  function selectTopic(selected: AmbientTopic) {
+    setBranch(followUps && topic ? [...(branch.length ? branch : [topic]), selected] : [selected]);
+    onTopicHeard?.(selected, true);
+  }
   const nextButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (taken) nextButton.current?.focus();
@@ -115,17 +121,22 @@ export function EventCardBody({
           )}
           <p className="activity-prose">{taken?.line || event.prose}</p>
 
-          {topic && (
+          {!taken && (topic || Boolean(visibleTopics?.length)) && (
             <div className="event-topics">
               <div className="event-topic-buttons" role="group" aria-label="Conversation topics">
-                {event.topics?.map(({ id, label }) => (
-                  <button key={id} type="button" className="activity-choice" aria-pressed={id === topic.id}
-                    onClick={() => setSelectedTopic(id)}>
-                    {label}
+                {visibleTopics?.map((reply) => (
+                  <button key={reply.historyKey} type="button" className="activity-choice" aria-pressed={reply === topic}
+                    onClick={() => selectTopic(reply)}>
+                    {reply.label}
                   </button>
                 ))}
+                {(followUps || branch.length > 1) && (
+                  <button type="button" className="activity-choice" onClick={() => setBranch([])}>
+                    Back to topics
+                  </button>
+                )}
               </div>
-              <p className="event-topic-reply" aria-live="polite">{topic.line}</p>
+              <p className="event-topic-reply" aria-live="polite">{topic?.line}</p>
             </div>
           )}
           <div className="activity-choices">

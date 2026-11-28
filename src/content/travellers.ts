@@ -253,8 +253,8 @@ const COMPANY: readonly {
   beside?: StrangerCulture;
 }[] = [
   { id: 'company_carrier', name: 'A carrier', role: 'carrier, with a loaded back', body: 'traveller-carrier', culture: 'harappan' },
-  // The upland nomad's body, fur and skin as canon dresses the Maru -- Asset 9. The drover sheet
-  // (olive tunic, white headwrap) stays with canon’s assigned travellers.
+  // The upland nomad's hood and bareheaded Maru kits share the same warm earth palette. The
+  // drover sheet (olive tunic, white headwrap) stays with canon’s assigned travellers.
   { id: 'company_drover', name: 'A drover', role: 'drover, behind six animals', body: 'traveller-nomad', culture: 'maru' },
   { id: 'company_pilgrim', name: 'A pilgrim', role: 'pilgrim, tending the wayside', body: 'traveller-carrier', culture: 'kia' },
   // The Violet-Horned Clan, who keep the fallen dolmens with bone flutes and bells, and trade with the

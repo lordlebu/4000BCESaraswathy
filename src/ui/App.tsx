@@ -40,7 +40,6 @@ import type { CanonStatus, Place } from './canonClient';
 import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
 import { type Collection, emptyCollection, metOnTile, size } from '../content/collection';
-import { buildTravelLog, travelLogFilename, travelLogToText } from '../content/travelLog';
 import { clearJourney, hasBegun, loadJourney, saveJourney } from '../save';
 import { Opening } from './Opening';
 import { bearingTo } from '../content/journal';
@@ -1593,14 +1592,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     dispatch
   });
 
-  const travelLog = useMemo(() => {
-    if (!world) return null;
-    return buildTravelLog(
-      world,
-      { discovered: arrival?.discovered ?? 0, collection, reachedLandmark: reached, progress },
-      `${window.location.origin}${window.location.pathname}`
-    );
-  }, [world, arrival?.discovered, collection, reached, progress]);
+  const replayOrigin = `${window.location.origin}${window.location.pathname}`;
+  const replayUrl = world ? `${replayOrigin}?seed=${encodeURIComponent(world.seed)}` : null;
 
   const discoveriesFeedback = useDiscoveryNotices(progress, `${seed}:${journeyEpoch}`,
     Boolean(talkingTo || happening || activity || atTheDoor || titleUp || opening || arrivalPage || firstCard || Object.values(interrupts).some(Boolean)) || surface !== 'here');
@@ -1662,17 +1655,14 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // Re-run when the notes appear or disappear, so the observer watches the current set.
   }, [hasNotes]);
 
-  const exportText = useCallback(async () => {
-    if (!travelLog || !world) return;
-    const { downloadText } = await import('./exportJournal');
-    downloadText(travelLogToText(travelLog), travelLogFilename(world, 'md'));
-  }, [travelLog, world]);
-
-  const exportImage = useCallback(async () => {
-    if (!travelLog || !world) return;
-    const { downloadImage } = await import('./exportJournal');
-    await downloadImage(travelLog, travelLogFilename(world, 'png'));
-  }, [travelLog, world]);
+  const exportJournal = useCallback(async (format: 'md' | 'png') => {
+    if (!world) return;
+    const { exportTravelLog } = await import('./exportJournal');
+    await exportTravelLog(world, { discovered: arrival?.discovered ?? 0, collection, reachedLandmark: reached, progress },
+      replayOrigin, format);
+  }, [world, arrival?.discovered, collection, reached, progress, replayOrigin]);
+  const exportText = () => { void exportJournal('md'); };
+  const exportImage = () => { void exportJournal('png'); };
 
   if (fieldSessionFailed) return <RecoveryScreen seed={seed} />;
 
@@ -1863,7 +1853,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             goalCount={goalRows.length}
             onExportImage={exportImage}
             onExportText={exportText}
-            replayUrl={travelLog?.replayUrl ?? null}
+            replayUrl={replayUrl}
           /></Suspense>
         }
         progress={progress}
@@ -1888,7 +1878,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             onTab={(tab: RecordTab) => dispatch({ type: 'show', surface: recordSurface(tab) })}
             journeyCount={diaryCount(progress)} metCount={size(collection)} peopleCount={met(progress).length}
             goalCount={goalRows.length} onExportImage={exportImage} onExportText={exportText}
-            replayUrl={travelLog?.replayUrl ?? null}
+            replayUrl={replayUrl}
           />}
         />
       </Suspense>}
@@ -1904,7 +1894,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             goalCount={goalRows.length}
             onExportImage={exportImage}
             onExportText={exportText}
-            replayUrl={travelLog?.replayUrl ?? null}
+            replayUrl={replayUrl}
           /></Suspense>
         }
         collection={collection}
@@ -1924,7 +1914,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             goalCount={goalRows.length}
             onExportImage={exportImage}
             onExportText={exportText}
-            replayUrl={travelLog?.replayUrl ?? null}
+            replayUrl={replayUrl}
           /></Suspense>
         }
         progress={progress}
