@@ -1,3 +1,4 @@
+import npcSpriteSwatches from '../assets/npc-sprite-swatches.json';
 // Strangers' looks: three painted bodies, re-dyed into a road of people.
 //
 // Two halves, as with the travellers. The rules -- who wears what, and that it never changes -- are
@@ -10,6 +11,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BODIES,
+  type BodyPalette,
   lookKey,
   recolourTable
 } from '../src/content/looks';
@@ -21,6 +23,7 @@ import { travellersOn } from '../src/content/travellers';
 const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js') as {
   decodePng: (file: string) => { width: number; height: number; data: Uint8Array };
 };
+const swatches: Readonly<Record<string, Pick<BodyPalette, 'skin' | 'second'>>> = npcSpriteSwatches;
 const sheet = (body: string) => decodePng(join(__dirname, '..', 'assets', `${body}-overworld.png`));
 
 const hexAt = (data: Uint8Array, i: number) =>
@@ -40,7 +43,8 @@ describe('the manifest names real colours', () => {
   it('lists only colours the built sheet actually contains', () => {
     // The failure this exists for: `npm run build:sprite` re-quantises a body and every colour
     // moves by a unit or two. Nothing throws; the dye table simply matches nothing.
-    for (const [body, palette] of Object.entries(BODIES)) {
+    for (const [body, base] of Object.entries(BODIES)) {
+      const palette = { ...base, ...swatches[body] };
       const present = coloursIn(sheet(body).data);
       for (const hex of [...palette.skin, ...palette.cloth, ...palette.second]) {
         expect(present.has(hex), `${body}: ${hex} is not in the built sheet -- re-derive looks.json by eye`).toBe(true);
@@ -49,7 +53,8 @@ describe('the manifest names real colours', () => {
   });
 
   it('never lists one colour in two groups', () => {
-    for (const [body, p] of Object.entries(BODIES)) {
+    for (const [body, base] of Object.entries(BODIES)) {
+      const p = { ...base, ...swatches[body] };
       const all = [...p.skin, ...p.cloth, ...p.second];
       expect(new Set(all).size, `${body} lists a colour twice`).toBe(all.length);
     }
@@ -78,7 +83,7 @@ describe('the dye reaches the pixels', () => {
     for (const body of Object.keys(BODIES)) {
       const { data } = sheet(body);
       const look = { body, skin: 'deep', cloth: 'indigo', second: 'madder' };
-      const table = recolourTable(look);
+      const table = recolourTable(look, swatches[body]);
       const copy = new Uint8Array(data);
       const changed = recolourPixels(copy, table);
       expect(changed, `${body}: the dye matched no pixel`).toBeGreaterThan(200);

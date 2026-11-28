@@ -28,7 +28,8 @@ import { allNpcs, fieldMap, fieldMaps, givenNames, npc, poi, type Npc } from './
 import { weightedPickFor } from '../world/rng';
 import { vehicles } from './making';
 import { stepCostOn } from './species';
-import { npcAppearance, type GeneratedCulture } from './npcAppearance';
+import { knownNpcPortraits, type GeneratedCulture } from './npcAppearance';
+import { dealNpcRoster, npcWardrobe } from './npcFactory';
 import { type Look, type NpcLook } from './looks';
 import { TWIN_PEOPLE } from './twinPeople';
 
@@ -426,7 +427,19 @@ export function travellersOn(fieldMapId: string, seed = ''): Traveller[] {
     const roadPlaces = fieldMapId === 'field_map_twins'
       ? places.filter(id => !['poi_dune_windbreak','poi_reedwright_bank','poi_nesting_cove','poi_northwest_cave_camp'].includes(id))
       : places;
-    for (const who of companyOn(fieldMapId)) {
+    const company = companyOn(fieldMapId);
+    const neighbours = (fieldMap(fieldMapId)?.neighbours ?? [])
+      .flatMap((map) => COMPANY.map(({ id }) => `${map}:${id}`));
+    const near = knownNpcPortraits(fieldMapId, seed, neighbours);
+    const roster = dealNpcRoster(fieldMapId, seed, company.map((who) => {
+      const givenName = givenNameFor(`${fieldMapId}:${who.id}`, seed);
+      if (!givenName) throw new Error(`No name dealt to ${fieldMapId}:${who.id}`);
+      return {
+        id: who.id, culture: who.culture, givenName, occupation: who.role,
+        bodies: npcWardrobe(who.culture, who.body)
+      };
+    }), near);
+    for (const [index, who] of company.entries()) {
       const salt = hashOf(`${fieldMapId}:${who.id}`);
       const first = roadPlaces[salt % roadPlaces.length]!;
       let second = roadPlaces[(salt + 1 + (salt >> 8) % (roadPlaces.length - 1)) % roadPlaces.length]!;
@@ -434,21 +447,13 @@ export function travellersOn(fieldMapId: string, seed = ''): Traveller[] {
       if (!second || first === second) second = roadPlaces[(salt % roadPlaces.length + 1) % roadPlaces.length]!;
       const circuit = [first, second];
       const grounds = new Set(circuit.flatMap((id) => poi(id)?.terrain ?? []));
-      const kit = npcAppearance(fieldMapId, seed, who.id, who.body, who.culture);
-      const givenName = givenNameFor(`${fieldMapId}:${who.id}`, seed);
-      if (!givenName) throw new Error(`No name dealt to ${fieldMapId}:${who.id}`);
       out.push({
         id: who.id,
         name: who.name,
-        role: who.role,
         npcId: null,
         circuit,
         conveyance: conveyanceFor(grounds),
-        art: kit.body,
-        // Dyed and named per journey, like the name (`dealtNames`); the circuit stays the map's.
-        look: kit,
-        culture: who.culture,
-        givenName
+        ...roster[index]!
       });
     }
   }

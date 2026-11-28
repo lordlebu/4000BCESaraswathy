@@ -1,4 +1,3 @@
-import { tileHash } from '../world/rng';
 import { TWIN_MAP, twinWorldSeed } from '../world/twinGeneration';
 import { BODIES, type Headwear, type NpcLook } from './looks';
 import type { StrangerCulture } from './travellers';
@@ -29,6 +28,7 @@ export const PAINTED_APPEARANCE: Readonly<Record<string, PaintedFace>> = {
   'kia-f-01': face('bare', 'as-painted dark', 'leaf', 'turmeric'),
   'kia-f-02': face('bare', 'as-painted dark', 'madder', 'turmeric'),
   'kia-f-03': face('bare', 'as-painted light', 'madder', 'ochre'),
+  'kia-f-04': face('bare', 'as-painted dark', 'charcoal', 'leaf'),
   'kia-m-01': face('bare', 'deep dark', 'madder', 'madder'),
   'kia-m-02': face('wrap', 'as-painted dark', 'leaf', 'leaf'),
   'kia-m-03': face('bare', 'dark as-painted', 'charcoal', 'leaf'),
@@ -40,6 +40,20 @@ export const PAINTED_APPEARANCE: Readonly<Record<string, PaintedFace>> = {
   'maru-m-02': face('hood', 'dark deep', 'ochre', 'charcoal')
 };
 
+const BARE_BODY: Readonly<Record<string, readonly string[]>> = {
+  'traveller-adult-m': ['harappan-m-03'],
+  'traveller-adult-f': ['kia-f-01'],
+  'traveller-elder-m': ['harappan-m-04', 'kia-m-03'],
+  'traveller-elder-f': ['kia-f-04']
+};
+const ELDERS = new Set(['harappan-m-04', 'kia-f-04', 'kia-m-03', 'elamite-artisan']);
+
+export function portraitDemographics(id: string): { age: 'adult' | 'elder' | 'unspecified'; gender: 'm' | 'f' | 'unspecified' } {
+  if (id.startsWith('any-')) return { age: 'unspecified', gender: 'unspecified' };
+  const gender = /-f-/.test(id) || id === 'elamite-seal-keeper' || id === 'elamite-textile-merchant' ? 'f' : 'm';
+  return { age: ELDERS.has(id) ? 'elder' : 'adult', gender };
+}
+
 interface AppearanceKit { id: string; culture: string; look: NpcLook }
 
 /** Only deal pairs whose sprite silhouettes match the painting. */
@@ -50,6 +64,7 @@ export const APPEARANCE_KITS: readonly AppearanceKit[] = Object.entries(PAINTED_
   }
   return Object.entries(BODIES).flatMap(([body, palette]) => {
     if (body === 'traveller-asura' || palette.headwear !== portrait.headwear) return [];
+    if (palette.headwear === 'bare' && !BARE_BODY[body]?.includes(id)) return [];
     if (palette.face.shoulders === 'cloth' && portrait.headDye !== portrait.shoulderDye) return [];
     if (palette.face.headwear.startsWith('#') && portrait.headDye !== 'undyed') return [];
     const cloth = palette.face.headwear === 'cloth' ? portrait.headDye : portrait.shoulderDye;
@@ -75,21 +90,20 @@ export function readNpcAppearances(value: unknown): NpcAppearanceJournal {
   return Object.fromEntries(Object.entries(value).filter(([, id]) => typeof id === 'string' && kitsById.has(id)));
 }
 
-export function npcKitFor(fieldMapId: string, seed: string, id: string, body: string, culture: GeneratedCulture): AppearanceKit {
-  const eligible = APPEARANCE_KITS.filter((kit) => kit.culture === culture && kit.look.body === body);
-  const kit = eligible[tileHash(seed, 0, 0, `npc-appearance:${fieldMapId}:${id}`) % eligible.length];
-  if (!kit) throw new Error(`No painted NPC kit for ${culture} on ${body}`);
-  return kit;
+function journalFor(fieldMapId: string, seed: string): NpcAppearanceJournal | undefined {
+  if (!active) return;
+  const mapSeed = (value: string) => fieldMapId === TWIN_MAP ? twinWorldSeed(value) : value;
+  if (mapSeed(active.seed) === mapSeed(seed)) return active.journal;
 }
 
-export function npcAppearance(
-  fieldMapId: string, seed: string, id: string, body: string, culture: GeneratedCulture
-): NpcLook {
-  const npcSeed = fieldMapId === TWIN_MAP && seed ? twinWorldSeed(seed) : seed;
-  const journeySeed = fieldMapId === TWIN_MAP && active?.seed ? twinWorldSeed(active.seed) : active?.seed;
-  const key = `${fieldMapId}:${id}`;
-  const saved = active && journeySeed === npcSeed ? kitsById.get(active.journal[key] ?? '') : undefined;
-  return (saved ?? npcKitFor(fieldMapId, npcSeed, id, body, culture)).look;
+export function knownNpcKit(fieldMapId: string, seed: string, id: string): NpcLook | undefined {
+  const journal = journalFor(fieldMapId, seed);
+  return kitsById.get(journal?.[`${fieldMapId}:${id}`] ?? '')?.look;
+}
+
+export function knownNpcPortraits(fieldMapId: string, seed: string, keys: readonly string[]): string[] {
+  const journal = journalFor(fieldMapId, seed);
+  return journal ? keys.flatMap((key) => kitsById.get(journal[key] ?? '')?.look.portraitId ?? []) : [];
 }
 
 export function rememberNpcAppearance(journal: NpcAppearanceJournal, key: string, look: NpcLook): void {

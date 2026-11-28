@@ -1,3 +1,4 @@
+import npcSpriteSwatches from '../../assets/npc-sprite-swatches.json';
 // The player sprite and its animations.
 //
 // `assets/varuna-overworld.png` is built by `tools/build-sprite-sheet.js` from the artist's
@@ -17,7 +18,7 @@
 // canvas on load and so runs under neither Node nor jsdom. `Phaser` appears here only as the type
 // of a scene being handed in, so `import type` says exactly that and disappears at compile time.
 import type Phaser from 'phaser';
-import { type Look, lookKey, recolourTable } from '../content/looks';
+import { type BodyPalette, type Look, lookKey, recolourTable } from '../content/looks';
 import { recolourPixels } from './recolour';
 import { SHARED_FRAME } from './characters';
 
@@ -248,7 +249,8 @@ export function dyeSheet(
 
   context.drawImage(source as CanvasImageSource, 0, 0);
   const pixels = context.getImageData(0, 0, width, height);
-  recolourPixels(pixels.data, recolourTable(look));
+  const swatches: Readonly<Record<string, Pick<BodyPalette, 'skin' | 'second'>>> = npcSpriteSwatches;
+  recolourPixels(pixels.data, recolourTable(look, swatches[look.body]));
   context.putImageData(pixels, 0, 0);
 
   // The same cells `loadCharacterSheet` cuts, numbered the same way, so every animation and frame

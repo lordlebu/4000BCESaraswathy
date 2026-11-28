@@ -58,6 +58,38 @@
       "cloth": ["#323766", "#262747", "#2d325b", "#2a2d55"],
       "second": [],
       "face": { "headwear": "cloth", "shoulders": "cloth" }
+    },
+    "traveller-adult-m": {
+      "headwear": "bare",
+      "skin": [],
+      "cloth": [],
+      "second": [],
+      "face": {"headwear":"bare","shoulders":"second"},
+      "paintedShoulders": "indigo"
+    },
+    "traveller-adult-f": {
+      "headwear": "bare",
+      "skin": [],
+      "cloth": [],
+      "second": [],
+      "face": {"headwear":"bare","shoulders":"second"},
+      "paintedShoulders": "turmeric"
+    },
+    "traveller-elder-m": {
+      "headwear": "bare",
+      "skin": [],
+      "cloth": [],
+      "second": [],
+      "face": {"headwear":"bare","shoulders":"second"},
+      "paintedShoulders": "madder"
+    },
+    "traveller-elder-f": {
+      "headwear": "bare",
+      "skin": [],
+      "cloth": [],
+      "second": [],
+      "face": {"headwear":"bare","shoulders":"second"},
+      "paintedShoulders": "leaf"
     }
   }
 }

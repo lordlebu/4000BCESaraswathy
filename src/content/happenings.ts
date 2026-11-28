@@ -69,6 +69,7 @@ import { sayingFor } from './sayings';
 import type { Encampment } from './encampments';
 import { CAMP_WORDS, type CampActivity, type CampPerson } from './campLife';
 import { ambientTopics } from './npcDialogue';
+import { npcProfile } from './npcFactory';
 
 /** A seeded roll, as `eventNow` takes it: the same salt always gives the same number. */
 export type Roll = (salt: string) => number;
@@ -497,9 +498,12 @@ const dropped: Template = ({ onRoad, biome, taken, wanted }, roll) => {
 function roadTopics(
   stranger: EventStranger, now: Circumstance, biome: BiomeId, talk?: Talk, news?: { id: string; text: string }
 ) {
+  const profile = stranger.culture && now.seed !== undefined ? npcProfile(now.fieldMapId, now.seed, {
+    ...stranger, id: stranger.id.slice(now.fieldMapId.length + 1), culture: stranger.culture
+  }) : null;
   return ambientTopics(stranger.id, {
-    road: true, biome, culture: stranger.culture, standing: talk?.standing ?? 'stranger',
-    warm: talk?.warm ?? false, map: now.fieldMapId, occupation: stranger.role, familiar: now.met?.includes(stranger.id) === true
+    traits: profile?.traits, road: true, biome, culture: stranger.culture, standing: talk?.standing ?? 'stranger',
+    warm: talk?.warm ?? false, map: now.fieldMapId, holds: now.holds, completed: now.completed, occupation: stranger.role, familiar: now.met?.includes(stranger.id) === true
   }, now.day, now.last, news);
 }
 
@@ -675,7 +679,15 @@ const campTalk: Template = ({ campPerson }, _roll, now) => {
       art: person.cook ? 'discovery_twin_cave' : `woven-camp${meal ? '-meal' : ''}-${person.elamiteRole ? 'elamite' : person.kind}`
     }
   );
-  const context = { road: false as const, kind: person.kind, slot: person.slot, activity: campPerson.activity, elamite: person.elamiteRole !== undefined, cook: person.cook, map: now.fieldMapId, occupation: person.role, familiar: known };
+  const sharedMeal = person.elamiteRole === 'master' && now.diaryEvents?.some(
+    (entry) => entry.choiceId === 'eat' && entry.eventId === `woven:camp-talk:${id}:${entry.day}`
+  );
+  const context = {
+    road: false as const, kind: person.kind, slot: person.slot, activity: campPerson.activity,
+    elamite: person.elamiteRole !== undefined, cook: person.cook, map: now.fieldMapId,
+    occupation: person.role, familiar: known, sharedMeal,
+    traits: person.culture && now.seed !== undefined ? npcProfile(now.fieldMapId, now.seed, { ...person, culture: person.culture }).traits : undefined
+  };
   const topics = ambientTopics(id, context, now.day, now.last);
   return { ...event, topics };
 };

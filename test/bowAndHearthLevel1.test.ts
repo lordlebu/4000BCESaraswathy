@@ -19,7 +19,7 @@ const camp: Encampment = { id: 'camp:2', at: { x: 1, y: 1 }, from: 2, to: 6, kin
 describe('Bow and Hearth Level 1', () => {
   it('audits the generic portrait library and resolves paintings for new road and camp company', () => {
     const names = artNames('faces').filter((name) => /^(any|asura_hybrid|harappan|kia|maru)-/.test(name));
-    expect(names).toHaveLength(25);
+    expect(names).toHaveLength(26);
     expect(new Set(Object.keys(PAINTED_APPEARANCE))).toEqual(new Set(names));
     bindNpcAppearances(seed, {});
     for (const map of maps) {
@@ -49,6 +49,21 @@ describe('Bow and Hearth Level 1', () => {
     expect(journal).toHaveProperty([key], expect.stringContaining(dressed.look.portraitId));
     bindNpcAppearances(seed, readNpcAppearances(journal));
     expect(travellersOn(map, seed).filter(isGeneratedTraveller).find(({ id }) => id === dressed.id)).toEqual(dressed);
+  });
+
+  it('uses distinct compatible portraits for new pilgrims and keeps met residents pinned', () => {
+    for (const map of maps) {
+      const pilgrims = { ...camp, id: `${map}:2`, kind: 'pilgrims' } as const;
+      const journal = {};
+      bindNpcAppearances(seed, journal);
+      const roster = campPeople(pilgrims, map, seed);
+      expect(new Set(roster.map(({ look }) => look.portraitId)).size).toBe(3);
+      expect(roster[0]?.look.body).toMatch(/^traveller-elder-[mf]$/);
+      const met = roster[0]!;
+      rememberNpcAppearance(journal, `${map}:${met.id}`, met.look);
+      bindNpcAppearances(seed, readNpcAppearances(journal));
+      expect(campPeople(pilgrims, map, seed)[0]).toEqual(met);
+    }
   });
 
   it('gives each camp its own overnight offer and makes declining consequence-free', () => {
