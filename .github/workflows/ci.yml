@@ -207,10 +207,11 @@ jobs:
       # 180-second per-test timeout -- comfortable but not generous, and the config's own note
       # calling it "about a minute" is the stale number that let this creep past unread.
       - name: Browser suite
+        id: browser-suite
         if: needs.browser-scope.outputs.code == 'true'
         run: npm run test:e2e -- --grep-invert @production-art --shard=${{ matrix.shard }}/4
       - name: Production artwork browser checks
-        if: needs.browser-scope.outputs.code == 'true' && matrix.shard == 1
+        if: ${{ !cancelled() && matrix.shard == 1 && (steps.browser-suite.outcome == 'success' || steps.browser-suite.outcome == 'failure') }}
         env:
           DEPLOY_BASE: /4000BCESaraswathy/
           PLAYWRIGHT_PRODUCTION_ART: '1'

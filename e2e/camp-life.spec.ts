@@ -11,6 +11,7 @@ import { journeyFixture, journeyStorageKey } from './journey-fixture';
 // change to where camps pitch or who visits moves this spec with it rather than breaking it.
 
 import { expect, test, type Page } from '@playwright/test';
+import { walkerIdle } from './walkerIdle';
 
 type Point = { x: number; y: number };
 type Camp = {
@@ -118,7 +119,14 @@ test("a camp's people are drawn at it by the hour, and the way in is worn into t
   // The talk row names one of them, and pressing it walks up and opens a card about the camp.
   const row = page.locator('.tile-action button', { hasText: /Talk to/ });
   await expect(row).toBeEnabled({ timeout: 10_000 });
+  await expect.poll(async () => (await keepers(page, camp)).some(t => t.marked)).toBe(true);
+  const target = (await keepers(page, camp)).find(t => t.marked)!;
   await row.click();
+  // The hail queues a walk. Wait for the scene's arrival before checking the card it opens.
+  await page.waitForFunction(walkerIdle, undefined, { polling: 'raf' });
+  const reached = (await keepers(page, camp)).find(t => t.id === target.id);
+  expect(reached?.tile, 'the hailed resident is still present').toBeTruthy();
+  expect(cheb((await walker(page))!, reached!.tile!), 'arrived beside the hailed resident').toBeLessThanOrEqual(1);
   const card = page.locator('.activity-card');
   await expect(card).toBeVisible({ timeout: 30_000 });
   // Either the camp's own welcome, from the one who leads, or one of its people's own word.
