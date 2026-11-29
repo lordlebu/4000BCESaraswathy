@@ -1,3 +1,4 @@
+import { eventArtCandidates } from '../src/ui/eventArt';
 import { describe, expect, it } from 'vitest';
 import { campPeople, doingLine } from '../src/content/campLife';
 import { campable, encampmentOn, wayIn } from '../src/content/encampments';
@@ -225,7 +226,7 @@ describe('Twin Cities ambient conversations', () => {
       const known = happeningNow({ ...now, met: [`${TWIN_MAP}:${person.id}`] }, roll, around, [], campTalk)!;
       expect(first.topics?.[0]?.line).toContain('your bowl');
       expect(known.choices).toEqual(first.choices);
-      expect(known.art).toBe(`woven-camp-meal-${camp.caravan ? 'elamite' : camp.kind}`);
+      expect(eventArtCandidates(known)[0]?.key).toBe(`woven-camp-meal-${camp.caravan ? 'elamite' : camp.kind}`);
       expect(known.topics?.[0]?.line).toContain('your bowl');
 
       const way = wayIn(world, camp, walkedRoad(world, TWIN_MAP, places), placedTiles);

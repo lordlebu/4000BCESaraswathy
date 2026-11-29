@@ -241,8 +241,7 @@ export function ActivityModal({
   // The activity painting shows the act. An identified animal gets its own labelled inset.
   const followed = (gesture === 'stalk' || gesture === 'fish') && creatureId ? creatureId : null;
   const inset = followed ? plateFor(followed) : null;
-  const pictures = sceneCandidates(gesture, gesture === 'stalk' && followed
-    ? 'follow' : variant, pick,
+  const pictures = sceneCandidates(gesture, gesture === 'stalk' && followed ? 'follow' : variant, pick,
     gesture === 'rest' ? (done ? 'dawn' : 'midnight') : null, ground, placeId, artSubject);
   const what = subject ?? promised[0]?.material.name ?? 'it';
 

@@ -38,7 +38,7 @@ export function hospitalityOffer(camp: Encampment, fieldMapId: string): GameEven
     title: night.title,
     prose: night.welcome,
     occasion: 'night',
-    art: `woven-camp-sleep-${kind}`,
+    visualContext: { template: 'camp-sleep', camp: kind },
     conditions: { shelter: ['camp'], fieldMaps: [fieldMapId], fromDay: 0, requires: [], pois: [], camps: [] },
     once: true,
     choices: [
@@ -58,7 +58,7 @@ export function caravanWitnessEvent(camp: Pick<Encampment, 'id'>, moment: 'arriv
       ? 'Two woolly humps appear above the scrub. The wagon handler lifts a hand as the caravan takes the bend.'
       : 'The last folded cloth goes aboard. The handler brings the Croc around, and the wheels follow their tracks west.',
     occasion: 'road',
-    art: `woven-camp-elamite-${moment}`,
+    visualContext: { template: 'caravan-witness', camp: 'elamite', activity: moment },
     conditions: { shelter: [], fieldMaps: [fieldMapId], fromDay: 0, requires: [], pois: [], camps: [] },
     once: true,
     choices: [{ id: 'watch', label: arriving ? 'Greet the caravan' : 'Wave farewell',

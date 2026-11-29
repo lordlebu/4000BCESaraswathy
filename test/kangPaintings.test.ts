@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {expect,it} from 'vitest';
 import {portraitFor} from '../src/ui/portraits';
-import {preferredArt} from '../src/ui/art';
+import {eventArtCandidates} from '../src/ui/eventArt';
 import {beatEvent,storylines} from '../src/content/storylines';
 
 function dimensions(file:string):number[]{
@@ -22,7 +22,7 @@ it('resolves the carving and unveiling cards to their distinct delivered paintin
   const arc=storylines.find(s=>s.id==='storyline_twin_kang_bust')!;
   for(const id of ['carving','unveiling']){
     const beat=arc.beats.find(b=>b.id===id)!, event=beatEvent(arc,beat);
-    const picture=preferredArt('events',event.art);
+    const picture=eventArtCandidates(event)[0]?.url;
     expect(picture).toContain(`story-storyline_twin_kang_bust-${id}-painted`);
     const file=join(__dirname,`../src/ui/events/story-storyline_twin_kang_bust-${id}-painted.png`);
     expect(dimensions(file)).toEqual([512,384]);

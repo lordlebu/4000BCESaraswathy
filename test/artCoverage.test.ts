@@ -1,140 +1,97 @@
 import { describe, expect, it } from 'vitest';
-import { campPeople } from '../src/content/campLife';
-import { caravanWitnessEvent, hospitalityOffer } from '../src/content/campHospitality';
-import { CAMP_KINDS, encampmentOn } from '../src/content/encampments';
-import { enkiduEncounter } from '../src/content/enkiduEncounter';
 import { events } from '../src/content/events';
-import { firstEvent } from '../src/content/firsts';
-import { gestureForProcess } from '../src/content/making-gestures';
-import { items, materials, recipes } from '../src/content/making';
-import { allNpcs, fieldMaps } from '../src/content/places';
-import { creatures, flora } from '../src/content/species';
-import { beatEvent, storylines } from '../src/content/storylines';
-import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
-import { CAVE_POI } from '../src/content/twinStories';
-import { SHELTER_ORDER } from '../src/game/night';
-import { artCandidates, artNames, type ArtSelection } from '../src/ui/art';
-import { eventArtCandidates } from '../src/ui/eventArt';
-import { plateFor } from '../src/ui/plates';
-import { placeCandidates } from '../src/ui/places';
-import { portraitFor, portraitName } from '../src/ui/portraits';
-import { NIGHT_MOMENTS, sceneCandidates } from '../src/ui/scenes';
-import { paintedFaceFor } from '../src/ui/StrangerFace';
-import { thingCandidates } from '../src/ui/things';
-import { buildFieldMap } from '../src/world/fieldMap';
-import { TWIN_MAP } from '../src/world/twinGeneration';
-import { diaryContentCoverage } from '../tools/diary-art-inventory';
-
-// The two rope recipes share this process. Spinning and weaving depict different acts.
-const REQUIRED_GAPS = ['craft:process_twisting'];
+import { fieldMaps } from '../src/content/places';
+import { artNames } from '../src/ui/art';
+import { campRules, eventArtBinding, eventArtCandidates } from '../src/ui/eventArt';
+import { gatheringRules, nightRules } from '../src/ui/scenes';
+import {
+  bindingCandidates, contextualBinding, contextualRuleErrors, dedicated, pending, ref, shared, textOnly, type VisualRule
+} from '../src/ui/visualBinding';
+import { artworkBacklog, artworkErrors, artworkReport } from '../tools/artwork-integrity';
+import { artworkCoverage } from '../tools/diary-art-inventory';
 
 describe('artwork coverage through production resolvers', () => {
-  it('keeps the required artwork gap baseline precise', () => {
-    const missing: string[] = [];
-    function requireArt(id: string, art: ArtSelection | null | undefined) {
-      if (!art) missing.push(id);
-    }
-
-    for (const process of new Set(recipes.map(recipe => recipe.process))) {
-      const gesture = gestureForProcess(process);
-      requireArt(`craft:${process}`, sceneCandidates(gesture, process.replace(/^process_/, ''))[0]);
-    }
-
-    for (const shelter of SHELTER_ORDER) {
-      for (const moment of NIGHT_MOMENTS) {
-        requireArt(`rest:${shelter}:${moment}`, sceneCandidates('rest', shelter, 0, moment)[0]);
-      }
-    }
-    for (const ground of ['hills', 'mountains', 'snow', 'sky_island', 'sky_underside']) {
-      for (const moment of NIGHT_MOMENTS) {
-        requireArt(`rest:bedroll:${ground}:${moment}`, sceneCandidates('rest', 'bedroll', 0, moment, ground)[0]);
-      }
-    }
-    for (const moment of NIGHT_MOMENTS) {
-      requireArt(`rest:${CAVE_POI}:${moment}`, sceneCandidates('rest', 'camp', 0, moment, 'hills', CAVE_POI)[0]);
-    }
-
-    for (const map of fieldMaps) {
-      for (const road of map.roads) requireArt(`${map.id}:travel:${road.to}`, artCandidates('events', [road.art])[0]);
-      for (const plate of map.prologue?.plates ?? []) requireArt(`prologue:${plate.art}`, artCandidates('prologue', [plate.art])[0]);
-      for (const first of map.firsts) requireArt(`${map.id}:first:${first.id}`, eventArtCandidates(firstEvent(first, '', ''))[0]);
-      if (map.id === TWIN_MAP) {
-        for (const id of map.pointsOfInterest) requireArt(`${map.id}:place:${id}`, placeCandidates(id)[0]);
-      }
-    }
-
-    for (const event of events.filter(event => event.conditions.fieldMaps.includes(TWIN_MAP))) {
-      requireArt(`event:${event.id}`, eventArtCandidates(event)[0]);
-    }
-    for (const storyline of storylines) {
-      for (const beat of storyline.beats.filter(beat => beat.art)) {
-        requireArt(`quest:${storyline.id}:${beat.id}`, eventArtCandidates(beatEvent(storyline, beat))[0]);
-      }
-    }
-    const enkidu = enkiduEncounter([]);
-    requireArt(`event:${enkidu.id}`, eventArtCandidates(enkidu)[0]);
-    for (const choice of enkidu.choices.filter(choice => choice.outcomeArt)) {
-      requireArt(`outcome:${enkidu.id}:${choice.id}`, artCandidates('events', [choice.outcomeArt])[0]);
-    }
-
-    const contextual = diaryContentCoverage();
-    expect(contextual.some(row => row.kind === 'discovery' && row.reachable)).toBe(true);
-    expect(contextual.some(row => row.kind === 'sub-location' && row.reachable)).toBe(true);
-    for (const row of contextual.filter(row => row.reachable)) {
-      requireArt(`${row.kind}:${row.place}:${row.id}`, row.art);
-    }
-    expect([...new Set(missing)].sort()).toEqual(REQUIRED_GAPS);
+  it('validates all five maps and every authored happening, including global ones', () => {
+    const requests = artworkCoverage();
+    expect(artworkErrors(requests)).toEqual([]);
+    const report = artworkReport(requests);
+    for (const map of fieldMaps) expect(report.some(row => row.map === map.id), map.id).toBe(true);
+    for (const event of events) expect(report.some(row => row.subject === `event:${event.id}`), event.id).toBe(true);
+    expect(report.filter(row => row.state === 'pending').map(row => row.subject)).toEqual(Object.keys(artworkBacklog));
+    expect(report.filter(row => row.subject.startsWith('discovery:')).length).toBeGreaterThan(0);
+    expect(report.filter(row => row.subject.startsWith('sub-location:')).length).toBeGreaterThan(0);
+    expect(report.filter(row => row.subject.startsWith('plate:') && row.asset).map(row => row.asset?.key).sort())
+      .toEqual(artNames('plates'));
   });
 
-  it('resolves pinned people and the artwork of actual camp visits', () => {
-    for (const map of fieldMaps) {
-      const { world, placed } = buildFieldMap(map, { seed: 'camps' });
-      const travellers = travellersOn(map.id, world.seed).filter(isGeneratedTraveller);
-      expect(travellers.length, map.id).toBeGreaterThan(0);
-      for (const traveller of travellers) expect(paintedFaceFor(traveller), traveller.id).toBeTruthy();
-
-      const places = placed.map(({ poi, at }) => ({ poiId: poi.id, at }));
-      const kinds = new Set<string>();
-      for (let cycle = 0; cycle < 32; cycle++) {
-        const camp = encampmentOn(world, map.id, places, cycle * 6 + 1);
-        if (!camp) continue;
-        const kind = camp.caravan ? 'elamite' : camp.kind;
-        if (kinds.has(kind)) continue;
-        kinds.add(kind);
-
-        const hospitality = hospitalityOffer(camp, map.id);
-        expect(eventArtCandidates(hospitality)[0]?.key).toBe(hospitality.art);
-        for (const person of campPeople(camp, map.id, world.seed)) {
-          expect(paintedFaceFor(person), person.id).toBeTruthy();
-        }
-        if (camp.caravan) {
-          for (const moment of ['arrival', 'departure'] as const) {
-            const witness = caravanWitnessEvent(camp, moment, map.id);
-            expect(eventArtCandidates(witness)[0]?.key).toBe(witness.art);
-          }
-        }
-      }
-      expect(kinds.size, map.id).toBeGreaterThan(0);
-      if (map.id === TWIN_MAP) expect(kinds).toContain('elamite');
-      else expect([...kinds].sort(), map.id).toEqual([...CAMP_KINDS].sort());
+  it('binds all eight global camp night happenings to the reviewed painting for their camp', () => {
+    const stories = events.filter(e => e.occasion === 'night' && e.conditions.camps.length > 0 && !e.conditions.fieldMaps.length);
+    expect(stories).toHaveLength(8);
+    const expected = {
+      adventurers: 'woven-camp-meal-adventurers',
+      drovers: 'woven-camp-meal-drovers',
+      dacoits: 'woven-camp-meal-dacoits',
+      pilgrims: 'woven-camp-meal-pilgrims'
+    };
+    for (const event of stories) {
+      const key = expected[event.conditions.camps[0] as keyof typeof expected];
+      expect(eventArtBinding(event), event.id).toMatchObject({ state: 'shared', art: { key } });
+      expect(eventArtCandidates(event).map(art => art.key)).toEqual([key]);
     }
+    const dacoitStories = stories.filter(event => event.conditions.camps.includes('dacoits'));
+    expect(dacoitStories).toHaveLength(2);
+    expect(dacoitStories.map(event => eventArtCandidates(event)[0]?.url))
+      .toEqual(Array(2).fill(eventArtCandidates(dacoitStories[0]!)[0]?.url));
+    const wrongCamp = { ...dacoitStories[0]!, conditions: { ...dacoitStories[0]!.conditions, camps: ['drovers'] } };
+    expect(eventArtBinding(wrongCamp)).toBeUndefined();
   });
 
-  it('ties optional illustrations to the subjects that can request them', () => {
-    const species = new Map([...creatures, ...flora].map(species => [species.id, species]));
-    for (const key of artNames('plates')) {
-      expect(species.has(key), key).toBe(true);
-      expect(plateFor(key), key).toContain(key);
+  it('keeps contextual precedence unambiguous and independent of rule order', () => {
+    for (const rules of [gatheringRules, nightRules, campRules]) {
+      expect(contextualRuleErrors(rules)).toEqual([]);
+      expect(artworkErrors(rules.map(({ when, binding }) => ({
+        subject: JSON.stringify(when), assignment: binding
+      })), {})).toEqual([]);
     }
-    for (const npc of allNpcs()) {
-      const portrait = portraitFor(npc.id);
-      if (portrait) expect(portrait).toContain(portraitName(npc.id));
-    }
-    for (const thing of [...items, ...materials]) {
-      const category = 'kind' in thing ? `kind-${thing.kind}` : `class-${thing.classes[0]}`;
-      for (const candidate of thingCandidates(thing.id)) {
-        expect([thing.id, category], thing.id).toContain(candidate.key);
-      }
-    }
+    const base = dedicated(ref('scenes', 'fish'));
+    const variant = shared(ref('scenes', 'work-river'));
+    const rules: VisualRule[] = [{ when: { action: 'fish' }, binding: base }, { when: { action: 'fish', ground: 'river' }, binding: variant }];
+    const context = { action: 'fish', ground: 'river' };
+    expect(contextualBinding(context, rules)).toBe(variant);
+    expect(contextualBinding(context, [...rules].reverse())).toBe(variant);
+    expect(contextualRuleErrors([...rules, rules[0]!])).toHaveLength(1);
+    const ambiguous = [rules[0]!, { when: { ground: 'river' }, binding: variant }];
+    expect(contextualRuleErrors(ambiguous)).toHaveLength(1);
+    expect(contextualBinding(context, ambiguous)).toBeUndefined();
+  });
+
+  it('reports bad references, incompatible assignments, missing declarations, and unapproved gaps', () => {
+    const fish = ref('scenes', 'fish');
+    const absent = ref('scenes', 'missing-primary');
+    expect(artworkErrors([
+      { subject: 'missing state', assignment: undefined },
+      { subject: 'missing art', assignment: dedicated(absent, fish) },
+      { subject: 'duplicate art', assignment: shared(fish, fish) },
+      { subject: 'wrong subject', assignment: shared(fish), compatible: ({ key }) => key === 'work' },
+      { subject: 'untold gap', assignment: pending('untold gap') },
+      { subject: 'required', assignment: textOnly('Compact.'), required: true }
+    ], {})).toEqual([
+      'missing state: unresolved visual request',
+      'missing art: unknown artwork scenes/missing-primary',
+      'duplicate art: duplicate artwork scenes/fish',
+      'wrong subject: incompatible artwork scenes/fish',
+      'untold gap: unapproved artwork gap untold gap',
+      'required: requires an illustration or an approved gap'
+    ]);
+    expect(bindingCandidates(dedicated(absent, fish))).toEqual([]);
+  });
+
+  it('reports approvals that are unused or have been fulfilled', () => {
+    const id = 'craft:process_twisting';
+    const gap = artworkBacklog[id]!;
+    expect(artworkErrors([], artworkBacklog)).toEqual([`${id}: stale backlog entry`]);
+    expect(artworkErrors([{ subject: id, assignment: pending(id), required: true }], {
+      [id]: { ...gap, completion: ref('scenes', 'fish') }
+    })).toEqual([`${id}: stale backlog entry`]);
   });
 });

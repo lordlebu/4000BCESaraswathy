@@ -1,7 +1,7 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import type { DiaryEventEntry } from '../src/content/diaryEvents';
 import type { Journey } from '../src/save';
-import { journeyStorageKey, seedJourney } from './journey-fixture';
+import { journeyFixture, journeyStorageKey, seedJourney } from './journey-fixture';
 import { openRecords } from './records';
 
 // Network failures must reach the image element instead of being handled by the offline cache.
@@ -69,6 +69,54 @@ test('working desert ground frees sandstone once and loads the extraction painti
   await expect(card).toBeHidden();
   await expect(work).toBeEnabled();
   expect(await quarryState()).toEqual({ held: 1, left: 4 });
+});
+
+test('a dacoit night story displays the shared meal painting', { tag: '@production-art' }, async ({ page }) => {
+  const seed = 'camps';
+  const fieldMapId = 'field_map_lothal';
+  const path = `?seed=${seed}&map=${fieldMapId}&door=open&title=skip&events=off&firsts=off&chatter=off`;
+  await page.goto(path + '&hour=12');
+  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __camp?: unknown }).__camp),
+    { timeout: 20_000 }).toBe('function');
+  const camp = await page.evaluate(() => {
+    type Camp = { id: string; kind: string; at: { x: number; y: number } };
+    const campOn = (window as unknown as { __camp: (day: number) => Camp | null }).__camp;
+    for (let day = 1; day <= 36; day++) {
+      const camp = campOn(day);
+      if (camp?.kind === 'dacoits') return { day, ...camp };
+    }
+    return null;
+  });
+  if (!camp) throw new Error('The camps seed must offer a dacoit visit');
+
+  const key = journeyStorageKey(seed);
+  const eventId = 'happening_a_song_about_a_ford';
+  const painting = 'woven-camp-meal-dacoits';
+  const saved = journeyFixture({
+    fieldMapId, travelled: camp.day * 60 * 60 * 1000,
+    flags: [`hospitality:${camp.id}`], seenEvents: ['happening_the_toll_explained']
+  });
+  await page.evaluate(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), { key, saved });
+
+  const speculativeRequests: string[] = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'image' && request.url().includes(eventId)) speculativeRequests.push(request.url());
+  });
+  await page.goto(path + `&hour=22&at=${camp.at.x},${camp.at.y}`);
+  const rest = page.getByRole('button', { name: 'Make camp for the night', exact: true });
+  await expect(rest).toBeEnabled({ timeout: 20_000 });
+  await rest.click();
+  await page.getByRole('dialog').locator('.activity-choice.primary').click();
+
+  const story = page.getByRole('dialog', { name: 'A song about a ford' });
+  await expectDecoded(story.locator('img.activity-scene'), painting);
+  await story.locator('.activity-choices .activity-choice').first().click();
+  await story.getByRole('button', { name: 'Go on' }).click();
+  await expect.poll(() => page.evaluate(({ key, eventId }) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+    return ((saved.diaryEvents ?? []) as DiaryEventEntry[]).filter(entry => entry.eventId === eventId).map(entry => entry.art);
+  }, { key, eventId })).toEqual([{ collection: 'events', key: painting, take: 0 }]);
+  expect(speculativeRequests).toEqual([]);
 });
 
 test.describe('artwork on a touch screen', { tag: '@production-art' }, () => {

@@ -127,8 +127,11 @@ describe('every story beat has its painting', () => {
 describe('every beat on the road or on arriving has a picture', () => {
   it('assigns each story beat its own artwork key', async () => {
     const { beatEvent } = await import('../src/content/storylines');
+    const { eventArtBinding } = await import('../src/ui/eventArt');
     for (const arc of storylines) for (const beat of arc.beats) {
-      expect(beatEvent(arc, beat).art).toBe(beat.art ?? `story-${arc.id}-${beat.id}`);
+      const assignment = eventArtBinding(beatEvent(arc, beat));
+      if (beat.art) expect(assignment).toMatchObject({ state: 'dedicated', art: { key: beat.art } });
+      else expect(assignment?.state).toMatch(/dedicated|text-only/);
     }
   });
 });

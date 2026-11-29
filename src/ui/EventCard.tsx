@@ -21,9 +21,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { type Choice, type GameEvent, choicesFor } from '../content/events';
 import type { AmbientTopic } from '../content/npcDialogue';
-import { artCandidates, type ArtSelection } from './art';
+import type { ArtSelection } from './art';
+import { bindingCandidates, bindingRefs } from './visualBinding';
 import { Artwork } from './Artwork';
-import { eventArtCandidates } from './eventArt';
+import { eventArtBinding, outcomeArtBinding } from './eventArt';
 import { Modal } from './Modal';
 import { StrangerFace } from './StrangerFace';
 import { ProfileButton } from './Profile';
@@ -87,13 +88,17 @@ export function EventCardBody({
     if (taken) nextButton.current?.focus();
   }, [taken]);
 
-  const opening = eventArtCandidates(event, pick);
+  const assigned = eventArtBinding(event);
+  const opening = bindingCandidates(assigned, pick);
   function choose(choice: Choice) {
     if (chosen.current) return;
     chosen.current = true;
-    const separate = choice.outcomeArt && choice.outcomeArt !== event.art;
-    const keepOpening = !separate || choice.reuseOpeningArt === true;
-    const outcome = separate ? artCandidates('events', [choice.outcomeArt], pick) : [];
+    const assignment = outcomeArtBinding(event, choice);
+    const openingRef = bindingRefs(assigned)[0];
+    const outcomeRef = bindingRefs(assignment)[0];
+    const sameArt = openingRef?.folder === outcomeRef?.folder && openingRef?.key === outcomeRef?.key;
+    const keepOpening = sameArt || choice.reuseOpeningArt === true;
+    const outcome = sameArt ? [] : bindingCandidates(assignment, pick);
     setTaken({ line: choice.line, outcome, keepOpening });
     const record = onChoose(choice, keepOpening ? openingShown.current : null, topic);
     if (typeof record === 'function') recordArt.current = record;

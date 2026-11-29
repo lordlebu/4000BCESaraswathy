@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { caravanWitnessEvent } from '../src/content/campHospitality';
-import { preferredArtSelection } from '../src/ui/art';
+import { eventArtCandidates } from '../src/ui/eventArt';
 import { campPeople, campPlacements, doingLine } from '../src/content/campLife';
 import { happeningNow, surroundingsAt } from '../src/content/happenings';
 import { strangersMet } from '../src/content/people';
@@ -61,9 +61,9 @@ describe('Elamite caravan planning', () => {
     const now = { fieldMapId: TWIN_MAP, day: day + 2, shelter: null, holds: [], seen: [], met: keys };
     const welcome = happeningNow({ ...now, occasion: 'arriving' }, roll, { ...vicinity, camp: visit }, [], { kind: 'camp', asked: true });
     expect(welcome?.title).toBe('The western caravan');
-    expect(preferredArtSelection('events', welcome?.art)?.key).toBe('woven-camp-elamite');
+    expect(eventArtCandidates(welcome!)[0]?.key).toBe('woven-camp-elamite');
     const witnessArt = (['arrival', 'departure'] as const).map((moment) =>
-      preferredArtSelection('events', caravanWitnessEvent(visit, moment, TWIN_MAP).art)?.key);
+      eventArtCandidates(caravanWitnessEvent(visit, moment, TWIN_MAP))[0]?.key);
     expect(witnessArt).toEqual(['woven-camp-elamite-arrival', 'woven-camp-elamite-departure']);
     expect(welcome?.choices).toHaveLength(2);
     expect(welcome?.choices.every((choice) => (choice.gives?.length ?? 0) === 0)).toBe(true);
@@ -83,7 +83,7 @@ describe('Elamite caravan planning', () => {
         person, activity: 'meal', meal: true, doing: doingLine(person.kind, person.slot, 'meal', person.elamiteRole)
       }
     }, [], { kind: 'camp-talk', asked: true });
-    expect(preferredArtSelection('events', meal?.art)?.key).toBe('woven-camp-meal-elamite');
+    expect(eventArtCandidates(meal!)[0]?.key).toBe('woven-camp-meal-elamite');
     expect(dialogue.lines.some((line) => line.id === 'elamite-meal-detail')).toBe(true);
   });
 

@@ -7,7 +7,8 @@ import {
   PAINTED_APPEARANCE, bindNpcAppearances, readNpcAppearances, rememberNpcAppearance
 } from '../src/content/npcAppearance';
 import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
-import { artNames, preferredArtSelection } from '../src/ui/art';
+import { artNames } from '../src/ui/art';
+import { eventArtCandidates } from '../src/ui/eventArt';
 import { paintedFaceFor } from '../src/ui/StrangerFace';
 import { TWIN_MAP, twinWorldSeed } from '../src/world/twinGeneration';
 
@@ -72,10 +73,9 @@ describe('Bow and Hearth Level 1', () => {
       { ...camp, caravan: { id: 'caravan:2', route: [camp.at], wagon: 'covered', cargoLayout: 0, thirdRole: 'artisan' } } as const
     ] satisfies Encampment[];
     const offers = hostCamps.map((host) => hospitalityOffer(host, TWIN_MAP));
-    expect(offers.map(({ art }) => art)).toEqual([...kinds, 'elamite'].map((kind) => `woven-camp-sleep-${kind}`));
+    expect(offers.map(offer => eventArtCandidates(offer)[0]?.key)).toEqual([...kinds, 'elamite'].map((kind) => `woven-camp-sleep-${kind}`));
     for (const offer of offers) {
       expect(offer.subjectId).toBe(camp.id);
-      expect(preferredArtSelection('events', offer.art)).toMatchObject({ key: offer.art });
       expect(offer.choices.map(({ id, sets }) => ({ id, sets }))).toEqual([
         { id: 'stay', sets: ['hospitality:camp:2'] },
         { id: 'leave', sets: undefined }

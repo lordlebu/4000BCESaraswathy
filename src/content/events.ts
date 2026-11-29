@@ -164,10 +164,16 @@ export interface GameEvent {
   /** The passage, in the diary's voice. This is the event. */
   prose: string;
   topics?: readonly AmbientTopic[];
-  /** Assigned artwork key in src/ui/events. Missing optional art is omitted. */
-  art: string;
-  /** The actual place that provides context for this discovery or room. */
-  artPlaceId?: string;
+  /** An explicit artwork assignment supplied by a content adapter, when it owns that decision. */
+  art?: string;
+  visualContext?: {
+    template: string;
+    camp?: string;
+    activity?: 'meal' | 'visit' | 'arrival' | 'departure';
+    stage?: import('./elamiteCaravan').CaravanStage;
+  };
+  /** The place that provides context for a discovery or room. */
+  visualPlaceId?: string;
   choices: Choice[];
   /**
    * Whether it can happen more than once.
@@ -194,11 +200,6 @@ interface RawHappening {
   choices: { label: string; line: string; needs?: string[]; grants?: string[]; sets?: string[] }[];
 }
 
-const JOURNEY_EVENT_ART: Readonly<Record<string, string>> = {
-  happening_the_ferry_song: 'journey-aravali-lothal',
-  happening_where_the_sea_was: 'journey-dwarka-lothal'
-};
-
 /**
  * One of canon's happenings, as the game's event.
  *
@@ -223,7 +224,6 @@ export function fromCanon(h: RawHappening): GameEvent {
       ...(h.requires_flags ? {flags:h.requires_flags} : {})
     }),
     prose: h.prose,
-    art: JOURNEY_EVENT_ART[h.id] ?? h.id,
     choices: h.choices.map((c, i) => ({
       id: `c${i}`,
       label: c.label,

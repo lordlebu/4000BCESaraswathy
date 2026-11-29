@@ -78,17 +78,14 @@ describe('the card with a stranger on it', () => {
   });
 });
 
-describe('a road happening with no painting of its own', () => {
-  // The owner, 3 October 2026: crossing from Lothal, the road's card showed its painting and the
-  // ferry song after it came up blank. The road's own painting is the last thing tried, so the card
-  // keeps a picture -- and the happening's own painting still wins the day one is made.
-  const ferry = (over: Partial<GameEvent> = {}): GameEvent => {
-    const { stranger: _none, ...plain } = event({ id: 'happening_the_ferry_song', title: 'The ferry song', occasion: 'journey', art: 'happening_the_ferry_song', ...over });
+describe('intentional event artwork', () => {
+  const commission = (over: Partial<GameEvent> = {}): GameEvent => {
+    const { stranger: _none, ...plain } = event({ id: 'story:storyline_twin_kang_bust:commission', title: 'The commission', occasion: 'journey', art: undefined, ...over });
     return plain;
   };
 
-  it('omits the picture when the card has no art', () => {
-    const { baseElement } = render(<EventCard event={ferry()} holds={[]} onChoose={() => {}} onClose={() => {}} />);
+  it('omits the picture for a declared text-only card', () => {
+    const { baseElement } = render(<EventCard event={commission()} holds={[]} onChoose={() => {}} onClose={() => {}} />);
     expect(baseElement.querySelector('img.activity-scene')).toBeNull();
     expect(baseElement.querySelector('.activity-scene-blank')).toBeNull();
   });

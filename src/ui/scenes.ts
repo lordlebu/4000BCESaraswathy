@@ -1,17 +1,150 @@
-import { artCandidates, artCount } from './art';
+import { artCount } from './art';
 import type { Material } from '../content/making';
+import { CAVE_POI } from '../content/twinStories';
+import {
+  bindingCandidates, bindingRefs, contextualBinding, dedicated, pending, ref, shared, textOnly,
+  type VisualBinding, type VisualRule
+} from './visualBinding';
 
 export interface SceneSubject {
-  activity: 'gathering' | 'crafting' | 'resting';
+  activity: 'gathering';
   materialId?: string;
-  worksStone?: boolean;
 }
 
 export function gatheringSceneSubject(material: Material): SceneSubject {
-  return { activity: 'gathering', materialId: material.id, worksStone: material.classes.includes('stone') };
+  return { activity: 'gathering', materialId: material.id };
 }
 
-/** The assigned activity painting. Seeded takes depict the same activity. */
+export type NightMoment = 'midnight' | 'dawn';
+export const NIGHT_MOMENTS: readonly NightMoment[] = ['midnight', 'dawn'];
+
+/** Activities on climbing ground share the same terrain. */
+export const GROUND_GROUP: Readonly<Record<string, string>> = {
+  hills: 'high',
+  mountains: 'high',
+  snow: 'high',
+  sky_underside: 'high'
+};
+
+export const NIGHT_GROUND_GROUP: Readonly<Record<string, string>> = { ...GROUND_GROUP, sky_island: 'high' };
+
+const scene = (key: string) => dedicated(ref('scenes', key));
+const reuse = (key: string) => shared(ref('scenes', key));
+const compactGathering = textOnly('The field card describes the material and the result of a routine take in prose.');
+
+const actions: Readonly<Record<string, VisualBinding>> = {
+  stoop: scene('stoop'),
+  stalk: scene('stalk'),
+  work: scene('work'),
+  fish: scene('fish'),
+  rest: scene('rest')
+};
+
+const craft: Readonly<Record<string, VisualBinding>> = {
+  'work:knapping': reuse('work'),
+  'work:smelting': scene('work-smelting'),
+  'work:grinding': scene('work-grinding'),
+  'work:casting': scene('work-casting'),
+  'work:pressing': scene('work-pressing'),
+  'stoop:carving': scene('stoop-carving'),
+  'stoop:weaving': scene('stoop-weaving'),
+  'stoop:spinning': scene('stoop-spinning'),
+  'stoop:twisting': pending('craft:process_twisting'),
+  'stoop:retting': scene('stoop-retting'),
+  'stoop:tanning': scene('stoop-tanning'),
+  'stoop:boatbuilding': scene('stoop-boatbuilding'),
+  'stoop:purifying': scene('stoop-purifying'),
+  'stalk:firing': scene('stalk-firing'),
+  'stalk:cooking': scene('stalk-cooking'),
+  'stalk:brewing': scene('stalk-brewing'),
+  'stalk:drying': scene('stalk-drying')
+};
+
+const shelters: Readonly<Record<string, VisualBinding>> = {
+  palace: scene('rest-palace'),
+  settlement: scene('rest-settlement'),
+  roof: scene('rest-roof'),
+  camp: scene('rest-camp'),
+  tent: scene('rest-tent'),
+  dugout: scene('rest-dugout'),
+  bedroll: scene('rest-bedroll')
+};
+
+export const nightRules: readonly VisualRule[] = [
+  { when: { place: CAVE_POI, moment: 'midnight' }, binding: scene('rest-windward-cave-midnight') },
+  { when: { place: CAVE_POI, moment: 'dawn' }, binding: scene('rest-windward-cave-dawn') },
+  { when: { place: 'other', shelter: 'none', moment: 'midnight' }, binding: scene('rest-none-midnight') },
+  { when: { place: 'other', shelter: 'none', moment: 'dawn' }, binding: scene('rest-none-dawn') },
+  { when: { place: 'other', shelter: 'bedroll', terrain: 'high', moment: 'midnight' }, binding: scene('rest-bedroll-high-midnight') },
+  { when: { place: 'other', shelter: 'bedroll', terrain: 'high', moment: 'dawn' }, binding: scene('rest-bedroll-high-dawn') },
+  { when: { place: 'other', shelter: 'bedroll', terrain: 'high', ground: 'snow', moment: 'midnight' }, binding: scene('rest-bedroll-snow-midnight') }
+];
+
+// These rules name the action and the material shown in each inspected ground painting.
+export const gatheringRules: readonly VisualRule[] = [
+  { when: { gesture: 'stalk' }, binding: scene('stalk-follow') },
+  { when: { gesture: 'fish' }, binding: reuse('fish') },
+  { when: { gesture: 'work', material: 'sandstone' }, binding: shared(ref('events', 'woven-underneath')) },
+  { when: { gesture: 'work', material: 'flint' }, binding: reuse('work') },
+  { when: { gesture: 'work', ground: 'coast', material: 'flint' }, binding: scene('work-coast') },
+  { when: { gesture: 'work', ground: 'coast', material: 'scar_glass' }, binding: reuse('work-coast') },
+  { when: { gesture: 'work', terrain: 'high', material: 'basalt' }, binding: scene('work-high') },
+  { when: { gesture: 'work', ground: 'river', material: 'river_clay' }, binding: scene('work-river') },
+  { when: { gesture: 'work', ground: 'wetland', material: 'river_clay' }, binding: reuse('work-river') },
+  { when: { gesture: 'stoop', ground: 'coast', material: 'reed_fibre' }, binding: scene('stoop-coast') },
+  { when: { gesture: 'stoop', ground: 'wetland', material: 'reed_fibre' }, binding: reuse('stoop') },
+  { when: { gesture: 'stoop', ground: 'river', material: 'reed_fibre' }, binding: reuse('stoop') },
+  ...['pippali', 'haritaki_fruit'].map<VisualRule>(material => ({
+    when: { gesture: 'stoop', ground: 'forest', material }, binding: reuse('stoop-forest')
+  })),
+  ...['mountain_tea', 'snow_moss', 'aconite_root', 'sky_moss'].map<VisualRule>(material => ({
+    when: { gesture: 'stoop', terrain: 'high', material }, binding: reuse('stoop-high')
+  })),
+  { when: { gesture: 'stoop', ground: 'plains', material: 'mustard_seed' }, binding: reuse('stoop-plains') },
+  { when: { gesture: 'stoop', ground: 'plains', material: 'delta_rice' }, binding: scene('stoop-plains') },
+  { when: { gesture: 'stoop', terrain: 'sky_island', material: 'sky_moss' }, binding: scene('stoop-sky_island') }
+];
+
+export function sceneBinding(
+  gesture: string,
+  variant?: string | null,
+  moment?: NightMoment | null,
+  ground?: string | null,
+  placeId?: string | null,
+  subject?: SceneSubject
+): VisualBinding | undefined {
+  if (gesture === 'rest') {
+    const context = {
+      place: placeId === CAVE_POI ? CAVE_POI : 'other', shelter: variant ?? '',
+      moment: moment ?? '', ground: ground ?? '', terrain: NIGHT_GROUND_GROUP[ground ?? ''] ?? ''
+    };
+    return contextualBinding(context, nightRules) ?? (variant ? shelters[variant] : actions.rest);
+  }
+
+  if (subject?.activity === 'gathering' && subject.materialId) {
+    const biome = variant ?? '';
+    const material = subject.materialId.replace(/^material_/, '');
+    const context = { gesture, ground: biome, terrain: GROUND_GROUP[biome] ?? biome, material };
+    return contextualBinding(context, gatheringRules) ?? (gesture === 'work' || gesture === 'stoop' ? compactGathering : undefined);
+  }
+
+  if (gesture === 'stalk' && variant === 'follow') return scene('stalk-follow');
+  if (gesture === 'fish') return actions.fish;
+  return variant ? craft[`${gesture}:${variant}`] : actions[gesture];
+}
+
+export function sceneCandidates(
+  gesture: string,
+  variant?: string | null,
+  pick = 0,
+  moment?: NightMoment | null,
+  ground?: string | null,
+  placeId?: string | null,
+  subject?: SceneSubject
+) {
+  return bindingCandidates(sceneBinding(gesture, variant, moment, ground, placeId, subject), pick);
+}
+
 export function sceneFor(
   gesture: string,
   variant?: string | null,
@@ -24,83 +157,13 @@ export function sceneFor(
   return sceneCandidates(gesture, variant, pick, moment, ground, placeId, subject)[0]?.url ?? null;
 }
 
-export function sceneCandidates(
-  gesture: string,
-  variant?: string | null,
-  pick = 0,
-  moment?: NightMoment | null,
-  ground?: string | null,
-  placeId?: string | null,
-  subject?: SceneSubject
-) {
-  if (gesture === 'work' && subject?.activity === 'gathering' && subject.materialId === 'material_sandstone') {
-    // The field painting shows hands freeing a reddish stone from dry soil. The base work
-    // painting shows cobble knapping, and the high-ground scene was painted for basalt.
-    return [
-      ...artCandidates('scenes', [variant && `work-${variant}`], pick),
-      ...artCandidates('events', ['woven-underneath'], pick)
-    ];
-  }
-  if (gesture === 'stalk' && subject?.activity === 'gathering') variant = 'follow';
-  const key = sceneKey(gesture, variant, moment, ground, placeId);
-  const keys = [key];
-  if (gesture !== 'rest' && variant) keys.unshift(`${gesture}-${variant}`);
-  if (gesture === 'rest' && placeId !== 'poi_northwest_cave_camp') {
-    if (variant === 'bedroll') {
-      if (key === 'rest-bedroll-snow-midnight') keys.push('rest-bedroll-high-midnight');
-      keys.push('rest-bedroll');
-      if (moment !== 'dawn') keys.push('rest');
-    }
-    if (variant === 'none') keys.push('rest-none');
-  } else if (subject?.activity === 'gathering') {
-    if (gesture === 'work' && subject.worksStone) keys.push('work');
-    if (gesture === 'stoop' && variant === 'wetland' && subject.materialId === 'material_reed_fibre') keys.push('stoop');
-  }
-  if (gesture === 'fish') keys.push('fish');
-  return artCandidates('scenes', keys, pick);
-}
-
-/** The asset key selected by this activity and its circumstances. */
 export function sceneKey(
-  gesture: string,
-  variant?: string | null,
-  moment?: NightMoment | null,
-  ground?: string | null,
-  placeId?:string|null
+  gesture: string, variant?: string | null, moment?: NightMoment | null, ground?: string | null,
+  placeId?: string | null, subject?: SceneSubject
 ): string | null {
-  if (gesture === 'rest') {
-    if (placeId === 'poi_northwest_cave_camp') return moment ? `rest-windward-cave-${moment}` : null;
-    if (variant === 'none') return moment ? `rest-none-${moment}` : null;
-    if (variant === 'bedroll' && moment && ground && NIGHT_GROUND_GROUP[ground] === 'high') {
-      return ground === 'snow' && moment === 'midnight' ? 'rest-bedroll-snow-midnight' : `rest-bedroll-high-${moment}`;
-    }
-    return variant ? `rest-${variant}` : 'rest';
-  }
-  if (!variant || (gesture === 'work' && variant === 'knapping')) return gesture;
-  const groundScenes = gesture === 'stoop' ? ['coast', 'forest', 'high', 'plains', 'sky_island']
-    : gesture === 'work' ? ['coast', 'high', 'river'] : [];
-  const group = GROUND_GROUP[variant];
-  const subject = group && groundScenes.includes(group) ? group : variant;
-  return `${gesture}-${subject}`;
+  return bindingRefs(sceneBinding(gesture, variant, moment, ground, placeId, subject))[0]?.key ?? null;
 }
 
-export type NightMoment = 'midnight' | 'dawn';
-export const NIGHT_MOMENTS: readonly NightMoment[] = ['midnight', 'dawn'];
-
-/** Activities on climbing ground share the same subject. */
-export const GROUND_GROUP: Readonly<Record<string, string>> = {
-  hills: 'high',
-  mountains: 'high',
-  snow: 'high',
-  // The underside of a floating island is a rock face with roots hanging off it: climbed, not
-  // walked. The top of one is not, and has its own painting.
-  sky_underside: 'high'
-};
-
-/** A night on a sky island uses the high-ground bedroll scene. */
-export const NIGHT_GROUND_GROUP: Readonly<Record<string, string>> = { ...GROUND_GROUP, sky_island: 'high' };
-
-/** How many exist. Used by a test, to keep the loader honest about an empty folder. */
 export function sceneCount(): number {
   return artCount('scenes');
 }

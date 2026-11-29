@@ -51,7 +51,7 @@ function ExaminationCard({ alternatives, blocked, onSelect, onContinue, next, on
 export default function ExamineWindow(props: ExamineProps) {
   return (
     <Modal open label="Examine location" onClose={props.onClose} veilClassName="diary-veil activity-veil">
-      <ExaminationCard key={`${props.event.id}:${props.event.artPlaceId ?? ''}`} {...props} />
+      <ExaminationCard key={`${props.event.id}:${props.event.visualPlaceId ?? ''}`} {...props} />
     </Modal>
   );
 }

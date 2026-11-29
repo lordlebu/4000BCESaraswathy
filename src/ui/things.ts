@@ -1,23 +1,16 @@
 import { item, material } from '../content/making';
-import { artCount, art, artCandidates } from './art';
-import type { MarkKind } from './marks';
+import { markBinding, type MarkKind } from './marks';
+import { bindingCandidates, textOnly, type VisualBinding } from './visualBinding';
 
-export function thingCandidates(id?: string, word?: { namespace: MarkKind; value: string }) {
+const inventoryGlyph = textOnly('Inventory and workshop rows use the object or material glyph.');
+
+export function thingBinding(id?: string, word?: { namespace: MarkKind; value: string }): VisualBinding {
   const kind = id ? item(id)?.kind : null;
   const materialClass = id ? material(id)?.classes[0] : null;
-  const category = kind ? `kind-${kind}` : materialClass ? `class-${materialClass}` : null;
-  return [
-    ...artCandidates('things', [id, category]),
-    ...artCandidates('marks', [category ?? (word ? `${word.namespace}-${word.value}` : null)])
-  ];
+  if (kind || materialClass) return inventoryGlyph;
+  return word ? markBinding(word.namespace, word.value) : inventoryGlyph;
 }
 
-/** The exact painted item or material. */
-export function thingArt(id: string): string | null {
-  return art('things', id);
-}
-
-/** How many exist. Used by a test, to keep the loader honest about an empty folder. */
-export function thingArtCount(): number {
-  return artCount('things');
+export function thingCandidates(id?: string, word?: { namespace: MarkKind; value: string }) {
+  return bindingCandidates(thingBinding(id, word));
 }

@@ -20,7 +20,7 @@ import { markFor } from '../src/ui/marks';
 import { sceneFor } from '../src/ui/scenes';
 import { portraitFor, portraitNames } from '../src/ui/portraits';
 import { placeArt, placeArtCount } from '../src/ui/places';
-import { thingArt, thingArtCount } from '../src/ui/things';
+import { thingBinding, thingCandidates } from '../src/ui/things';
 
 describe('the art registry', () => {
   it('preserves the seeded take and orders editions before compatible subjects', () => {
@@ -99,9 +99,9 @@ describe('the two folders opened for the art still to come', () => {
    */
   it('report nothing and draw nothing, without complaint', () => {
     expect(placeArtCount()).toBeGreaterThanOrEqual(0);
-    expect(thingArtCount()).toBeGreaterThanOrEqual(0);
     expect(placeArt('poi_nobody_will_ever_paint')).toBeNull();
-    expect(thingArt('item_nobody_will_ever_paint')).toBeNull();
+    expect(thingBinding('item_nobody_will_ever_paint').state).toBe('text-only');
+    expect(thingCandidates('item_nobody_will_ever_paint')).toEqual([]);
   });
 
   it('uses an approved kind view and omits a road painting at an island landing', () => {

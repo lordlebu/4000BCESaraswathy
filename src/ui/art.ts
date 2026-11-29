@@ -1,26 +1,5 @@
-// Every painted thing in the interface, in one registry.
-//
-// **The rule the four art folders already worked by, made into one mechanism: adding art takes no
-// code.** Drop a file into `src/ui/plates/` named after a species, or `src/ui/portraits/` named
-// after a person, and it appears. Nothing to register, no list to keep in step. A list is one more
-// thing to drift, and this project has paid for that kind of drift more than once.
-//
-// **What is new is that adding a whole new *kind* of art now takes no code either.** `plates.ts`,
-// `marks.ts`, `scenes.ts` and `portraits.ts` were four files of the same twenty lines with four
-// different globs, so a fifth kind of picture meant a fifth copy -- and the copies had already
-// started to disagree, one admitting SVG and three not. The glob below is one directory level
-// wider than any of theirs, so a new folder under `src/ui/` is picked up by existing code the
-// moment somebody puts a file in it.
-//
-// That matters because of what is coming. The art queue is long and deliberately not a blocker:
-// paintings for the points of interest, for the things the workshop makes, for each of canon's
-// seventeen processes, for the shelter a night is spent under. **None of it gates any mechanic.**
-// Missing files return null. `docs/art-placement.md` records the names this registry resolves.
-//
-// The four named modules stay as the doors callers use. They are one line each now, and they keep
-// their headers, because the *naming rules* differ between folders and that is the part that has
-// actually cost time: a plate is named after the **engine** id and a portrait after the bare
-// person.
+// The interface artwork registry. Visual bindings decide what a slot depicts and this module
+// resolves stable keys to build URLs. A registered asset can serve multiple approved bindings.
 
 /**
  * Every image under a direct subfolder of `src/ui/`, keyed by folder and then by bare filename.
@@ -109,9 +88,7 @@ export function artTakes(folder: string, name: string): readonly string[] {
 const EMPTY: readonly string[] = Object.freeze([]);
 
 /**
- * One painting of this thing, or null — which is the usual answer and not a problem.
- *
- * Optional illustrations are omitted when the exact asset is absent.
+ * Resolve one take of an exact registry key.
  *
  * **`pick` chooses between takes and must be seeded, never random.** The determinism rule in this
  * codebase is absolute — the same seed must produce the same world and the same journal text — and
