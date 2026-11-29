@@ -15,6 +15,8 @@ listed at the end.
 > **Current implementation.** Road companions, ordinary camps, western caravan residents and
 > the visiting cave cook use the shared NPC factory. The current journey retains the IDs, names
 > and saved portrait kits of people already met. Older journey versions are retired at load.
+> Procedural given names are culturally specific and unisex, with deterministic allocation from
+> the existing pools. See the [canonical naming convention](generated-npcs.md#canonical-naming-convention).
 > The original design below is kept as history.
 >
 > [Generated NPCs and dialogue](generated-npcs.md) · [Portrait audit](npc-portrait-audit.md)
@@ -275,8 +277,8 @@ is a *noun*, so it is canon's.
 - **Dealt by rendezvous hash** in `givenNameFor`: the same stranger has the same name everywhere,
   and a name added to canon renames nobody already known.
 - **Learned, not shown.** The road shows you "a carrier, with a loaded back"; any choice you make
-  at a first meeting ends with their name, and *"A face you know"* opens with it. Names are
-  ungendered, as canon's are, so a name can never contradict a face.
+  at a first meeting ends with their name, and *"A face you know"* opens with it. Each people's
+  pool is unisex by design.
 - **A new guard in `test/adapterCoverage.test.ts`**: every *collection* a bundle ships must be
   declared, not only every field. `peoples` passed every existing check while nothing read it.
 

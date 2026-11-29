@@ -8,6 +8,10 @@ shoulders framing are the portraits' own, from `docs/portrait-prompts.md`, so a 
 painted portrait without looking like a different game. What differs is the clothing, and that
 difference is deliberate — see below.
 
+These groups guide the artwork. Procedural given names follow the
+[canonical naming convention](generated-npcs.md#canonical-naming-convention) and are unisex
+within each culture.
+
 ## Getting them in
 
 Save what comes back into `assets/source/faces/` under the name each block gives, then:

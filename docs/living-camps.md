@@ -29,7 +29,9 @@ All six recommendations taken:
 
 1. **Only road company visit or trade, never canon's named people.** A named person at a dacoit fire
    is a claim about them, and canon makes those.
-2. **Camp people are the game's**, like road company: generated, with names from canon's peoples.
+2. **Camp people are generated**, like road company. Their culturally specific, unisex given names
+   are allocated deterministically from the existing pools. See the
+   [canonical naming convention](generated-npcs.md#canonical-naming-convention).
 3. **The trodden way is drawn, never priced.** It costs what its ground costs. The walk is the point.
 4. **One camp per map at a time**, as before.
 5. **Back-to-back camps stay.** With pitching and striking drawn, one camp leaving the evening before
