@@ -12,3 +12,4 @@ export { WorkshopPanel } from './WorkshopPanel';
 export { StrangerFace } from './StrangerFace';
 export { hospitalityOffer } from '../content/campHospitality';
 export { enkiduEncounter } from '../content/enkiduEncounter';
+export { happeningNow, surroundingsAt } from '../content/happenings';

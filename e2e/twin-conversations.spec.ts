@@ -1,5 +1,5 @@
 import { examineFirst } from './context-event';
-import { seedJourney } from './journey-fixture';
+import { journeyStorageKey, seedJourney } from './journey-fixture';
 import { expect, test } from '@playwright/test';
 
 const base = '?map=field_map_twins&seed=twin-review&door=open&firsts=off&chatter=off&events=off';
@@ -66,6 +66,7 @@ test('the carrier recognises the reed bank observation and remembers the same fa
   await openProfile.click();
   const description = profile.getByText(/They want to/);
   await expect(description).toBeVisible();
+  await expect(description).toContainText(/clay jars|market gate/);
   const biography = await description.textContent();
   await profile.getByRole('button', { name: 'Close' }).click();
   await shareReeds.click();
@@ -85,6 +86,25 @@ test('the carrier recognises the reed bank observation and remembers the same fa
   await expect(card.locator('img.stranger-face')).toHaveAttribute('src', portrait!);
   await openProfile.click();
   await expect(description).toHaveText(biography!);
+});
+
+test('the carrier describes the finished likeness without changing the quest', async ({ page }) => {
+  const unveiling = 'story:storyline_twin_kang_bust:unveiling';
+  await seedJourney(page, 'twin-review', { flags: [unveiling], seenEvents: ['happening_valley_seam'] });
+  await page.goto(base + '&hour=18&at=46,33');
+  const row = page.locator('.tile-action button', { hasText: 'Walk with the carrier' });
+  await expect(row).toBeEnabled({ timeout: 30_000 });
+  await row.click();
+  const card = page.locator('.activity-card');
+  await card.getByRole('button', { name: 'Ask what people have heard' }).click();
+  await expect(card.locator('.event-topic-reply')).toContainText('the finished likeness');
+  await card.getByRole('button', { name: 'Ask what happened next' }).click();
+  await expect(card.locator('.event-topic-reply')).toContainText('roots lift the floor');
+  await card.getByRole('button', { name: 'Walk together a while' }).click();
+  await card.getByRole('button', { name: 'Go on', exact: true }).click();
+  const journey = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), journeyStorageKey('twin-review'));
+  await expect.poll(async () => (await journey()).met).toContain('field_map_twins:company_carrier');
+  expect((await journey()).flags).toEqual([unveiling]);
 });
 
 test.describe('touch conversations', () => {

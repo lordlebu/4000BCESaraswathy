@@ -4,6 +4,7 @@ import { TWIN_MAP } from '../world/twinGeneration';
 import type { BiomeId } from '../world/types';
 import { tileHash } from '../world/rng';
 import type { CampActivity, CampSlot } from './campLife';
+import type { CaravanStage } from './elamiteCaravan';
 import type { CampKind } from './encampments';
 import type { Standing } from './standing';
 import type { StrangerCulture } from './travellers';
@@ -36,7 +37,7 @@ type Context = {
   culture?: StrangerCulture | null;
 } & (
   | { road: true; culture: StrangerCulture | null; biome: BiomeId; standing: Standing; warm: boolean }
-  | { road: false; kind: CampKind; slot: CampSlot; activity?: CampActivity; elamite?: boolean; cook?: boolean }
+  | { road: false; kind: CampKind; slot: CampSlot; activity?: CampActivity; stage?: CaravanStage; elamite?: boolean; cook?: boolean }
 );
 
 interface Conditions {
@@ -51,6 +52,7 @@ interface Conditions {
   kind?: string;
   slot?: string;
   activity?: string;
+  stage?: CaravanStage;
   held?: string;
   completed?: string;
   missing?: string;
@@ -99,6 +101,7 @@ function fits(
     (!when.occupation || Boolean(context.occupation?.toLowerCase().includes(when.occupation))) &&
     (!when.kind || (!context.road && context.kind === when.kind)) &&
     (!when.slot || (!context.road && context.slot === when.slot)) &&
+    (!when.stage || (!context.road && context.stage === when.stage)) &&
     (!when.activity || (!context.road && context.activity === when.activity)) &&
     (!when.held || Boolean(context.holds?.includes(when.held))) &&
     (!when.completed || Boolean(context.completed?.includes(when.completed))) &&

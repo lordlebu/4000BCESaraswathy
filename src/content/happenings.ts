@@ -149,6 +149,7 @@ export interface Surroundings {
 
 /** Somebody at a camp, as the talk row hands them over: who, and what the hour has them doing. */
 export interface CampTalk {
+  stage?: import('./elamiteCaravan').CaravanStage;
   person: CampPerson;
   activity?: CampActivity;
   /** The rest of "{name} ...", from `doingLine`. */
@@ -694,7 +695,7 @@ const campTalk: Template = ({ campPerson }, _roll, now) => {
     entry.subjectId === person.campId && entry.campResidents?.includes(id));
   const context = {
     ...npcContext(event.stranger!, now), road: false as const, kind: person.kind,
-    slot: person.slot, activity: campPerson.activity, elamite: Boolean(person.elamiteRole),
+    slot: person.slot, activity: campPerson.activity, stage: campPerson.stage, elamite: Boolean(person.elamiteRole),
     cook: person.cook, sharedMeal, sharedNight
   };
   const topics = ambientTopics(id, context, now.day, now.last);

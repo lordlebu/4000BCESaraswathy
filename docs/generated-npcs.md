@@ -5,14 +5,27 @@ are and what they do in the map and camp data. Provide their culture, an occupat
 wardrobe. Use the same generated person when drawing their figure, opening an event and
 reconstructing them in Records. Canon retains named characters, progression and regional facts.
 
+## Canonical naming convention
+
+All procedural NPC given names are culturally specific and unisex by design. Road companions,
+camp residents and the visiting cook draw from the existing pools for their peoples. Western
+caravan residents draw from their existing Elamite role lists, whose names follow the same
+unisex convention.
+
+Keep the existing pools and deterministic allocation. The road roster uses the journey seed
+and map-qualified NPC IDs. Ordinary camps use the camp ID and resident slot. The visiting cook
+uses the journey seed and visit cycle, and the western caravan uses the seed, visit cycle and
+role. Portrait gender and age describe the artwork. Every name in the relevant pool is eligible
+regardless of those traits.
+
 ## Identity and appearance
 
 - `src/content/npcFactory.ts` deals a whole roster together. Existing saved kits keep their
   priority. The roster uses as many distinct compatible watercolors as it can, then uses the
   least repeated ones for the remaining slots. Faces known from neighbouring roads and the
   previous camp weigh against a repeat when there is an alternative.
-- Names come from the existing culture or caravan lists. A person's map-qualified ID and journey
-  seed determine their profile. The profile is derived when conversation needs it. It includes
+- A person's map-qualified ID and journey seed determine their profile. The profile is derived
+  when conversation needs it. It includes
   the age and gender depicted in the art, two traits, background, motivation, language and
   internal attributes from 1 to 5. Attribute rolls are independent of culture and appearance.
 - Temporary cave cooks return through the camp roster and use the same conversation cards.

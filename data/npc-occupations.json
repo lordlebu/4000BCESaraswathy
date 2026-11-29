@@ -1,0 +1,218 @@
+{
+  "trades": [
+    {
+      "roles": [
+        "carrier"
+      ],
+      "histories": [
+        [
+          "first carried clay jars between households",
+          "find a lighter way to lash the jars"
+        ],
+        [
+          "began by helping a parent at the market gate",
+          "save enough cord for a proper shoulder sling"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "head drover",
+        "drover"
+      ],
+      "histories": [
+        [
+          "learned to count lambs by the sound of their mothers",
+          "bring the youngest animals through their first dry season"
+        ],
+        [
+          "took over a fold when an uncle could no longer travel",
+          "find a grazing place with an easy path to water"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "gate-mender",
+        "rope-hand"
+      ],
+      "histories": [
+        [
+          "used to twist rope in a yard by the water",
+          "find fibres that will hold through a wet night"
+        ],
+        [
+          "learned to mend gates from the woman who looked after the fold",
+          "teach someone to splice a broken rope"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "milker"
+      ],
+      "histories": [
+        [
+          "grew up carrying milk to the neighbouring hearths",
+          "keep enough milk for the young animals"
+        ],
+        [
+          "used to trade curds for salt",
+          "find a pot with a lid that will stay on the pail"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "cook"
+      ],
+      "histories": [
+        [
+          "learned to cook for a house that always had guests",
+          "learn what the next camp puts in its pot"
+        ],
+        [
+          "spent a season tending a pot for people travelling without one",
+          "keep enough aside for whoever comes late"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "lamp-keeper",
+        "pilgrim",
+        "elder"
+      ],
+      "histories": [
+        [
+          "learned the evening songs while tending lamps at a wayside shelter",
+          "carry one household’s song to the next fire"
+        ],
+        [
+          "used to prepare wicks for people returning after dark",
+          "leave each wayside lamp ready for the next traveller"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "the one with the map",
+        "lookout"
+      ],
+      "histories": [
+        [
+          "used to mark bends in the road on clay scraps",
+          "find a landmark that can be seen from both banks"
+        ],
+        [
+          "learned bearings by walking the same ridge in different seasons",
+          "put a name to the way home in bad weather"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "headman",
+        "tally-keeper"
+      ],
+      "histories": [
+        [
+          "learned to settle quarrels over borrowed tools",
+          "return every loan before the camp moves"
+        ],
+        [
+          "used to keep a tally of baskets at the market",
+          "remember who is still owed a share"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "dolmen-keeper"
+      ],
+      "histories": [
+        [
+          "learned the pauses between flute notes from an older keeper",
+          "remember which songs belong to which stones"
+        ],
+        [
+          "used to make the bells for people working up on the plateau",
+          "carry a damaged bell to someone who can set it right"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "caravan master"
+      ],
+      "histories": [
+        [
+          "began on the west road carrying water for the wagon crew",
+          "bring every person and jar home safely"
+        ],
+        [
+          "learned the western bends from a driver who counted them in shade",
+          "find a place where the wagon can turn without blocking the track"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "wagon handler"
+      ],
+      "histories": [
+        [
+          "learned to fit a harness on an animal that would not stand still",
+          "find softer padding before the next long haul"
+        ],
+        [
+          "used to watch the first team out of the yard",
+          "give the draft animal a stretch of easy ground"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "seal-keeper",
+        "travelling artisan"
+      ],
+      "histories": [
+        [
+          "learned to check clay impressions by lamplight",
+          "return borrowed tools and jars to the right households"
+        ],
+        [
+          "used to work at the edge of a potter’s yard",
+          "find clay that takes a clear mark without crumbling"
+        ]
+      ]
+    },
+    {
+      "roles": [
+        "textile merchant",
+        "wool dresser",
+        "caravan apprentice"
+      ],
+      "histories": [
+        [
+          "learned to fold cloth with the edge uppermost",
+          "bring home a sample of how people dress wool here"
+        ],
+        [
+          "started by carrying woven pieces from loom to market",
+          "learn which local cloth holds its shape in damp air"
+        ]
+      ]
+    }
+  ],
+  "company": [
+    [
+      "learned the footpaths by taking messages between households",
+      "find someone who remembers the old route"
+    ],
+    [
+      "spent a season helping at other people’s hearths",
+      "repay a kindness from the last stop"
+    ]
+  ]
+}
