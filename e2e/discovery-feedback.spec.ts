@@ -39,9 +39,14 @@ test('a conversation grant waits until the conversation closes and can be dismis
   await page.goto('/?seed=discovery-grant&map=field_map_aravali&at=poi_kept_stones&hour=12');
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.locator('.who', { hasText: 'Dala' }).click();
-  await expect(page.locator('.conversation .dialogue-beat')).toBeVisible();
+  const dock = page.locator('.dock[data-occupant="conversation"]');
+  await expect(dock).toBeVisible();
+  // The dock changes occupant immediately, then loads the conversation panel on demand.
+  const conversation = dock.locator('.conversation');
+  await conversation.waitFor({ state: 'visible' });
+  await expect(conversation.locator('.dialogue-beat')).toBeVisible();
   await expect(page.locator('.discovery-notice')).toHaveCount(0);
-  await page.locator('.conversation').getByRole('button', { name: 'Back', exact: true }).click();
+  await conversation.getByRole('button', { name: 'Back', exact: true }).click();
   const notice = page.locator('.discovery-notice');
   await expect(notice).toContainText('Discovery noticed');
   await expect(notice).toContainText('The Kept Wall');
