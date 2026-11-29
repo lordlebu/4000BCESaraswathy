@@ -8,7 +8,8 @@ import { strangersMet } from '../src/content/people';
 import { fieldMap } from '../src/content/places';
 import type { Rumour } from '../src/content/rumours';
 import { ambientTopics } from '../src/content/npcDialogue';
-import { npcProfile } from '../src/content/npcFactory';
+import { npcProfile, npcWardrobe } from '../src/content/npcFactory';
+import { APPEARANCE_KITS, PAINTED_APPEARANCE } from '../src/content/npcAppearance';
 import { twinCampDressingSpots, twinCampRouteTiles } from '../src/content/twinCampDressing';
 import { travellersOn, walkedRoad } from '../src/content/travellers';
 import { paintedFaceFor } from '../src/ui/StrangerFace';
@@ -30,6 +31,44 @@ const smallTalk = { kind: 'small-talk', asked: true };
 const campTalk = { kind: 'camp-talk', asked: true };
 
 describe('Twin Cities ambient conversations', () => {
+  it('makes every existing watercolor available in a compatible generated wardrobe', () => {
+    const wardrobes = [
+      ['harappan', 'traveller-carrier', false], ['maru', 'traveller-nomad', false],
+      ['kia', 'traveller-carrier', false], ['kia', 'traveller-carrier', true],
+      ['asura_hybrid', 'traveller-asura', false]
+    ] as const;
+    const used = new Set(wardrobes.flatMap(([culture, body, elder]) => {
+      const bodies = npcWardrobe(culture, body, elder);
+      return APPEARANCE_KITS.filter((kit) => kit.culture === culture && bodies.includes(kit.look.body))
+        .map(({ look }) => look.portraitId);
+    }));
+    expect([...used].sort()).toEqual(Object.keys(PAINTED_APPEARANCE).sort());
+  });
+
+  it('uses observation to choose the Lothal topic and craft to open a same-card follow-up', () => {
+    const map = 'field_map_lothal';
+    const context = { ...road, map, biome: 'coast' as const, occupation: 'carrier' };
+    const id = `${map}:company_carrier`;
+    const skills = { observation: 4, endurance: 2, craft: 2 };
+    const local = (attributes: typeof skills) =>
+      ambientTopics(id, { ...context, attributes }, 9).find(({ id }) => id === 'notice');
+    expect(local({ ...skills, observation: 2 })).toBeUndefined();
+    expect(local(skills)?.line).toContain('slack line');
+    expect(local(skills)?.followUps).toBeUndefined();
+    expect(local({ ...skills, craft: 4 })?.followUps?.[0]?.line).toContain('soft mud');
+  });
+
+  it('keeps caravan packing advice specific to the stage, occupation and skill', () => {
+    const context = { road: false as const, map: TWIN_MAP, kind: 'adventurers' as const, slot: 'leader' as const,
+      elamite: true, occupation: 'caravan master', attributes: { observation: 2, craft: 5, endurance: 2 } };
+    const task = (facts: typeof context & { stage: 'packing' | 'established' }) =>
+      ambientTopics(`${TWIN_MAP}:elamite-1-master`, facts, 9).find(({ id }) => id === 'campTask');
+    expect(task({ ...context, stage: 'established' })).toBeUndefined();
+    expect(task({ ...context, stage: 'packing' })?.followUps?.[0]?.line).toContain('wheel rope');
+    expect(task({ ...context, attributes: { ...context.attributes, craft: 2 }, stage: 'packing' })?.followUps)
+      .toBeUndefined();
+  });
+
   it('keeps displayed lines stable on the same day and cools down heard lines for three days', () => {
     const first = ambientTopics(speaker, road, 9);
     const greeting = first[0]!;
@@ -91,13 +130,14 @@ describe('Twin Cities ambient conversations', () => {
     const rumour = 'story:storyline_guyuk:rumour';
     const absent = 'story:storyline_guyuk:absent';
     const context = { ...road, map, occupation: 'carrier' };
-    const has = (facts: typeof context & { flags?: string[] }) =>
-      ambientTopics(id, facts, 9).some(({ id }) => id === 'questNews');
-    expect(has(context)).toBe(false);
-    expect(has({ ...context, flags: [rumour] })).toBe(true);
-    expect(has({ ...context, occupation: 'pilgrim', flags: [rumour] })).toBe(false);
-    expect(has({ ...context, map: 'field_map_lothal', flags: [rumour] })).toBe(false);
-    expect(has({ ...context, flags: [rumour, absent] })).toBe(false);
+    const news = (facts: typeof context & { flags?: string[] }) =>
+      ambientTopics(id, facts, 9).find(({ id }) => id === 'questNews');
+    expect(news(context)).toBeUndefined();
+    expect(news({ ...context, flags: [rumour] })?.line).toContain('herbalist’s name');
+    expect(news({ ...context, occupation: 'pilgrim', flags: [rumour] })).toBeUndefined();
+    expect(news({ ...context, map: 'field_map_lothal', flags: [rumour] })).toBeUndefined();
+    expect(news({ ...context, flags: [rumour, absent] })?.line).toContain('trays watered');
+    expect(news({ ...context, flags: [rumour, absent, 'story:storyline_guyuk:ruins'] })).toBeUndefined();
   });
 
   it('reconstructs personal history from a meal with this caravan master alone', () => {
@@ -137,6 +177,17 @@ describe('Twin Cities ambient conversations', () => {
     expect(npcProfile(TWIN_MAP, 'camps', {
       ...person, culture: 'kia', look: { ...person.look, portraitId: 'kia-m-03' }
     }).attributes).toEqual(first.attributes);
+    expect(first.background).toMatch(/clay jars|market gate/);
+    const cook = npcProfile(TWIN_MAP, 'camps', { ...person, role: 'camp cook' });
+    expect(cook.background).toMatch(/cook for a house|tending a pot/);
+  });
+
+  it('lets a patient carrier explain the work in their own voice', () => {
+    const context = { ...road, occupation: 'carrier' };
+    const reply = (traits: string[]) => ambientTopics(speaker, { ...context, traits }, 9)
+      .find(({ id }) => id === 'work')?.line;
+    expect(reply(['patient'])).toContain('show you the knot');
+    expect(reply(['reserved'])).not.toContain('show you the knot');
   });
 
   it('shows live news while retaining the existing choice effects, and works on other maps', () => {

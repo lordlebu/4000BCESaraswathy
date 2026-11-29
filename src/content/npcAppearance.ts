@@ -26,23 +26,23 @@ export const PAINTED_APPEARANCE: Readonly<Record<string, PaintedFace>> = {
   'harappan-m-05': face('turban', 'as-painted light', 'undyed', 'undyed'),
   'harappan-m-06': face('bare', 'light as-painted', 'charcoal', 'leaf'),
   'kia-f-01': face('bare', 'as-painted dark', 'leaf', 'turmeric'),
-  'kia-f-02': face('bare', 'as-painted dark', 'madder', 'turmeric'),
-  'kia-f-03': face('bare', 'as-painted light', 'madder', 'ochre'),
+  'kia-f-02': face('bare', 'as-painted dark', 'madder', 'indigo'),
+  'kia-f-03': face('bare', 'light as-painted', 'madder', 'indigo'),
   'kia-f-04': face('bare', 'as-painted dark', 'charcoal', 'leaf'),
   'kia-m-01': face('bare', 'deep dark', 'madder', 'madder'),
   'kia-m-02': face('wrap', 'as-painted dark', 'leaf', 'leaf'),
   'kia-m-03': face('bare', 'dark as-painted', 'charcoal', 'leaf'),
   'kia-m-04': face('bare', 'deep dark', 'charcoal', 'turmeric'),
   'maru-f-01': face('bare', 'as-painted dark', 'charcoal', 'ochre'),
-  'maru-f-02': face('bare', 'light as-painted', 'charcoal', 'ochre'),
-  'maru-f-03': face('bare', 'as-painted dark', 'charcoal', 'ochre'),
+  'maru-f-02': face('bare', 'light as-painted', 'charcoal', 'undyed'),
+  'maru-f-03': face('bare', 'dark as-painted', 'charcoal', 'ochre'),
   'maru-m-01': face('bare', 'dark as-painted', 'charcoal', 'madder'),
   'maru-m-02': face('hood', 'dark deep', 'ochre', 'charcoal')
 };
 
 const BARE_BODY: Readonly<Record<string, readonly string[]>> = {
-  'traveller-adult-m': ['harappan-m-01', 'harappan-m-03', 'harappan-m-06', 'kia-m-04', 'maru-m-01'],
-  'traveller-adult-f': ['kia-f-01', 'maru-f-01'],
+  'traveller-adult-m': ['harappan-m-01', 'harappan-m-03', 'harappan-m-06', 'kia-m-01', 'kia-m-04', 'maru-m-01'],
+  'traveller-adult-f': ['kia-f-01', 'kia-f-02', 'kia-f-03', 'maru-f-01', 'maru-f-02', 'maru-f-03'],
   'traveller-elder-m': ['harappan-m-04', 'kia-m-03'],
   'traveller-elder-f': ['kia-f-04']
 };
@@ -58,7 +58,8 @@ interface AppearanceKit { id: string; culture: string; look: NpcLook }
 
 /** Only deal pairs whose sprite silhouettes match the painting. */
 export const APPEARANCE_KITS: readonly AppearanceKit[] = Object.entries(PAINTED_APPEARANCE).flatMap(([id, portrait]) => {
-  const culture = id.split('-')[0]!;
+  // These two paintings have unmarked clothing. Use them only in the matching regional wardrobe.
+  const culture = id === 'any-01' ? 'maru' : id === 'any-02' ? 'harappan' : id.split('-')[0]!;
   if (culture === 'asura_hybrid') {
     return [{ id, culture, look: { body: 'traveller-asura', skin: 'dark', cloth: 'charcoal', second: 'ochre', portraitId: id } }];
   }

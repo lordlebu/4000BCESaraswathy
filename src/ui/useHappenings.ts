@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRe
 import { EventBus, type GameToUi } from '../game/EventBus';
 import { isComplete, receiveAll, type Progress, type WorldMoment } from '../journey';
 import { events, type Choice, type GameEvent, type Occasion } from '../content/events';
-import { happeningNow, surroundingsAt, type CampTalk, type Talk, type Wanted } from '../content/happenings';
+import type { happeningNow, surroundingsAt, CampTalk, Talk, Wanted } from '../content/happenings';
 import { atCamp, campIsOpen, encampmentOn, hospitalityFlag, type Encampment } from '../content/encampments';
 import { rumourAt } from '../content/rumours';
 import { APPROACHES, approachAt, approachId } from '../content/visitors';
@@ -47,6 +47,7 @@ export interface Latest {
 }
 
 export function useHappenings({
+  fieldSession,
   latest,
   seenEvents,
   eventDays,
@@ -68,6 +69,7 @@ export function useHappenings({
   examining = false,
   blocked
 }: {
+  fieldSession: { happeningNow: typeof happeningNow; surroundingsAt: typeof surroundingsAt } | null;
   latest: MutableRefObject<Latest>;
   seenEvents: MutableRefObject<string[]>;
   eventDays: MutableRefObject<Record<string, number>>;
@@ -100,6 +102,8 @@ export function useHappenings({
   const [happening, setHappening] = useState<{
     event: GameEvent;
   } | null>(null);
+  const fieldRules = useRef(fieldSession);
+  fieldRules.current = fieldSession;
   const completedHospitality = useRef<{ visit: string; day?: number; residents?: string[] } | null>(null);
   const beeduSafe = useRef(true);
   const [beeduNearby, setBeeduNearby] = useState(false);
@@ -165,13 +169,14 @@ export function useHappenings({
       } = {}
     ): boolean => {
       const world = latest.current.world;
-      if (!world || pageOpenRef.current) return false;
+      const rules = fieldRules.current;
+      if (!world || !rules || pageOpenRef.current) return false;
       const p = latest.current.progress;
       // Seeded on the tile and the salt, like every other roll in this codebase: the same seed
       // must produce the same journal text, and `Math.random` here would make a seed
       // unshareable and this untestable.
       const roll = (s: string) => tileHash(world.seed, at.x, at.y, `${salt}:${s}`);
-      const next = happeningNow(
+      const next = rules.happeningNow(
         {
           occasion,
           shelter,
@@ -196,7 +201,7 @@ export function useHappenings({
         roll,
         // What is here to make an event out of, when nothing authored can happen -- see
         // `happenings.ts`. Read from the same world and tile the roll is seeded on.
-        surroundingsAt(world, at, latest.current.fieldMapId, latest.current.moment, roll, {
+        rules.surroundingsAt(world, at, latest.current.fieldMapId, latest.current.moment, roll, {
           ...extra,
           wanted: latest.current.wanted
         }),

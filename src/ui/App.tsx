@@ -454,6 +454,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   encountersBlocked.current = Boolean(atTheDoor || titleUp || opening || arrivalPage || firstCard ||
     talkingTo || placeOpen || (surface !== null && surface !== 'here') || Object.values(interrupts).some(Boolean));
   const { happening, setHappening, resolveEvent, happens, storyRef, card: eventCard } = useHappenings({
+    fieldSession,
     latest,
     examining,
     blocked: encountersBlocked,
@@ -1066,6 +1067,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   }, [setHappening, surface, enkiduEncounter]);
 
   const { talk, campFolk, talkWith, callTo } = useRoadTalk({
+    skyPhase,
     nearbyTravellers,
     world,
     arrival,

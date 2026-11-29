@@ -15,7 +15,8 @@ import { EventBus, type GameToUi } from '../game/EventBus';
 import { campCallers, campPeople, caveCookCamp, doingLine, type CampActivity, type CampPerson } from '../content/campLife';
 import { encampmentOn, type Encampment } from '../content/encampments';
 import { roadTalk } from '../content/presence';
-import { travellersOn } from '../content/travellers';
+import { caravanStage } from '../content/elamiteCaravan';
+import { hourOf, travellersOn } from '../content/travellers';
 import type { Bumped } from '../content/bumping';
 import type { Occasion } from '../content/events';
 import type { CampTalk, Talk } from '../content/happenings';
@@ -42,6 +43,7 @@ export type Happens = (
   ) => boolean;
 
 export function useRoadTalk({
+  skyPhase,
   nearbyTravellers,
   world,
   arrival,
@@ -58,6 +60,7 @@ export function useRoadTalk({
   speakFirst,
   talkToEnkidu
 }: {
+  skyPhase: number | null;
   /** Who the scene reports walking near, closest first. */
   nearbyTravellers: GameToUi['travellers-nearby']['travellers'];
   world: World | null;
@@ -143,8 +146,10 @@ export function useRoadTalk({
       }
       const activity = nearbyTravellers.find((t) => t.id === travellerId)?.doing as CampActivity | null | undefined;
       if (!activity) return;
+      const stage = campToday?.caravan && person.campId === campToday.id && skyPhase !== null
+        ? caravanStage(campToday.from, campToday.to, arrival.day, hourOf(skyPhase))?.stage : undefined;
       happens.current?.('road', arrival.at, null, `camp-talk:${arrival.day}:${travellerId}`, {
-        campPerson: { person, activity, doing: doingLine(person.kind, person.slot, activity, person.elamiteRole, person.cook), meal: activity === 'meal' },
+        campPerson: { person, activity, stage, doing: doingLine(person.kind, person.slot, activity, person.elamiteRole, person.cook), meal: activity === 'meal' },
         force: { kind: 'camp-talk', asked: true }
       });
       return;
