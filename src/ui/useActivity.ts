@@ -27,6 +27,7 @@ import { use, usedLine, useOf } from '../content/using';
 import { tileHash } from '../world/rng';
 import type { BiomeId, Creature, Point } from '../world/types';
 import type { ActivityModalProps } from './ActivityModal';
+import { gatheringSceneSubject } from './scenes';
 import { SHELTER_LABEL } from './JournalPanel';
 import type { Happens } from './useRoadTalk';
 import type { DayPage } from '../content/daybook';
@@ -302,18 +303,15 @@ export function useActivity({
           promised: activity.taking,
           preparation,
           toolName,
-          creatureId: isAboutAnAnimal(gesture, activity) ? currentCreature?.id ?? null : null,
+          creatureId: currentCreature && isAboutAnAnimal(gesture, activity) &&
+            activity.taking[0]?.material.wonFrom.includes(currentCreature.id) ? currentCreature.id : null,
           creatureName: isAboutAnAnimal(gesture, activity) ? currentCreature?.name ?? null : null,
           /**
-           * Which painting to prefer.
-           *
-           * A night takes the shelter kind, a making takes the process word, and **a take on the
-           * ground takes the biome** — so cutting herbs on a cliff and cutting reeds at a waterline
-           * can be two different pictures of the same gesture. All three fall back to the plain
-           * gesture scene, so every one of them is a file and no code, and a variant nobody has
-           * painted is not an error.
+           * A rest takes the shelter, making takes the process, and gathering takes the biome.
+           * Keep the gathered material available to check whether a fallback depicts the act.
            */
           variant: activity.resting ?? (activity.making ? processWord(activity.making) : underfoot.biome ?? null),
+          artSubject: activity.taking[0] ? gatheringSceneSubject(activity.taking[0].material) : undefined,
           // A night's ground, so a bedroll on a ridge can have its own painting (`sceneFor`).
           ground: activity.resting ? (underfoot.biome ?? null) : null,
           placeId:activity.resting?underfoot.placeId:null,

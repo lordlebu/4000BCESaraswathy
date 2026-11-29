@@ -69,11 +69,23 @@ for (const [path, url] of Object.entries(files)) {
   // `./scenes/rest-camp.2.png` -> the same name, a second take.
   const parts = path.split('/');
   const folder = parts[parts.length - 2];
-  const file = parts[parts.length - 1]!.replace(/\.[^.]+$/, '');
+  if (folder) addArt(folder, parts[parts.length - 1]!, url);
+}
+
+const caravanPortraits = import.meta.glob<string>(
+  ['../../assets/twins/caravan/portraits/*.webp', '../../assets/twins/enkidu-portrait.webp'],
+  { eager: true, query: '?url&no-inline', import: 'default' }
+);
+for (const [path, url] of Object.entries(caravanPortraits)) {
+  const file = path.split('/').at(-1)!;
+  addArt('caravan-portraits', file === 'enkidu-portrait.webp' ? 'enkidu.webp' : file, url);
+}
+
+function addArt(folder: string, filename: string, url: string) {
+  const file = filename.replace(/\.[^.]+$/, '');
   // A trailing `.<digits>` is a take number, not part of the name. Anything else stays: a plate
   // named after a species with a dot in its id would otherwise lose half of itself.
   const name = file.replace(/\.\d+$/, '');
-  if (!folder) continue;
   const within = byFolder.get(folder) ?? new Map<string, string[]>();
   within.set(name, [...(within.get(name) ?? []), url].sort());
   byFolder.set(folder, within);
@@ -122,6 +134,31 @@ export interface ArtSelection {
   url: string;
 }
 
+export function selectArt(folder: string, key: string, pick = 0): ArtSelection | null {
+  const takes = artTakes(folder, key);
+  if (!takes.length) return null;
+  const take = (pick >>> 0) % takes.length;
+  return { folder, key, take, url: takes[take]! };
+}
+
+/** The caller supplies compatible subjects in order. Editions are alternate views of one subject. */
+export function artCandidates(folder: string, keys: readonly (string | null | undefined)[], pick = 0): ArtSelection[] {
+  const editions = folder === 'portraits' || folder === 'places' || folder === 'events';
+  const results: ArtSelection[] = [];
+  for (const name of keys) {
+    if (!name) continue;
+    for (const key of editions ? [`${name}-painted`, name] : [name]) {
+      const takes = artTakes(folder, key);
+      for (let offset = 0; offset < takes.length; offset++) {
+        const take = ((pick >>> 0) + offset) % takes.length;
+        const url = takes[take]!;
+        if (!results.some(candidate => candidate.url === url)) results.push({ folder, key, take, url });
+      }
+    }
+  }
+  return results;
+}
+
 /** A reviewed edition, or the original edition of the same subject. */
 export function preferredArt(
   folder: 'portraits' | 'places' | 'events',
@@ -139,10 +176,7 @@ export function preferredArtSelection(
   if (!name) return null;
   const painted = `${name}-painted`;
   const key = artTakes(folder, painted).length ? painted : name;
-  const takes = artTakes(folder, key);
-  if (!takes.length) return null;
-  const take = (pick >>> 0) % takes.length;
-  return { folder, key, take, url: takes[take]! };
+  return selectArt(folder, key, pick);
 }
 
 /**

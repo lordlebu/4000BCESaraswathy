@@ -1,4 +1,15 @@
-import { art, artCount } from './art';
+import { artCandidates, artCount } from './art';
+import type { Material } from '../content/making';
+
+export interface SceneSubject {
+  activity: 'gathering' | 'crafting' | 'resting';
+  materialId?: string;
+  worksStone?: boolean;
+}
+
+export function gatheringSceneSubject(material: Material): SceneSubject {
+  return { activity: 'gathering', materialId: material.id, worksStone: material.classes.includes('stone') };
+}
 
 /** The assigned activity painting. Seeded takes depict the same activity. */
 export function sceneFor(
@@ -7,10 +18,38 @@ export function sceneFor(
   pick = 0,
   moment?: NightMoment | null,
   ground?: string | null,
-  placeId?:string|null
+  placeId?: string | null,
+  subject?: SceneSubject
 ): string | null {
+  return sceneCandidates(gesture, variant, pick, moment, ground, placeId, subject)[0]?.url ?? null;
+}
+
+export function sceneCandidates(
+  gesture: string,
+  variant?: string | null,
+  pick = 0,
+  moment?: NightMoment | null,
+  ground?: string | null,
+  placeId?: string | null,
+  subject?: SceneSubject
+) {
+  if (gesture === 'stalk' && subject?.activity === 'gathering') variant = 'follow';
   const key = sceneKey(gesture, variant, moment, ground, placeId);
-  return key ? art('scenes', key, pick) : null;
+  const keys = [key];
+  if (gesture !== 'rest' && variant) keys.unshift(`${gesture}-${variant}`);
+  if (gesture === 'rest' && placeId !== 'poi_northwest_cave_camp') {
+    if (variant === 'bedroll') {
+      if (key === 'rest-bedroll-snow-midnight') keys.push('rest-bedroll-high-midnight');
+      keys.push('rest-bedroll');
+      if (moment !== 'dawn') keys.push('rest');
+    }
+    if (variant === 'none') keys.push('rest-none');
+  } else if (subject?.activity === 'gathering') {
+    if (gesture === 'work' && subject.worksStone) keys.push('work');
+    if (gesture === 'stoop' && variant === 'wetland' && subject.materialId === 'material_reed_fibre') keys.push('stoop');
+  }
+  if (gesture === 'fish') keys.push('fish');
+  return artCandidates('scenes', keys, pick);
 }
 
 /** The asset key selected by this activity and its circumstances. */

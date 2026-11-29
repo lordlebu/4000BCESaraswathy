@@ -16,8 +16,9 @@
 // class there and forget it here, and the build fails rather than the panel rendering a gap.
 
 import type { ItemKind, MaterialClass } from '../content/making';
-import { markFor, type MarkKind } from './marks';
-import { thingArt } from './things';
+import type { MarkKind } from './marks';
+import { thingCandidates } from './things';
+import { Artwork } from './Artwork';
 
 /**
  * What a material is, as a mark.
@@ -176,12 +177,7 @@ export interface ThingIconProps {
 }
 
 export function ThingIcon({ label, word, id, mark }: ThingIconProps) {
-  // Named item plates and explicit UI vocabulary marks serve different placements.
-  const drawn = id ? thingArt(id) : word ? markFor(word.namespace, word.value) : null;
-  if (!drawn && (id || word)) return null;
-  return (
-    <span className="thing-mark" role="img" aria-label={label}>
-      {drawn ? <img className="thing-mark-drawn" src={drawn} alt="" /> : mark}
-    </span>
-  );
+  const frame = (content: React.ReactNode) => <span className="thing-mark" role="img" aria-label={label}>{content}</span>;
+  return <Artwork sources={thingCandidates(id, word)} className="thing-mark-drawn"
+    frame={frame} fallback={mark && word?.namespace !== 'process' ? frame(mark) : null} />;
 }

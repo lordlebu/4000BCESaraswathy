@@ -32,6 +32,7 @@ import type { Standing } from '../src/content/standing';
 import { CAMP_KINDS } from '../src/content/encampments';
 import { WOVEN_ONE_IN } from '../src/content/tiers';
 import { DEFAULT_SEED } from '../src/ui/seed';
+import { eventArtCandidates } from '../src/ui/eventArt';
 
 const OCCASIONS: Occasion[] = ['road', 'night', 'arriving', 'working'];
 const SHELTERS = ['bedroll', 'tent', 'camp', 'roof', 'settlement', 'palace'];
@@ -500,11 +501,12 @@ describe('the meal at a camp has a painting of its own to ask for', () => {
     const meals = talks.filter(({ event }) => event.choices.some((c) => c.id === 'eat'));
     expect(meals.length, 'no camp meal was sampled').toBeGreaterThan(0);
     expect(talks.length - meals.length, 'no camp card away from the meal was sampled').toBeGreaterThan(0);
-    for (const { event } of talks) {
+    const art = new Map(talks.map(({ event }) => [event.art, event]));
+    for (const event of art.values()) {
       const kind = event.art.replace(/^woven-camp-(meal-)?/, '');
       const eating = event.choices.some((c) => c.id === 'eat');
-      // The meal painting first, then the kind's camp, then any camp: each falls through until painted.
       expect(event.art, event.id).toBe(`woven-camp-${eating ? 'meal-' : ''}${kind}`);
+      expect(eventArtCandidates(event)[0]?.key, event.id).toBe(event.art);
     }
   });
 });

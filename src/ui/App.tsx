@@ -218,7 +218,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const [collection, setCollection] = useState<Collection>(initialJourney.current.collection);
   const [memory, setMemory] = useState('');
-  const [diaryEvents, setDiaryEvents] = useState<DiaryEventEntry[]>(initialJourney.current.diaryEvents ?? []);
+  const [diaryEvents, setDiaryEventState] = useState<DiaryEventEntry[]>(initialJourney.current.diaryEvents ?? []);
   const [arrivalPage, setArrivalPage] = useState<GameToUi['landmark-reached'] | null>(null);
   useEffect(() => {
     pageOpenRef.current = arrivalPage !== null;
@@ -363,6 +363,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const latest = useRef<Latest>({
     progress: initialJourney.current.progress,
     diaryEvents,
+    journeyEpoch: 0,
     satchel: initialJourney.current.satchel ?? emptySatchel(),
     /**
      * What the night needs to know, for the same reason the rest of this ref exists.
@@ -390,8 +391,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   useEffect(() => {
     latest.current.progress = progress;
     latest.current.satchel = satchel;
-    latest.current.diaryEvents = diaryEvents;
-  }, [progress, satchel, diaryEvents]);
+  }, [progress, satchel]);
+
+  // An image can load before React commits a new occurrence. Keep both writes in the same order.
+  const setDiaryEvents = useCallback((entries: DiaryEventEntry[]) => {
+    latest.current.diaryEvents = entries;
+    setDiaryEventState(entries);
+  }, []);
 
 
   // The three scales. `fieldMapId` is the country under foot; `poiId` is the authored place
@@ -709,7 +715,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // The collection is trip-scoped: a new world is a new walk, not a continuing album.
     setCollection(emptyCollection());
     const loaded = loadJourney(next);
-    setJourneyEpoch(epoch => epoch + 1);
+    setJourneyEpoch(++latest.current.journeyEpoch);
     setTargetDiscoveryId(null);
     setProgress(loaded.progress);
     // A new world is a new walk. What was in the satchel belonged to the old one.
@@ -744,7 +750,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     url.searchParams.set('seed', next);
     window.history.replaceState(null, '', url);
     EventBus.emitEvent('new-journey', { seed: next });
-  }, []);
+  }, [setDiaryEvents]);
 
   /**
    * Walk as somebody else.

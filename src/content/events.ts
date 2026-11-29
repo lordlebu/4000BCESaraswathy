@@ -84,6 +84,8 @@ export interface Conditions {
 export interface Choice {
   /** Painting shown after choosing, when the outcome has one of its own. */
   outcomeArt?: string;
+  /** The opening painting also fits an outcome with a separate illustration. */
+  reuseOpeningArt?: boolean;
   id: string;
   /** What the button says. A verb, in the traveller's register. */
   label: string;
@@ -164,6 +166,8 @@ export interface GameEvent {
   topics?: readonly AmbientTopic[];
   /** Assigned artwork key in src/ui/events. Missing optional art is omitted. */
   art: string;
+  /** The actual place that provides context for this discovery or room. */
+  artPlaceId?: string;
   choices: Choice[];
   /**
    * Whether it can happen more than once.

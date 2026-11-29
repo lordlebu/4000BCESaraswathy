@@ -142,5 +142,10 @@ export function speciesMark(species: SpeciesMark): string {
 
 /** Only the named species' own plate can open from this slot. */
 export function SpeciesIcon({ species }: SpeciesIconProps) {
-  return <PlateButton speciesId={species.id} name={species.name} variant="mark" />;
+  return <PlateButton
+    speciesId={species.id}
+    name={species.name}
+    variant="mark"
+    fallback={<span aria-hidden="true">{speciesMark(species)}</span>}
+  />;
 }

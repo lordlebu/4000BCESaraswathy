@@ -22,7 +22,7 @@ export function enkiduEncounter(flags: readonly string[]): GameEvent {
     choices: [
       following
         ? { id: 'dismiss', label: 'Part ways for now', line: 'Enkidu heads back to his spot at Southern Landing.', needs: [], grants: [], clears: [ENKIDU_FOLLOWS] }
-        : { id: 'invite', outcomeArt: 'woven-enkidu-recruitment', label: 'Invite Enkidu to travel', line: 'Enkidu pulls his goggles down and falls into step.', needs: [], grants: [], sets: [ENKIDU_MET, ENKIDU_JOINED, ENKIDU_FOLLOWS] },
+        : { id: 'invite', outcomeArt: 'woven-enkidu-recruitment', reuseOpeningArt: true, label: 'Invite Enkidu to travel', line: 'Enkidu pulls his goggles down and falls into step.', needs: [], grants: [], sets: [ENKIDU_MET, ENKIDU_JOINED, ENKIDU_FOLLOWS] },
       { id: 'talk', label: following ? 'Talk about the road' : 'Talk with Enkidu', line: 'Enkidu tells you which boats he can recognise by their wake.', needs: [], grants: [], sets: [ENKIDU_MET] }
     ]
   };

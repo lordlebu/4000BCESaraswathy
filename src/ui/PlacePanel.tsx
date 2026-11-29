@@ -21,12 +21,14 @@ import { discovery, offeredAt } from '../content/knowledge';
 import { poi } from '../content/places';
 import { awayLine, type Presence } from '../content/presence';
 import { PersonPortrait } from './PersonPortrait';
-import { placeArt } from './places';
+import { placeCandidates } from './places';
+import { Artwork } from './Artwork';
 import { StationBoard } from './StationBoard';
 import { stationsAt, stationsMissing, type Station } from '../content/stations';
 import { discoveryEvent, subLocationEvent } from '../content/contextEvents';
 import type { Choice, GameEvent } from '../content/events';
 import type { ArtSelection } from './art';
+import type { RecordOutcomeArt } from './EventCard';
 
 import ExamineWindow from './ExamineWindow';
 import { NotebookMark } from './NotebookMark';
@@ -76,7 +78,7 @@ export interface PlacePanelProps {
   // is there: canon prices two lines, and without it the panel asked what somebody says to a
   // traveller carrying nothing, which made two gift lines invisible.
   onLook: (discoveryId: string) => void;
-  onResolveEvent?: (event: GameEvent, choice: Choice, art: ArtSelection | null) => void;
+  onResolveEvent?: (event: GameEvent, choice: Choice, art: ArtSelection | null) => RecordOutcomeArt | void;
   hasSeenEvent?: (id: string) => boolean;
   onExamineOpen?: (open: boolean) => void;
   /** Listen to somebody. They take the dock; this panel comes back when they are done. */
@@ -181,16 +183,11 @@ export function PlacePanel({
   // A preferred painted place view, then its category fallback, or no image.
   // The panel reads perfectly well without one and always has; this is the hook that makes the
   // first painting a file rather than a sprint. See `src/ui/places.ts`.
-  const view = placeArt(place.id);
+  const views = placeCandidates(place.id);
 
   return (
     <section className="place" aria-live="polite">
-        {view && (
-          // Decorative: the arrival prose below says what this place is, and a screen reader
-          // announcing a painting of a harbour adds nothing to it. `SpeciesIcon` and the activity
-          // card make the same call.
-          <img className="place-view" src={view} alt="" aria-hidden="true" />
-        )}
+        <Artwork sources={views} className="place-view" aria-hidden="true" />
         <header className="place-head">
           <div>
             <h2>{place.name}</h2>
@@ -325,7 +322,7 @@ export function PlacePanel({
               if (candidate) setCard(candidate);
             }}
             onChoose={(choice, art) => {
-              if (!wasEntered(card)) onResolveEvent?.(card, choice, art);
+              const record = !wasEntered(card) ? onResolveEvent?.(card, choice, art) : undefined;
               if (card.origin === 'discovery' && card.subjectId) onLook(card.subjectId);
               if (card.origin === 'sub-location' && card.subjectId) {
                 setRoomsBeforeEntry(place.subLocations.flatMap(room => {
@@ -335,6 +332,7 @@ export function PlacePanel({
                 setEntered(ids => ids.includes(card.id) ? ids : [...ids, card.id]);
                 setOpenSub(card.subjectId);
               }
+              return record;
             }}
             onContinue={() => next ? setCard(next) : close()}
             onClose={close}

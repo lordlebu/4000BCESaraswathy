@@ -1,6 +1,6 @@
 # Art placement
 
-Current callers resolve one subject and folder. Optional art is omitted when its asset is missing. Wandering sprites require their authored directional views. Accepted painted editions and seeded takes are alternate depictions of the same subject. The older placement recipes below record delivery history.
+The interface prefers the assigned subject and edition, followed by compatible contextual and approved generic artwork. Failed image loads advance through those same candidates. When none loads, the card uses its text layout. Diary entries keep the collection, key, and seeded take that displayed. Wandering sprites require their authored directional views. The older placement recipes below record delivery history.
 
 > **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](twin-walkway-phase.md).
 

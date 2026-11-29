@@ -22,7 +22,8 @@ import { useRef } from 'react';
 import { type Progress, gatherable, linesFor, restored, staying } from '../journey';
 import { npc, poi } from '../content/places';
 import { Modal } from './Modal';
-import { art } from './art';
+import { artCandidates } from './art';
+import { Artwork } from './Artwork';
 
 export interface EndingProps {
   progress: Progress;
@@ -64,15 +65,16 @@ export function Ending({ progress, settlement = null, open, onClose }: EndingPro
   const here = (id: string) => !settlement || settlement.people.includes(id);
   const coming = gatherable(progress).filter(here);
   const stays = staying(progress).filter(here);
-  const own = settlement?.fieldMapId ? `settle-home-${settlement.fieldMapId.replace(/^field_map_/, '')}` : null;
-  const picture = settlement ? ((own && art('events', own)) || art('events', 'settle-home')) : null;
+  const map = settlement?.fieldMapId ?? (settlement ? 'field_map_lothal' : null);
+  const key = map === 'field_map_lothal' ? 'settle-home' : map && `settle-home-${map.replace(/^field_map_/, '')}`;
+  const pictures = artCandidates('events', [key]);
   const put = restored(progress);
   const nobody = coming.length === 0 && stays.length === 0;
 
   return (
     <Modal open label={settlement ? settlement.name : 'If you stopped here'} onClose={onClose} initialFocus={closeRef}>
       <section className="diary diary-filling ending">
-        {picture && <img className="ending-picture" src={picture} alt="" aria-hidden="true" />}
+        <Artwork sources={pictures} className="ending-picture" aria-hidden="true" />
         <header className="diary-head">
           <div>
             <h2>{settlement ? settlement.name : 'If you stopped here'}</h2>

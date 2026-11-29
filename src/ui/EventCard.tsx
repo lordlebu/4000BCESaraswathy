@@ -18,10 +18,12 @@
 // Presentation only. What can happen, where, and what each choice grants are all
 // `content/events.ts`.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { type Choice, type GameEvent, choicesFor } from '../content/events';
 import type { AmbientTopic } from '../content/npcDialogue';
-import { preferredArtSelection, type ArtSelection } from './art';
+import { artCandidates, type ArtSelection } from './art';
+import { Artwork } from './Artwork';
+import { eventArtCandidates } from './eventArt';
 import { Modal } from './Modal';
 import { StrangerFace } from './StrangerFace';
 import { ProfileButton } from './Profile';
@@ -38,15 +40,17 @@ export interface EventCardProps {
    */
   met?: readonly string[];
   /** Called once, with the choice taken and the line it writes. */
-  onChoose: (choice: Choice, art: ArtSelection | null, topic?: AmbientTopic) => void;
+  onChoose: (choice: Choice, art: ArtSelection | null, topic?: AmbientTopic) => RecordOutcomeArt | void;
   onClose: () => void;
   onTopicHeard?: (topic: AmbientTopic, selected?: boolean) => void;
 }
 
+export type RecordOutcomeArt = (art: ArtSelection) => void;
+
 export function EventCard(props: EventCardProps) {
   return (
     <Modal open label={props.event.title} onClose={props.onClose} veilClassName="diary-veil activity-veil">
-      <EventCardBody key={props.event.id} {...props} />
+      <EventCardBody key={`${props.event.id}:${props.event.subjectId ?? ''}:${props.event.art}`} {...props} />
     </Modal>
   );
 }
@@ -61,7 +65,12 @@ export function EventCardBody({
    * `string | null` doing duty as both *has it resolved* and *what does it say* stops latching the
    * moment some outcome is legitimately empty.
    */
-  const [taken, setTaken] = useState<{ line: string; art: ArtSelection | null } | null>(null);
+  const [taken, setTaken] = useState<{ line: string; outcome: ArtSelection[]; keepOpening: boolean } | null>(null);
+  const [outcomeShown, setOutcomeShown] = useState(false);
+  const chosen = useRef(false);
+  const openingShown = useRef<ArtSelection | null>(null);
+  const recordArt = useRef<RecordOutcomeArt | null>(null);
+  useLayoutEffect(() => () => { recordArt.current = null; }, []);
   const [branch, setBranch] = useState<AmbientTopic[]>([]);
   const topic = taken ? undefined : branch.at(-1) ?? event.topics?.find((reply) => !reply.discloses);
   const followUps = branch.length ? topic?.followUps : undefined;
@@ -78,28 +87,38 @@ export function EventCardBody({
     if (taken) nextButton.current?.focus();
   }, [taken]);
 
-  // Resolve the painting before creating the choice handler so a card updated in place records
-  // the image the player actually saw.
-  const selection = preferredArtSelection('events', event.art, pick);
+  const opening = eventArtCandidates(event, pick);
+  function choose(choice: Choice) {
+    if (chosen.current) return;
+    chosen.current = true;
+    const separate = choice.outcomeArt && choice.outcomeArt !== event.art;
+    const keepOpening = !separate || choice.reuseOpeningArt === true;
+    const outcome = separate ? artCandidates('events', [choice.outcomeArt], pick) : [];
+    setTaken({ line: choice.line, outcome, keepOpening });
+    const record = onChoose(choice, keepOpening ? openingShown.current : null, topic);
+    if (typeof record === 'function') recordArt.current = record;
+  }
 
-  const choose = useCallback(
-    (choice: Choice) => {
-      if (taken) return;
-      const outcome = choice.outcomeArt ? preferredArtSelection('events', choice.outcomeArt, pick) : selection;
-      setTaken({ line: choice.line, art: outcome });
-      onChoose(choice, outcome, topic);
-    },
-    [taken, onChoose, selection, topic, pick]
-  );
-
-  const picture = (taken ? taken.art : selection)?.url ?? null;
   const choices = choicesFor(event, holds);
 
   return (
       <section className="activity-card">
-        {picture ? (
-          <img className="activity-scene" src={picture} alt="" aria-hidden="true" />
-        ) : null}
+        {(!taken || (taken.keepOpening && !outcomeShown)) && (
+          <Artwork sources={opening} className="activity-scene" aria-hidden="true" onShown={url => {
+            const selection = opening.find(art => art.url === url);
+            if (!selection) return;
+            openingShown.current = selection;
+            recordArt.current?.(selection);
+          }} />
+        )}
+        {taken && (
+          <Artwork sources={taken.outcome} className="activity-scene" aria-hidden="true" waitForLoad onShown={url => {
+            const selection = taken.outcome.find(art => art.url === url);
+            if (!selection) return;
+            setOutcomeShown(true);
+            recordArt.current?.(selection);
+          }} />
+        )}
 
         <div className="activity-body">
           {/* The stranger this is about, beside the title, when it is about somebody. The painting
@@ -141,7 +160,10 @@ export function EventCardBody({
           )}
           <div className="activity-choices">
             {taken ? (
-              <button ref={nextButton} type="button" className="activity-choice primary" onClick={onClose}>
+              <button ref={nextButton} type="button" className="activity-choice primary" onClick={() => {
+                recordArt.current = null;
+                onClose();
+              }}>
                 {continuation}
               </button>
             ) : (
