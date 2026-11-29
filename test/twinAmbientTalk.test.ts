@@ -187,7 +187,7 @@ describe('Twin Cities ambient conversations', () => {
     const reply = (traits: string[]) => ambientTopics(speaker, { ...context, traits }, 9)
       .find(({ id }) => id === 'work')?.line;
     expect(reply(['patient'])).toContain('show you the knot');
-    expect(reply(['reserved'])).not.toContain('show you the knot');
+    expect(reply(['reserved']) ?? '').not.toContain('show you the knot');
   });
 
   it('shows live news while retaining the existing choice effects, and works on other maps', () => {

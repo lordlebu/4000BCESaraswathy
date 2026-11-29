@@ -34,6 +34,7 @@ import {
   TRAVELLERS_PER_MAP
 } from '../src/content/travellers';
 import { lookKey } from '../src/content/looks';
+import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { isWalkable } from '../src/world/generate';
 import { hoursToPhase, skyAt } from '../src/game/dayNight';
 import { DEFAULT_SEED } from '../src/ui/seed';
@@ -371,7 +372,7 @@ describe('travellers stop wearing the player\'s face', () => {
     for (const map of fieldMaps) {
       for (const t of travellersOn(map.id).filter(isGeneratedTraveller)) {
         expect(t.art, `${map.id}/${t.id}`).toBe(t.look.body);
-        expect(t.look.portraitId).toMatch(new RegExp(`^${culture[t.id]}-`));
+        expect(APPEARANCE_KITS).toContainEqual(expect.objectContaining({ culture: culture[t.id], look: t.look }));
         expect(t.culture, `${map.id}/${t.id}`).toBe(culture[t.id]);
       }
     }
