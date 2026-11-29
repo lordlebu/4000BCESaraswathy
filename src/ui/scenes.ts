@@ -33,6 +33,14 @@ export function sceneCandidates(
   placeId?: string | null,
   subject?: SceneSubject
 ) {
+  if (gesture === 'work' && subject?.activity === 'gathering' && subject.materialId === 'material_sandstone') {
+    // The field painting shows hands freeing a reddish stone from dry soil. The base work
+    // painting shows cobble knapping, and the high-ground scene was painted for basalt.
+    return [
+      ...artCandidates('scenes', [variant && `work-${variant}`], pick),
+      ...artCandidates('events', ['woven-underneath'], pick)
+    ];
+  }
   if (gesture === 'stalk' && subject?.activity === 'gathering') variant = 'follow';
   const key = sceneKey(gesture, variant, moment, ground, placeId);
   const keys = [key];

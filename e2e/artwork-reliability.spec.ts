@@ -1,5 +1,6 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import type { DiaryEventEntry } from '../src/content/diaryEvents';
+import type { Journey } from '../src/save';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
 import { openRecords } from './records';
 
@@ -36,6 +37,38 @@ test('a knapping bench loads its compatible base painting', { tag: '@production-
   await card.locator('.activity-choice.primary').click();
   await card.locator('.activity-choice').last().click();
   await expect(card).toBeHidden();
+});
+
+test('working desert ground frees sandstone once and loads the extraction painting', { tag: '@production-art' }, async ({ page }) => {
+  const seed = 'artwork-sandstone';
+  const map = 'field_map_dwarka';
+  const at = { x: 36, y: 13 };
+  const material = 'material_sandstone';
+  // This tile yields one sandstone from a fresh node of five when worked by hand.
+  const quarryState = () => page.evaluate(({ storageKey, map, material, node }) => {
+    const journey = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Partial<Journey>;
+    return { held: journey.satchel?.[material] ?? 0, left: journey.nodesByMap?.[map]?.[node]?.left ?? null };
+  }, { storageKey: journeyStorageKey(seed), map, material, node: `${at.x},${at.y},${material}` });
+
+  await seedJourney(page, seed, { fieldMapId: map });
+  await page.goto(`?seed=${seed}&map=${map}&at=${at.x},${at.y}&hour=12&door=open&events=off&firsts=off`);
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __walker?: () => { x: number; y: number; biome: string } }).__walker?.()
+  )).toMatchObject({ ...at, biome: 'desert' });
+  const work = page.locator('.tile-actions').getByRole('button', { name: /^Work the ground/ });
+  await expect(work).toContainText(/sandstone/i);
+  await work.click();
+
+  const card = page.getByRole('dialog', { name: 'Work the ground' });
+  await expectDecoded(card.locator('img.activity-scene'), 'woven-underneath');
+  expect(await quarryState()).toEqual({ held: 0, left: null });
+  await card.getByRole('button', { name: 'Work the ground', exact: true }).click();
+  await expect(card.getByRole('list', { name: 'Taken' }).getByRole('listitem')).toHaveText('Sandstone');
+  await expect.poll(quarryState).toEqual({ held: 1, left: 4 });
+  await card.getByRole('button', { name: 'Put it in the satchel' }).click();
+  await expect(card).toBeHidden();
+  await expect(work).toBeEnabled();
+  expect(await quarryState()).toEqual({ held: 1, left: 4 });
 });
 
 test.describe('artwork on a touch screen', { tag: '@production-art' }, () => {
