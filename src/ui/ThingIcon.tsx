@@ -18,6 +18,7 @@
 import type { ItemKind, MaterialClass } from '../content/making';
 import type { MarkKind } from './marks';
 import { thingCandidates } from './things';
+import { illustratedProcesses } from './marks';
 import { Artwork } from './Artwork';
 
 /**
@@ -136,7 +137,7 @@ export const PROCESS_MARK: Record<string, string> = {
 };
 
 /** The four processes whose emoji is a stand-in rather than a fit. Drawn art replaces these first. */
-export const PROCESSES_WANTING_ART: readonly string[] = ['casting', 'grinding', 'pressing', 'retting'];
+export const PROCESSES_WANTING_ART: readonly string[] = illustratedProcesses;
 
 /**
  * A vehicle's kind, as a mark.

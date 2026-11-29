@@ -144,15 +144,18 @@ describe('the activity card', () => {
     expect(document.querySelector('.activity-ready')).toBeNull();
   });
 
-  it('keeps a task without compatible art compact and usable', () => {
-    const { onFinish } = open({ gesture: 'stoop', variant: 'twisting' });
+  it.each([
+    { gesture: 'stoop', variant: 'twisting' },
+    { gesture: 'stoop', variant: 'desert', artSubject: { activity: 'gathering', materialId: 'material_date_fruit' } }
+  ] as const)('keeps a deliberately unillustrated $variant task compact and usable', options => {
+    const { onFinish } = open(options);
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(document.querySelector('.activity-picture, .activity-scene')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Cut and gather/ }));
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the reed-cutting painting for a missing wetland variant', () => {
+  it('uses the assigned reed-cutting painting for wetland reeds', () => {
     open({ gesture: 'stoop', variant: 'wetland',
       artSubject: { activity: 'gathering', materialId: 'material_reed_fibre' } });
     expect(document.querySelector('img.activity-scene')?.getAttribute('src')).toMatch(/stoop\.png/);

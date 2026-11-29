@@ -145,7 +145,7 @@ export function useSettling({
                 occasion: 'arriving',
                 conditions: anyConditions(),
                 prose: may.stage.prose,
-                art: 'settle-ground',
+                visualContext: { template: 'homestead-stage' },
                 choices: [
                   {
                     id: 'look',

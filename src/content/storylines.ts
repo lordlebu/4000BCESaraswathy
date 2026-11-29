@@ -151,7 +151,7 @@ export function beatEvent(arc: Storyline, beat: Beat): GameEvent {
     occasion: beat.when,
     conditions: anyConditions(),
     prose: beat.prose,
-    art: beat.art ?? `story-${arc.id}-${beat.id}`,
+    ...(beat.art ? { art: beat.art } : {}),
     choices: beat.choices.map(
       (c, i): Choice => ({
         id: `c${i}`,

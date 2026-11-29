@@ -22,7 +22,8 @@ import {
 } from '../content/homestead';
 import { discovery } from '../content/knowledge';
 import { npc } from '../content/places';
-import { artCandidates } from './art';
+import { bindingCandidates } from './visualBinding';
+import { negotiationBinding } from './journeyArt';
 import { Artwork } from './Artwork';
 import { Modal } from './Modal';
 import { PersonPortrait } from './PersonPortrait';
@@ -84,7 +85,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
   const options = optionsFor(homestead, ground, holdings, peopleHere).sort(
     (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
   );
-  const pictures = artCandidates('events', ['settle-negotiation']);
+  const pictures = bindingCandidates(negotiationBinding);
   const holderName = holder?.name ?? 'them';
   const triedHere = worry && tried.worry === worry.id ? tried.keys : [];
   const hint = worry && heard?.worry === worry.id ? heard.hint : null;

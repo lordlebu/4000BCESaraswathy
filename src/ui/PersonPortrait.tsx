@@ -1,6 +1,6 @@
 import type { Npc } from '../content/places';
-import { portraitName } from './portraits';
-import { artCandidates } from './art';
+import { portraitBinding } from './portraits';
+import { bindingCandidates } from './visualBinding';
 import { Artwork } from './Artwork';
 
 export interface PersonPortraitProps {
@@ -28,7 +28,7 @@ export function PersonPortrait({ person, size = 26, speaking = false, frameClass
   return (
     <Artwork
       className={`person-portrait is-painted${speaking ? ' is-speaking' : ''}`}
-      sources={artCandidates('portraits', [portraitName(person.id)])}
+      sources={bindingCandidates(portraitBinding(person.id))}
       frame={frameClassName ? image => <div className={frameClassName}>{image}</div> : undefined}
       width={size}
       height={size}

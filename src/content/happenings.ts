@@ -417,7 +417,7 @@ function woven(
     variant?: string;
     stranger?: EventStranger;
     flags?: Readonly<Record<string, string>>;
-    art?: string;
+    visual?: Omit<NonNullable<GameEvent['visualContext']>, 'template'>;
   } = {}
 ): GameEvent {
   const words = TEXT[kind];
@@ -428,7 +428,7 @@ function woven(
     occasion,
     conditions: anyConditions(),
     prose: fill(pick(words.prose, options.variant), slots),
-    art: options.art ?? `woven-${kind}`,
+    visualContext: { template: kind, ...options.visual },
     choices: choices.map((spec) => {
       const text = words.choices[spec.id];
       if (!text) throw new Error(`data/happenings.json: '${kind}' has no choice '${spec.id}'`);
@@ -637,7 +637,7 @@ const campScene: Template = ({ camp, biome, taken }, roll, now) => {
   if (camp.caravan) {
     return woven('arriving', 'camp', camp.id, {
       place: near ? placeName(near) : 'the last place', ground: ground(biome), material: ''
-    }, [{ id: 'sit', eases: COMPANY_EASES }, { id: 'ask' }], { variant: 'elamite', art: 'woven-camp-elamite' });
+    }, [{ id: 'sit', eases: COMPANY_EASES }, { id: 'ask' }], { variant: 'elamite', visual: { camp: 'elamite' } });
   }
   const common = droppable(biome, taken);
   const gift = camp.kind === 'drovers' ? 'material_goat_hair' : (common.length > 0 ? common[roll('camp-gift') % common.length]!.id : null);
@@ -654,7 +654,7 @@ const campScene: Template = ({ camp, biome, taken }, roll, now) => {
     camp.id,
     { place: near ? placeName(near) : 'the last place', ground: ground(biome), material: giftName || 'goat hair' },
     choices,
-    { variant: camp.kind, art: `woven-camp-${camp.kind}` }
+    { variant: camp.kind, visual: { camp: camp.kind } }
   );
 };
 
@@ -685,7 +685,8 @@ const campTalk: Template = ({ campPerson }, _roll, now) => {
     {
       variant: known ? 'again' : 'first',
       stranger: { id, role: person.role, look: person.look, culture: person.culture, givenName: person.givenName },
-      art: person.cook ? 'discovery_twin_cave' : `woven-camp${meal ? '-meal' : ''}-${person.elamiteRole ? 'elamite' : person.kind}`
+      visual: { camp: person.cook ? 'windward-cave' : person.elamiteRole ? 'elamite' : person.kind,
+        activity: meal ? 'meal' : 'visit', stage: campPerson.stage }
     }
   );
   const sharedMeal = now.diaryEvents?.some(
@@ -721,8 +722,7 @@ const passing: Template = ({ passing: craft, biome }, _roll, now) => {
     'passing',
     craft.id,
     { ground: ground(biome), driver: driver?.name ?? 'the driver' },
-    [{ id: 'watch' }, { id: 'raise' }],
-    { art: 'woven-passing' }
+    [{ id: 'watch' }, { id: 'raise' }]
   );
 };
 
@@ -767,7 +767,7 @@ const fireside: Template = ({ camp }, roll, now) => {
   const said = sayingFor('fireside', now.fieldMapId, roll);
   return woven('night', 'fireside', camp.id, { kind: CAMP_PEOPLE[effectiveCampKind(camp)] ?? 'the people at the fire', saying: said?.text.replace(/\n/g, ' ') ?? 'The fire travels with us.' }, [{ id: 'listen' }, { id: 'tell' }], {
     variant: effectiveCampKind(camp),
-    art: camp.caravan ? 'woven-camp-sleep-elamite' : 'camp-night-fireside'
+    visual: { camp: effectiveCampKind(camp) }
   });
 };
 
@@ -779,9 +779,7 @@ const firesideVisitor: Template = ({ camp, biome, landmass }, roll, now) => {
   );
   if (out.length === 0) return null;
   const c = out[roll('fireside-visitor') % out.length]!;
-  return woven('night', 'fireside-visitor', `${camp.id}:${c.id}`, { a_animal: a(lower(c.name)) }, [{ id: 'still' }, { id: 'stick' }], {
-    art: 'camp-night-visitor'
-  });
+  return woven('night', 'fireside-visitor', `${camp.id}:${c.id}`, { a_animal: a(lower(c.name)) }, [{ id: 'still' }, { id: 'stick' }]);
 };
 
 /** Who is at the fire, in a few words, by the kind of camp. */

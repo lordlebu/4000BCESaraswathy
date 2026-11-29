@@ -25,6 +25,13 @@ jobs:
         run: npm run typecheck
       - name: Test
         run: npm test
+      - name: Write artwork coverage report
+        run: node tools/diary-content-coverage.mjs --artwork > artwork-coverage.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: artwork-coverage
+          path: artwork-coverage.json
+          retention-days: 7
       - name: Build
         run: npm run build
       # The app's own chunk against a budget. Canon's bundle is budgeted in the canon repo, but that
@@ -207,24 +214,8 @@ jobs:
       # 180-second per-test timeout -- comfortable but not generous, and the config's own note
       # calling it "about a minute" is the stale number that let this creep past unread.
       - name: Browser suite
-        id: browser-suite
         if: needs.browser-scope.outputs.code == 'true'
         run: npm run test:e2e -- --grep-invert @production-art --shard=${{ matrix.shard }}/4
-      - name: Production artwork browser checks
-        if: ${{ !cancelled() && matrix.shard == 1 && (steps.browser-suite.outcome == 'success' || steps.browser-suite.outcome == 'failure') }}
-        env:
-          DEPLOY_BASE: /4000BCESaraswathy/
-          PLAYWRIGHT_PRODUCTION_ART: '1'
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-art-report
-        run: |
-          npm run build
-          npm run test:e2e -- --grep @production-art
-      - uses: actions/upload-artifact@v7
-        if: always() && needs.browser-scope.outputs.code == 'true' && matrix.shard == 1
-        with:
-          name: playwright-art-report
-          path: playwright-art-report/
-          retention-days: 7
       # **Uploaded whenever the suite ran, not only when the job failed.** `trace: 'on-first-retry'`
       # captures exactly what a diagnosis needs, and a flaky test is one that *passed* on the
       # retry -- so under `if: failure()` the job goes green and throws the trace away. That is
@@ -243,6 +234,38 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  production-art:
+    needs: browser-scope
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.browser-scope.outputs.playwright }}-noble
+      options: --ipc=host
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        if: needs.browser-scope.outputs.code == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: needs.browser-scope.outputs.code == 'true'
+      - name: Production artwork browser checks
+        if: needs.browser-scope.outputs.code == 'true'
+        env:
+          DEPLOY_BASE: /4000BCESaraswathy/
+          PLAYWRIGHT_PRODUCTION_ART: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-art-report
+        run: |
+          npm run build
+          npm run test:e2e -- --grep @production-art
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled() && needs.browser-scope.outputs.code == ''true'''
+        with:
+          name: playwright-art-report
+          path: playwright-art-report/
+          retention-days: 7
+
   # The required status check, and the only reason this job exists.
   #
   # `main`'s ruleset requires a check named `browser`, and a matrix reports as `browser-shard (1)`
@@ -255,15 +278,14 @@ jobs:
   # worse than a red one. So it runs whatever the shards did, and reads their aggregate result --
   # `needs.browser-shard.result` is `success` only when every shard succeeded.
   browser:
-    needs: browser-shard
+    needs: [browser-shard, production-art]
     if: always()
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
-      - name: Every shard passed
+      - name: Browser and production artwork checks passed
         run: |
-          echo "shards: ${{ needs.browser-shard.result }}"
-          [ "${{ needs.browser-shard.result }}" = "success" ] || {
-            echo "::error::at least one browser shard did not pass"
-            exit 1
-          }
+          echo "browser shards: ${{ needs.browser-shard.result }}"
+          echo "production artwork: ${{ needs.production-art.result }}"
+          [ "${{ needs.browser-shard.result }}" = "success" ] &&
+            [ "${{ needs.production-art.result }}" = "success" ]

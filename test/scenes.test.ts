@@ -41,8 +41,8 @@ describe('the painting an activity shows', () => {
     const work = sceneFor('work');
     expect(work).toContain('/work.png');
     expect(sceneFor('work', 'knapping')).toBe(work);
-    expect(sceneFor('stoop', 'plains')).toContain('stoop-plains');
-    expect(sceneFor('stoop', 'mountains')).toContain('stoop-high');
+    expect(sceneFor('stoop', 'plains', 0, null, null, null, gatheringSceneSubject(material('material_mustard_seed')!))).toContain('stoop-plains');
+    expect(sceneFor('stoop', 'mountains', 0, null, null, null, gatheringSceneSubject(material('material_mountain_tea')!))).toContain('stoop-high');
   });
 
   it.each(['desert', 'plains', 'hills'])('uses the extraction scene for sandstone on %s', ground => {
@@ -51,10 +51,20 @@ describe('the painting an activity shows', () => {
       .toEqual([['events', 'woven-underneath']]);
   });
 
+  it('uses the clay painting at the shore only where the clay is collected from a bank', () => {
+    const clay = gatheringSceneSubject(material('material_river_clay')!);
+    const salt = gatheringSceneSubject(material('material_sea_salt')!);
+    expect(sceneFor('work', 'river', 0, null, null, null, clay)).toContain('work-river');
+    expect(sceneFor('work', 'wetland', 0, null, null, null, clay)).toContain('work-river');
+    expect(sceneFor('work', 'coast', 0, null, null, null, clay)).toBeNull();
+    expect(sceneFor('work', 'coast', 0, null, null, null, salt)).toBeNull();
+  });
+
   /** The cliff painting is for climbing ground, and a floating island's underside is climbed. */
   it('shows the cliff on the underside of a floating island, and not on its top', () => {
-    expect(sceneFor('stoop', 'sky_underside')).toContain('stoop-high');
-    expect(sceneFor('stoop', 'sky_island')).toContain('stoop-sky_island');
+    const moss = gatheringSceneSubject(material('material_sky_moss')!);
+    expect(sceneFor('stoop', 'sky_underside', 0, null, null, null, moss)).toContain('stoop-high');
+    expect(sceneFor('stoop', 'sky_island', 0, null, null, null, moss)).toContain('stoop-sky_island');
   });
 
   /**
@@ -93,6 +103,6 @@ describe('a night painted for its ground', () => {
     expect(sceneKey('rest', 'bedroll', 'dawn', 'sky_island')).toEqual(expect.stringContaining('rest-bedroll-high-dawn'));
     expect(sceneFor('rest', 'bedroll', 0, 'dawn', 'sky_island')).toMatch(/rest-bedroll-high-dawn/);
     // Stooping on an island still asks for its own painting first and never for `high`.
-    expect(sceneKey('stoop', 'sky_island')).toBe('stoop-sky_island');
+    expect(sceneKey('stoop', 'sky_island', null, null, null, gatheringSceneSubject(material('material_sky_moss')!))).toBe('stoop-sky_island');
   });
 });

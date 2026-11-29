@@ -21,7 +21,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Prologue } from '../content/places';
 import { saying } from '../content/sayings';
-import { art } from './art';
+import { bindingCandidates } from './visualBinding';
+import { openingBinding } from './journeyArt';
 import { Artwork } from './Artwork';
 import { Modal } from './Modal';
 
@@ -77,7 +78,7 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
   const onward = () => (at >= last || (title === 'only' && at === -2) ? onDone() : setAt(at + 1));
   const ending = at >= last || (title === 'only' && at === -2);
   const plate = at >= 0 ? prologue.plates[at]! : null;
-  const picture = plate ? art('prologue', plate.art) : null;
+  const pictures = bindingCandidates(openingBinding(plate ?? undefined));
 
   return (
     <Modal open label="Opening" onClose={onDone} initialFocus={next}>
@@ -90,7 +91,7 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
       >
         {plate ? (
           <>
-            <Artwork sources={[picture]} className="opening-plate" />
+            <Artwork sources={pictures} className="opening-plate" />
             <div className="opening-lines">
               {plate.lines.map((line) => (
                 <p key={line}>{line}</p>

@@ -1,22 +1,5 @@
-// Which people have a painted portrait, and where it is.
-//
-// The same arrangement as `plates.ts`, for the same reason: **adding a portrait takes no code.**
-// Drop a PNG into `src/ui/portraits/` named after the person -- `thrali.png` -- and it appears.
-// Nothing to register, no list to keep in step. A list would be one more thing to drift out of
-// date, and this project has paid for that kind of drift more than once.
-//
-// A conversation remains available when its named portrait has not been painted.
-//
-// **The name is the person, not the canon id.** Canon calls the fisher `npc_thrali` and that is
-// the id the runtime carries too -- npcs are not run through `engineId` the way species are. A
-// file called `npc_thrali.png` would look right and match nothing, which is exactly the mistake
-// the plates folder made twice. So the prefix is stripped here, in one place, and
-// `test/portraits.test.ts` fails on a file that names nobody rather than letting it sit there
-// drawing nothing.
-//
-// See `docs/portrait-prompts.md` for what to ask an image model for.
-
-import { preferredArt, artNames } from './art';
+import { artNames } from './art';
+import { bindingCandidates, dedicated, ref, textOnly, type VisualBinding } from './visualBinding';
 
 /**
  * The bare name a portrait file carries, for a canon npc id.
@@ -28,15 +11,38 @@ export function portraitName(npcId: string): string {
   return npcId.replace(/^npc_/, '').toLowerCase().replace(/_/g, '-');
 }
 
-/**
- * The painted portrait for this person, or null — which is the usual answer and not a problem.
- *
- * The loader is `art.ts`, shared with the plates, the marks and the activity scenes. What stays
- * here is the naming convention, which is the part specific to this folder and the part that has
- * actually cost time.
- */
+const painted = new Set([
+  'cove-watcher-ulenna', 'mirlepa', 'priest-kang', 'reedwright-irekha',
+  'twin-brickworker', 'twin-gardener', 'twin-handler', 'twin-landingkeeper',
+  'twin-maintainer', 'twin-mason', 'twin-stationkeeper', 'twin-waterkeeper',
+  'yamantaka'
+]);
+const original = new Set([
+  'anu', 'ardhi', 'asura-princess', 'bekh',
+  'cove-watcher-ulenna', 'dala', 'drel', 'hasme',
+  'hesh', 'ila', 'jarro', 'kunch',
+  'marn', 'moonj', 'odri', 'okhi',
+  'pell', 'reedwright-irekha', 'sesh', 'sura',
+  'terke', 'thrali', 'tolla', 'twin-brickworker',
+  'twin-gardener', 'twin-handler', 'twin-landingkeeper', 'twin-maintainer',
+  'twin-mason', 'twin-stationkeeper', 'twin-waterkeeper', 'uma',
+  'ushi', 'vessa'
+]);
+const dialoguePortraits = new Set(['cave-cook', 'cave-herder', 'guyuk-seed-gleaner', 'sudama']);
+const dialogueOnly = textOnly('The speaker is presented by name and dialogue.');
+
+export function portraitBinding(npcId: string): VisualBinding | undefined {
+  const name = portraitName(npcId);
+  const base = ref('portraits', name);
+  if (painted.has(name)) {
+    return dedicated(ref('portraits', `${name}-painted`), ...(original.has(name) ? [base] : []));
+  }
+  if (original.has(name)) return dedicated(base);
+  return dialoguePortraits.has(name) ? dialogueOnly : undefined;
+}
+
 export function portraitFor(npcId: string): string | null {
-  return preferredArt('portraits', portraitName(npcId));
+  return bindingCandidates(portraitBinding(npcId))[0]?.url ?? null;
 }
 
 /**

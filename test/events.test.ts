@@ -21,6 +21,7 @@ import {
   events,
   eventsFor
 } from '../src/content/events';
+import { eventArtBinding, eventArtCandidates } from '../src/ui/eventArt';
 import { fieldMap, poi } from '../src/content/places';
 import knowledgeBundle from '../data/canon/knowledge.json';
 import craftingBundle from '../data/making/crafting.json';
@@ -83,7 +84,7 @@ describe("canon's happenings", () => {
   ]);
 
   it('assigns the crossing illustrations to the authored road events', () => {
-    expect(events.filter(({ occasion }) => occasion === 'journey').map(({ id, art }) => [id, art])).toEqual([
+    expect(events.filter(({ occasion }) => occasion === 'journey').map(event => [event.id, eventArtCandidates(event)[0]?.key])).toEqual([
       ['happening_the_ferry_song', 'journey-aravali-lothal'],
       ['happening_where_the_sea_was', 'journey-dwarka-lothal']
     ]);
@@ -94,7 +95,7 @@ describe("canon's happenings", () => {
     for (const e of events) {
       expect(e.id).toMatch(/^happening_[a-z0-9_]+$/);
       expect(e.once).toBe(!['happening_twin_carrier','happening_twin_camp'].includes(e.id));
-      if (e.occasion !== 'journey') expect(e.art).toBe(e.id);
+      expect(eventArtBinding(e), e.id).toBeDefined();
       expect(e.prose.length).toBeGreaterThan(0);
       expect(e.choices.length).toBeGreaterThan(0);
     }
@@ -152,13 +153,15 @@ describe("canon's happenings", () => {
   });
 
   /**
-   * **A painting saved under the event's name builds under the event's name.** The card looks its
-   * art up by `art`, which is the canon id, underscores and all; the builder used to hyphenate every
-   * event painting, so `happening_tower_standing.png` would have built as a picture nothing draws.
+   * The builder retains underscores in artwork keys referenced by authored bindings.
    */
   it('keep their painting names through the builder', () => {
     const built = (file: string) => idFor(file, KINDS.event.word, KINDS.event.keepUnderscores);
-    for (const e of events) expect(built(`${e.art}.png`)).toBe(e.art);
+    for (const e of events) {
+      const key = eventArtCandidates(e)[0]?.key;
+      expect(key, e.id).toBeTruthy();
+      expect(built(`${key}.png`)).toBe(key);
+    }
     expect(built('ChatGPT happening_where_you_stop.png')).toBe('happening_where_you_stop');
     expect(built('woven-dream.png')).toBe('woven-dream');
   });

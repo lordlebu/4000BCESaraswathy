@@ -22,7 +22,8 @@ import { useRef } from 'react';
 import { type Progress, gatherable, linesFor, restored, staying } from '../journey';
 import { npc, poi } from '../content/places';
 import { Modal } from './Modal';
-import { artCandidates } from './art';
+import { bindingCandidates } from './visualBinding';
+import { endingBinding } from './journeyArt';
 import { Artwork } from './Artwork';
 
 export interface EndingProps {
@@ -33,9 +34,7 @@ export interface EndingProps {
    * Null before settling, when the page is the old "if you stopped here".
    */
   /**
-   * The settled map. `fieldMapId` picks its own painting, `settle-home-<map>` (`settle-home-dwarka`),
-   * when the owner has painted one, and the shared `settle-home` -- Lothal's mill among the trees --
-   * until then.
+   * The settled map supplies the illustration of the people moving in.
    */
   settlement?: { name: string; prose: string; people: readonly string[]; fieldMapId?: string } | null;
   open: boolean;
@@ -66,8 +65,7 @@ export function Ending({ progress, settlement = null, open, onClose }: EndingPro
   const coming = gatherable(progress).filter(here);
   const stays = staying(progress).filter(here);
   const map = settlement?.fieldMapId ?? (settlement ? 'field_map_lothal' : null);
-  const key = map === 'field_map_lothal' ? 'settle-home' : map && `settle-home-${map.replace(/^field_map_/, '')}`;
-  const pictures = artCandidates('events', [key]);
+  const pictures = bindingCandidates(endingBinding(map));
   const put = restored(progress);
   const nobody = coming.length === 0 && stays.length === 0;
 

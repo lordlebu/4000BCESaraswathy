@@ -16,11 +16,8 @@
 
 import { describe, expect, it } from 'vitest';
 import biomes from '../data/biomes.json';
-import { buildFieldMap } from '../src/world/fieldMap';
 import { fieldMaps } from '../src/content/places';
-import { yieldsAt } from '../src/content/gathering';
-import { gestureFor } from '../src/content/gestures';
-import { isAnimal, isWaterSpecies } from '../src/content/species';
+import { gatheringArtRequests } from '../tools/gathering-art-requests';
 import { artNames } from '../src/ui/art';
 import { gatheringSceneSubject, GROUND_GROUP, sceneCandidates } from '../src/ui/scenes';
 
@@ -44,25 +41,13 @@ const ground = [
 /** How many tiles would show each scene, keyed by bare name. */
 function reach(): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const map of fieldMaps) {
-    const { world } = buildFieldMap(map);
-    const requests = new Set<string>();
-    world.tiles.forEach((row, y) =>
-      row.forEach((tile, x) => {
-        // Any offered resource can be first after the earlier nodes have been drawn down.
-        for (const material of yieldsAt(world.seed, { x, y }, tile.biome)) {
-          const request = `${tile.biome}:${material.id}`;
-          if (requests.has(request)) continue;
-          requests.add(request);
-          const gesture = gestureFor(material, isAnimal, isWaterSpecies);
-          const art = sceneCandidates(gesture, tile.biome, 0, null, null, null, gatheringSceneSubject(material))[0];
-          if (gesture === 'stalk') expect(art?.key).toBe('stalk-follow');
-          if (gesture === 'fish') expect(art?.key).toBe('fish');
-          if (art) counts.set(art.key, (counts.get(art.key) ?? 0) + 1);
-        }
-      })
-    );
-    expect(requests.size, map.id).toBeGreaterThan(0);
+  const requests = gatheringArtRequests();
+  for (const map of fieldMaps) expect(requests.some(request => request.map === map.id), map.id).toBe(true);
+  for (const { gesture, ground, material } of requests) {
+    const art = sceneCandidates(gesture, ground, 0, null, null, null, gatheringSceneSubject(material))[0];
+    if (gesture === 'stalk') expect(art?.key).toBe('stalk-follow');
+    if (gesture === 'fish') expect(art?.key).toBe('fish');
+    if (art) counts.set(art.key, (counts.get(art.key) ?? 0) + 1);
   }
   return counts;
 }
