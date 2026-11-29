@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Prologue } from '../content/places';
 import { saying } from '../content/sayings';
 import { art } from './art';
+import { Artwork } from './Artwork';
 import { Modal } from './Modal';
 
 /** The game's name in Brahmi script, as the owner gave it. */
@@ -89,12 +90,7 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
       >
         {plate ? (
           <>
-            {picture ? (
-              <img className="opening-plate" src={picture} alt="" />
-            ) : (
-              // A stand-in the shape and tone of the painting, so the card is whole without it.
-              <div className="opening-plate opening-standin" data-art={plate.art} aria-hidden="true" />
-            )}
+            <Artwork sources={[picture]} className="opening-plate" />
             <div className="opening-lines">
               {plate.lines.map((line) => (
                 <p key={line}>{line}</p>

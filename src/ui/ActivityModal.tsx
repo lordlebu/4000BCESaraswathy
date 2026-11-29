@@ -36,8 +36,9 @@ import { type Grade, type Preparation, attemptLine, gradeOf, settle } from '../c
 import { GESTURE_VERB, gestureLine, type Gesture } from '../content/gestures';
 import type { Taking } from '../content/nodes';
 import { nameOf } from '../content/making';
-import { sceneFor } from './scenes';
+import { sceneCandidates, type SceneSubject } from './scenes';
 import { plateFor } from './plates';
+import { Artwork } from './Artwork';
 import { Modal } from './Modal';
 import type { DayPage } from '../content/daybook';
 
@@ -122,6 +123,7 @@ export interface ActivityModalProps {
   ground?: string | null;
   /** Named-place rest painting, without changing shelter mechanics. */
   placeId?:string|null;
+  artSubject?: SceneSubject;
   /**
    * What this act is *about*, when there is no material to name it.
    *
@@ -152,6 +154,7 @@ export interface ActivityModalProps {
 
 export function ActivityModal({
   placeId,
+  artSubject,
   open,
   gesture,
   promised,
@@ -238,8 +241,9 @@ export function ActivityModal({
   // The activity painting shows the act. An identified animal gets its own labelled inset.
   const followed = (gesture === 'stalk' || gesture === 'fish') && creatureId ? creatureId : null;
   const inset = followed ? plateFor(followed) : null;
-  const picture = sceneFor(gesture, followed ? (gesture === 'stalk' ? 'follow' : null) : variant, pick,
-    gesture === 'rest' ? (done ? 'dawn' : 'midnight') : null, gesture === 'rest' ? ground : null, placeId);
+  const pictures = sceneCandidates(gesture, gesture === 'stalk' && followed
+    ? 'follow' : variant, pick,
+    gesture === 'rest' ? (done ? 'dawn' : 'midnight') : null, ground, placeId, artSubject);
   const what = subject ?? promised[0]?.material.name ?? 'it';
 
   return (
@@ -252,14 +256,12 @@ export function ActivityModal({
     >
       {/* `data-told` once the day's page is showing, so a short screen can give it the room. */}
       <section className="activity-card" data-told={done && dayPage && gesture === 'rest' ? 'true' : undefined}>
-        {picture ? (
+        <Artwork sources={pictures} className="activity-scene" aria-hidden="true" frame={image => (
           <div className="activity-picture">
-            <img className="activity-scene" src={picture} alt="" aria-hidden="true" />
-            {inset && <img className="activity-inset" src={inset} alt="" aria-hidden="true" />}
+            {image}
+            <Artwork sources={[inset]} className="activity-inset" aria-hidden="true" />
           </div>
-        ) : (
-          <div className="activity-scene activity-scene-blank" aria-hidden="true" />
-        )}
+        )} />
 
         <div className="activity-body">
           <h2 className="activity-title">{GESTURE_VERB[gesture]}</h2>

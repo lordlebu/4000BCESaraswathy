@@ -29,6 +29,7 @@ import type { ReadingSize } from './preferences';
 import { NotebookMark } from './NotebookMark';
 import { projectDiaryEvents, type DiaryEventEntry, type DiaryEventRow } from '../content/diaryEvents';
 import { art } from './art';
+import { Artwork } from './Artwork';
 import { fieldMap, poi } from '../content/places';
 
 function memoryPicture(saved: DiaryEventEntry['art']): string | null {
@@ -42,8 +43,7 @@ function memoryPicture(saved: DiaryEventEntry['art']): string | null {
 }
 
 function MemoryArt({ entry }: { entry: DiaryEventEntry }) {
-  const picture = memoryPicture(entry.art);
-  return picture ? <img className="activity-scene" src={picture} alt="" /> : null;
+  return <Artwork sources={[memoryPicture(entry.art)]} className="activity-scene" />;
 }
 
 /** Canon's discipline ids, in the order a naturalist would keep them. */

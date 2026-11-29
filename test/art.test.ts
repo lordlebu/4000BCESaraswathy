@@ -14,7 +14,7 @@
 // out by it silently not appearing.
 
 import { describe, expect, it } from 'vitest';
-import { art, artCount, artFolders, artNames, preferredArt } from '../src/ui/art';
+import { art, artCandidates, artCount, artFolders, artNames, preferredArt } from '../src/ui/art';
 import { plateFor } from '../src/ui/plates';
 import { markFor } from '../src/ui/marks';
 import { sceneFor } from '../src/ui/scenes';
@@ -23,6 +23,11 @@ import { placeArt, placeArtCount } from '../src/ui/places';
 import { thingArt, thingArtCount } from '../src/ui/things';
 
 describe('the art registry', () => {
+  it('preserves the seeded take and orders editions before compatible subjects', () => {
+    expect(artCandidates('scenes', ['rest-roof'], 61)[0]?.url).toBe(art('scenes', 'rest-roof', 61));
+    expect(artCandidates('places', ['poi_twin_cove', 'kind-eco_site']).map(({ key }) => key))
+      .toEqual(['poi_twin_cove-painted', 'poi_twin_cove', 'kind-eco_site']);
+  });
   it('prefers the painted edition through the portrait and place callers', () => {
     expect(portraitFor('npc_twin_mason')).toBe(art('portraits', 'twin-mason-painted'));
     expect(portraitFor('npc_twin_mason')).not.toBe(art('portraits', 'twin-mason'));
@@ -99,8 +104,8 @@ describe('the two folders opened for the art still to come', () => {
     expect(thingArt('item_nobody_will_ever_paint')).toBeNull();
   });
 
-  it('draws a category painting only when explicitly assigned its key', () => {
-    expect(placeArt('kind-settlement')).toBe(art('places', 'kind-settlement'));
-    expect(placeArt('poi_nobody_will_ever_paint')).toBeNull();
+  it('uses an approved kind view and omits a road painting at an island landing', () => {
+    expect(placeArt('poi_lothal_camp')).toBe(art('places', 'kind-settlement'));
+    expect(placeArt('poi_far_landing')).toBeNull();
   });
 });

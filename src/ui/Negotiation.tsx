@@ -22,7 +22,8 @@ import {
 } from '../content/homestead';
 import { discovery } from '../content/knowledge';
 import { npc } from '../content/places';
-import { art } from './art';
+import { artCandidates } from './art';
+import { Artwork } from './Artwork';
 import { Modal } from './Modal';
 import { PersonPortrait } from './PersonPortrait';
 import { ProfileButton } from './Profile';
@@ -83,7 +84,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
   const options = optionsFor(homestead, ground, holdings, peopleHere).sort(
     (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
   );
-  const picture = art('events', 'settle-negotiation');
+  const pictures = artCandidates('events', ['settle-negotiation']);
   const holderName = holder?.name ?? 'them';
   const triedHere = worry && tried.worry === worry.id ? tried.keys : [];
   const hint = worry && heard?.worry === worry.id ? heard.hint : null;
@@ -106,11 +107,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
   return (
     <Modal open label={`${ground.name}: talking it through`} onClose={onClose} veilClassName="diary-veil activity-veil">
       <section className="activity-card negotiation">
-        {picture ? (
-          <img className="activity-scene" src={picture} alt="" aria-hidden="true" />
-        ) : (
-          <div className="activity-scene activity-scene-blank" aria-hidden="true" />
-        )}
+        <Artwork sources={pictures} className="activity-scene" aria-hidden="true" />
         <div className="activity-body">
           <div className="event-heading">
             {holder && (

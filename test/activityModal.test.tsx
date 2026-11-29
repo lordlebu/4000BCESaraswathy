@@ -144,27 +144,18 @@ describe('the activity card', () => {
     expect(document.querySelector('.activity-ready')).toBeNull();
   });
 
-  /**
-   * **A gesture with no painting still opens and works.**
-   *
-   * Art is optional everywhere in this card: a gesture added later starts with none, and so does
-   * every painted variant -- `make-firing.png`, `rest-roof.png`, a plate for a new fish. The card
-   * must keep its shape either way so it does not jump when a painting lands.
-   */
-  it('opens and works with no painting at all', () => {
-    // @ts-expect-error -- deliberately a gesture that does not exist, which is the whole point:
-    // the component must not require art it was never given.
-    open({ gesture: 'dance' });
+  it('keeps a task without compatible art compact and usable', () => {
+    const { onFinish } = open({ gesture: 'stoop', variant: 'twisting' });
     expect(screen.getByRole('dialog')).toBeTruthy();
-    // The picture box is still there, so the card does not change shape when art lands.
-    expect(document.querySelector('.activity-scene')).toBeTruthy();
-    expect(document.querySelector('img.activity-scene'), 'an image appeared with no art').toBeNull();
+    expect(document.querySelector('.activity-picture, .activity-scene')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Cut and gather/ }));
+    expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-
-  it('omits the image when a variant has no painting', () => {
-    open({ gesture: 'stoop', variant: 'firing' });
-    expect(document.querySelector('img.activity-scene')).toBeNull();
+  it('uses the reed-cutting painting for a missing wetland variant', () => {
+    open({ gesture: 'stoop', variant: 'wetland',
+      artSubject: { activity: 'gathering', materialId: 'material_reed_fibre' } });
+    expect(document.querySelector('img.activity-scene')?.getAttribute('src')).toMatch(/stoop\.png/);
   });
 
   it('shows the painting when there is one', () => {

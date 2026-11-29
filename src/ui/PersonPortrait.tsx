@@ -1,9 +1,12 @@
 import type { Npc } from '../content/places';
-import { portraitFor } from './portraits';
+import { portraitName } from './portraits';
+import { artCandidates } from './art';
+import { Artwork } from './Artwork';
 
 export interface PersonPortraitProps {
   person: Pick<Npc, 'id' | 'name' | 'role' | 'language'>;
   size?: number;
+  frameClassName?: string;
   /**
    * Whether this person is mid-sentence.
    *
@@ -21,13 +24,12 @@ export interface PersonPortraitProps {
  * Presentational: the name sits beside it and already says who this is, so a screen reader
  * announcing "portrait, Thrali" would be worse than one announcing "Thrali".
  */
-export function PersonPortrait({ person, size = 26, speaking = false }: PersonPortraitProps) {
-  const painted = portraitFor(person.id);
-  if (!painted) return null;
+export function PersonPortrait({ person, size = 26, speaking = false, frameClassName }: PersonPortraitProps) {
   return (
-    <img
+    <Artwork
       className={`person-portrait is-painted${speaking ? ' is-speaking' : ''}`}
-      src={painted}
+      sources={artCandidates('portraits', [portraitName(person.id)])}
+      frame={frameClassName ? image => <div className={frameClassName}>{image}</div> : undefined}
       width={size}
       height={size}
       alt=""

@@ -18,7 +18,8 @@ import { useEffect, useRef, useState } from 'react';
 import { type FieldMap, type Road, npc, poi } from '../content/places';
 import { vehicles } from '../content/making';
 import { type Occasion, sayingFor } from '../content/sayings';
-import { preferredArt } from './art';
+import { artCandidates } from './art';
+import { Artwork } from './Artwork';
 import { Modal } from './Modal';
 
 export interface JourneyProps {
@@ -61,9 +62,9 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
   const yard = from.departsFrom.map((id) => poi(id)?.name).find(Boolean) ?? from.name;
   const by = vehicles.find((v) => v.id === road.by)?.name.toLowerCase() ?? 'cart';
   const bySea = road.by.includes('dhow') || road.by.includes('boat');
-  const picture = preferredArt('events', road.art);
-  const arrivalPicture=to.id==='field_map_twins'
-    ? preferredArt('events','happening_twin_arrival') : null;
+  const pictures = artCandidates('events', [road.art]);
+  const arrivalPictures = to.id === 'field_map_twins'
+    ? artCandidates('events', ['happening_twin_arrival']) : [];
 
   return (
     <Modal open label="The road" onClose={onDone} initialFocus={next}>
@@ -85,11 +86,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
 
         {card === 'road' && (
           <>
-            {picture ? (
-              <img className="opening-plate" src={picture} alt="" />
-            ) : (
-              <div className="opening-plate opening-standin" data-art={road.art} aria-hidden="true" />
-            )}
+            <Artwork sources={pictures} className="opening-plate" />
             {!first && (
               <p className="journey-where">
                 {keeper?.name ?? 'The keeper'} sees you off: “{road.keeper.line}”
@@ -106,7 +103,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
 
         {card === 'arrive' && (
           <>
-            {arrivalPicture && <img className="opening-plate" src={arrivalPicture} alt="" />}
+            <Artwork sources={arrivalPictures} className="opening-plate" />
             <h2 className="journey-arrive">{to.name}</h2>
             {to.arrival && <p className="journey-arrival">{to.arrival}</p>}
             <Saying occasion="arrival" map={to.id} roll={roll} />

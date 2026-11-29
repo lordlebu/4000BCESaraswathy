@@ -92,7 +92,7 @@ describe('the portrait that opens it', () => {
       </ProfileButton>
     );
     expect(document.body.querySelector('.profile-card')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: `${thrali.name} — see their portrait` }));
+    fireEvent.click(screen.getByRole('button', { name: `${thrali.name} — open profile` }));
     expect(document.body.querySelector('.profile-card')).toBeTruthy();
   });
 });

@@ -244,10 +244,10 @@ describe('Twin Cities ambient conversations', () => {
     expect([...kinds].sort()).toEqual(['adventurers', 'drovers', 'pilgrims']);
   });
 
-  it('uses the pinned portrait ID across contexts and rejects an absent painting', () => {
+  it('uses the pinned portrait ID across contexts and omits an absent painting', () => {
     expect(paintedFaceFor(stranger)).toContain('harappan-f-04');
     expect(paintedFaceFor({ ...stranger, id: 'field_map_lothal:company_carrier' })).toBe(paintedFaceFor(stranger));
     const missing = { ...stranger, look: { ...stranger.look, portraitId: 'missing' } };
-    expect(() => paintedFaceFor(missing)).toThrow('Missing assigned NPC portrait');
+    expect(paintedFaceFor(missing)).toBeNull();
   });
 });

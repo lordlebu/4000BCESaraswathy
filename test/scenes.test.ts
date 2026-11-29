@@ -10,7 +10,8 @@
 // renamed or dropped, this notices.
 
 import { describe, expect, it } from 'vitest';
-import { sceneFor } from '../src/ui/scenes';
+import { material } from '../src/content/making';
+import { gatheringSceneSubject, sceneCandidates, sceneFor } from '../src/ui/scenes';
 
 describe('the painting an activity shows', () => {
   it('has one for every gesture', () => {
@@ -42,6 +43,12 @@ describe('the painting an activity shows', () => {
     expect(sceneFor('work', 'knapping')).toBe(work);
     expect(sceneFor('stoop', 'plains')).toContain('stoop-plains');
     expect(sceneFor('stoop', 'mountains')).toContain('stoop-high');
+  });
+
+  it.each(['desert', 'plains', 'hills'])('uses the extraction scene for sandstone on %s', ground => {
+    const subject = gatheringSceneSubject(material('material_sandstone')!);
+    expect(sceneCandidates('work', ground, 0, null, null, null, subject).map(({ folder, key }) => [folder, key]))
+      .toEqual([['events', 'woven-underneath']]);
   });
 
   /** The cliff painting is for climbing ground, and a floating island's underside is climbed. */

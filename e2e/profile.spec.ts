@@ -20,7 +20,7 @@ test('a person’s portrait opens at the size it was painted', async ({ page }) 
   await page.locator('.who', { hasText: 'Thrali' }).click();
   await expect(page.locator('.person')).toHaveCount(1, { timeout: 10_000 });
 
-  await page.getByRole('button', { name: 'Thrali — see their portrait' }).click();
+  await page.getByRole('button', { name: 'Thrali — open profile' }).click();
   const card = page.locator('.profile-card');
   await expect(card).toBeVisible();
   const painting = card.locator('img.person-portrait');

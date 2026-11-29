@@ -82,12 +82,12 @@ const findVisit = (page: Page, withEnkidu: boolean) => page.evaluate((withEnkidu
 }, withEnkidu);
 
 async function expectPainting(page: Page, key: string) {
-  const painting = page.getByRole('dialog').locator('img.activity-scene');
+  const painting = page.getByRole('dialog').locator('img.activity-scene:visible');
   await expect(painting).toHaveAttribute('src', new RegExp(`${key}[-.]`));
   await expect.poll(() => painting.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(640);
 }
 
-test('Enkidu meets the player at an eligible caravan and can rejoin at Southern Landing', async ({ page }) => {
+test('Enkidu meets the player at an eligible caravan and can rejoin at Southern Landing', { tag: '@production-art' }, async ({ page }) => {
   await page.goto(path + '&hour=12&at=poi_twin_landing');
   const talk = page.getByRole('button', { name: 'Talk to Enkidu' });
   await expect.poll(() => enkidu(page), { timeout: 20_000 }).toMatchObject({ visible: false });

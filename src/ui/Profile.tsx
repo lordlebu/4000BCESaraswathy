@@ -56,9 +56,7 @@ function NamedCard({ npc, helped, open, onClose }: { npc: Npc; helped: boolean; 
   return (
     <Modal open={open} label={npc.name} onClose={onClose} veilClassName="diary-veil plate-card-veil">
       <section className="plate-card profile-card">
-        <div className="profile-card-image">
-          <PersonPortrait person={npc} size={PROFILE_SIZE} />
-        </div>
+        <PersonPortrait person={npc} size={PROFILE_SIZE} frameClassName="profile-card-image" />
         <div className="plate-card-body">
           <h2 className="plate-card-name">{npc.name}</h2>
           <p className="plate-card-binomial">{capital(npc.role)}</p>
@@ -103,20 +101,17 @@ function StrangerCard({
   return (
     <Modal open={open} label={name} onClose={onClose} veilClassName="diary-veil plate-card-veil">
       <section className="plate-card profile-card">
-        <div className="profile-card-image">
-          <StrangerFace
-            stranger={{
-              id: met.key,
-              role: traveller.role,
-              look: traveller.look,
-              culture: traveller.culture,
-              // Identity does not change when the player learns a name. Only the visible label
-              // above is redacted. The assigned kit supplies the portrait everywhere.
-              givenName: traveller.givenName
-            }}
-            size={PROFILE_SIZE}
-          />
-        </div>
+        <StrangerFace
+          stranger={{
+            id: met.key,
+            role: traveller.role,
+            look: traveller.look,
+            culture: traveller.culture,
+            givenName: traveller.givenName
+          }}
+          size={PROFILE_SIZE}
+          frameClassName="profile-card-image"
+        />
         <div className="plate-card-body">
           <h2 className="plate-card-name">{name}</h2>
           <p className="plate-card-binomial">{capital(traveller.role)}</p>
@@ -165,10 +160,11 @@ export function ProfileButton({ who, name, children }: ProfileButtonProps) {
         type="button"
         className="profile-open"
         // What pressing it does, not a second reading of the name beside it.
-        aria-label={`${name} — see their portrait`}
+        aria-label={`${name} — open profile`}
         onClick={() => setOpen(true)}
       >
         {children}
+        <span className="profile-open-label">{name}</span>
       </button>
       {open && <ProfileCard who={who} open onClose={() => setOpen(false)} />}
     </>

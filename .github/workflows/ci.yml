@@ -208,7 +208,22 @@ jobs:
       # calling it "about a minute" is the stale number that let this creep past unread.
       - name: Browser suite
         if: needs.browser-scope.outputs.code == 'true'
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+        run: npm run test:e2e -- --grep-invert @production-art --shard=${{ matrix.shard }}/4
+      - name: Production artwork browser checks
+        if: needs.browser-scope.outputs.code == 'true' && matrix.shard == 1
+        env:
+          DEPLOY_BASE: /4000BCESaraswathy/
+          PLAYWRIGHT_PRODUCTION_ART: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-art-report
+        run: |
+          npm run build
+          npm run test:e2e -- --grep @production-art
+      - uses: actions/upload-artifact@v7
+        if: always() && needs.browser-scope.outputs.code == 'true' && matrix.shard == 1
+        with:
+          name: playwright-art-report
+          path: playwright-art-report/
+          retention-days: 7
       # **Uploaded whenever the suite ran, not only when the job failed.** `trace: 'on-first-retry'`
       # captures exactly what a diagnosis needs, and a flaky test is one that *passed* on the
       # retry -- so under `if: failure()` the job goes green and throws the trace away. That is

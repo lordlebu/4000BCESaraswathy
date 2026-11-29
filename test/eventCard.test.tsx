@@ -18,6 +18,11 @@ import type { NpcLook } from '../src/content/looks';
 
 afterEach(cleanup);
 
+function loadPainting(image: HTMLImageElement) {
+  Object.defineProperty(image, 'naturalWidth', { value: 512 });
+  fireEvent.load(image);
+}
+
 const look: NpcLook = {
   body: 'traveller-carrier', skin: 'as-painted', cloth: 'undyed', second: 'indigo', portraitId: 'harappan-f-04'
 };
@@ -93,7 +98,73 @@ describe('a road happening with no painting of its own', () => {
     const contextual = event({ origin: 'discovery', art: 'woven-company' });
     const { baseElement } = render(<EventCard event={contextual} holds={[]} onChoose={onChoose} onClose={() => {}} />);
     expect(baseElement.querySelector('img.activity-scene')?.getAttribute('src')).toMatch(/woven-company/);
+    loadPainting(baseElement.querySelector<HTMLImageElement>('img.activity-scene')!);
     fireEvent.click(screen.getByRole('button', { name: 'Ask the way' }));
     expect(onChoose.mock.calls[0]![1]).toMatchObject({ folder: 'events', key: 'woven-company' });
+  });
+});
+
+describe('outcome artwork', () => {
+  const choices = (reuseOpeningArt: boolean) => [{
+    ...event().choices[0]!,
+    outcomeArt: 'woven-company-again',
+    reuseOpeningArt
+  }];
+
+  it('keeps a compatible opening painting when the outcome download fails', () => {
+    const onChoose = vi.fn();
+    const { baseElement } = render(<EventCard event={event({ choices: choices(true) })} holds={[]}
+      onChoose={onChoose} onClose={() => {}} />);
+    const opening = baseElement.querySelector<HTMLImageElement>('img.activity-scene')!;
+    loadPainting(opening);
+    fireEvent.click(screen.getByRole('button', { name: 'Walk together a while' }));
+    const outcome = baseElement.querySelector<HTMLImageElement>('img.activity-scene[src*="woven-company-again"]')!;
+    fireEvent.error(outcome);
+    expect(baseElement.querySelector('img.activity-scene')).toBe(opening);
+    expect(onChoose).toHaveBeenCalledTimes(1);
+    expect(onChoose.mock.calls[0]![1]).toMatchObject({ key: 'woven-company' });
+  });
+
+  it('records a decoded outcome separately from resolving a choice', () => {
+    const record = vi.fn();
+    const onChoose = vi.fn(() => record);
+    const { baseElement } = render(<EventCard event={event({ choices: choices(true) })} holds={[]}
+      onChoose={onChoose} onClose={() => {}} />);
+    const choice = screen.getByRole('button', { name: 'Walk together a while' });
+    fireEvent.click(choice);
+    fireEvent.click(choice);
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'walk' }), null, undefined);
+    expect(record).not.toHaveBeenCalled();
+    const outcome = baseElement.querySelector<HTMLImageElement>('img.activity-scene[src*="woven-company-again"]')!;
+    loadPainting(outcome);
+    expect(record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 'woven-company-again' }));
+    expect(baseElement.querySelector('img.activity-scene')).toBe(outcome);
+  });
+
+  it('ignores the outcome image after closing the card', () => {
+    const record = vi.fn();
+    const onClose = vi.fn();
+    const { baseElement } = render(<EventCard event={event({ choices: choices(false) })} holds={[]}
+      onChoose={() => record} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Walk together a while' }));
+    expect(baseElement.querySelectorAll('img.activity-scene')).toHaveLength(1);
+    const outcome = baseElement.querySelector<HTMLImageElement>('img.activity-scene')!;
+    fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+    loadPainting(outcome);
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('ignores a late outcome when the card changes subjects', () => {
+    const record = vi.fn();
+    const renderEvent = (subjectId: string) => <EventCard event={event({ subjectId, choices: choices(false) })}
+      holds={[]} onChoose={() => record} onClose={() => {}} />;
+    const { baseElement, rerender } = render(renderEvent('first'));
+    fireEvent.click(screen.getByRole('button', { name: 'Walk together a while' }));
+    const outcome = baseElement.querySelector<HTMLImageElement>('img.activity-scene')!;
+    rerender(renderEvent('second'));
+    loadPainting(outcome);
+    expect(screen.getByRole('button', { name: 'Walk together a while' })).toBeTruthy();
+    expect(record).not.toHaveBeenCalled();
   });
 });

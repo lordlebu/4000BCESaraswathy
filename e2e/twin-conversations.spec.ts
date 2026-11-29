@@ -62,7 +62,7 @@ test('the carrier recognises the reed bank observation and remembers the same fa
   await expect(card.locator('h2')).toContainText('On the road with');
   await expect(card.locator('img.stranger-face')).toHaveAttribute('src', portrait!);
   const profile = page.locator('.profile-card');
-  const openProfile = card.getByRole('button', { name: /see their portrait/ });
+  const openProfile = card.getByRole('button', { name: /open profile/ });
   await openProfile.click();
   const description = profile.getByText(/They want to/);
   await expect(description).toBeVisible();

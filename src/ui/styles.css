@@ -2701,6 +2701,18 @@ button.ghost:hover:not(:disabled) {
   cursor: zoom-in;
 }
 
+.profile-open:has(img) .profile-open-label {
+  display: none;
+}
+
+.profile-open-label {
+  padding: 0.3rem;
+  color: var(--ink);
+  max-inline-size: 8rem;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
 .profile-open:hover:not(:disabled) {
   filter: brightness(1.05);
 }
@@ -3445,9 +3457,7 @@ button.pinned-recipe:focus-visible { outline: 2px solid currentColor; outline-of
   box-shadow: 0 18px 44px rgba(27, 20, 32, 0.5);
 }
 
-/* 4:3 rather than square: a plate is a portrait of an animal, but a scene is a pair of hands at
-   work and wants the width. An unpainted gesture keeps the same box so the card does not jump
-   when art lands. */
+/* The 4:3 scene frame gives gestures and encounters room to read across the card. */
 .activity-scene {
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -3775,14 +3785,6 @@ button.pinned-recipe:focus-visible { outline: 2px solid currentColor; outline-of
 }
 .opening > * { width: min(100%, 34rem); box-sizing: border-box; }
 .opening-plate { width: 100%; max-width: 512px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
-.opening-standin {
-  /* Until the painting lands: wash, horizon and paper, in the parchment's own colours. */
-  background:
-    linear-gradient(to bottom, transparent 58%, color-mix(in srgb, var(--muted) 18%, transparent) 58% 60%, transparent 60%),
-    radial-gradient(ellipse at 70% 30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
-    linear-gradient(to bottom, color-mix(in srgb, var(--paper) 70%, #c9d4d8), var(--paper));
-  border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
-}
 .opening-lines p { margin: 0.35rem 0; font-size: 1.05rem; line-height: 1.5; }
 .opening-saying { margin: 0; display: grid; gap: 0.4rem; }
 .opening-saying blockquote { margin: 0; font-style: italic; display: grid; gap: 0.15rem; line-height: 1.5; }

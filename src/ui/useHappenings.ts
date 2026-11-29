@@ -25,16 +25,25 @@ import { caravanWitnessEvent } from '../content/campHospitality';
 import { tileHash } from '../world/rng';
 import type { World } from '../world/types';
 import type { SurfaceAction } from './surface';
-import type { EventCardProps } from './EventCard';
+import type { EventCardProps, RecordOutcomeArt } from './EventCard';
 import type { ArtSelection } from './art';
 import type { Happens } from './useRoadTalk';
-import { occurrenceId, type DiaryEventEntry } from '../content/diaryEvents';
+import { occurrenceId, type DiaryEventArt, type DiaryEventEntry } from '../content/diaryEvents';
+
+function diaryArt(selection: ArtSelection | null): DiaryEventArt | null {
+  if (!selection) return null;
+  const { folder, key, take } = selection;
+  return folder === 'events' || folder === 'scenes' || folder === 'places'
+    ? { collection: folder, key, take }
+    : null;
+}
 
 /** What the bus handlers read, kept current by `App` after every commit. See `latest` there. */
 export interface Latest {
   activityOpen?: boolean;
   progress: Progress;
   diaryEvents: readonly DiaryEventEntry[];
+  journeyEpoch: number;
   satchel: Satchel;
   world: World | null;
   fieldMapId: string;
@@ -94,7 +103,7 @@ export function useHappenings({
   progress: Progress;
   setProgress: Dispatch<SetStateAction<Progress>>;
   setSatchel: Dispatch<SetStateAction<Satchel>>;
-  setDiaryEvents: Dispatch<SetStateAction<DiaryEventEntry[]>>;
+  setDiaryEvents: (entries: DiaryEventEntry[]) => void;
   setMemory: (line: string) => void;
   blocked: MutableRefObject<boolean>;
   examining?: boolean;
@@ -471,7 +480,9 @@ export function useHappenings({
     // Registered once, like the rest of the bus: every handler reads the refs, never the closure.
   }, []);
 
-  function resolveEvent(event: GameEvent, choice: Choice, art: ArtSelection | null, topic?: AmbientTopic) {
+  function resolveEvent(
+    event: GameEvent, choice: Choice, art: ArtSelection | null, topic?: AmbientTopic
+  ): RecordOutcomeArt | void {
     type Overnight = { visit: string; day?: number; residents?: string[] };
     let overnight: Overnight | null = null;
     if (event.id.startsWith('woven:camp-sleep:')) {
@@ -522,30 +533,37 @@ export function useHappenings({
     setMemory(choice.line);
     const news = event.topics?.find(({ id }) => id === 'news');
     const prose = [event.prose, choice.id === 'ask' && topic?.id !== 'news' ? news?.line : null, topic?.line].filter(Boolean).join(' ');
-    setDiaryEvents((entries) => [
-      ...entries,
-      {
-        id: occurrenceId(event.id, entries),
-        eventId: event.id,
-        origin: event.origin ?? (event.id.startsWith('happening_') ? 'happening' : 'woven'),
-        ...((event.subjectId || stranger) ? { subjectId: event.subjectId ?? stranger?.id } : {}),
-        title: event.title,
-        prose,
-        choiceId: choice.id,
-        choiceLabel: choice.label,
-        outcome: choice.line,
-        day: overnight?.day ?? latest.current.day,
-        ...(overnight?.residents ? { campResidents: overnight.residents } : {}),
-        fieldMapId: latest.current.fieldMapId,
-        ...(latest.current.poiId ? { poiId: latest.current.poiId } : {}),
-        art: art && (art.folder === 'events' || art.folder === 'scenes' || art.folder === 'places')
-          ? { collection: art.folder, key: art.key, take: art.take }
-          : null
-      }
-    ]);
+    const { diaryEvents, journeyEpoch } = latest.current;
+    const id = occurrenceId(event.id, diaryEvents);
+    setDiaryEvents([...diaryEvents, {
+      id,
+      eventId: event.id,
+      origin: event.origin ?? (event.id.startsWith('happening_') ? 'happening' : 'woven'),
+      ...((event.subjectId || stranger) ? { subjectId: event.subjectId ?? stranger?.id } : {}),
+      title: event.title,
+      prose,
+      choiceId: choice.id,
+      choiceLabel: choice.label,
+      outcome: choice.line,
+      day: overnight?.day ?? latest.current.day,
+      ...(overnight?.residents ? { campResidents: overnight.residents } : {}),
+      fieldMapId: latest.current.fieldMapId,
+      ...(latest.current.poiId ? { poiId: latest.current.poiId } : {}),
+      art: diaryArt(art)
+    }]);
     if (event.once && !seenEvents.current.includes(event.id)) {
       seenEvents.current = [...seenEvents.current, event.id];
     }
+    return selection => {
+      if (latest.current.journeyEpoch !== journeyEpoch) return;
+      const entries = latest.current.diaryEvents;
+      const entry = entries.find(candidate => candidate.id === id);
+      const displayed = diaryArt(selection);
+      if (!entry || !displayed) return;
+      if (entry.art?.collection === displayed.collection && entry.art.key === displayed.key &&
+          entry.art.take === displayed.take) return;
+      setDiaryEvents(entries.map(candidate => candidate === entry ? { ...entry, art: displayed } : candidate));
+    };
   }
 
   const hearTopic = useCallback(({ historyKey, day, discloses }: AmbientTopic, selected = false) => {
