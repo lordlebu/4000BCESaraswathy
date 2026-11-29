@@ -72,15 +72,21 @@ test('working desert ground frees sandstone once and loads the extraction painti
 });
 
 test('a dacoit night story displays the shared meal painting', { tag: '@production-art' }, async ({ page }) => {
+  const dayMs = 60 * 60 * 1000;
   const seed = 'camps';
   const fieldMapId = 'field_map_lothal';
   const path = `?seed=${seed}&map=${fieldMapId}&door=open&title=skip&events=off&firsts=off&chatter=off`;
+  type Point = { x: number; y: number };
+  type Camp = { id: string; kind: string; at: Point };
+  type GameWindow = Window & {
+    __camp?: (day?: number) => Camp | null;
+    __walker?: () => Point & { travelled: number };
+  };
   await page.goto(path + '&hour=12');
-  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __camp?: unknown }).__camp),
+  await expect.poll(() => page.evaluate(() => typeof (window as GameWindow).__camp),
     { timeout: 20_000 }).toBe('function');
   const camp = await page.evaluate(() => {
-    type Camp = { id: string; kind: string; at: { x: number; y: number } };
-    const campOn = (window as unknown as { __camp: (day: number) => Camp | null }).__camp;
+    const campOn = (window as GameWindow).__camp!;
     for (let day = 1; day <= 36; day++) {
       const camp = campOn(day);
       if (camp?.kind === 'dacoits') return { day, ...camp };
@@ -93,20 +99,43 @@ test('a dacoit night story displays the shared meal painting', { tag: '@producti
   const eventId = 'happening_a_song_about_a_ford';
   const painting = 'woven-camp-meal-dacoits';
   const saved = journeyFixture({
-    fieldMapId, travelled: camp.day * 60 * 60 * 1000,
+    fieldMapId, travelled: camp.day * dayMs,
     flags: [`hospitality:${camp.id}`], seenEvents: ['happening_the_toll_explained']
   });
-  await page.evaluate(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), { key, saved });
+  // Seed the new document after the previous journey's pagehide save.
+  await page.addInitScript(({ key, saved }) => {
+    const marker = new URLSearchParams(location.search).get('dacoitFixture');
+    if (!marker || sessionStorage.getItem('dacoitFixture') === marker) return;
+    sessionStorage.setItem('dacoitFixture', marker);
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { key, saved });
 
   const speculativeRequests: string[] = [];
   page.on('request', request => {
     if (request.resourceType() === 'image' && request.url().includes(eventId)) speculativeRequests.push(request.url());
   });
-  await page.goto(path + `&hour=22&at=${camp.at.x},${camp.at.y}`);
+  await page.goto(path + `&hour=22&at=${camp.at.x},${camp.at.y}&dacoitFixture=${camp.day}`);
   const rest = page.getByRole('button', { name: 'Make camp for the night', exact: true });
   await expect(rest).toBeEnabled({ timeout: 20_000 });
+  await expect.poll(() => page.evaluate((dayMs) => {
+    const game = window as GameWindow;
+    const camp = game.__camp?.();
+    const player = game.__walker?.();
+    return {
+      camp: camp && { id: camp.id, kind: camp.kind, at: camp.at },
+      day: player && Math.floor(player.travelled / dayMs),
+      position: player && { x: player.x, y: player.y }
+    };
+  }, dayMs)).toEqual({
+    camp: { id: camp.id, kind: 'dacoits', at: camp.at },
+    day: camp.day,
+    position: camp.at
+  });
   await rest.click();
-  await page.getByRole('dialog').locator('.activity-choice.primary').click();
+  const restCard = page.getByRole('dialog', { name: 'Stop for the night', exact: true });
+  await restCard.getByRole('button', { name: 'Stop for the night', exact: true }).click();
+  await restCard.getByRole('button', { name: 'Start the day', exact: true }).click();
+  await expect(restCard).toBeHidden();
 
   const story = page.getByRole('dialog', { name: 'A song about a ford' });
   await expectDecoded(story.locator('img.activity-scene'), painting);
