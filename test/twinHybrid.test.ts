@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
+import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../src/content/archeryGround';
+import { worldStorageKey } from '../src/storageKeys';
 import { fieldMap } from '../src/content/places';
 import { buildFieldMap } from '../src/world/fieldMap';
-import { rebake, worldFor } from '../src/world/bake';
+import { bakeWorld, rebake, worldFor } from '../src/world/bake';
 import { pointKey, routeDistances } from '../src/world/pathfind';
 import { TWIN_MAP } from '../src/world/twinCities';
 import { applyProfileBoundary, boundaryFor, generateFromProfile, type FieldBoundary } from '../src/world/mapProfile';
@@ -61,6 +63,21 @@ it('restores the same generated valley for a current bake', () => {
   expect(worldFor(map, seed).world.twinRegion).toEqual(built.world.twinRegion);
 });
 
+it('backfills the range into an older Twin Cities bake once without changing existing data', () => {
+  const seed = 'archery-bake-backfill';
+  const { x, y } = ARCHERY_ENTRANCE;
+  const key = worldStorageKey(seed, TWIN_MAP);
+  const legacy = bakeWorld(build(seed));
+  legacy.placed = legacy.placed.filter(([id]) => id !== ARCHERY_POI);
+  localStorage.setItem(key, JSON.stringify(legacy));
+
+  expect(worldFor(map, seed).placed.filter(({ poi }) => poi.id === ARCHERY_POI)).toHaveLength(1);
+  const upgraded = localStorage.getItem(key)!;
+  expect(JSON.parse(upgraded)).toEqual({ ...legacy, placed: [...legacy.placed, [ARCHERY_POI, x, y]] });
+  expect(worldFor(map, seed).placed.filter(({ poi }) => poi.id === ARCHERY_POI)).toHaveLength(1);
+  expect(localStorage.getItem(key)).toBe(upgraded);
+});
+
 it('preserves protected places and crossing geometry while varying the valley across 20 seeds', () => {
   const waterways = new Set<string>();
   const dwellings = new Set<string>();
@@ -70,8 +87,10 @@ it('preserves protected places and crossing geometry while varying the valley ac
     const { world, placed } = built;
     const region = world.twinRegion!;
     expect(region.generation).toBe(2);
-    expect(placed).toHaveLength(16);
-    for (const { poi, at } of placed) expect(at, poi.id).toEqual(TWIN_PROFILE.anchors[poi.id]);
+    expect(placed).toHaveLength(17);
+    for (const { poi, at } of placed) {
+      expect(at, poi.id).toEqual(poi.id === ARCHERY_POI ? ARCHERY_ENTRANCE : TWIN_PROFILE.anchors[poi.id]);
+    }
     expect(region.rail[0]).toEqual({ x: 23, y: 25 });
     expect(region.rail.at(-1)).toEqual({ x: 44, y: 35 });
     for (const y of [25, 27]) {

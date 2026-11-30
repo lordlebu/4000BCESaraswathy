@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.8.0",
+  "canon_version": "3.12.0",
   "regions": [
     {
       "id": "region_aravali",
@@ -756,7 +756,8 @@
         "poi_dune_windbreak",
         "poi_reedwright_bank",
         "poi_nesting_cove",
-        "poi_northwest_cave_camp"
+        "poi_northwest_cave_camp",
+        "poi_harappa_archery_ground"
       ],
       "neighbours": [
         "field_map_aravali",
@@ -1199,6 +1200,20 @@
       "description": "A mill in good repair, turning, with nobody in sight and nothing to sell to.",
       "arrival": "White ceramic, rounded like a pot, braced in pale wood that somebody has oiled this year. A vine has been trained up one side rather than pulled off it. There are planters by the door with something flowering in them. The sails turn steadily in air that is not obviously moving, and inside, behind the door, the querns are running: you can feel it through the boards before you hear it. What comes out is black grit, bagged, stacked, more of it than anyone has carried down in a long time. Nobody answers.",
       "shore": "far"
+    },
+    {
+      "id": "poi_harappa_archery_ground",
+      "type": "point_of_interest",
+      "name": "Archery Ground",
+      "field_map": "field_map_twins",
+      "kind": "settlement",
+      "terrain": [
+        "settlement"
+      ],
+      "arrival": "A gate beside the shaded courtyard opens onto a broad yard with reed targets.",
+      "description": "A practice ground beside Harappa's shaded courtyard, with reed targets and room to walk around them.",
+      "discoveries": [],
+      "npcs": []
     },
     {
       "id": "poi_harappa_court",

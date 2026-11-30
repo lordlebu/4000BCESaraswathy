@@ -1,3 +1,5 @@
+import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
+import type { RangeView } from '../world/archery';
 import { RecoveryScreen } from './Fallback';
 import type { EncounterState } from '../content/encounterState';
 import { bindNpcAppearances } from '../content/npcAppearance';
@@ -22,6 +24,7 @@ import { characterFor, walkers } from '../game/characters';
 import { isGeneratedTraveller, travellerAttributes, travellersOn } from '../content/travellers';
 import { SatchelStrip } from './SatchelStrip';
 import type { RecordTab } from './Records';
+const ArcheryControls = lazy(() => import('./ArcheryControls').then(module => ({ default: module.ArcheryControls })));
 const RecordTabs = lazy(() => import('./Records'));
 const GoalsPanel = lazy(() => import('./GoalsPanel').then(module => ({ default: module.GoalsPanel })));
 
@@ -173,6 +176,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Read the save once. Calling loadJourney per state initialiser would parse the same JSON
   // three times and, worse, let the three copies drift.
   const initialJourney = useRef(loadJourney(seedFromUrl()));
+  const [archeryOpen, setArcheryOpen] = useState(false);
+  const [archeryView, setArcheryView] = useState<RangeView | null>(null);
+  const returnToArchery = useRef(initialJourney.current.returnToArcheryEntrance);
+  const flushJourney = useRef<() => void>(() => {});
   /** Where this map's places landed, from the scene's `world-ready`. See `settling`. */
   const fieldPlaced = useRef<{ poiId: string; at: { x: number; y: number } }[]>([]);
   // Every stranger an event has introduced the player to. Up here rather than with the other event
@@ -518,6 +525,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setArrival(payload);
       setMemory('');
       travelledRef.current = payload.travelled;
+      if (returnToArchery.current && (payload.at.x !== ARCHERY_ENTRANCE.x || payload.at.y !== ARCHERY_ENTRANCE.y)) {
+        returnToArchery.current = undefined;
+        flushJourney.current();
+      }
     };
     const onJourneyChanged = ({ discovered: tiles }: GameToUi['journey-changed']) => {
       discovered.current = tiles;
@@ -549,6 +560,17 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // own state optimistically; this is what corrects it if the scene ever disagreed.
     const onCharacter = ({ characterId: drawn }: GameToUi['character-changed']) => setDrawn(drawn);
 
+    const onArchery = ({ open, failed }: GameToUi['archery-visibility']) => {
+      setArcheryOpen(open);
+      if (!open) setArcheryView(null);
+      if (failed) setMemory('The archery ground could not open. Try again.');
+      if (open) {
+        returnToArchery.current = true;
+        flushJourney.current();
+      }
+    };
+    EventBus.onEvent('archery-visibility', onArchery);
+    EventBus.onEvent('archery-status', setArcheryView);
     EventBus.onEvent('navigation-changed', setNavigation);
     const onWorldFailed = () => setFieldSessionFailed(true);
     EventBus.onEvent('world-load-failed', onWorldFailed);
@@ -563,6 +585,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     EventBus.onEvent('travellers-nearby', onNearby);
     EventBus.onEvent('character-changed', onCharacter);
     return () => {
+      EventBus.offEvent('archery-visibility', onArchery);
+      EventBus.offEvent('archery-status', setArcheryView);
       EventBus.offEvent('navigation-changed', setNavigation);
       EventBus.offEvent('world-load-failed', onWorldFailed);
       EventBus.offEvent('world-ready', onWorldReady);
@@ -592,6 +616,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         satchel,
         nodesByMap,
         fieldMapId,
+        returnToArcheryEntrance: returnToArchery.current,
         // The scene owns the clock and reports it with each step; this is only where it is kept
         // so the next boot can hand it back. Nought until the first tile is entered.
         travelled: travelledRef.current,
@@ -609,6 +634,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         flags: journeyFlags.current,
         pinned: pinned ?? undefined
       });
+    flushJourney.current = flush;
     if (savedDiaryEvents.current !== diaryEvents) {
       savedDiaryEvents.current = diaryEvents;
       flush();
@@ -715,6 +741,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // The collection is trip-scoped: a new world is a new walk, not a continuing album.
     setCollection(emptyCollection());
     const loaded = loadJourney(next);
+    returnToArchery.current = loaded.returnToArcheryEntrance;
     setJourneyEpoch(++latest.current.journeyEpoch);
     setTargetDiscoveryId(null);
     setProgress(loaded.progress);
@@ -1161,6 +1188,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         culture: speaker.culture, givenName: speaker.givenName
       } : null;
     return [
+      ...(standingOn === ARCHERY_POI ? [{
+        id: 'archery-ground',
+        label: 'Enter Archery Ground',
+        mark: '➶',
+        blocked: null,
+        onDo: () => EventBus.emitEvent('enter-archery', undefined)
+      }] : []),
       {
         id: 'take',
         label: gesture ? GESTURE_VERB[gesture] : 'Take what is here',
@@ -1292,7 +1326,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       // A modal is open: it owns the keyboard, and Space is its own. Acting on the map underneath
       // something the player is reading is how a stray press loses a run.
-      if (activity) return;
+      if (activity || archeryOpen) return;
 
       const wanted =
         e.code === 'KeyE'
@@ -1312,7 +1346,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tileActions, activity]);
+  }, [tileActions, activity, archeryOpen]);
 
   /**
    * Whether the player has been shown how to make something.
@@ -1681,7 +1715,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn}>
+    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}
@@ -1695,6 +1729,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           characterId={characterId}
         />
       )}
+      {archeryOpen && <Suspense fallback={null}><ArcheryControls view={archeryView} /></Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
 
       {journey && fieldMap(journey.from) && fieldMap(journey.to) && (

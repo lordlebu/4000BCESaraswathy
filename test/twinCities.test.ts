@@ -54,7 +54,7 @@ describe('the mainland twin cities',()=>{
   it('keeps the authored geography and all places reachable across seeds',()=>{
     for(let i=0;i<20;i++){
       const b=buildFieldMap(map,{seed:`twins-${i}`}),w=b.world;
-      expect([w.width,w.height]).toEqual([64,64]);expect(b.placed).toHaveLength(16);expect(b.unplaced).toEqual([]);
+      expect([w.width,w.height]).toEqual([64,64]);expect(b.placed).toHaveLength(17);expect(b.unplaced).toEqual([]);
       const reached=reachableFrom(w.tiles,w.width,w.height,w.start);
       for(const p of b.placed)expect(reached.has(`${p.at.x},${p.at.y}`),p.poi.id).toBe(true);
       expect(w.tiles[5]![5]!.biome).not.toBe('sea');expect(w.tiles[63]![63]!.biome).toBe('sea');
