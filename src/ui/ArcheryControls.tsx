@@ -23,6 +23,7 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const held = useRef(new Map<number | string, GroundPoint>());
+  const companionTarget = TARGETS.find(target => target.id === view?.companionTarget);
 
   const updateMovement = () => {
     let x = 0;
@@ -141,10 +142,11 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
             <strong>Mithra</strong>
             <span data-testid="mithra-status">{view?.companionStatus ?? 'Entering'}</span>
             <span>{view?.companionArrows ?? '–'} arrows</span>
+            {companionTarget && <span>{companionTarget.name}</span>}
           </p>
-          {view?.mithraSelected && (
+          {(view?.mithraSelected || companionTarget) && (
             <div className="archery-actions" role="group" aria-label="Mithra commands">
-              {orders.map(([order, label]) => orderButton(order, label))}
+              {view?.mithraSelected && orders.map(([order, label]) => orderButton(order, label))}
               {orderButton('ceasefire', 'Ceasefire')}
             </div>
           )}

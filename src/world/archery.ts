@@ -57,6 +57,7 @@ export interface RangeView {
   target: TargetId;
   playerStatus: string;
   companionStatus: string;
+  companionTarget: TargetId | null;
   arrows: number;
   companionArrows: number;
   crouching: boolean;
@@ -365,6 +366,7 @@ export class ArcheryRange {
     return {
       target: this.player.target, playerStatus: status(this.player, this.stopped),
       companionStatus: status(this.companion, this.order === 'ceasefire'),
+      companionTarget: this.order && this.order !== 'ceasefire' ? this.companion.target : null,
       arrows: this.player.ammunition, companionArrows: this.companion.ammunition, crouching: this.player.crouching,
       preparing: this.player.prepared,
       canPrepare: this.player.phase === 'ready' && lengthOf(this.movement) === 0 && this.player.ammunition > 0,

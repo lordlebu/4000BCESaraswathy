@@ -142,7 +142,17 @@ test.describe('touch courtyard', () => {
       await client.detach();
     }
     await expect(status(page)).toHaveText('Ready');
+    await button(page, 'Practise').tap();
+    await button(page, 'Select Mithra').tap();
+    await expect(button(page, 'Select Mithra')).toHaveAttribute('aria-pressed', 'false');
+    await expect(button(page, 'Ceasefire')).toBeVisible();
+    await expect(button(page, 'Fire')).toHaveCount(0);
+    await target(page).selectOption('east');
+    const mithra = page.getByRole('region', { name: 'Mithra' });
+    await expect(mithra).toContainText('North target');
     await button(page, 'Ceasefire').tap();
     await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
+    await expect(button(page, 'Ceasefire')).toHaveCount(0);
+    await expect(mithra).not.toContainText('North target');
   });
 });

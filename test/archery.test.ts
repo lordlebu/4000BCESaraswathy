@@ -119,6 +119,7 @@ describe('Twin Cities practice archery', () => {
     const range = new ArcheryRange('reposition');
     Object.assign(range.player, { x: 253, d: 256 });
     Object.assign(range.companion, { x: 224, d: 256 });
+    expect(range.view().companionTarget).toBeNull();
     send(range, { type: 'target', target: 'east' });
     send(range, { type: 'select-mithra' });
     send(range, { type: 'order', order: 'ready' });
@@ -126,6 +127,9 @@ describe('Twin Cities practice archery', () => {
     expect(range.view().companionStatus).toBe('Blocked');
     expect(range.companion.ammunition).toBe(QUIVER);
     send(range, { type: 'order', order: 'practise' });
+    send(range, { type: 'select-mithra' });
+    send(range, { type: 'target', target: 'north' });
+    expect(range.view().companionTarget).toBe('east');
     tick(range, 145);
     expect(range.companion.d).not.toBe(256);
     expect(range.companion.ammunition).toBeLessThan(QUIVER);
@@ -134,6 +138,7 @@ describe('Twin Cities practice archery', () => {
     tick(range, 120);
     expect(range.companion.ammunition).toBe(left);
     expect(range.view().companionStatus).toBe('Ceasefire acknowledged');
+    expect(range.view().companionTarget).toBeNull();
   });
 
   it('stops an airborne practice arrow harmlessly when a friendly walks into its path', () => {
