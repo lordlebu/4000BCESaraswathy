@@ -1,27 +1,26 @@
 # Pinaka and Gandiv — Twin Cities archery range
 
-Milestone 1 adds one optional, peaceful practice area beside Harappa's Shaded Courtyard. Walk to the gate and choose **Enter Archery Ground**. The overworld sleeps during a session. **Exit Archery Ground** wakes it at the gate. A reload also returns to the gate, with the same journey, diary and overworld character. Practice quivers, orders, and target hits belong to the session.
+Milestone 1B brings the practice range into Varuna’s Field Diary’s top-down JRPG presentation. The range is a compact 18-by-14-tile Harappan courtyard using the game’s approved settlement ground, brick surfaces, houses, shrubs, neem, and lamps. The camera follows Varuna on both ground axes and allows room for the action dock. The ground fills the view, including on a portrait phone.
 
 ## Play
 
-- Select the east or west target, choose **Prepare Shot**, then **Release** when the draw is ready. A shot uses one arrow and leaves a visible shaft or impact. Head to the arrow rack in the near lane and select **Replenish arrows** to refill both practice quivers.
-- Move with the arrow keys or WASD, or hold the left and right touch buttons. Up and down change lane. Use **Crouch / stand** or C for stance, Q to prepare, and F to release. Movement, a lane change, or a stance change cancels a prepared shot without spending an arrow.
-- Select Mithra, then choose **Ready bow**, **Fire**, or **Practise**. Mithra reports a blocked shot and will look for a clear adjacent lane during autonomous practice. **Ceasefire** cancels pending shots for both archers. An arrow already in flight finishes harmlessly if it meets a person. On touch, a second finger can issue a command while the first holds movement.
+- Walk to the gate beside Harappa’s Shaded Courtyard and choose **Enter Archery Ground**. **Exit Archery Ground** or a reload returns you to the overworld gate with your journey intact. Practice arrows, orders, and hits belong to the session.
+- Move freely with WASD, the arrow keys, or the touch pad. Two directions can be held together. Tap or click one of the four targets or use the target selector in the dock. Use **Prepare Shot** and then **Release**, or Q and F. Use C or the stance button to crouch. Moving or changing stance cancels a prepared shot. Refill at the rack beside the south gate.
+- Select Mithra in the courtyard or dock to reveal **Ready bow**, **Fire**, **Practise**, and **Ceasefire**. She reports obstructions and looks for a nearby clear shot during Fire or Practise. On touch, one finger can keep Varuna moving while a second issues a command. Ceasefire cancels pending releases and repositioning.
 
 ## Implementation decisions
 
-- The range uses a flat side-on projection. X is horizontal, D is ground depth, and Z is elevation. Screen Y is ground baseline plus D minus Z. Lane centres guide actor movement. Projectiles sweep continuously between lanes and collide in X, D, and Z. The upper decorative layers scroll independently of the world camera and have no collision or input role.
-- One 60 Hz simulation ruleset advances both archers through Ready, Nock, Aim, Draw, Release, and Recover. Pointer, keyboard and autonomous actions all enter that ruleset. Assisted aim uses a deterministic spread that increases with distance. A clear nominal arc can still produce a miss or cover impact. This is a game-feel prototype with one ammunition type and a simple target collider.
-- The encounter uses the approved character sheets as source art for temporary profile and crouch poses, with encounter-only bow, hand, and string motion. The original sheets and overworld animation contract stay intact. The environment is temporary pixel-style graphics. The overworld gate uses its written description while its illustration awaits visual approval. The capture is for visual review before full animation sheets or production art.
-- The range uses a previously reserved gate tile at (19, 17). New maps append the site after generation. Old valid Twin Cities bakes receive the same placement without changing terrain, roads, or other saved placements. Road-company route selection excludes the practice gate so established seeded circuits and causeway conversations retain their original stops. The game bundle comes from the [canon dependency](https://github.com/lordlebu/SouthOfTethys/pull/193). That dependency also puts the discovery prompts and sub-location arrival lines already shipped by the game back into their canon source records so a normal export preserves the existing copy.
+- Simulation X and D are east–west and north–south ground coordinates. Z is elevation. Ground coordinates project directly to the orthographic view, and an airborne object draws at screen Y = D − Z, with a visible ground shadow. Both archers share one movement and swept collision model.
+- The deterministic 60 Hz simulation retains Ready → Nock → Aim → Draw → Release → Recover, finite ammunition, friendly obstruction, and distance-based assisted accuracy. Launch offsets and spread follow the full ground aim vector. Mithra checks nearby candidate positions and their walking segments without adding a separate navigation system.
+- The scene reuses the four-direction overworld frames. The reversible, foot-anchored crouch treatment and bow overlays are temporary pose samples for owner review. The approved sprite sheets, illustrations, and portraits remain the production references.
+- The gate continues to use its existing authored placement and one-time bake backfill. The practice gate stays outside road-company circuit selection. The [canon dependency](https://github.com/lordlebu/SouthOfTethys/pull/193) is the one from Milestone 1.
 
-## Verification
-
-The focused browser spec walks through the real entry, plays both target directions and both input modes, and attaches gameplay recordings and screenshots to the Playwright report. The simulation tests cover release pacing, deterministic misses, cancellation, friendly obstruction, cover, ceasefire, and replenishment. The Twin Cities tests exercise the fixed entrance across seeds and verify byte-stable repeated restoration after the one-time backfill.
+## Review
 
 ```sh
-npx vitest run test/archery.test.ts test/twinHybrid.test.ts
+npm run typecheck
+npx vitest run test/archery.test.ts
 npm run test:e2e -- e2e/archery.spec.ts
 ```
 
-The desktop review showed separate preparation and release, readable impacts on both targets, a quiver refill, and distinct background scrolling while the camera followed Varuna. The touch review used a phone-sized Chromium viewport and two simultaneous touch points. Mithra released an ordered shot while Varuna kept moving, then continued autonomous practice and acknowledged ceasefire. Touch was emulated in Chromium. The temporary poses and background are ready for owner direction before the full artwork pass.
+The focused tests cover cardinal and diagonal shots, normalized movement, crouch and cover, friendly obstruction, replenishment, and deterministic repositioning and ceasefire. The desktop browser test also checks the voluntary entry and saved return, and the touch test selects targets in the courtyard and commands Mithra during held movement. Use the gameplay captures for final visual and pose approval.

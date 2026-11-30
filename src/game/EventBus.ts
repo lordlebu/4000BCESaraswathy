@@ -255,6 +255,7 @@ export interface UiToGame {
   'enter-archery': { seed: string };
   'exit-archery': undefined;
   'archery-command': RangeCommand;
+  'archery-layout': { top: number; bottom: number };
   'twin-knowledge': { completed: string[]; flags?: string[] };
 
   'new-journey': { seed: string };

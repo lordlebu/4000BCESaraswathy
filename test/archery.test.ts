@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArcheryRange, LANES, QUIVER, RACK, type RangeCommand } from '../src/world/archery';
+import { ArcheryRange, COVER, QUIVER, RACK, type RangeCommand } from '../src/world/archery';
 
 const tick = (range: ArcheryRange, frames = 1) => {
   for (let i = 0; i < frames; i++) range.step();
@@ -41,7 +41,7 @@ describe('Twin Cities practice archery', () => {
   });
 
   it.each([
-    { type: 'move', direction: 1 }, { type: 'lane', direction: -1 }, { type: 'stance' },
+    { type: 'move', vector: { x: 1, d: 0 } }, { type: 'move', vector: { x: 0, d: -1 } }, { type: 'stance' },
     { type: 'order', order: 'ceasefire' }
   ] as const)('cancels a pending release on the same tick as $type', interruption => {
     const range = new ArcheryRange('cancel');
@@ -54,12 +54,47 @@ describe('Twin Cities practice archery', () => {
     expect(range.arrows).toHaveLength(0);
   });
 
-  it('uses the target lane for the arc and can replay both a hit and an assisted miss', () => {
+  it('normalizes diagonal movement and stops at the cover footprint', () => {
+    const east = new ArcheryRange('movement');
+    const diagonal = new ArcheryRange('movement');
+    const start = { x: east.player.x, d: east.player.d };
+    send(east, { type: 'move', vector: { x: 1, d: 0 } });
+    send(diagonal, { type: 'move', vector: { x: 1, d: -1 } });
+    tick(east, 10);
+    tick(diagonal, 10);
+    expect(diagonal.player.d).toBeLessThan(start.d);
+    expect(Math.hypot(diagonal.player.x - start.x, diagonal.player.d - start.d)).toBeCloseTo(east.player.x - start.x);
+    Object.assign(east.player, { x: COVER.min.x - 20, d: COVER.min.d + 6 });
+    tick(east, 30);
+    expect(east.player.x).toBeLessThan(COVER.min.x);
+  });
+
+  it.each([
+    { target: 'north', facing: 'up', axis: 'd', sign: -1 },
+    { target: 'south', facing: 'down', axis: 'd', sign: 1 },
+    { target: 'west', facing: 'left', axis: 'x', sign: -1 },
+    { target: 'east', facing: 'right', axis: 'x', sign: 1 }
+  ] as const)('offsets the launch and flies toward the $target target', ({ target, facing, axis, sign }) => {
+    const range = new ArcheryRange('cardinal');
+    send(range, { type: 'target', target });
+    draw(range);
+    expect(range.player.facing).toBe(facing);
+    send(range, { type: 'release' });
+    const flight = range.arrows[0]!.flight;
+    expect((flight.start[axis] - range.player[axis]) * sign).toBeGreaterThan(0);
+    expect((flight.end[axis] - flight.start[axis]) * sign).toBeGreaterThan(0);
+  });
+
+  it('flies diagonally and can replay both a hit and an assisted miss', () => {
     const shoot = (seed: string) => {
       const range = new ArcheryRange(seed);
+      Object.assign(range.player, { x: 112, d: 305 });
       draw(range);
       send(range, { type: 'release' });
-      expect(range.arrows[0]!.flight.end.d).toBeLessThan(range.arrows[0]!.flight.start.d);
+      const flight = range.arrows[0]!.flight;
+      expect(flight.start.d).toBeLessThan(range.player.d);
+      expect(flight.end.d).toBeLessThan(flight.start.d);
+      expect(flight.end.x).toBeGreaterThan(flight.start.x);
       tick(range, 95);
       return range.view().hits;
     };
@@ -71,7 +106,7 @@ describe('Twin Cities practice archery', () => {
 
   it('blocks a shot with low cover when crouched and clears it when standing', () => {
     const range = new ArcheryRange('cover');
-    range.player.x = 640;
+    Object.assign(range.player, { x: COVER.min.x - 11, d: COVER.min.d + 12 });
     send(range, { type: 'stance' });
     draw(range);
     expect(range.view().playerStatus).toBe('Blocked');
@@ -82,16 +117,17 @@ describe('Twin Cities practice archery', () => {
 
   it('respects another archer in the aim path and lets autonomous practice reposition', () => {
     const range = new ArcheryRange('reposition');
-    Object.assign(range.player, { x: 525, d: LANES[2], lane: 2 });
+    Object.assign(range.player, { x: 253, d: 256 });
+    Object.assign(range.companion, { x: 224, d: 256 });
     send(range, { type: 'target', target: 'east' });
     send(range, { type: 'select-mithra' });
-    send(range, { type: 'order', order: 'fire' });
+    send(range, { type: 'order', order: 'ready' });
     tick(range, 73);
     expect(range.view().companionStatus).toBe('Blocked');
     expect(range.companion.ammunition).toBe(QUIVER);
     send(range, { type: 'order', order: 'practise' });
     tick(range, 145);
-    expect(range.companion.lane).toBe(1);
+    expect(range.companion.d).not.toBe(256);
     expect(range.companion.ammunition).toBeLessThan(QUIVER);
     send(range, { type: 'order', order: 'ceasefire' });
     const left = range.companion.ammunition;
@@ -104,7 +140,7 @@ describe('Twin Cities practice archery', () => {
     const range = new ArcheryRange('friendly-in-flight');
     draw(range);
     send(range, { type: 'release' });
-    Object.assign(range.companion, { x: 572, d: LANES[1], lane: 1 });
+    Object.assign(range.companion, { x: 323, d: 256 });
     tick(range, 12);
     expect(range.arrows).toHaveLength(0);
     expect(range.impacts[0]?.kind).toBe('friendly');
@@ -118,7 +154,7 @@ describe('Twin Cities practice archery', () => {
     range.companion.ammunition = 0;
     send(range, { type: 'replenish' });
     expect(range.view().arrows).toBe(0);
-    Object.assign(range.player, { x: RACK.x, d: RACK.d, lane: 2 });
+    Object.assign(range.player, RACK);
     send(range, { type: 'replenish' });
     expect(range.view().arrows).toBe(QUIVER);
     expect(range.view().companionArrows).toBe(QUIVER);

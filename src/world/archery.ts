@@ -1,33 +1,44 @@
 import { tileHash } from './rng';
 
-export const LANES = [-58, 0, 58] as const;
-export const RANGE_WIDTH = 1080;
+export const RANGE_TILE = 32;
+export const RANGE_WIDTH = 18 * RANGE_TILE;
+export const RANGE_DEPTH = 14 * RANGE_TILE;
 export const QUIVER = 5;
 export const TICK = 1 / 60;
 
-interface Position { x: number; d: number; z: number }
+export interface GroundPoint { x: number; d: number }
+interface Position extends GroundPoint { z: number }
 interface Box { min: Position; max: Position }
-export type TargetId = 'west' | 'east';
+export type TargetId = 'north' | 'south' | 'west' | 'east';
 export const TARGETS = [
-  { id: 'west', name: 'West target', x: 303, d: 0, z: 39 },
-  { id: 'east', name: 'East target', x: 766, d: -58, z: 39 }
+  { id: 'north', name: 'North target', x: 288, d: 80, z: 24 },
+  { id: 'south', name: 'South target', x: 288, d: 384, z: 24 },
+  { id: 'west', name: 'West target', x: 80, d: 256, z: 24 },
+  { id: 'east', name: 'East target', x: 496, d: 256, z: 24 }
 ] as const satisfies readonly (Position & { id: TargetId; name: string })[];
-export const COVER = { min: { x: 650, d: -16, z: 0 }, max: { x: 679, d: 16, z: 33 } };
-export const RACK = { x: 548, d: 58 };
+export const COVER = { min: { x: 350, d: 181, z: 0 }, max: { x: 386, d: 206, z: 26 } };
+export const RACK = { x: 376, d: 344 };
+const WALL = RANGE_TILE + 9;
+const COVER_FOOTPRINT: Box = {
+  min: { x: COVER.min.x - 9, d: COVER.min.d - 7, z: 0 },
+  max: { x: COVER.max.x + 9, d: COVER.max.d + 7, z: 0 }
+};
+const REPOSITION_OFFSETS = [
+  { x: 0, d: -1 }, { x: 1, d: 0 }, { x: 0, d: 1 }, { x: -1, d: 0 },
+  { x: 1, d: -1 }, { x: 1, d: 1 }, { x: -1, d: 1 }, { x: -1, d: -1 }
+].map(offset => ({ x: offset.x * 36, d: offset.d * 36 }));
 
 type Phase = 'ready' | 'nock' | 'aim' | 'draw' | 'release' | 'recover';
 type Order = 'ready' | 'fire' | 'practise' | 'ceasefire';
 export type RangeCommand =
-  | { type: 'move'; direction: -1 | 0 | 1 }
-  | { type: 'lane'; direction: -1 | 1 }
+  | { type: 'move'; vector: GroundPoint }
   | { type: 'stance' | 'prepare' | 'release' | 'replenish' | 'select-mithra' }
   | { type: 'target'; target: TargetId }
   | { type: 'order'; order: Order };
 
 interface Archer extends Position {
   id: 'varuna' | 'mithra';
-  lane: number;
-  facing: -1 | 1;
+  facing: 'up' | 'down' | 'left' | 'right';
   crouching: boolean;
   moving: boolean;
   phase: Phase;
@@ -49,6 +60,7 @@ export interface RangeView {
   arrows: number;
   companionArrows: number;
   crouching: boolean;
+  preparing: boolean;
   canPrepare: boolean;
   canRelease: boolean;
   canReplenish: boolean;
@@ -59,13 +71,19 @@ export interface RangeView {
 
 const PHASE_SECONDS = { nock: .32, aim: .30, draw: .48, release: .14, recover: .55 };
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
-const towards = (from: number, to: number, step: number) => from + clamp(to - from, -step, step);
-const makeArcher = (id: Archer['id'], x: number, lane: number): Archer => ({
-  id, x, d: LANES[lane]!, z: 0, lane, facing: 1, crouching: false, moving: false, phase: 'ready',
+const lengthOf = (vector: GroundPoint) => Math.hypot(vector.x, vector.d);
+const fromTo = (from: GroundPoint, to: GroundPoint) => ({ x: to.x - from.x, d: to.d - from.d });
+const facingFor = (vector: GroundPoint, fallback: Archer['facing']): Archer['facing'] => {
+  if (vector.x === 0 && vector.d === 0) return fallback;
+  if (Math.abs(vector.x) >= Math.abs(vector.d)) return vector.x < 0 ? 'left' : 'right';
+  return vector.d < 0 ? 'up' : 'down';
+};
+const makeArcher = (id: Archer['id'], x: number, d: number): Archer => ({
+  id, x, d, z: 0, facing: 'down', crouching: false, moving: false, phase: 'ready',
   prepared: false, age: 0, ammunition: QUIVER, target: 'east', shots: 0, blocked: false
 });
 const targetOf = (id: TargetId) => TARGETS.find(target => target.id === id)!;
-export const releaseHeight = (archer: Pick<Archer, 'z' | 'crouching'>) => archer.z + (archer.crouching ? 28 : 43);
+export const releaseHeight = (archer: Pick<Archer, 'z' | 'crouching'>) => archer.z + (archer.crouching ? 18 : 31);
 const box = (at: Position, halfX: number, halfD: number, bottom: number, top: number): Box => ({
   min: { x: at.x - halfX, d: at.d - halfD, z: bottom },
   max: { x: at.x + halfX, d: at.d + halfD, z: top }
@@ -99,20 +117,22 @@ function traceFlight(flight: Flight, age: number): Position {
 }
 
 function aimAt(archer: Archer, end: Position): Flight {
-  const direction = end.x < archer.x ? -1 : 1;
-  const start = { x: archer.x + 13 * direction, d: archer.d, z: releaseHeight(archer) };
-  const distance = Math.hypot(end.x - start.x, end.d - start.d);
-  const duration = Math.max(.18, distance / 485);
+  const delta = fromTo(archer, end);
+  const offset = Math.min(.45, 10 / (lengthOf(delta) || 1));
+  const start = { x: archer.x + delta.x * offset, d: archer.d + delta.d * offset, z: releaseHeight(archer) };
+  const distance = lengthOf(fromTo(start, end));
+  const duration = Math.max(.18, distance / 425);
   return { start, end, duration, loft: clamp(distance * .048, 7, 38) };
 }
 
 export class ArcheryRange {
-  readonly player = makeArcher('varuna', 520, 1);
-  readonly companion = makeArcher('mithra', 477, 2);
+  readonly player = makeArcher('varuna', 288, 256);
+  readonly companion = makeArcher('mithra', 224, 304);
   readonly arrows: Arrow[] = [];
   readonly impacts: Impact[] = [];
   private commands: RangeCommand[] = [];
-  private direction: -1 | 0 | 1 = 0;
+  private movement: GroundPoint = { x: 0, d: 0 };
+  private companionDestination: GroundPoint | null = null;
   private selected = false;
   private order: Order | null = null;
   private stopped = false;
@@ -129,7 +149,7 @@ export class ArcheryRange {
     const friend = owner === 'varuna' ? this.companion : this.player;
     return [
       { kind: 'cover', bounds: COVER },
-      { kind: 'friendly', bounds: box(friend, 11, 11, friend.z, friend.z + (friend.crouching ? 35 : 61)) }
+      { kind: 'friendly', bounds: box(friend, 10, 10, friend.z, friend.z + (friend.crouching ? 25 : 42)) }
     ];
   }
 
@@ -158,21 +178,32 @@ export class ArcheryRange {
     archer.prepared = true;
     archer.phase = 'nock';
     archer.age = 0;
-    archer.facing = targetOf(archer.target).x < archer.x ? -1 : 1;
+    archer.facing = facingFor(fromTo(archer, targetOf(archer.target)), archer.facing);
   }
 
-  private walk(archer: Archer, dx: number) {
-    const nextX = clamp(archer.x + dx, 55, RANGE_WIDTH - 55);
-    const nextD = towards(archer.d, LANES[archer.lane]!, 110 * TICK);
-    const inCover = (x: number, d: number) => x > COVER.min.x - 9 && x < COVER.max.x + 9 &&
-      d > COVER.min.d - 7 && d < COVER.max.d + 7;
-    const x = inCover(nextX, archer.d) ? archer.x : nextX;
-    const d = inCover(x, nextD) ? archer.d : nextD;
-    archer.moving = x !== archer.x || d !== archer.d || dx !== 0 || d !== LANES[archer.lane];
+  private walk(archer: Archer, vector: GroundPoint) {
+    const limit = (archer.crouching ? 78 : 150) * TICK;
+    const divisor = Math.max(1, lengthOf(vector) / limit);
+    const dx = vector.x / divisor;
+    const dd = vector.d / divisor;
+    const across = { ...archer, x: clamp(archer.x + dx, WALL, RANGE_WIDTH - WALL) };
+    const x = segmentEntry(archer, across, COVER_FOOTPRINT) === null ? across.x : archer.x;
+    const from = { ...archer, x };
+    const along = { ...from, d: clamp(archer.d + dd, WALL, RANGE_DEPTH - WALL) };
+    const d = segmentEntry(from, along, COVER_FOOTPRINT) === null ? along.d : archer.d;
+    archer.moving = x !== archer.x || d !== archer.d;
     if (archer.moving) this.cancel(archer);
-    if (dx) archer.facing = dx < 0 ? -1 : 1;
+    archer.facing = facingFor({ x: dx, d: dd }, archer.facing);
     archer.x = x;
     archer.d = d;
+  }
+
+  private walkCompanion() {
+    const destination = this.companionDestination;
+    this.walk(this.companion, destination ? fromTo(this.companion, destination) : { x: 0, d: 0 });
+    if (destination && (!this.companion.moving || lengthOf(fromTo(this.companion, destination)) < .01)) {
+      this.companionDestination = null;
+    }
   }
 
   private advance(archer: Archer, shouldRelease: boolean) {
@@ -194,9 +225,12 @@ export class ArcheryRange {
     if (!shouldRelease || archer.phase !== 'draw' || archer.age < PHASE_SECONDS.draw || archer.blocked) return;
     const target = targetOf(archer.target);
     const salt = `range:${archer.id}:${target.id}`;
-    const spread = Math.max(8, Math.hypot(target.x - archer.x, target.d - archer.d) * .065);
+    const delta = fromTo(archer, target);
+    const distance = lengthOf(delta) || 1;
+    const spread = Math.max(8, distance * .065);
     const roll = (axis: number) => (tileHash(this.seed, archer.shots, axis, salt) / 0xffffffff * 2 - 1) * spread;
-    const flight = aimAt(archer, { ...target, d: target.d + roll(0), z: target.z + roll(1) });
+    const lateral = roll(0) / distance;
+    const flight = aimAt(archer, { x: target.x - delta.d * lateral, d: target.d + delta.x * lateral, z: target.z + roll(1) });
     this.arrows.push({ flight, owner: archer.id, age: 0, point: flight.start, previous: flight.start });
     archer.shots++;
     archer.ammunition--;
@@ -207,12 +241,16 @@ export class ArcheryRange {
     if (archer.id === 'mithra' && this.order === 'fire') this.order = null;
   }
 
-  private adjacentLane(): number | undefined {
-    for (const lane of [this.companion.lane - 1, this.companion.lane + 1]) {
-      const depth = LANES[lane];
-      if (depth === undefined) continue;
-      if (this.clearShot({ ...this.companion, d: depth })) return lane;
+  private clearPosition(): GroundPoint | null {
+    const archer = this.companion;
+    for (const radius of [1, 2]) {
+      for (const offset of REPOSITION_OFFSETS) {
+        const point = { ...archer, x: archer.x + offset.x * radius, d: archer.d + offset.d * radius };
+        if (point.x < WALL || point.x > RANGE_WIDTH - WALL || point.d < WALL || point.d > RANGE_DEPTH - WALL) continue;
+        if (segmentEntry(archer, point, COVER_FOOTPRINT) === null && this.clearShot(point)) return point;
+      }
     }
+    return null;
   }
 
   private updateArrows() {
@@ -222,8 +260,8 @@ export class ArcheryRange {
       const next = traceFlight(arrow.flight, arrow.age);
       const collisions = [
         ...this.obstructions(arrow.owner),
-        ...TARGETS.map(target => ({ kind: 'target' as const, bounds: box(target, 8, 15, target.z - 15, target.z + 15) })),
-        { kind: 'ground' as const, bounds: { min: { x: -200, d: -600, z: -999 }, max: { x: RANGE_WIDTH + 200, d: 600, z: 0 } } }
+        ...TARGETS.map(target => ({ kind: 'target' as const, bounds: box(target, 12, 12, target.z - 13, target.z + 13) })),
+        { kind: 'ground' as const, bounds: { min: { x: -200, d: -200, z: -999 }, max: { x: RANGE_WIDTH + 200, d: RANGE_DEPTH + 200, z: 0 } } }
       ].flatMap(({ kind, bounds }) => {
         const t = segmentEntry(arrow.point, next, bounds);
         return t === null ? [] : [{ kind, t }];
@@ -254,12 +292,10 @@ export class ArcheryRange {
     const commands = this.commands.splice(0);
     const ceasefire = commands.some(command => command.type === 'order' && command.order === 'ceasefire');
     const stance = commands.some(command => command.type === 'stance');
-    const turn = commands.some(command => command.type === 'move' && command.direction !== 0);
-    const laneChange = commands.some(command => command.type === 'lane');
+    const turn = commands.some(command => command.type === 'move' && lengthOf(command.vector) > 0);
     for (const command of commands) {
       switch (command.type) {
-        case 'move': this.direction = command.direction; break;
-        case 'lane': this.player.lane = clamp(this.player.lane + command.direction, 0, LANES.length - 1); break;
+        case 'move': this.movement = command.vector; break;
         case 'target':
           if (this.player.target !== command.target) this.cancel(this.player);
           this.player.target = command.target;
@@ -274,7 +310,9 @@ export class ArcheryRange {
         case 'order':
           if (ceasefire || !this.selected) break;
           if (command.order === 'ready' || this.order === null || this.order === 'ceasefire') {
+            if (this.companion.target !== this.player.target) this.cancel(this.companion);
             this.companion.target = this.player.target;
+            this.companionDestination = null;
           }
           this.order = command.order;
           break;
@@ -283,14 +321,16 @@ export class ArcheryRange {
     if (ceasefire) {
       this.order = 'ceasefire';
       this.stopped = true;
+      this.companionDestination = null;
       this.cancel(this.player);
       this.cancel(this.companion);
     }
     if (stance) this.player.crouching = !this.player.crouching;
-    const interrupted = stance || turn || laneChange;
+    const interrupted = stance || turn || lengthOf(this.movement) > 0;
     if (interrupted) this.cancel(this.player);
-    this.walk(this.player, this.direction * (this.player.crouching ? 78 : 150) * TICK);
-    this.walk(this.companion, 0);
+    const speed = (this.player.crouching ? 78 : 150) * TICK;
+    this.walk(this.player, { x: this.movement.x * speed, d: this.movement.d * speed });
+    this.walkCompanion();
 
     if (!ceasefire && !interrupted && commands.some(command => command.type === 'prepare')) {
       this.stopped = false;
@@ -299,15 +339,14 @@ export class ArcheryRange {
     if (this.order && this.order !== 'ceasefire') this.prepare(this.companion);
     this.advance(this.player, !ceasefire && !interrupted && !this.stopped && commands.some(command => command.type === 'release'));
     this.advance(this.companion, this.order === 'fire' || this.order === 'practise');
-    if (this.companion.blocked && this.order === 'practise') {
-      const next = this.adjacentLane();
-      if (next !== undefined) this.companion.lane = next;
+    if (this.companion.blocked && (this.order === 'fire' || this.order === 'practise')) {
+      this.companionDestination = this.clearPosition();
     }
     this.updateArrows();
   }
 
   private atRack() {
-    return Math.abs(this.player.x - RACK.x) <= 32 && Math.abs(this.player.d - RACK.d) < 12;
+    return lengthOf(fromTo(this.player, RACK)) <= 34;
   }
 
   view(): RangeView {
@@ -327,7 +366,8 @@ export class ArcheryRange {
       target: this.player.target, playerStatus: status(this.player, this.stopped),
       companionStatus: status(this.companion, this.order === 'ceasefire'),
       arrows: this.player.ammunition, companionArrows: this.companion.ammunition, crouching: this.player.crouching,
-      canPrepare: this.player.phase === 'ready' && !this.player.moving && this.player.ammunition > 0,
+      preparing: this.player.prepared,
+      canPrepare: this.player.phase === 'ready' && lengthOf(this.movement) === 0 && this.player.ammunition > 0,
       canRelease: this.player.phase === 'draw' && this.player.age >= PHASE_SECONDS.draw && !this.player.blocked,
       canReplenish: this.atRack() && (this.player.ammunition < QUIVER || this.companion.ammunition < QUIVER),
       mithraSelected: this.selected, result: this.result, hits: this.hits

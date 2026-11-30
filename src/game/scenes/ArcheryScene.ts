@@ -1,21 +1,32 @@
 import Phaser from 'phaser';
 import {
-  ArcheryRange, COVER, LANES, RACK, RANGE_WIDTH, TARGETS, TICK, releaseHeight, type RangeCommand
+  ArcheryRange, COVER, RACK, RANGE_DEPTH, RANGE_TILE, RANGE_WIDTH, TARGETS, TICK, releaseHeight,
+  type GroundPoint, type RangeCommand
 } from '../../world/archery';
-import { EventBus } from '../EventBus';
-import { sitFrame } from '../player';
+import { EventBus, type UiToGame } from '../EventBus';
+import { animFor, createCharacterAnimations, figureScale } from '../player';
+import { TWIN_KEYS } from '../twinArt';
 
-const GROUND_Y = 260;
-const PALETTE = { brass: 0xf3c57c, cream: 0xffe4b2, shadow: 0x67513f, brick: 0xad6750 };
-const screenY = (d: number, z = 0) => GROUND_Y + d - z;
+const FOOT = { x: .5, y: 1 };
+const INK = 0x684535;
+const STRAW = 0xe5ba75;
+const STRING = 0xffe6a6;
+const projectY = (d: number, z = 0) => d - z;
+const AIM_VECTORS = {
+  up: { x: 0, d: -1 }, down: { x: 0, d: 1 }, left: { x: -1, d: 0 }, right: { x: 1, d: 0 }
+};
 
 export class ArcheryScene extends Phaser.Scene {
   private range!: ArcheryRange;
   private accumulator = 0;
   private published = '';
-  private motion!: Phaser.GameObjects.Graphics;
-  private playerSprite!: Phaser.GameObjects.Image;
-  private companionSprite!: Phaser.GameObjects.Image;
+  private screenState = '';
+  private insets = { top: 48, bottom: 104 };
+  private effects!: Phaser.GameObjects.Graphics;
+  private playerSprite!: Phaser.GameObjects.Sprite;
+  private mithraSprite!: Phaser.GameObjects.Sprite;
+  private playerBow!: Phaser.GameObjects.Graphics;
+  private mithraBow!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('ArcheryRange');
@@ -25,19 +36,39 @@ export class ArcheryScene extends Phaser.Scene {
     this.range = new ArcheryRange(seed);
     this.accumulator = 0;
     this.published = '';
-    this.scroll = NaN;
-    this.cameras.main.setBackgroundColor(0xbcd6d4);
-    this.drawYard();
-    this.playerSprite = this.add.image(0, 0, 'varuna', 8).setOrigin(.5, .92).setScale(1.52);
-    this.companionSprite = this.add.image(0, 0, 'mithra', 8).setOrigin(.5, .92).setScale(1.52);
-    this.motion = this.add.graphics().setDepth(8);
-    this.bowLayer = this.add.graphics().setDepth(11);
+    this.screenState = '';
+    this.insets = { top: 48, bottom: 104 };
+    this.cameras.main.setBackgroundColor(0x8f9365);
+    this.drawCourtyard();
+    for (const id of ['varuna', 'mithra']) createCharacterAnimations(this, id);
+    this.playerSprite = this.add.sprite(0, 0, 'varuna', 0).setOrigin(FOOT.x, FOOT.y);
+    this.mithraSprite = this.add.sprite(0, 0, 'mithra', 0).setOrigin(FOOT.x, FOOT.y);
+    this.playerBow = this.add.graphics();
+    this.mithraBow = this.add.graphics();
+    this.effects = this.add.graphics().setDepth(RANGE_DEPTH + 1);
 
     const onCommand = (command: RangeCommand) => this.range.command(command);
+    const onLayout = (insets: UiToGame['archery-layout']) => { this.insets = insets; };
+    const onPointer = (pointer: Phaser.Input.Pointer) => {
+      const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      const mithra = this.range.companion;
+      const choices = [
+        ...TARGETS.map(target => ({ at: target, top: projectY(target.d, 38), width: 21, command: { type: 'target', target: target.id } as const })),
+        { at: mithra, top: projectY(mithra.d, 44), width: 19, command: { type: 'select-mithra' } as const }
+      ];
+      const choice = choices
+        .filter(({ at, top, width }) => Math.abs(point.x - at.x) <= width && point.y >= top - 4 && point.y <= at.d + 6)
+        .sort((a, b) => b.at.d - a.at.d)[0];
+      if (choice) this.range.command(choice.command);
+    };
     EventBus.onEvent('archery-command', onCommand);
+    EventBus.onEvent('archery-layout', onLayout);
+    this.input.on('pointerdown', onPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       EventBus.offEvent('archery-command', onCommand);
-      this.game.canvas.removeAttribute('data-archery-scroll');
+      EventBus.offEvent('archery-layout', onLayout);
+      this.input.off('pointerdown', onPointer);
+      this.game.canvas.removeAttribute('data-archery-view');
     });
     this.draw();
   }
@@ -51,163 +82,157 @@ export class ArcheryScene extends Phaser.Scene {
     this.draw();
   }
 
-  private drawYard() {
-    // Temporary pixel-style silhouettes. These four graphics have no input or collision component.
-    const sky = this.add.graphics().setScrollFactor(0);
-    sky.fillStyle(0xc8ded3).fillRect(-1100, -450, 4200, 615);
-    sky.fillStyle(0xd9e4ce).fillRect(-1100, 101, 4200, 90);
-    sky.fillStyle(0xf8e4b5).fillCircle(298, 70, 29);
-    for (const x of [55, 330, 630, 950, 1270]) {
-      sky.fillStyle(0xe9ead0).fillRect(x, 114, 90, 7).fillRect(x + 17, 108, 42, 8);
-    }
+  private drawCourtyard() {
+    const size = RANGE_TILE;
+    this.add.tileSprite(-576, -576, RANGE_WIDTH + 1152, RANGE_DEPTH + 1152, TWIN_KEYS.ground, 9)
+      .setOrigin(0).setTileScale(.25).setDepth(-3);
 
-    const hills = this.add.graphics().setScrollFactor(.15, 1);
-    for (let x = -360; x < RANGE_WIDTH + 340; x += 260) {
-      hills.fillStyle(0x9cb8ad);
-      hills.beginPath().moveTo(x, 164).lineTo(x + 90, 105).lineTo(x + 118, 105)
-        .lineTo(x + 186, 132).lineTo(x + 320, 164).closePath().fillPath();
-      hills.fillStyle(0x89a797);
-      hills.beginPath().moveTo(x, 174).lineTo(x + 55, 139).lineTo(x + 140, 127)
-        .lineTo(x + 248, 174).closePath().fillPath();
-    }
-
-    const architecture = this.add.graphics().setScrollFactor(.33, 1);
-    for (const [x, width, top] of [[-60, 124, 118], [82, 86, 138], [250, 120, 132],
-      [422, 112, 106], [544, 144, 127], [756, 155, 119], [1020, 160, 110]] as const) {
-      architecture.fillStyle(0xb69370).fillRect(x, top, width, 179 - top);
-      architecture.fillStyle(0xc6a17a).fillRect(x - 4, top, width + 8, 6);
-      architecture.fillStyle(0xb6876a).fillRect(x, top + 24, width, 4);
-      for (let inset = 12; inset < width - 11; inset += 24) {
-        architecture.fillStyle(0x887768).fillRect(x + inset, top + 13, 7, 12);
+    const columns = RANGE_WIDTH / size;
+    const rows = RANGE_DEPTH / size;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const edge = column === 0 || column === columns - 1 || row === 0 || row === rows - 1;
+        const entrance = row === rows - 1 && (column === 8 || column === 9);
+        const shade = (column * 13 + row * 7 + (column ^ row)) % 4;
+        this.add.image((column + .5) * size, (row + .5) * size, TWIN_KEYS.ground, (edge ? 8 : 28) + shade)
+          .setDisplaySize(size, size).setVertexRoundMode('full').setDepth(-2);
+        if (edge || (column >= 7 && column <= 10 && (row >= 10 || (row >= 5 && row <= 8)))) {
+          this.add.image((column + .5) * size, (row + .5) * size, 'twins-surfaces', edge && !entrance ? 1 : 0)
+            .setDisplaySize(size, size).setVertexRoundMode('full').setDepth(-1);
+        }
       }
     }
 
-    const trees = this.add.graphics().setScrollFactor(.49, 1);
-    for (let x = -45; x < RANGE_WIDTH + 550; x += 148) {
-      const top = x % 3 === 0 ? 129 : 145;
-      trees.fillStyle(0x766d50).fillRect(x + 2, top + 19, 6, 177 - top);
-      trees.fillStyle(0x75947b).fillRect(x - 17, top + 9, 39, 17).fillRect(x - 11, top, 24, 15);
-      trees.fillStyle(0x89a284).fillRect(x - 10, top + 3, 24, 10).fillRect(x + 9, top + 12, 15, 10);
+    const furnishing = (x: number, d: number, key: string, frame: number, width: number) => {
+      this.add.ellipse(x, d - 2, width * .76, width * .20, 0x422a22, .19).setDepth(d - .2);
+      const image = this.add.image(x, d, key, frame).setOrigin(.5, 1).setDepth(d);
+      image.setDisplaySize(width, width * image.frame.height / image.frame.width);
+    };
+    for (const [x, d, frame] of [[72, 41, 0], [136, 38, 2], [430, 38, 1], [498, 40, 3], [73, 462, 1], [506, 460, 0]]) {
+      furnishing(x!, d!, TWIN_KEYS.housesDetail, frame!, 55);
+    }
+    furnishing(174, 50, TWIN_KEYS.courtyard, 0, 65);
+    furnishing(563, 80, TWIN_KEYS.courtyard, 0, 68);
+    for (const [x, d, frame] of [[26, 142, 0], [32, 345, 1], [538, 162, 0], [550, 349, 1], [225, 34, 0], [175, 444, 0], [418, 446, 0]]) {
+      furnishing(x!, d!, 'twins-shrubs', frame!, 37);
+    }
+    furnishing(248, 438, 'twins-covered-lamp', 0, 16);
+    furnishing(328, 438, 'twins-covered-lamp', 0, 16);
+
+    const coverWidth = COVER.max.x - COVER.min.x;
+    const coverX = COVER.min.x + coverWidth / 2;
+    const coverD = COVER.max.d;
+    this.add.ellipse(coverX + 3, coverD, coverWidth + 10, 16, 0x684837, .35).setDepth(coverD - .3);
+    this.add.image(coverX, coverD, 'twins-surfaces', 1).setOrigin(.5, 1)
+      .setDisplaySize(coverWidth, COVER.max.z + COVER.max.d - COVER.min.d).setDepth(coverD);
+
+    for (const target of TARGETS) {
+      const y = projectY(target.d, target.z);
+      const marker = this.add.graphics().setDepth(target.d);
+      marker.fillStyle(INK, .23).fillEllipse(target.x, target.d, 31, 10);
+      marker.lineStyle(3, INK).lineBetween(target.x - 9, target.d, target.x - 3, y + 5)
+        .lineBetween(target.x + 9, target.d, target.x + 3, y + 5);
+      marker.fillStyle(INK).fillCircle(target.x, y, 14);
+      marker.fillStyle(STRAW).fillCircle(target.x, y, 12);
+      marker.fillStyle(0xa9634d).fillCircle(target.x, y, 8);
+      marker.fillStyle(STRING).fillCircle(target.x, y, 4);
     }
 
-    const yard = this.add.graphics();
-    yard.fillStyle(0x8b8c65).fillRect(-1100, 171, 4200, 15);
-    yard.fillStyle(0xccae85).fillRect(-1100, 186, 4200, 870);
-    yard.fillStyle(0xd5b990).fillRect(-30, 187, RANGE_WIDTH + 60, 50);
-    yard.fillStyle(0xe0c296).fillRect(-30, 238, RANGE_WIDTH + 60, 56);
-    yard.fillStyle(0xd0ab7e).fillRect(-30, 295, RANGE_WIDTH + 60, 57);
-    yard.fillStyle(0xb99a71).fillRect(-1100, 354, 4200, 800);
-    yard.fillStyle(0xb48462).fillRect(-20, 237, RANGE_WIDTH + 40, 1).fillRect(-20, 294, RANGE_WIDTH + 40, 1);
-    for (let x = 90; x < RANGE_WIDTH; x += 40) {
-      yard.fillStyle(0xe6c397).fillRect(x, 211 + x % 11, 8, 2).fillRect(x + 11, 308 + x % 17, 7, 2);
-    }
-    for (const x of [55, RANGE_WIDTH - 55]) {
-      for (const d of LANES) {
-        const y = screenY(d);
-        yard.fillStyle(0x9e7454).fillEllipse(x + 4, y + 5, 26, 9);
-        yard.fillStyle(0x98664b).fillRect(x - 5, y - 25, 10, 26);
-        yard.fillStyle(0xd3a17b).fillRect(x - 6, y - 25, 12, 4);
-      }
-    }
-
-    const cover = this.add.graphics().setDepth(3);
-    const coverBottom = screenY(0);
-    const coverTop = screenY(0, COVER.max.z);
-    const width = COVER.max.x - COVER.min.x;
-    cover.fillStyle(0x9a6c58, .4).fillEllipse(COVER.min.x + width / 2, coverBottom + 4, width + 18, 30);
-    cover.fillStyle(0x99745f).fillRect(COVER.min.x, coverTop, width, coverBottom - coverTop);
-    cover.fillStyle(0xc38767).fillRect(COVER.min.x, coverTop, width, 7);
-    for (let y = coverTop + 12; y < coverBottom; y += 10) {
-      cover.fillStyle(0x765847).fillRect(COVER.min.x, y, width, 1).fillRect(COVER.min.x + 10 + y % 9, y - 9, 1, 9);
-    }
-    const rack = this.add.graphics().setDepth(6);
-    const rackY = screenY(RACK.d);
-    rack.fillStyle(0x795640).fillRect(RACK.x - 18, rackY - 22, 36, 24);
-    rack.fillStyle(0xc19a68).fillRect(RACK.x - 19, rackY - 24, 38, 7).fillRect(RACK.x - 18, rackY - 5, 36, 3);
+    const rack = this.add.graphics().setDepth(RACK.d);
+    rack.fillStyle(INK, .22).fillEllipse(RACK.x, RACK.d, 34, 10);
+    rack.fillStyle(INK).fillRect(RACK.x - 16, RACK.d - 17, 32, 16);
+    rack.fillStyle(STRAW).fillRect(RACK.x - 16, RACK.d - 17, 32, 4);
     for (const x of [-9, -2, 5, 12]) {
-      rack.lineStyle(2, 0xffdb91).lineBetween(RACK.x + x, rackY - 8, RACK.x + x - 6, rackY - 34);
+      rack.lineStyle(1.5, STRING).lineBetween(RACK.x + x, RACK.d - 6, RACK.x + x - 5, RACK.d - 25);
     }
-    this.add.text(RACK.x, rackY + 12, 'Arrow rack', { color: '#503b2b', fontFamily: 'monospace', fontSize: '11px' })
-      .setOrigin(.5, 0).setDepth(6);
+  }
+
+  private frameCamera(at: GroundPoint) {
+    const camera = this.cameras.main;
+    const top = Math.min(this.insets.top, camera.height * .18);
+    const bottom = Math.min(this.insets.bottom, camera.height * .48);
+    const playable = Math.max(1, camera.height - top - bottom);
+    const zoom = Phaser.Math.Clamp(Math.min(camera.width / 370, playable / 368), .78, 2.35);
+    const follow = (value: number, half: number, bound: number) =>
+      half * 2 >= bound ? bound / 2 : Phaser.Math.Clamp(value, half, bound - half);
+    const x = follow(at.x, camera.width / (2 * zoom), RANGE_WIDTH);
+    const y = follow(at.d, playable / (2 * zoom), RANGE_DEPTH) + (bottom - top) / (2 * zoom);
+    camera.setZoom(zoom).centerOn(x, y);
+    return (worldX: number, worldY: number) => [
+      Math.round((worldX - x) * zoom + camera.width / 2),
+      Math.round((worldY - y) * zoom + camera.height / 2)
+    ];
+  }
+
+  private drawArcher(actor: ArcheryRange['player'], sprite: Phaser.GameObjects.Sprite, bow: Phaser.GameObjects.Graphics) {
+    const scale = figureScale(RANGE_TILE);
+    const animation = animFor(actor.id, actor.facing, actor.moving ? 'walk' : 'idle');
+    sprite.setPosition(Math.round(actor.x), Math.round(projectY(actor.d, actor.z)))
+      .setScale(scale, actor.crouching ? scale * .76 : scale)
+      .setDepth(actor.d).setFlipX(animation.flipX);
+    sprite.play(animation.key, true);
+
+    const forward = AIM_VECTORS[actor.facing];
+    const across = { x: -forward.d, d: forward.x };
+    const ready = actor.prepared || actor.phase === 'release';
+    const distance = ready ? 12 : -7;
+    const x = actor.x + forward.x * distance;
+    const d = actor.d + forward.d * distance;
+    const y = projectY(d, releaseHeight(actor) - (ready ? 0 : 12));
+    bow.clear().setDepth(actor.d + (actor.facing === 'up' ? -.1 : .1));
+    const end = 9;
+    bow.lineStyle(2, INK).beginPath()
+      .moveTo(x - across.x * end, y - across.d * end - 4)
+      .lineTo(x + forward.x * 5, y + forward.d * 5)
+      .lineTo(x + across.x * end, y + across.d * end + 4).strokePath();
+    const draw = actor.phase === 'draw' ? Math.min(10, 3 + actor.age * 14) : 2;
+    if (ready) {
+      bow.lineStyle(1, STRING).beginPath()
+        .moveTo(x - across.x * end, y - across.d * end - 4)
+        .lineTo(x - forward.x * draw, y - forward.d * draw)
+        .lineTo(x + across.x * end, y + across.d * end + 4).strokePath();
+      if (actor.prepared) bow.lineStyle(1.5, STRAW)
+        .lineBetween(x - forward.x * draw, y - forward.d * draw, x + forward.x * 9, y + forward.d * 9);
+    }
   }
 
   private draw() {
     const { player, companion, arrows, impacts } = this.range;
     const view = this.range.view();
-    const camera = this.cameras.main;
-    const zoom = Math.max(.76, Math.min(1.65, camera.width / 532, (camera.height - 124) / 320));
-    const halfWidth = camera.width / (2 * zoom);
-    const centre = halfWidth >= RANGE_WIDTH / 2 ? RANGE_WIDTH / 2 :
-      Phaser.Math.Clamp(player.x, halfWidth, RANGE_WIDTH - halfWidth);
-    camera.setZoom(zoom).centerOn(centre, camera.height < 510 ? 280 : 248);
-    const scroll = Math.round(centre - halfWidth);
-    if (scroll !== this.scroll) {
-      this.scroll = scroll;
-      this.game.canvas.setAttribute('data-archery-scroll', String(scroll));
-    }
+    const screen = this.frameCamera(player);
+    this.drawArcher(player, this.playerSprite, this.playerBow);
+    this.drawArcher(companion, this.mithraSprite, this.mithraBow);
 
-    const g = this.motion.clear();
-    for (const target of TARGETS) {
-      const y = screenY(target.d, target.z);
-      g.fillStyle(0x866345, .38).fillEllipse(target.x + 5, screenY(target.d) + 4, 44, 10);
-      g.lineStyle(3, 0x956a45).lineBetween(target.x - 12, screenY(target.d), target.x, y + 7)
-        .lineBetween(target.x + 12, screenY(target.d), target.x, y + 7);
-      g.fillStyle(0x9e6346).fillCircle(target.x, y, 17);
-      g.fillStyle(0xe4b975).fillCircle(target.x, y, 14);
-      g.fillStyle(0xb2714e).fillCircle(target.x, y, 9);
-      g.fillStyle(0xf4d390).fillCircle(target.x, y, 5);
-      if (view.target === target.id) g.lineStyle(2, 0xffefc3).strokeCircle(target.x, y, 21);
-    }
-
-    for (const [actor, sprite] of [[player, this.playerSprite], [companion, this.companionSprite]] as const) {
-      const base = actor.facing === 1 ? 8 : 12;
-      const pose = actor.crouching ? sitFrame(actor.facing === 1 ? 'right' : 'left') : {
-        frame: base + (actor.moving ? Math.floor(this.time.now / 130) % 4 : 0), flipX: false
-      };
-      sprite.setPosition(Math.round(actor.x), Math.round(screenY(actor.d, actor.z)))
-        .setFrame(pose.frame).setFlipX(pose.flipX).setDepth(9 + actor.d / 100);
-      const y = screenY(actor.d);
-      g.fillStyle(PALETTE.shadow, .33).fillEllipse(actor.x, y + 2, 34, 8);
-      if (actor === companion && view.mithraSelected) g.lineStyle(2, 0xffe5a1).strokeEllipse(actor.x, y + 2, 36, 10);
-    }
-
-    // Bows and arrow nocks are drawn in front of the temporary poses with their world anchors.
-    const bows = this.bowLayer;
-    bows.clear();
+    const g = this.effects.clear();
     for (const actor of [player, companion]) {
-      const x = actor.x + actor.facing * 15;
-      const y = screenY(actor.d, releaseHeight(actor));
-      const ready = actor.prepared || actor.phase === 'release';
-      const radius = ready ? 14 : 10;
-      const bowX = ready ? x : actor.x - actor.facing * 12;
-      const bowY = ready ? y : y + 12;
-      bows.lineStyle(2, PALETTE.shadow).beginPath().moveTo(bowX - actor.facing * 4, bowY - radius)
-        .lineTo(bowX + actor.facing * 5, bowY - radius * .6)
-        .lineTo(bowX + actor.facing * 7, bowY)
-        .lineTo(bowX + actor.facing * 5, bowY + radius * .6)
-        .lineTo(bowX - actor.facing * 4, bowY + radius).strokePath();
-      if (ready) {
-        bows.lineStyle(4, actor.id === 'varuna' ? 0xf0d1a0 : 0xcca47b)
-          .lineBetween(actor.x + actor.facing * 5, y + 5, bowX + actor.facing * 2, y);
-      }
-      const pull = actor.phase === 'draw' ? Math.min(14, 4 + actor.age * 22) : 2;
-      bows.lineStyle(1, PALETTE.cream).beginPath().moveTo(bowX - actor.facing * 4, bowY - radius)
-        .lineTo(bowX - actor.facing * pull, bowY).lineTo(bowX - actor.facing * 4, bowY + radius).strokePath();
-      if (actor.prepared) bows.lineStyle(2, PALETTE.brass)
-        .lineBetween(bowX - actor.facing * pull, bowY, bowX + actor.facing * 10, bowY);
+      g.fillStyle(INK, .18).fillEllipse(actor.x, actor.d + 1, 22, 6);
     }
+    const target = TARGETS.find(candidate => candidate.id === view.target)!;
+    g.lineStyle(2, STRING).strokeEllipse(target.x, target.d, 34, 13);
+    if (view.mithraSelected) g.lineStyle(2, STRING).strokeEllipse(companion.x, companion.d, 28, 10);
+
     for (const shot of [...arrows, ...impacts]) {
       const { point, previous } = shot;
-      const x = point.x, y = screenY(point.d, point.z);
-      const dx = x - previous.x, dy = y - screenY(previous.d, previous.z);
+      const x = point.x, y = projectY(point.d, point.z);
+      const dx = x - previous.x, dy = y - projectY(previous.d, previous.z);
       const length = Math.hypot(dx, dy) || 1;
-      bows.lineStyle(2, PALETTE.shadow).lineBetween(x - dx / length * 28, y - dy / length * 28, x, y);
-      bows.lineStyle(2, PALETTE.cream).lineBetween(x - dx / length * 16, y - dy / length * 16, x, y);
+      if (!('kind' in shot)) g.fillStyle(INK, .35).fillEllipse(x, point.d, 7, 3);
+      g.lineStyle(2, INK).lineBetween(x - dx / length * 20, y - dy / length * 20, x, y);
+      g.lineStyle(2, STRING).lineBetween(x - dx / length * 12, y - dy / length * 12, x, y);
       if ('kind' in shot && shot.age < .23) {
-        const flare = (1 - shot.age / .23) * 10;
-        bows.lineStyle(2, PALETTE.cream, 1 - shot.age / .23)
+        const flare = (1 - shot.age / .23) * 8;
+        g.lineStyle(2, STRING, 1 - shot.age / .23)
           .lineBetween(x - flare, y, x + flare, y).lineBetween(x, y - flare, x, y + flare);
       }
+    }
+    const positions = JSON.stringify({
+      player: { x: Math.round(player.x), d: Math.round(player.d), facing: player.facing },
+      targets: Object.fromEntries(TARGETS.map(t => [t.id, screen(t.x, projectY(t.d, t.z))])),
+      mithra: screen(companion.x, projectY(companion.d, 18))
+    });
+    if (positions !== this.screenState) {
+      this.screenState = positions;
+      this.game.canvas.setAttribute('data-archery-view', positions);
     }
     const serial = JSON.stringify(view);
     if (serial !== this.published) {
@@ -215,7 +240,4 @@ export class ArcheryScene extends Phaser.Scene {
       EventBus.emitEvent('archery-status', view);
     }
   }
-
-  private bowLayer!: Phaser.GameObjects.Graphics;
-  private scroll = NaN;
 }
