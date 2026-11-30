@@ -252,7 +252,7 @@ export interface GameToUi {
  * sketch recorded an otter.
  */
 export interface UiToGame {
-  'enter-archery': undefined;
+  'enter-archery': { seed: string };
   'exit-archery': undefined;
   'archery-command': RangeCommand;
   'twin-knowledge': { completed: string[]; flags?: string[] };

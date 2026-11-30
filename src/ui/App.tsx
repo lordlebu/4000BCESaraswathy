@@ -1193,7 +1193,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         label: 'Enter Archery Ground',
         mark: '➶',
         blocked: null,
-        onDo: () => EventBus.emitEvent('enter-archery', undefined)
+        onDo: () => EventBus.emitEvent('enter-archery', { seed })
       }] : []),
       {
         id: 'take',
@@ -1286,6 +1286,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   }, [
     underfoot,
     standingOn,
+    seed,
     arrival,
     nodes,
     standing,

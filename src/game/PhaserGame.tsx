@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { WorldScene } from './scenes/WorldScene';
-import { EventBus } from './EventBus';
+import { EventBus, type UiToGame } from './EventBus';
 import { CHECK_MS, KEEP, describeStall, isStall, lateness, remember, type Stall } from './stall';
 
 export interface PhaserGameProps {
@@ -90,7 +90,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
 
     let rangeLoading = false;
     let rangeOpen = false;
-    const enterArchery = async () => {
+    const enterArchery = async ({ seed }: UiToGame['enter-archery']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
       if (rangeLoading || rangeOpen || !world.canEnterArchery()) return;
       rangeLoading = true;
@@ -102,7 +102,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
         instance.scene.sleep('WorldScene');
         rangeOpen = true;
         EventBus.emitEvent('archery-visibility', { open: true });
-        instance.scene.start('ArcheryRange', { seed: initial.current.seed });
+        instance.scene.start('ArcheryRange', { seed });
       } catch (error) {
         console.error('[archery] could not open the range', error);
         if (game.current !== instance) return;
