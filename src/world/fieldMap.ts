@@ -1,3 +1,4 @@
+import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
 import { TWIN_MAP } from './twinCities';
 import { buildHybridTwinCities } from './twinHybrid';
 // Turning a canon field map into ground the player can walk.
@@ -619,7 +620,11 @@ export interface BuildOptions {
  */
 export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): FieldMapWorld {
   if (fieldMap.id === TWIN_MAP) {
-    return buildHybridTwinCities(fieldMap, options.seed ?? fieldMap.id, poisOn(fieldMap.id));
+    const places = poisOn(fieldMap.id);
+    const built = buildHybridTwinCities(fieldMap, options.seed ?? fieldMap.id, places.filter(poi => poi.id !== ARCHERY_POI));
+    const range = places.find(poi => poi.id === ARCHERY_POI);
+    if (range) built.placed.push({ poi: range, at: { ...ARCHERY_ENTRANCE } });
+    return built;
   }
   const {
     seed = fieldMap.id,

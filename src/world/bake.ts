@@ -1,3 +1,4 @@
+import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
 // The world, resolved once and kept.
 //
 // The game used to rebuild its world from the seed on every single load, which meant
@@ -308,7 +309,19 @@ export function restoreWorld(baked: BakedWorld, fieldMap: FieldMap): FieldMapWor
     unplaced.push(poi);
   }
   const assigned = new Set([...placed.map(({ poi }) => poi.id), ...baked.unplaced]);
-  if (assigned.size !== known.size || assigned.size !== placed.length + unplaced.length) return null;
+  if (assigned.size !== placed.length + unplaced.length) return null;
+
+  // The range uses an already reserved tile. Adding just this placement leaves the old roads,
+  // lots, terrain and fog coordinates intact.
+  if (fieldMap.id === TWIN_MAP && assigned.size === known.size - 1 && !assigned.has(ARCHERY_POI)) {
+    const range = known.get(ARCHERY_POI);
+    const { x, y } = ARCHERY_ENTRANCE;
+    if (range && tiles[y]?.[x]?.biome === 'settlement' && !placed.some(({ at }) => at.x === x && at.y === y)) {
+      placed.push({ poi: range, at: { ...ARCHERY_ENTRANCE } });
+      assigned.add(ARCHERY_POI);
+    }
+  }
+  if (assigned.size !== known.size) return null;
 
   return { fieldMap, world, placed, unplaced };
 }
@@ -330,7 +343,19 @@ export function worldFor(fieldMap: FieldMap, seed: string): FieldMapWorld {
     if (raw) {
       const baked = JSON.parse(raw) as BakedWorld;
       const restored = restoreWorld(baked, fieldMap);
-      if (restored && restored.world.seed === (fieldMap.id === TWIN_MAP ? twinWorldSeed(seed) : seed)) return restored;
+      if (restored && restored.world.seed === (fieldMap.id === TWIN_MAP ? twinWorldSeed(seed) : seed)) {
+        if (restored.placed.length > baked.placed.length) {
+          const range = restored.placed.find(({ poi }) => poi.id === ARCHERY_POI)!;
+          try {
+            localStorage.setItem(key(seed, fieldMap.id), JSON.stringify({
+              ...baked, placed: [...baked.placed, [ARCHERY_POI, range.at.x, range.at.y]]
+            }));
+          } catch {
+            // This restored map is playable even when storage has no room for the new placement.
+          }
+        }
+        return restored;
+      }
       // Unreadable, or written under an older format. Drop it rather than leaving it to fail
       // every load from here on.
       localStorage.removeItem(key(seed, fieldMap.id));

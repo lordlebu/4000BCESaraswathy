@@ -2,13 +2,16 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {describe,expect,it} from 'vitest';
+import {ARCHERY_POI} from '../src/content/archeryGround';
 import {poisOn} from '../src/content/places';
-import {placeArt} from '../src/ui/places';
+import {placeArt,placeBinding} from '../src/ui/places';
 import manifest from '../tools/twin-place-views.json';
 
 describe('individual painted twin-valley place views',()=>{
-  it('gives every authored stop its own preferred view instead of a category filler',()=>{
-    const places=poisOn('field_map_twins');
+  it('keeps the reviewed place views and the practice entrance explicitly prose-only',()=>{
+    const places=poisOn('field_map_twins').filter(p=>p.id!==ARCHERY_POI);
+    expect(placeBinding(ARCHERY_POI)?.state).toBe('text-only');
+    expect(placeArt(ARCHERY_POI)).toBeNull();
     expect(places).toHaveLength(16);
     const urls=places.map(p=>placeArt(p.id));
     expect(new Set(urls).size).toBe(16);

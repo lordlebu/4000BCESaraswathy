@@ -29,6 +29,8 @@ export interface Journey {
    * back. A `?map=` in the address still wins, so a link to the crossing opens the crossing.
    */
   fieldMapId?: string;
+  /** The last safe overworld tile while visiting the Twin Cities practice range. */
+  returnToArcheryEntrance?: true;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -264,6 +266,7 @@ export function loadJourney(seed: string): Journey {
       version: SAVE_VERSION,
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
       fieldMapId: typeof parsed.fieldMapId === 'string' ? parsed.fieldMapId : undefined,
+      returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
       discovered: readIds(parsed.discovered),
       reached: parsed.reached === true,
       collection: readCollection(parsed.collection),

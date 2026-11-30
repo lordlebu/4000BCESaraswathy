@@ -1,0 +1,131 @@
+.stage[data-archery="true"] > :not(.map-surface):not(.archery-controls) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.archery-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.archery-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.archery-header h1 {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--paper);
+  font-family: Georgia, serif;
+  font-size: clamp(16px, 3vw, 23px);
+}
+
+.archery-header h1:focus { outline: none; }
+
+.archery-dock {
+  grid-row: 3;
+  justify-self: center;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid #b8a88a;
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 2px 7px #42332140;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.archery-result,
+.archery-actions {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+
+.archery-companion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.archery-outcome { color: #655645; }
+
+.archery-controls button,
+.archery-controls select {
+  min-height: 34px;
+  border: 1px solid #b8a88a;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.archery-controls button { cursor: pointer; }
+
+.archery-controls button[aria-pressed="true"] {
+  background: #6a5745;
+  color: var(--paper);
+}
+
+.archery-controls button:disabled { opacity: .58; cursor: default; }
+
+.archery-controls button:focus-visible,
+.archery-controls select:focus-visible {
+  outline: 2px solid #4b6756;
+  outline-offset: 1px;
+}
+
+.archery-movement { display: none; }
+
+@media (any-pointer: coarse) {
+  .archery-controls { font-size: 12px; }
+
+  .archery-controls button,
+  .archery-controls select { min-height: 44px; }
+
+  .archery-movement {
+    display: grid;
+    grid-row: 2;
+    align-self: end;
+    justify-self: start;
+    grid-template-columns: repeat(3, 44px);
+    gap: 3px;
+    padding-bottom: 5px;
+  }
+
+  .archery-movement button {
+    background: #fff6dfe8;
+    min-width: 44px;
+    font-size: 18px;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .archery-movement [data-direction='north'] { grid-column: 2; }
+  .archery-movement [data-direction='west'] { grid-column: 1; grid-row: 2; }
+  .archery-movement [data-direction='south'] { grid-column: 2; grid-row: 2; }
+  .archery-movement [data-direction='east'] { grid-column: 3; grid-row: 2; }
+}

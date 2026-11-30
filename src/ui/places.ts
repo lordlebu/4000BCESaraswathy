@@ -1,3 +1,4 @@
+import { ARCHERY_POI } from '../content/archeryGround';
 import { artCount } from './art';
 import { bindingCandidates, dedicated, ref, shared, textOnly, type VisualBinding } from './visualBinding';
 
@@ -33,7 +34,7 @@ const prosePlaces = new Set([
   'poi_narmada_university', 'poi_nomad_ground', 'poi_quiet_atelier', 'poi_rail_head',
   'poi_salt_orchard', 'poi_scale_shore', 'poi_second_gate', 'poi_second_line',
   'poi_silted_granary', 'poi_sunk_cutting', 'poi_tide_market', 'poi_walking_spring',
-  'poi_watch_stair'
+  'poi_watch_stair', ARCHERY_POI
 ]);
 
 const descriptionOnly = textOnly('The place panel presents the written description and local leads.');

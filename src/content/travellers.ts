@@ -1,3 +1,4 @@
+import { ARCHERY_POI } from './archeryGround';
 // Who else is on the road, and where they have got to.
 //
 // **Canon already said these people move, and the game drew them standing in every place at once.**
@@ -425,7 +426,9 @@ export function travellersOn(fieldMapId: string, seed = ''): Traveller[] {
     // The valley's two road companions keep their original circuits as new
     // outlying stops are added. Their introduced identity and causeway route persist.
     const roadPlaces = fieldMapId === 'field_map_twins'
-      ? places.filter(id => !['poi_dune_windbreak','poi_reedwright_bank','poi_nesting_cove','poi_northwest_cave_camp'].includes(id))
+      ? places.filter(id => ![
+        'poi_dune_windbreak', 'poi_reedwright_bank', 'poi_nesting_cove', 'poi_northwest_cave_camp', ARCHERY_POI
+      ].includes(id))
       : places;
     const company = companyOn(fieldMapId);
     const neighbours = (fieldMap(fieldMapId)?.neighbours ?? [])

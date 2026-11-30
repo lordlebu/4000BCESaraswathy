@@ -1,3 +1,4 @@
+import { ARCHERY_POI } from '../src/content/archeryGround';
 import { discoveryEvent, subLocationEvent } from '../src/content/contextEvents';
 import { discoveries, offeredAt } from '../src/content/knowledge';
 import { emptyProgress } from '../src/journey';
@@ -129,7 +130,8 @@ export function artworkCoverage(): VisualRequest[] {
       add(`travel:arrival:${road.to}`, journeyEdgeBinding('arrive', road.to), { map: map.id });
     }
     for (const place of map.pointsOfInterest) {
-      add(`place:${place}`, placeBinding(place), { map: map.id, required: map.id === TWIN_MAP,
+      // The optional training entrance ships as prose until the owner approves its visual direction.
+      add(`place:${place}`, placeBinding(place), { map: map.id, required: map.id === TWIN_MAP && place !== ARCHERY_POI,
         compatible: art => art.folder === 'places' &&
           (art.key === place || art.key === `${place}-painted` || art.key === `kind-${poi(place)?.kind}`) });
     }

@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { WorldScene } from './scenes/WorldScene';
-import { EventBus } from './EventBus';
+import { EventBus, type UiToGame } from './EventBus';
 import { CHECK_MS, KEEP, describeStall, isStall, lateness, remember, type Stall } from './stall';
 
 export interface PhaserGameProps {
@@ -88,6 +88,43 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     const onZoom = ({ zoom }: { zoom: number }) => node.setAttribute('data-zoom', String(zoom));
     EventBus.onEvent('zoom-changed', onZoom);
 
+    let rangeLoading = false;
+    let rangeOpen = false;
+    const enterArchery = async ({ seed }: UiToGame['enter-archery']) => {
+      const world = instance.scene.getScene('WorldScene') as WorldScene;
+      if (rangeLoading || rangeOpen || !world.canEnterArchery()) return;
+      rangeLoading = true;
+      try {
+        const { ArcheryScene } = await import('./scenes/ArcheryScene');
+        if (game.current !== instance || !world.canEnterArchery()) return;
+        if (!instance.scene.keys.ArcheryRange) instance.scene.add('ArcheryRange', ArcheryScene);
+        world.clearArcheryInput();
+        instance.scene.sleep('WorldScene');
+        rangeOpen = true;
+        EventBus.emitEvent('archery-visibility', { open: true });
+        instance.scene.start('ArcheryRange', { seed });
+      } catch (error) {
+        console.error('[archery] could not open the range', error);
+        if (game.current !== instance) return;
+        rangeOpen = false;
+        instance.scene.wake('WorldScene');
+        EventBus.emitEvent('archery-visibility', { open: false, failed: true });
+      } finally {
+        rangeLoading = false;
+      }
+    };
+    const exitArchery = () => {
+      if (!rangeOpen) return;
+      instance.scene.stop('ArcheryRange');
+      const world = instance.scene.getScene('WorldScene') as WorldScene;
+      world.clearArcheryInput();
+      instance.scene.wake('WorldScene');
+      rangeOpen = false;
+      EventBus.emitEvent('archery-visibility', { open: false });
+    };
+    EventBus.onEvent('enter-archery', enterArchery);
+    EventBus.onEvent('exit-archery', exitArchery);
+
     /**
      * Notice when the page stopped answering, because the report from play is a freeze nobody here
      * can reproduce -- see `stall.ts` for what was tried.
@@ -126,6 +163,8 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     return () => {
       window.clearInterval(watchdog);
       EventBus.offEvent('zoom-changed', onZoom);
+      EventBus.offEvent('enter-archery', enterArchery);
+      EventBus.offEvent('exit-archery', exitArchery);
       game.current = null;
       // Held before destroying: `destroy` clears the reference, and this is the one canvas we know
       // belongs to this game, so removing it cannot take a newer mount's canvas with it.

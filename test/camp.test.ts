@@ -13,6 +13,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildFieldMap, pitchableFor } from '../src/world/fieldMap';
+import { ARCHERY_POI } from '../src/content/archeryGround';
 import { fieldMap, fieldMaps, poi } from '../src/content/places';
 import { planHuts, planOverdraw } from '../src/game/scenePlan';
 import { fenceFrame } from '../src/game/frames';
@@ -211,7 +212,10 @@ describe('places keep their distance, as far as the ground lets them', () => {
               away,
               `${map.id}/${seed}: ${a.poi.id} and ${b.poi.id} are on the same tile`
             ).toBeGreaterThan(0);
-            if (away <= 1) adjacent += 1;
+            // The practice gate is deliberately placed beside the courtyard on every seed.
+            const neighbours = [a.poi.id, b.poi.id];
+            const courtyardGate = neighbours.includes(ARCHERY_POI) && neighbours.includes('poi_harappa_court');
+            if (away <= 1 && !courtyardGate) adjacent += 1;
           }
         }
       }
