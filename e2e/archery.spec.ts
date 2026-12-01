@@ -13,21 +13,48 @@ const canvas = (page: Page) => page.locator('.map-surface canvas');
 const status = (page: Page) => page.getByTestId('varuna-status');
 type View = {
   player: { x: number; d: number; facing: string };
+  playerPose: { texture: string; frame: number | string; phase: string };
   targets: Record<string, [number, number]>;
-  mithra: [number, number];
+  controlledId: string;
+  actors: Record<string, [number, number]>;
+  ground: Record<string, { x: number; d: number }>;
+  stations: Record<string, [number, number]>;
 };
 const view = async (page: Page): Promise<View> => JSON.parse((await canvas(page).getAttribute('data-archery-view'))!);
 const enter = async (page: Page) => {
   await button(page, 'Enter Archery Ground').click({ timeout: 45_000 });
   await expect(button(page, 'Prepare Shot')).toBeEnabled({ timeout: 15_000 });
+  await expect(canvas(page)).toHaveAttribute('data-archery-view', /.+/);
 };
 const shot = async (page: Page, direction: string, remaining: number) => {
+  const verticalRow = direction === 'south' ? 0 : direction === 'north' ? 4 : null;
+  const phases = verticalRow === null ? null : await canvas(page).evaluateHandle(element => {
+    const frames = new Map<string, number>();
+    const observer = new MutationObserver(() => {
+      const view = JSON.parse(element.getAttribute('data-archery-view') ?? '{}') as View;
+      if (view.playerPose?.texture === 'range-archery-poses') {
+        frames.set(view.playerPose.phase, Number(view.playerPose.frame));
+      }
+    });
+    observer.observe(element, { attributes: true, attributeFilter: ['data-archery-view'] });
+    return { observer, frames };
+  });
   await target(page).selectOption(direction);
   await button(page, 'Prepare Shot').click();
   await button(page, 'Release').click({ timeout: 15_000 });
   await expect(page.getByTestId('varuna-ammo')).toHaveText(`${remaining} arrows`);
   await expect(page.locator('.archery-outcome')).toContainText(/Varuna (hit|missed)/, { timeout: 12_000 });
   await expect(button(page, 'Prepare Shot')).toBeEnabled({ timeout: 8_000 });
+  if (phases && verticalRow !== null) {
+    const frames = await phases.evaluate(({ observer, frames }) => {
+      observer.disconnect();
+      return Object.fromEntries(frames);
+    });
+    await phases.dispose();
+    expect(frames).toEqual({
+      nock: verticalRow, aim: verticalRow + 1, draw: verticalRow + 1, release: verticalRow + 1, recover: verticalRow
+    });
+  }
 };
 const walk = async (page: Page, keys: string[], axis: 'x' | 'd', distance: number) => {
   const start = (await view(page)).player[axis];
@@ -49,7 +76,7 @@ const evidence = async (page: Page, info: TestInfo, name: string) => {
 test('desktop courtyard supports cardinal and diagonal shots and returns to the saved entrance', async ({ page }, info) => {
   const failures: string[] = [];
   page.on('pageerror', error => failures.push(error.message));
-  await seedJourney(page, seed, { flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins' });
+  await seedJourney(page, seed, { flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins', characterId: 'mithra' });
   await page.goto(url + '19,18');
   await expect(page.getByRole('heading', { name: 'Settlement at 19, 18' })).toBeVisible({ timeout: 45_000 });
   await expect(button(page, 'Enter Archery Ground')).toHaveCount(0);
@@ -57,11 +84,15 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await expect(page.getByRole('heading', { name: 'Archery Ground', exact: true, level: 1 })).toHaveCount(0);
   await enter(page);
 
+  const beforeCrouch = (await view(page)).player;
   await button(page, 'Prepare Shot').click();
   await page.keyboard.press('KeyC');
   await expect(button(page, 'Crouch / stand')).toHaveAttribute('aria-pressed', 'true');
   await expect(button(page, 'Prepare Shot')).toBeEnabled();
   await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
+  const crouched = await view(page);
+  expect(crouched.player).toMatchObject({ x: beforeCrouch.x, d: beforeCrouch.d });
+  expect(crouched.playerPose.texture).toBe('range-archery-poses');
   await button(page, 'Crouch / stand').click();
 
   await shot(page, 'north', 4);
@@ -79,7 +110,6 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await target(page).selectOption('north');
   await button(page, 'Prepare Shot').click();
   await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
-  await evidence(page, info, 'courtyard-desktop.png');
   await button(page, 'Release').click();
   await expect(page.getByTestId('varuna-ammo')).toHaveText('0 arrows');
 
@@ -90,12 +120,56 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await button(page, 'Ceasefire').click();
   await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
 
+  await button(page, 'Control Mithra').click();
+  await expect.poll(async () => (await view(page)).controlledId).toBe('mithra');
+  await expect(page.getByTestId('mithra-ammo')).toHaveText('4 arrows');
+  await button(page, 'Select Varuna').click();
+  await button(page, 'Control Varuna').click();
+  await expect.poll(async () => (await view(page)).controlledId).toBe('varuna');
+  await expect(page.getByTestId('varuna-ammo')).toHaveText('0 arrows');
+
+  await button(page, 'Select instructor').click();
+  await button(page, 'Talk to instructor').click();
+  await page.getByRole('combobox', { name: 'Training drill' }).selectOption({ label: 'Group volley' });
+  await expect(page.getByRole('region', { name: 'Training conversation' })).toContainText('assign a target', { timeout: 12_000 });
+  await button(page, 'Close training').click();
+
+  const traineeAmmo = page.getByTestId('archery-trainee-2-ammo');
+  const readAmmo = async () => Number((await traineeAmmo.innerText()).split(' ')[0]);
+  await expect.poll(readAmmo, { timeout: 18_000 }).toBeLessThan(5);
+  await button(page, 'Select group').click();
+  await button(page, 'Assign target').click();
+  await expect(page.getByRole('region', { name: 'Mithra' })).toContainText('East target');
+  const beforeVolley = await readAmmo();
+  await button(page, 'Ready bow').click();
+  await expect(page.getByTestId('mithra-status')).toHaveText('Ready to release', { timeout: 14_000 });
+  await expect(traineeAmmo).toHaveText(`${beforeVolley} arrows`);
+  await evidence(page, info, 'courtyard-desktop.png');
+  await button(page, 'Fire').click();
+  // Mithra still has a stocked quiver even if the trainee was resupplying when the order arrived.
+  await expect(page.getByTestId('mithra-ammo')).toHaveText('3 arrows', { timeout: 14_000 });
+
+  await page.getByRole('combobox', { name: 'Position order' }).selectOption('move');
+  const [x, y] = (await view(page)).stations.west!;
+  await canvas(page).click({ position: { x, y } });
+  await expect.poll(async () => (await view(page)).ground['archery-trainee-2']!.x, { timeout: 15_000 }).toBeLessThan(215);
+  await page.getByRole('combobox', { name: 'Position order' }).selectOption('withdraw');
+  await expect.poll(async () => (await view(page)).ground['archery-trainee-2']!.d, { timeout: 15_000 }).toBeGreaterThan(355);
+
+  await button(page, 'Ready bow').click();
+  await button(page, 'Select group').click();
+  await expect(button(page, 'Select group')).toHaveAttribute('aria-pressed', 'false');
+  await button(page, 'Global ceasefire').click();
+  await expect(page.getByTestId('archery-trainee-2-status')).toHaveText('Ceasefire acknowledged');
+
   await button(page, 'Exit Archery Ground').click();
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
   await expect(canvas(page)).not.toHaveAttribute('data-archery-view', /.+/);
   await enter(page);
   await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
   await page.reload();
   await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
   const saved = await page.evaluate(() => Object.keys(localStorage).flatMap(key =>
     key.endsWith(':journey:pinaka-playtest') ? [JSON.parse(localStorage.getItem(key)!).flags] : []
   ));
@@ -115,10 +189,13 @@ test.describe('touch courtyard', () => {
     };
     await tapAt((await view(page)).targets.north!);
     await expect(target(page)).toHaveValue('north');
-    await tapAt((await view(page)).mithra);
+    await tapAt((await view(page)).actors.mithra!);
     await expect(button(page, 'Select Mithra')).toHaveAttribute('aria-pressed', 'true');
     const exit = await button(page, 'Exit Archery Ground').boundingBox();
     const ceasefire = await button(page, 'Ceasefire').boundingBox();
+    const roster = page.getByRole('group', { name: 'Range actors' });
+    const rows = await roster.locator('.archery-companion').evaluateAll(actors => actors.map(actor => actor.getBoundingClientRect().top));
+    expect(new Set(rows).size).toBe(1);
     for (const box of [exit, ceasefire]) {
       expect(box).not.toBeNull();
       expect(box!.x + box!.width).toBeLessThanOrEqual(393);
@@ -145,14 +222,14 @@ test.describe('touch courtyard', () => {
     await button(page, 'Practise').tap();
     await button(page, 'Select Mithra').tap();
     await expect(button(page, 'Select Mithra')).toHaveAttribute('aria-pressed', 'false');
-    await expect(button(page, 'Ceasefire')).toBeVisible();
+    await expect(button(page, 'Global ceasefire')).toBeVisible();
     await expect(button(page, 'Fire')).toHaveCount(0);
     await target(page).selectOption('east');
     const mithra = page.getByRole('region', { name: 'Mithra' });
     await expect(mithra).toContainText('North target');
-    await button(page, 'Ceasefire').tap();
+    await button(page, 'Global ceasefire').tap();
     await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
-    await expect(button(page, 'Ceasefire')).toHaveCount(0);
+    await expect(button(page, 'Global ceasefire')).toBeVisible();
     await expect(mithra).not.toContainText('North target');
   });
 });

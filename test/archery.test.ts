@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ArcheryRange, COVER, QUIVER, RACK, type RangeCommand } from '../src/world/archery';
+import { ArcheryRange, QUIVER, type ActorSpec, type RangeCommand } from '../src/world/archery';
+
+import { rangePeople } from '../src/content/archeryPeople';
+import { HARAPPA_RANGE } from '../src/world/archeryLayout';
+
+const { cover: COVER, rack: RACK } = HARAPPA_RANGE;
+const mithra = (range: ArcheryRange) => range.actors.find(actor => actor.id === 'mithra')!;
+const mithraView = (range: ArcheryRange) => range.view().actors.find(actor => actor.id === 'mithra')!;
 
 const tick = (range: ArcheryRange, frames = 1) => {
   for (let i = 0; i < frames; i++) range.step();
@@ -42,7 +49,7 @@ describe('Twin Cities practice archery', () => {
 
   it.each([
     { type: 'move', vector: { x: 1, d: 0 } }, { type: 'move', vector: { x: 0, d: -1 } }, { type: 'stance' },
-    { type: 'order', order: 'ceasefire' }
+    { type: 'ceasefire' }
   ] as const)('cancels a pending release on the same tick as $type', interruption => {
     const range = new ArcheryRange('cancel');
     draw(range);
@@ -118,50 +125,193 @@ describe('Twin Cities practice archery', () => {
   it('respects another archer in the aim path and lets autonomous practice reposition', () => {
     const range = new ArcheryRange('reposition');
     Object.assign(range.player, { x: 253, d: 256 });
-    Object.assign(range.companion, { x: 224, d: 256 });
-    expect(range.view().companionTarget).toBeNull();
+    Object.assign(mithra(range), { x: 224, d: 256 });
+    expect(mithraView(range).assignedTarget).toBeNull();
     send(range, { type: 'target', target: 'east' });
-    send(range, { type: 'select-mithra' });
+    send(range, { type: 'select', actorId: 'mithra' });
     send(range, { type: 'order', order: 'ready' });
     tick(range, 73);
-    expect(range.view().companionStatus).toBe('Blocked');
-    expect(range.companion.ammunition).toBe(QUIVER);
+    expect(mithraView(range).status).toBe('Blocked');
+    expect(mithra(range).ammunition).toBe(QUIVER);
     send(range, { type: 'order', order: 'practise' });
-    send(range, { type: 'select-mithra' });
+    send(range, { type: 'select', actorId: 'mithra' });
     send(range, { type: 'target', target: 'north' });
-    expect(range.view().companionTarget).toBe('east');
+    expect(mithraView(range).assignedTarget).toBe('east');
     tick(range, 145);
-    expect(range.companion.d).not.toBe(256);
-    expect(range.companion.ammunition).toBeLessThan(QUIVER);
-    send(range, { type: 'order', order: 'ceasefire' });
-    const left = range.companion.ammunition;
+    expect(mithra(range).d).not.toBe(256);
+    expect(mithra(range).ammunition).toBeLessThan(QUIVER);
+    send(range, { type: 'ceasefire' });
+    const left = mithra(range).ammunition;
     tick(range, 120);
-    expect(range.companion.ammunition).toBe(left);
-    expect(range.view().companionStatus).toBe('Ceasefire acknowledged');
-    expect(range.view().companionTarget).toBeNull();
+    expect(mithra(range).ammunition).toBe(left);
+    expect(mithraView(range).status).toBe('Ceasefire acknowledged');
+    expect(mithraView(range).assignedTarget).toBeNull();
   });
 
   it('stops an airborne practice arrow harmlessly when a friendly walks into its path', () => {
     const range = new ArcheryRange('friendly-in-flight');
     draw(range);
     send(range, { type: 'release' });
-    Object.assign(range.companion, { x: 323, d: 256 });
+    Object.assign(mithra(range), { x: 323, d: 256 });
     tick(range, 12);
     expect(range.arrows).toHaveLength(0);
     expect(range.impacts[0]?.kind).toBe('friendly');
     expect(range.view().result).toBe('A practice arrow dropped harmlessly.');
-    expect(range.companion.ammunition).toBe(QUIVER);
+    expect(mithra(range).ammunition).toBe(QUIVER);
+  });
+
+  it('switches the controller without transferring gear, orders, ammunition or stale inputs', () => {
+    const range = new ArcheryRange('control');
+    const varuna = range.player;
+    const companion = mithra(range);
+    varuna.ammunition = 2;
+    send(range, { type: 'select', actorId: companion.id });
+    send(range, { type: 'order', order: 'ready' });
+    draw(range);
+    expect(companion.prepared).toBe(true);
+    expect(range.view().canRelease).toBe(true);
+    const before = { x: companion.x, d: companion.d };
+    range.command({ type: 'release' });
+    range.command({ type: 'move', vector: { x: 1, d: 0 } });
+    range.command({ type: 'control', actorId: companion.id });
+    tick(range, 3);
+    expect(range.player).toBe(companion);
+    expect(companion).toMatchObject({ ...before, equipment: 'practice-bow', ammunition: QUIVER, order: null, prepared: false });
+    expect(varuna).toMatchObject({ ammunition: 2, order: null, prepared: false });
+    expect(range.arrows).toHaveLength(0);
+    send(range, { type: 'control', actorId: varuna.id });
+    expect(range.player).toBe(varuna);
+  });
+
+  it('uses the rack footprint for walking while a high shot clears it', () => {
+    const range = new ArcheryRange('rack-block');
+    Object.assign(range.player, { x: RACK.x - 28, d: RACK.d });
+    send(range, { type: 'move', vector: { x: 1, d: 0 } });
+    tick(range, 35);
+    expect(range.player.x).toBeLessThan(RACK.x - 16);
+    expect(range.view().canReplenish).toBe(false);
+    send(range, { type: 'move', vector: { x: 0, d: 0 } });
+    send(range, { type: 'target', target: 'east' });
+    draw(range);
+    expect(range.view().canRelease).toBe(true);
+  });
+
+  it('prepares a group without releasing and fires ready archers together despite a blocked teammate', () => {
+    const trainee = (id: string, x: number, d: number): ActorSpec => ({
+      id, name: id, art: 'traveller-carrier', spawn: { x, d },
+      controllable: false, equipment: 'practice-bow', competency: 3
+    });
+    const range = new ArcheryRange('volley', HARAPPA_RANGE, [trainee('clear', 425, 313), trainee('blocked', 180, 256)]);
+    Object.assign(range.player, { x: 210, d: 256 });
+    send(range, { type: 'select-group' });
+    send(range, { type: 'assign-target', target: 'east' });
+    send(range, { type: 'order', order: 'ready' });
+    tick(range, 90);
+    expect(range.actors.every(actor => actor.ammunition === QUIVER)).toBe(true);
+    expect(range.view().actors.find(actor => actor.id === 'blocked')?.status).toBe('Blocked');
+    send(range, { type: 'order', order: 'fire' });
+    expect(range.arrows.map(arrow => arrow.owner)).toEqual(['mithra', 'clear']);
+    expect(range.actors.find(actor => actor.id === 'blocked')?.ammunition).toBe(QUIVER);
+    send(range, { type: 'select-group' });
+    range.command({ type: 'order', order: 'fire' });
+    range.command({ type: 'ceasefire' });
+    tick(range, 180);
+    expect(range.actors.map(actor => actor.ammunition)).toEqual([5, 4, 4, 5]);
+    expect(range.actors.every(actor => !actor.prepared && actor.order === null)).toBe(true);
+  });
+
+  it('reserves distinct group positions, routes around scenery and supports hold, follow and withdrawal', () => {
+    const roster = rangePeople('living-yard');
+    expect(roster).toEqual(rangePeople('living-yard'));
+    expect(new Set(roster.map(({ look }) => look.portraitId)).size).toBe(3);
+    const range = new ArcheryRange('living-yard', HARAPPA_RANGE, roster.map(({ actor }) => actor));
+    const crew = range.actors.filter(actor => actor.equipment && actor !== range.player);
+    send(range, { type: 'select-group' });
+    send(range, { type: 'move-here', point: { x: 405, d: 191 } });
+    const destinations = crew.map(actor => actor.destination!);
+    expect(new Set(destinations.map(point => `${point.x}:${point.d}`)).size).toBe(3);
+    tick(range, 300);
+    for (const [index, actor] of crew.entries()) expect(actor).toMatchObject({ ...destinations[index], order: null });
+    send(range, { type: 'order', order: 'follow' });
+    send(range, { type: 'move', vector: { x: -1, d: 0 } });
+    tick(range, 27);
+    send(range, { type: 'move', vector: { x: 0, d: 0 } });
+    send(range, { type: 'order', order: 'hold' });
+    expect(crew.every(actor => actor.order === null && actor.destination === null)).toBe(true);
+    send(range, { type: 'order', order: 'withdraw' });
+    tick(range, 360);
+    expect(crew.every(actor => actor.d > 360 && actor.order === null)).toBe(true);
+    for (const actor of crew) for (const other of range.actors) {
+      if (actor !== other) expect(Math.hypot(actor.x - other.x, actor.d - other.d)).toBeGreaterThanOrEqual(18);
+    }
+  });
+
+  it('blocks walking through a target stand without making the scoring face scenery', () => {
+    const range = new ArcheryRange('stand');
+    const target = HARAPPA_RANGE.targets[0];
+    Object.assign(range.player, { x: target.x, d: target.d + 32 });
+    send(range, { type: 'move', vector: { x: 0, d: -1 } });
+    tick(range, 28);
+    expect(range.player.d).toBeGreaterThan(target.d + 10);
+    expect(range.player.d).toBeLessThan(target.d + 15);
+    send(range, { type: 'move', vector: { x: 0, d: 0 } });
+    send(range, { type: 'target', target: 'north' });
+    draw(range);
+    expect(range.view().canRelease).toBe(true);
+    send(range, { type: 'release' });
+    tick(range, 18);
+    expect(range.impacts[0]?.kind).toBe('target');
+  });
+
+  it('lets a trainee practise, rest, visit the rack and return independently', () => {
+    const spec = rangePeople('self-directed')[1]!.actor;
+    const range = new ArcheryRange('self-directed', HARAPPA_RANGE, [spec]);
+    const trainee = range.actors.find(actor => actor.id === spec.id)!;
+    const state = () => range.view().actors.find(actor => actor.id === spec.id)!.status;
+
+    for (let i = 0; i < 420 && trainee.shots < 2; i++) tick(range);
+    expect(trainee.ammunition).toBe(QUIVER - 2);
+    tick(range, 45);
+    expect(state()).toBe('Resting');
+    trainee.ammunition = 0;
+    for (let i = 0; i < 240 && state() !== 'Fetching arrows'; i++) tick(range);
+    expect(state()).toBe('Fetching arrows');
+    for (let i = 0; i < 420 && trainee.ammunition === 0; i++) tick(range);
+    expect(trainee.ammunition).toBe(QUIVER);
+    expect(Math.hypot(trainee.x - RACK.x, trainee.d - RACK.d)).toBeLessThanOrEqual(RACK.radius);
+    tick(range, 150);
+    expect(trainee).toMatchObject(spec.spawn);
+    expect(range.player.ammunition).toBe(QUIVER);
+  });
+
+  it('keeps player orders and ceasefire ahead of a trainee routine until explicitly resumed', () => {
+    const spec = rangePeople('routine-override')[1]!.actor;
+    const range = new ArcheryRange('routine-override', HARAPPA_RANGE, [spec]);
+    const trainee = range.actors.find(actor => actor.id === spec.id)!;
+    send(range, { type: 'select', actorId: trainee.id });
+    send(range, { type: 'order', order: 'hold' });
+    tick(range, 400);
+    expect(trainee.shots).toBe(0);
+    send(range, { type: 'resume-training' });
+    for (let i = 0; i < 200 && !trainee.prepared; i++) tick(range);
+    expect(trainee.prepared).toBe(true);
+    send(range, { type: 'select', actorId: trainee.id });
+    send(range, { type: 'ceasefire' });
+    tick(range, 400);
+    expect(trainee.shots).toBe(0);
+    expect(trainee.prepared).toBe(false);
+    expect(range.view().actors.find(actor => actor.id === spec.id)?.status).toBe('Ceasefire acknowledged');
   });
 
   it('only refills empty practice quivers at the rack', () => {
     const range = new ArcheryRange('rack');
     range.player.ammunition = 0;
-    range.companion.ammunition = 0;
+    mithra(range).ammunition = 0;
     send(range, { type: 'replenish' });
     expect(range.view().arrows).toBe(0);
     Object.assign(range.player, RACK);
     send(range, { type: 'replenish' });
     expect(range.view().arrows).toBe(QUIVER);
-    expect(range.view().companionArrows).toBe(QUIVER);
+    expect(mithraView(range).ammunition).toBe(QUIVER);
   });
 });

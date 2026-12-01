@@ -235,9 +235,9 @@ export function dyeSheet(
   scene: Phaser.Scene,
   baseKey: string,
   look: Look,
-  frame: { width: number; height: number } = PLAYER_FRAME
+  frame: { width: number; height: number } = PLAYER_FRAME,
+  key = lookKey(look)
 ): string {
-  const key = lookKey(look);
   if (scene.textures.exists(key)) return key;
   if (!scene.textures.exists(baseKey)) return baseKey;
 

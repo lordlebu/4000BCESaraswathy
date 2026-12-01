@@ -19,6 +19,7 @@ import type { TravellerState } from '../content/travellers';
 export interface GameToUi {
   'archery-visibility': { open: boolean; failed?: boolean };
   'archery-status': RangeView;
+  'archery-point-picked': undefined;
   'caravan-witnessed': { id: string; moment: 'arrival' | 'departure' };
   'beedu-sighted': {flightId:string};
   'beedu-nearby': {near:boolean; safe?:boolean};
@@ -256,6 +257,7 @@ export interface UiToGame {
   'exit-archery': undefined;
   'archery-command': RangeCommand;
   'archery-layout': { top: number; bottom: number };
+  'archery-pick-point': { enabled: boolean };
   'twin-knowledge': { completed: string[]; flags?: string[] };
 
   'new-journey': { seed: string };
