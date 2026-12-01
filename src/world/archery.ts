@@ -62,7 +62,16 @@ export interface Archer extends Position, Omit<ActorSpec, 'spawn'> {
 type ImpactKind = 'target' | 'cover' | 'scenery' | 'friendly' | 'ground';
 interface Obstruction { kind: ImpactKind; bounds: Box; depth?: number }
 interface Flight { start: Position; end: Position; duration: number; loft: number }
-interface Arrow { id: number; flight: Flight; owner: Archer['id']; training: boolean; age: number; point: Position; previous: Position }
+interface Arrow {
+  id: number;
+  flight: Flight;
+  owner: Archer['id'];
+  launchPose: Pick<Archer, 'x' | 'd' | 'z' | 'facing' | 'crouching'>;
+  training: boolean;
+  age: number;
+  point: Position;
+  previous: Position;
+}
 interface Impact { id: number; kind: ImpactKind; depth: number; point: Position; previous: Position; age: number }
 export interface RangeView {
   target: TargetId;
@@ -380,7 +389,11 @@ export class ArcheryRange {
     const lateral = roll(0) / distance;
     const flight = aimAt(archer, { x: target.x - delta.d * lateral, d: target.d + delta.x * lateral, z: target.z + roll(1) });
     const training = this.training.has(archer.id);
-    this.arrows.push({ id: this.nextArrow++, flight, owner: archer.id, training, age: 0, point: flight.start, previous: flight.start });
+    const { x, d, z, facing, crouching } = archer;
+    this.arrows.push({
+      id: this.nextArrow++, flight, owner: archer.id, launchPose: { x, d, z, facing, crouching },
+      training, age: 0, point: flight.start, previous: flight.start
+    });
     archer.shots++;
     archer.ammunition--;
     archer.prepared = false;

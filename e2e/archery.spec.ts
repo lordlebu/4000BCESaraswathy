@@ -13,6 +13,7 @@ const canvas = (page: Page) => page.locator('.map-surface canvas');
 const status = (page: Page) => page.getByTestId('varuna-status');
 type View = {
   player: { x: number; d: number; facing: string };
+  playerPose: { texture: string; frame: number | string; phase: string };
   targets: Record<string, [number, number]>;
   controlledId: string;
   actors: Record<string, [number, number]>;
@@ -26,12 +27,34 @@ const enter = async (page: Page) => {
   await expect(canvas(page)).toHaveAttribute('data-archery-view', /.+/);
 };
 const shot = async (page: Page, direction: string, remaining: number) => {
+  const verticalRow = direction === 'south' ? 0 : direction === 'north' ? 4 : null;
+  const phases = verticalRow === null ? null : await canvas(page).evaluateHandle(element => {
+    const frames = new Map<string, number>();
+    const observer = new MutationObserver(() => {
+      const view = JSON.parse(element.getAttribute('data-archery-view') ?? '{}') as View;
+      if (view.playerPose?.texture === 'range-archery-poses') {
+        frames.set(view.playerPose.phase, Number(view.playerPose.frame));
+      }
+    });
+    observer.observe(element, { attributes: true, attributeFilter: ['data-archery-view'] });
+    return { observer, frames };
+  });
   await target(page).selectOption(direction);
   await button(page, 'Prepare Shot').click();
   await button(page, 'Release').click({ timeout: 15_000 });
   await expect(page.getByTestId('varuna-ammo')).toHaveText(`${remaining} arrows`);
   await expect(page.locator('.archery-outcome')).toContainText(/Varuna (hit|missed)/, { timeout: 12_000 });
   await expect(button(page, 'Prepare Shot')).toBeEnabled({ timeout: 8_000 });
+  if (phases && verticalRow !== null) {
+    const frames = await phases.evaluate(({ observer, frames }) => {
+      observer.disconnect();
+      return Object.fromEntries(frames);
+    });
+    await phases.dispose();
+    expect(frames).toEqual({
+      nock: verticalRow, aim: verticalRow + 1, draw: verticalRow + 1, release: verticalRow + 1, recover: verticalRow
+    });
+  }
 };
 const walk = async (page: Page, keys: string[], axis: 'x' | 'd', distance: number) => {
   const start = (await view(page)).player[axis];
@@ -61,11 +84,15 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await expect(page.getByRole('heading', { name: 'Archery Ground', exact: true, level: 1 })).toHaveCount(0);
   await enter(page);
 
+  const beforeCrouch = (await view(page)).player;
   await button(page, 'Prepare Shot').click();
   await page.keyboard.press('KeyC');
   await expect(button(page, 'Crouch / stand')).toHaveAttribute('aria-pressed', 'true');
   await expect(button(page, 'Prepare Shot')).toBeEnabled();
   await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
+  const crouched = await view(page);
+  expect(crouched.player).toMatchObject({ x: beforeCrouch.x, d: beforeCrouch.d });
+  expect(crouched.playerPose.texture).toBe('range-archery-poses');
   await button(page, 'Crouch / stand').click();
 
   await shot(page, 'north', 4);

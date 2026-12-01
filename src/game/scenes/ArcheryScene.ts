@@ -1,4 +1,10 @@
 import Phaser from 'phaser';
+import posesUrl from '../../../assets/archery/archers.png?url';
+import targetUrl from '../../../assets/archery/target.png?url';
+import rackUrl from '../../../assets/archery/rack.png?url';
+import boundaryUrl from '../../../assets/archery/boundary.png?url';
+import boundaryEndUrl from '../../../assets/archery/boundary-end.png?url';
+import anchors from '../../../assets/archery/anchors.json';
 import {
   ArcheryRange, TICK, releaseHeight, type ActorId, type Archer, type GroundPoint, type RangeCommand
 } from '../../world/archery';
@@ -12,7 +18,19 @@ const SCENERY_ART = {
   houses: TWIN_KEYS.housesDetail, neem: TWIN_KEYS.courtyard, shrubs: 'twins-shrubs', lamp: 'twins-covered-lamp'
 };
 
+const POSES = 'range-archery-poses';
+const PROP_URLS = {
+  'range-target': targetUrl, 'range-rack': rackUrl, 'range-boundary': boundaryUrl, 'range-boundary-end': boundaryEndUrl
+};
+const POSE_ROWS: Readonly<Record<string, number>> = {
+  varuna: 0, mithra: 1, 'archery:traveller-adult-m~dark~indigo~indigo': 2
+};
+const DIRECTIONS = { down: 0, up: 1, right: 2, left: 3 };
+const poseColumn = (facing: Archer['facing'], crouching: boolean) => DIRECTIONS[facing] * 2 + Number(crouching);
 const FOOT = { x: .5, y: 1 };
+const POSE_FOOT = { x: anchors.foot[0]! / anchors.cell[0]!, y: anchors.foot[1]! / anchors.cell[1]! };
+const FOLLOW_THROUGH = .11;
+const DRAWN_TIP = 16;
 const INK = 0x684535;
 const STRAW = 0xe5ba75;
 const STRING = 0xffe6a6;
@@ -36,6 +54,13 @@ export class ArcheryScene extends Phaser.Scene {
 
   constructor() {
     super('ArcheryRange');
+  }
+
+  preload() {
+    if (!this.textures.exists(POSES)) {
+      this.load.spritesheet(POSES, posesUrl, { frameWidth: anchors.cell[0]!, frameHeight: anchors.cell[1]! });
+    }
+    for (const [key, url] of Object.entries(PROP_URLS)) if (!this.textures.exists(key)) this.load.image(key, url);
   }
 
   create({ seed }: { seed: string }) {
@@ -130,8 +155,16 @@ export class ArcheryScene extends Phaser.Scene {
         const shade = (column * 13 + row * 7 + (column ^ row)) % 4;
         this.add.image((column + .5) * size, (row + .5) * size, TWIN_KEYS.ground, (edge ? 8 : 28) + shade)
           .setDisplaySize(size, size).setVertexRoundMode('full').setDepth(-2);
-        if (edge || (column >= 7 && column <= 10 && (row >= 10 || (row >= 5 && row <= 8)))) {
-          this.add.image((column + .5) * size, (row + .5) * size, 'twins-surfaces', edge && !entrance ? 1 : 0)
+        if (edge && !entrance) {
+          if (row === 0 || row === rows - 1) {
+            this.add.image((column + .5) * size, (row + .5) * size, 'range-boundary').setDepth(-1);
+          } else {
+            for (let offset = 4; offset < size; offset += 8) {
+              this.add.image((column + .5) * size, row * size + offset, 'range-boundary-end').setDepth(-1);
+            }
+          }
+        } else if (entrance || (column >= 7 && column <= 10 && (row >= 10 || (row >= 5 && row <= 8)))) {
+          this.add.image((column + .5) * size, (row + .5) * size, 'twins-surfaces', 0)
             .setDisplaySize(size, size).setVertexRoundMode('full').setDepth(-1);
         }
       }
@@ -151,25 +184,8 @@ export class ArcheryScene extends Phaser.Scene {
     this.add.image(coverX, coverD, 'twins-surfaces', 1).setOrigin(.5, 1)
       .setDisplaySize(coverWidth, cover.max.z + cover.max.d - cover.min.d).setDepth(coverD);
 
-    for (const target of targets) {
-      const y = projectY(target.d, target.z);
-      const marker = this.add.graphics().setDepth(target.d);
-      marker.fillStyle(INK, .23).fillEllipse(target.x, target.d, 31, 10);
-      marker.lineStyle(3, INK).lineBetween(target.x - 9, target.d, target.x - 3, y + 5)
-        .lineBetween(target.x + 9, target.d, target.x + 3, y + 5);
-      marker.fillStyle(INK).fillCircle(target.x, y, 14);
-      marker.fillStyle(STRAW).fillCircle(target.x, y, 12);
-      marker.fillStyle(0xa9634d).fillCircle(target.x, y, 8);
-      marker.fillStyle(STRING).fillCircle(target.x, y, 4);
-    }
-
-    const rack = this.add.graphics().setDepth(supply.d);
-    rack.fillStyle(INK, .22).fillEllipse(supply.x, supply.d, 34, 10);
-    rack.fillStyle(INK).fillRect(supply.x - 16, supply.d - 17, 32, 16);
-    rack.fillStyle(STRAW).fillRect(supply.x - 16, supply.d - 17, 32, 4);
-    for (const x of [-9, -2, 5, 12]) {
-      rack.lineStyle(1.5, STRING).lineBetween(supply.x + x, supply.d - 6, supply.x + x - 5, supply.d - 25);
-    }
+    for (const target of targets) furnishing(target.x, target.d, 'range-target', 0, 30);
+    furnishing(supply.x, supply.d, 'range-rack', 0, 34);
   }
 
   private frameCamera(at: GroundPoint) {
@@ -192,13 +208,38 @@ export class ArcheryScene extends Phaser.Scene {
 
   private drawArcher(actor: Archer, sprite: Phaser.GameObjects.Sprite, bow: Phaser.GameObjects.Graphics) {
     const scale = figureScale(this.range.layout.tile);
-    const animation = animFor(actor.art, actor.facing, actor.moving ? 'walk' : 'idle');
-    sprite.setPosition(Math.round(actor.x), Math.round(projectY(actor.d, actor.z)))
-      .setScale(scale, actor.crouching ? scale * .76 : scale)
-      .setDepth(actor.d).setFlipX(animation.flipX);
-    sprite.play(animation.key, true);
+    const row = POSE_ROWS[actor.art];
+    const footX = Math.round(actor.x);
+    const footY = Math.round(projectY(actor.d, actor.z));
+    const hasPose = row !== undefined && this.textures.exists(POSES);
+    const posed = hasPose && (actor.crouching || (!actor.moving && actor.phase !== 'ready'));
+    bow.clear();
+    sprite.setPosition(footX, footY).setDepth(actor.d);
+    if (posed) {
+      const lowered = actor.phase === 'ready' || actor.phase === 'nock' || actor.phase === 'recover';
+      const column = poseColumn(actor.facing, actor.crouching);
+      sprite.stop().setTexture(POSES, row * 16 + column * 2 + Number(!lowered))
+        .setOrigin(POSE_FOOT.x, POSE_FOOT.y).setScale(scale).setFlipX(false);
+      if (actor.phase === 'aim' || actor.phase === 'draw') {
+        const [gripX, gripY] = anchors.grips[row]![column]!;
+        const target = this.range.layout.targets.find(candidate => candidate.id === actor.target)!;
+        const dx = target.x - actor.x, dy = target.d - actor.d;
+        const length = Math.hypot(dx, dy) || 1;
+        const front = actor.phase === 'draw' ? DRAWN_TIP : 11;
+        const back = actor.phase === 'draw' ? Math.min(7, actor.age * 14) : 0;
+        const bx = footX + gripX! * scale, by = footY + gripY! * scale;
+        const layer = actor.facing === 'up' ? -.1 : .1;
+        bow.setDepth(actor.d + layer).lineStyle(1.5, STRAW)
+          .lineBetween(bx - dx / length * back, by - dy / length * back, bx + dx / length * front, by + dy / length * front);
+      }
+      return;
+    }
 
-    if (!actor.equipment) return;
+    const animation = animFor(actor.art, actor.facing, actor.moving ? 'walk' : 'idle');
+    sprite.setOrigin(FOOT.x, FOOT.y).setScale(scale, actor.crouching ? scale * .76 : scale)
+      .setFlipX(animation.flipX).play(animation.key, true);
+
+    if (!actor.equipment || hasPose) return;
     const forward = AIM_VECTORS[actor.facing];
     const across = { x: -forward.d, d: forward.x };
     const ready = actor.prepared || actor.phase === 'release';
@@ -206,7 +247,7 @@ export class ArcheryScene extends Phaser.Scene {
     const x = actor.x + forward.x * distance;
     const d = actor.d + forward.d * distance;
     const y = projectY(d, releaseHeight(actor) - (ready ? 0 : 12));
-    bow.clear().setDepth(actor.d + (actor.facing === 'up' ? -.1 : .1));
+    bow.setDepth(actor.d + (actor.facing === 'up' ? -.1 : .1));
     const end = 9;
     bow.lineStyle(2, INK).beginPath()
       .moveTo(x - across.x * end, y - across.d * end - 4)
@@ -245,10 +286,32 @@ export class ArcheryScene extends Phaser.Scene {
         this.projectileArt.set(shot.id, art);
       }
       const { point, previous } = shot;
-      const x = point.x, y = projectY(point.d, point.z);
-      const dx = x - previous.x, dy = y - projectY(previous.d, previous.z);
-      const length = Math.hypot(dx, dy) || 1;
       const impact = 'kind' in shot;
+      let x = point.x, y = projectY(point.d, point.z);
+      let previousX = previous.x, previousY = projectY(previous.d, previous.z);
+      if (!impact && shot.age < FOLLOW_THROUGH + TICK) {
+        const archer = actors.find(actor => actor.id === shot.owner)!;
+        const row = POSE_ROWS[archer.art];
+        if (row !== undefined) {
+          // The short visual departure joins the authored grip to the existing collision path.
+          const pose = shot.launchPose;
+          const scale = figureScale(layout.tile);
+          const [gripX, gripY] = anchors.grips[row]![poseColumn(pose.facing, pose.crouching)]!;
+          const aimX = shot.flight.end.x - pose.x, aimY = shot.flight.end.d - pose.d;
+          const aimLength = Math.hypot(aimX, aimY) || 1;
+          const tipX = Math.round(pose.x) + gripX! * scale + aimX / aimLength * DRAWN_TIP;
+          const tipY = Math.round(projectY(pose.d, pose.z)) + gripY! * scale + aimY / aimLength * DRAWN_TIP;
+          const offsetX = tipX - shot.flight.start.x;
+          const offsetY = tipY - projectY(shot.flight.start.d, shot.flight.start.z);
+          const blend = (age: number) => Math.max(0, 1 - age / FOLLOW_THROUGH);
+          x += offsetX * blend(shot.age);
+          y += offsetY * blend(shot.age);
+          previousX += offsetX * blend(Math.max(0, shot.age - TICK));
+          previousY += offsetY * blend(Math.max(0, shot.age - TICK));
+        }
+      }
+      const dx = x - previousX, dy = y - previousY;
+      const length = Math.hypot(dx, dy) || 1;
       art.shadow.clear().setDepth(point.d - .15);
       if (!impact) art.shadow.fillStyle(INK, .35).fillEllipse(x, point.d, 7, 3);
       const g = art.shaft.clear().setDepth((impact ? shot.depth : point.d) + .05);
@@ -269,6 +332,11 @@ export class ArcheryScene extends Phaser.Scene {
     const positions = JSON.stringify({
       controlledId: player.id,
       player: { x: Math.round(player.x), d: Math.round(player.d), facing: player.facing },
+      playerPose: {
+        texture: this.figures.get(player.id)!.sprite.texture.key,
+        frame: this.figures.get(player.id)!.sprite.frame.name,
+        phase: player.phase
+      },
       targets: Object.fromEntries(layout.targets.map(t => [t.id, screen(t.x, projectY(t.d, t.z))])),
       actors: Object.fromEntries(actors.map(actor => [actor.id, screen(actor.x, projectY(actor.d, actor.z + 18))])),
       ground: Object.fromEntries(actors.map(actor => [actor.id, { x: Math.round(actor.x), d: Math.round(actor.d) }])),
