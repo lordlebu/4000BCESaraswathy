@@ -24,6 +24,7 @@ export function rangePeople(seed: string) {
       id, name: profile.name, art: identity.art, portraitId: identity.look.portraitId,
       spawn: slot ? HARAPPA_RANGE.spawns.trainees[slot - 1]! : HARAPPA_RANGE.spawns.instructor,
       controllable: false, equipment: slot ? 'practice-bow' : null,
+      ...(slot > 0 && { training: { target: slot === 1 ? 'west' : 'east', delay: slot + 1 } }),
       competency: 1 + tileHash(rangeSeed, slot, 0, `archery-competency:${id}`) % 5
     };
     return { actor, look: identity.look };

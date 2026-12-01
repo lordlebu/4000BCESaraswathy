@@ -150,3 +150,23 @@
 @media (any-pointer: coarse) {
   .archery-companion button { min-height: 44px; }
 }
+
+@media (any-pointer: coarse) {
+  .archery-roster {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .archery-companion {
+    flex: 0 0 95px;
+    display: grid;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .archery-companion .archery-result {
+    gap: 2px 4px;
+  }
+}

@@ -39,6 +39,7 @@ const cover: Box = { min: { x: 350, d: 181, z: 0 }, max: { x: 386, d: 206, z: 26
 
 export const HARAPPA_RANGE = {
   tile, width, depth, targets, rack, cover, scenery,
+  targetFootprints: targets.map(target => box(target, 10, 3, 0, 0)),
   bounds: { min: { x: inset, d: inset }, max: { x: width - inset, d: depth - inset } },
   spawns: {
     varuna: { x: 288, d: 256 }, mithra: { x: 224, d: 304 },

@@ -107,14 +107,20 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await expect(page.getByRole('region', { name: 'Training conversation' })).toContainText('assign a target', { timeout: 12_000 });
   await button(page, 'Close training').click();
 
+  const traineeAmmo = page.getByTestId('archery-trainee-2-ammo');
+  const readAmmo = async () => Number((await traineeAmmo.innerText()).split(' ')[0]);
+  await expect.poll(readAmmo, { timeout: 18_000 }).toBeLessThan(5);
   await button(page, 'Select group').click();
   await button(page, 'Assign target').click();
+  await expect(page.getByRole('region', { name: 'Mithra' })).toContainText('East target');
+  const beforeVolley = await readAmmo();
   await button(page, 'Ready bow').click();
   await expect(page.getByTestId('mithra-status')).toHaveText('Ready to release', { timeout: 14_000 });
-  await expect(page.getByTestId('archery-trainee-2-ammo')).toHaveText('5 arrows');
+  await expect(traineeAmmo).toHaveText(`${beforeVolley} arrows`);
   await evidence(page, info, 'courtyard-desktop.png');
   await button(page, 'Fire').click();
-  await expect(page.getByTestId('archery-trainee-2-ammo')).toHaveText('4 arrows', { timeout: 14_000 });
+  // Mithra still has a stocked quiver even if the trainee was resupplying when the order arrived.
+  await expect(page.getByTestId('mithra-ammo')).toHaveText('3 arrows', { timeout: 14_000 });
 
   await page.getByRole('combobox', { name: 'Position order' }).selectOption('move');
   const [x, y] = (await view(page)).stations.west!;
@@ -160,6 +166,9 @@ test.describe('touch courtyard', () => {
     await expect(button(page, 'Select Mithra')).toHaveAttribute('aria-pressed', 'true');
     const exit = await button(page, 'Exit Archery Ground').boundingBox();
     const ceasefire = await button(page, 'Ceasefire').boundingBox();
+    const roster = page.getByRole('group', { name: 'Range actors' });
+    const rows = await roster.locator('.archery-companion').evaluateAll(actors => actors.map(actor => actor.getBoundingClientRect().top));
+    expect(new Set(rows).size).toBe(1);
     for (const box of [exit, ceasefire]) {
       expect(box).not.toBeNull();
       expect(box!.x + box!.width).toBeLessThanOrEqual(393);

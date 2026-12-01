@@ -246,6 +246,63 @@ describe('Twin Cities practice archery', () => {
     }
   });
 
+  it('blocks walking through a target stand without making the scoring face scenery', () => {
+    const range = new ArcheryRange('stand');
+    const target = HARAPPA_RANGE.targets[0];
+    Object.assign(range.player, { x: target.x, d: target.d + 32 });
+    send(range, { type: 'move', vector: { x: 0, d: -1 } });
+    tick(range, 28);
+    expect(range.player.d).toBeGreaterThan(target.d + 10);
+    expect(range.player.d).toBeLessThan(target.d + 15);
+    send(range, { type: 'move', vector: { x: 0, d: 0 } });
+    send(range, { type: 'target', target: 'north' });
+    draw(range);
+    expect(range.view().canRelease).toBe(true);
+    send(range, { type: 'release' });
+    tick(range, 18);
+    expect(range.impacts[0]?.kind).toBe('target');
+  });
+
+  it('lets a trainee practise, rest, visit the rack and return independently', () => {
+    const spec = rangePeople('self-directed')[1]!.actor;
+    const range = new ArcheryRange('self-directed', HARAPPA_RANGE, [spec]);
+    const trainee = range.actors.find(actor => actor.id === spec.id)!;
+    const state = () => range.view().actors.find(actor => actor.id === spec.id)!.status;
+
+    for (let i = 0; i < 420 && trainee.shots < 2; i++) tick(range);
+    expect(trainee.ammunition).toBe(QUIVER - 2);
+    tick(range, 45);
+    expect(state()).toBe('Resting');
+    trainee.ammunition = 0;
+    for (let i = 0; i < 240 && state() !== 'Fetching arrows'; i++) tick(range);
+    expect(state()).toBe('Fetching arrows');
+    for (let i = 0; i < 420 && trainee.ammunition === 0; i++) tick(range);
+    expect(trainee.ammunition).toBe(QUIVER);
+    expect(Math.hypot(trainee.x - RACK.x, trainee.d - RACK.d)).toBeLessThanOrEqual(RACK.radius);
+    tick(range, 150);
+    expect(trainee).toMatchObject(spec.spawn);
+    expect(range.player.ammunition).toBe(QUIVER);
+  });
+
+  it('keeps player orders and ceasefire ahead of a trainee routine until explicitly resumed', () => {
+    const spec = rangePeople('routine-override')[1]!.actor;
+    const range = new ArcheryRange('routine-override', HARAPPA_RANGE, [spec]);
+    const trainee = range.actors.find(actor => actor.id === spec.id)!;
+    send(range, { type: 'select', actorId: trainee.id });
+    send(range, { type: 'order', order: 'hold' });
+    tick(range, 400);
+    expect(trainee.shots).toBe(0);
+    send(range, { type: 'resume-training' });
+    for (let i = 0; i < 200 && !trainee.prepared; i++) tick(range);
+    expect(trainee.prepared).toBe(true);
+    send(range, { type: 'select', actorId: trainee.id });
+    send(range, { type: 'ceasefire' });
+    tick(range, 400);
+    expect(trainee.shots).toBe(0);
+    expect(trainee.prepared).toBe(false);
+    expect(range.view().actors.find(actor => actor.id === spec.id)?.status).toBe('Ceasefire acknowledged');
+  });
+
   it('only refills empty practice quivers at the rack', () => {
     const range = new ArcheryRange('rack');
     range.player.ammunition = 0;

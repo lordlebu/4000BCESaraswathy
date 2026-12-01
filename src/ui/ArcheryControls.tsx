@@ -210,6 +210,10 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
               <select aria-label="Position order" value="" onChange={event => {
                 const order = event.currentTarget.value;
                 if (order === 'move') selectPoint(true);
+                else if (order === 'resume') {
+                  selectPoint(false);
+                  send({ type: 'resume-training' });
+                }
                 else if (order === 'hold' || order === 'follow' || order === 'regroup' || order === 'withdraw') {
                   selectPoint(false);
                   send({ type: 'order', order });
@@ -221,6 +225,7 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
                 <option value="follow">Follow</option>
                 <option value="regroup">Regroup</option>
                 <option value="withdraw">Withdraw</option>
+                {selected.some(actor => actor.canTrain) && <option value="resume">Resume training</option>}
               </select>
             </>
           )}
