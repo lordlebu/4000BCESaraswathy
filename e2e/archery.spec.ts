@@ -23,6 +23,7 @@ const view = async (page: Page): Promise<View> => JSON.parse((await canvas(page)
 const enter = async (page: Page) => {
   await button(page, 'Enter Archery Ground').click({ timeout: 45_000 });
   await expect(button(page, 'Prepare Shot')).toBeEnabled({ timeout: 15_000 });
+  await expect(canvas(page)).toHaveAttribute('data-archery-view', /.+/);
 };
 const shot = async (page: Page, direction: string, remaining: number) => {
   await target(page).selectOption(direction);

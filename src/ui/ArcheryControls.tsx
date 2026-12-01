@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { EventBus } from '../game/EventBus';
 import type { ActorId, GroundPoint, RangeCommand, RangeView, TargetId } from '../world/archery';
 import { Dialogue } from './Dialogue';
@@ -32,6 +32,7 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
   const [pickingPoint, setPickingPoint] = useState(false);
   const [drill, setDrill] = useState<number | null>(null);
   const [talking, setTalking] = useState(false);
+  const layoutReady = view !== null;
   const player = view?.actors.find(actor => actor.id === view.controlledId);
   const others = view?.actors.filter(actor => actor !== player) ?? [];
   const archers = others.filter(actor => actor.equipped);
@@ -63,10 +64,8 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
     send({ type: 'control', actorId });
   };
 
-  useEffect(() => {
-    heading.current?.focus();
-    const picked = () => setPickingPoint(false);
-    EventBus.onEvent('archery-point-picked', picked);
+  useLayoutEffect(() => {
+    if (!layoutReady) return;
     const reportLayout = () => EventBus.emitEvent('archery-layout', {
       top: header.current?.getBoundingClientRect().bottom ?? 0,
       bottom: dock.current ? window.innerHeight - dock.current.getBoundingClientRect().top : 0
@@ -76,6 +75,16 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
     if (dock.current) observer.observe(dock.current);
     reportLayout();
     window.addEventListener('resize', reportLayout);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', reportLayout);
+    };
+  }, [layoutReady]);
+
+  useEffect(() => {
+    heading.current?.focus();
+    const picked = () => setPickingPoint(false);
+    EventBus.onEvent('archery-point-picked', picked);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
@@ -96,9 +105,7 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', clearMovement);
     return () => {
-      observer.disconnect();
       EventBus.offEvent('archery-point-picked', picked);
-      window.removeEventListener('resize', reportLayout);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', clearMovement);

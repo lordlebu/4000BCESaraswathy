@@ -27,6 +27,7 @@ export class ArcheryScene extends Phaser.Scene {
   private published = '';
   private screenState = '';
   private insets = { top: 48, bottom: 104 };
+  private hasLayout = false;
   private figures = new Map<ActorId, {
     sprite: Phaser.GameObjects.Sprite; bow: Phaser.GameObjects.Graphics; markers: Phaser.GameObjects.Graphics;
   }>();
@@ -50,6 +51,7 @@ export class ArcheryScene extends Phaser.Scene {
     this.published = '';
     this.screenState = '';
     this.insets = { top: 48, bottom: 104 };
+    this.hasLayout = false;
     this.cameras.main.setBackgroundColor(0x8f9365);
     this.drawCourtyard();
     this.figures.clear();
@@ -64,7 +66,10 @@ export class ArcheryScene extends Phaser.Scene {
     this.targetRing = this.add.graphics();
 
     const onCommand = (command: RangeCommand) => this.range.command(command);
-    const onLayout = (insets: UiToGame['archery-layout']) => { this.insets = insets; };
+    const onLayout = (insets: UiToGame['archery-layout']) => {
+      this.insets = insets;
+      this.hasLayout = true;
+    };
     let pickingPoint = false;
     const onPickPoint = ({ enabled }: UiToGame['archery-pick-point']) => { pickingPoint = enabled; };
     const onPointer = (pointer: Phaser.Input.Pointer) => {
@@ -269,7 +274,9 @@ export class ArcheryScene extends Phaser.Scene {
       ground: Object.fromEntries(actors.map(actor => [actor.id, { x: Math.round(actor.x), d: Math.round(actor.d) }])),
       stations: Object.fromEntries(layout.stations.map(station => [station.id, screen(station.x, station.d)]))
     });
-    if (positions !== this.screenState) {
+    // Before the roster fills the dock, the temporary framing can put targets
+    // tens of pixels from the positions they occupy once the controls are ready.
+    if (this.hasLayout && positions !== this.screenState) {
       this.screenState = positions;
       this.game.canvas.setAttribute('data-archery-view', positions);
     }
