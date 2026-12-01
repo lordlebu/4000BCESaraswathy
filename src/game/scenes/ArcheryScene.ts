@@ -1,11 +1,16 @@
 import Phaser from 'phaser';
 import {
-  ArcheryRange, COVER, RACK, RANGE_DEPTH, RANGE_TILE, RANGE_WIDTH, TARGETS, TICK, releaseHeight,
-  type GroundPoint, type RangeCommand
+  ArcheryRange, TICK, releaseHeight, type ActorId, type Archer, type GroundPoint, type RangeCommand
 } from '../../world/archery';
 import { EventBus, type UiToGame } from '../EventBus';
-import { animFor, createCharacterAnimations, figureScale } from '../player';
+import { animFor, createCharacterAnimations, dyeSheet, figureScale, forgetSheet, frameOf } from '../player';
+import { rangePeople } from '../../content/archeryPeople';
+import { lookKey } from '../../content/looks';
 import { TWIN_KEYS } from '../twinArt';
+
+const SCENERY_ART = {
+  houses: TWIN_KEYS.housesDetail, neem: TWIN_KEYS.courtyard, shrubs: 'twins-shrubs', lamp: 'twins-covered-lamp'
+};
 
 const FOOT = { x: .5, y: 1 };
 const INK = 0x684535;
@@ -22,39 +27,60 @@ export class ArcheryScene extends Phaser.Scene {
   private published = '';
   private screenState = '';
   private insets = { top: 48, bottom: 104 };
-  private effects!: Phaser.GameObjects.Graphics;
-  private playerSprite!: Phaser.GameObjects.Sprite;
-  private mithraSprite!: Phaser.GameObjects.Sprite;
-  private playerBow!: Phaser.GameObjects.Graphics;
-  private mithraBow!: Phaser.GameObjects.Graphics;
+  private figures = new Map<ActorId, {
+    sprite: Phaser.GameObjects.Sprite; bow: Phaser.GameObjects.Graphics; markers: Phaser.GameObjects.Graphics;
+  }>();
+  private projectileArt = new Map<number, { shaft: Phaser.GameObjects.Graphics; shadow: Phaser.GameObjects.Graphics }>();
+  private targetRing!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('ArcheryRange');
   }
 
   create({ seed }: { seed: string }) {
-    this.range = new ArcheryRange(seed);
+    const ownedSheets = new Set<string>();
+    const roster = rangePeople(seed).map(({ actor, look }) => {
+      const key = `archery:${lookKey(look)}`;
+      const art = dyeSheet(this, actor.art, look, frameOf(actor.art), key);
+      if (art === key) ownedSheets.add(key);
+      return { ...actor, art };
+    });
+    this.range = new ArcheryRange(seed, undefined, roster);
     this.accumulator = 0;
     this.published = '';
     this.screenState = '';
     this.insets = { top: 48, bottom: 104 };
     this.cameras.main.setBackgroundColor(0x8f9365);
     this.drawCourtyard();
-    for (const id of ['varuna', 'mithra']) createCharacterAnimations(this, id);
-    this.playerSprite = this.add.sprite(0, 0, 'varuna', 0).setOrigin(FOOT.x, FOOT.y);
-    this.mithraSprite = this.add.sprite(0, 0, 'mithra', 0).setOrigin(FOOT.x, FOOT.y);
-    this.playerBow = this.add.graphics();
-    this.mithraBow = this.add.graphics();
-    this.effects = this.add.graphics().setDepth(RANGE_DEPTH + 1);
+    this.figures.clear();
+    this.projectileArt.clear();
+    for (const actor of this.range.actors) {
+      createCharacterAnimations(this, actor.art);
+      this.figures.set(actor.id, {
+        sprite: this.add.sprite(0, 0, actor.art, 0).setOrigin(FOOT.x, FOOT.y),
+        bow: this.add.graphics(), markers: this.add.graphics()
+      });
+    }
+    this.targetRing = this.add.graphics();
 
     const onCommand = (command: RangeCommand) => this.range.command(command);
     const onLayout = (insets: UiToGame['archery-layout']) => { this.insets = insets; };
+    let pickingPoint = false;
+    const onPickPoint = ({ enabled }: UiToGame['archery-pick-point']) => { pickingPoint = enabled; };
     const onPointer = (pointer: Phaser.Input.Pointer) => {
       const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-      const mithra = this.range.companion;
+      if (pickingPoint) {
+        pickingPoint = false;
+        this.range.command({ type: 'move-here', point: { x: point.x, d: point.y } });
+        EventBus.emitEvent('archery-point-picked', undefined);
+        return;
+      }
       const choices = [
-        ...TARGETS.map(target => ({ at: target, top: projectY(target.d, 38), width: 21, command: { type: 'target', target: target.id } as const })),
-        { at: mithra, top: projectY(mithra.d, 44), width: 19, command: { type: 'select-mithra' } as const }
+        ...this.range.layout.targets.map(target => ({ at: target, top: projectY(target.d, 38), width: 21,
+          command: { type: 'target', target: target.id } as const })),
+        ...this.range.actors.filter(actor => actor !== this.range.player).map(actor => ({
+          at: actor, top: projectY(actor.d, actor.z + 44), width: 19, command: { type: 'select', actorId: actor.id } as const
+        }))
       ];
       const choice = choices
         .filter(({ at, top, width }) => Math.abs(point.x - at.x) <= width && point.y >= top - 4 && point.y <= at.d + 6)
@@ -63,10 +89,13 @@ export class ArcheryScene extends Phaser.Scene {
     };
     EventBus.onEvent('archery-command', onCommand);
     EventBus.onEvent('archery-layout', onLayout);
+    EventBus.onEvent('archery-pick-point', onPickPoint);
     this.input.on('pointerdown', onPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       EventBus.offEvent('archery-command', onCommand);
       EventBus.offEvent('archery-layout', onLayout);
+      EventBus.offEvent('archery-pick-point', onPickPoint);
+      for (const key of ownedSheets) forgetSheet(this, key);
       this.input.off('pointerdown', onPointer);
       this.game.canvas.removeAttribute('data-archery-view');
     });
@@ -83,12 +112,12 @@ export class ArcheryScene extends Phaser.Scene {
   }
 
   private drawCourtyard() {
-    const size = RANGE_TILE;
-    this.add.tileSprite(-576, -576, RANGE_WIDTH + 1152, RANGE_DEPTH + 1152, TWIN_KEYS.ground, 9)
+    const { tile: size, width, depth, scenery, cover, targets, rack: supply } = this.range.layout;
+    this.add.tileSprite(-576, -576, width + 1152, depth + 1152, TWIN_KEYS.ground, 9)
       .setOrigin(0).setTileScale(.25).setDepth(-3);
 
-    const columns = RANGE_WIDTH / size;
-    const rows = RANGE_DEPTH / size;
+    const columns = width / size;
+    const rows = depth / size;
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
         const edge = column === 0 || column === columns - 1 || row === 0 || row === rows - 1;
@@ -108,25 +137,16 @@ export class ArcheryScene extends Phaser.Scene {
       const image = this.add.image(x, d, key, frame).setOrigin(.5, 1).setDepth(d);
       image.setDisplaySize(width, width * image.frame.height / image.frame.width);
     };
-    for (const [x, d, frame] of [[72, 41, 0], [136, 38, 2], [430, 38, 1], [498, 40, 3], [73, 462, 1], [506, 460, 0]]) {
-      furnishing(x!, d!, TWIN_KEYS.housesDetail, frame!, 55);
-    }
-    furnishing(174, 50, TWIN_KEYS.courtyard, 0, 65);
-    furnishing(563, 80, TWIN_KEYS.courtyard, 0, 68);
-    for (const [x, d, frame] of [[26, 142, 0], [32, 345, 1], [538, 162, 0], [550, 349, 1], [225, 34, 0], [175, 444, 0], [418, 446, 0]]) {
-      furnishing(x!, d!, 'twins-shrubs', frame!, 37);
-    }
-    furnishing(248, 438, 'twins-covered-lamp', 0, 16);
-    furnishing(328, 438, 'twins-covered-lamp', 0, 16);
+    for (const prop of scenery) furnishing(prop.x, prop.d, SCENERY_ART[prop.art], prop.frame, prop.width);
 
-    const coverWidth = COVER.max.x - COVER.min.x;
-    const coverX = COVER.min.x + coverWidth / 2;
-    const coverD = COVER.max.d;
+    const coverWidth = cover.max.x - cover.min.x;
+    const coverX = cover.min.x + coverWidth / 2;
+    const coverD = cover.max.d;
     this.add.ellipse(coverX + 3, coverD, coverWidth + 10, 16, 0x684837, .35).setDepth(coverD - .3);
     this.add.image(coverX, coverD, 'twins-surfaces', 1).setOrigin(.5, 1)
-      .setDisplaySize(coverWidth, COVER.max.z + COVER.max.d - COVER.min.d).setDepth(coverD);
+      .setDisplaySize(coverWidth, cover.max.z + cover.max.d - cover.min.d).setDepth(coverD);
 
-    for (const target of TARGETS) {
+    for (const target of targets) {
       const y = projectY(target.d, target.z);
       const marker = this.add.graphics().setDepth(target.d);
       marker.fillStyle(INK, .23).fillEllipse(target.x, target.d, 31, 10);
@@ -138,25 +158,26 @@ export class ArcheryScene extends Phaser.Scene {
       marker.fillStyle(STRING).fillCircle(target.x, y, 4);
     }
 
-    const rack = this.add.graphics().setDepth(RACK.d);
-    rack.fillStyle(INK, .22).fillEllipse(RACK.x, RACK.d, 34, 10);
-    rack.fillStyle(INK).fillRect(RACK.x - 16, RACK.d - 17, 32, 16);
-    rack.fillStyle(STRAW).fillRect(RACK.x - 16, RACK.d - 17, 32, 4);
+    const rack = this.add.graphics().setDepth(supply.d);
+    rack.fillStyle(INK, .22).fillEllipse(supply.x, supply.d, 34, 10);
+    rack.fillStyle(INK).fillRect(supply.x - 16, supply.d - 17, 32, 16);
+    rack.fillStyle(STRAW).fillRect(supply.x - 16, supply.d - 17, 32, 4);
     for (const x of [-9, -2, 5, 12]) {
-      rack.lineStyle(1.5, STRING).lineBetween(RACK.x + x, RACK.d - 6, RACK.x + x - 5, RACK.d - 25);
+      rack.lineStyle(1.5, STRING).lineBetween(supply.x + x, supply.d - 6, supply.x + x - 5, supply.d - 25);
     }
   }
 
   private frameCamera(at: GroundPoint) {
     const camera = this.cameras.main;
+    const { width, depth } = this.range.layout;
     const top = Math.min(this.insets.top, camera.height * .18);
     const bottom = Math.min(this.insets.bottom, camera.height * .48);
     const playable = Math.max(1, camera.height - top - bottom);
     const zoom = Phaser.Math.Clamp(Math.min(camera.width / 370, playable / 368), .78, 2.35);
     const follow = (value: number, half: number, bound: number) =>
       half * 2 >= bound ? bound / 2 : Phaser.Math.Clamp(value, half, bound - half);
-    const x = follow(at.x, camera.width / (2 * zoom), RANGE_WIDTH);
-    const y = follow(at.d, playable / (2 * zoom), RANGE_DEPTH) + (bottom - top) / (2 * zoom);
+    const x = follow(at.x, camera.width / (2 * zoom), width);
+    const y = follow(at.d, playable / (2 * zoom), depth) + (bottom - top) / (2 * zoom);
     camera.setZoom(zoom).centerOn(x, y);
     return (worldX: number, worldY: number) => [
       Math.round((worldX - x) * zoom + camera.width / 2),
@@ -164,14 +185,15 @@ export class ArcheryScene extends Phaser.Scene {
     ];
   }
 
-  private drawArcher(actor: ArcheryRange['player'], sprite: Phaser.GameObjects.Sprite, bow: Phaser.GameObjects.Graphics) {
-    const scale = figureScale(RANGE_TILE);
-    const animation = animFor(actor.id, actor.facing, actor.moving ? 'walk' : 'idle');
+  private drawArcher(actor: Archer, sprite: Phaser.GameObjects.Sprite, bow: Phaser.GameObjects.Graphics) {
+    const scale = figureScale(this.range.layout.tile);
+    const animation = animFor(actor.art, actor.facing, actor.moving ? 'walk' : 'idle');
     sprite.setPosition(Math.round(actor.x), Math.round(projectY(actor.d, actor.z)))
       .setScale(scale, actor.crouching ? scale * .76 : scale)
       .setDepth(actor.d).setFlipX(animation.flipX);
     sprite.play(animation.key, true);
 
+    if (!actor.equipment) return;
     const forward = AIM_VECTORS[actor.facing];
     const across = { x: -forward.d, d: forward.x };
     const ready = actor.prepared || actor.phase === 'release';
@@ -197,38 +219,55 @@ export class ArcheryScene extends Phaser.Scene {
   }
 
   private draw() {
-    const { player, companion, arrows, impacts } = this.range;
+    const { player, actors, arrows, impacts, layout } = this.range;
     const view = this.range.view();
     const screen = this.frameCamera(player);
-    this.drawArcher(player, this.playerSprite, this.playerBow);
-    this.drawArcher(companion, this.mithraSprite, this.mithraBow);
-
-    const g = this.effects.clear();
-    for (const actor of [player, companion]) {
-      g.fillStyle(INK, .18).fillEllipse(actor.x, actor.d + 1, 22, 6);
+    for (const actor of actors) {
+      const { sprite, bow, markers } = this.figures.get(actor.id)!;
+      this.drawArcher(actor, sprite, bow);
+      markers.clear().setDepth(actor.d - .2).fillStyle(INK, .18).fillEllipse(actor.x, actor.d + 1, 22, 6);
+      if (view.selectedIds.includes(actor.id)) markers.lineStyle(2, STRING).strokeEllipse(actor.x, actor.d, 28, 10);
     }
-    const target = TARGETS.find(candidate => candidate.id === view.target)!;
-    g.lineStyle(2, STRING).strokeEllipse(target.x, target.d, 34, 13);
-    if (view.mithraSelected) g.lineStyle(2, STRING).strokeEllipse(companion.x, companion.d, 28, 10);
+    const target = layout.targets.find(candidate => candidate.id === view.target)!;
+    this.targetRing.clear().setDepth(target.d + .1).lineStyle(2, STRING).strokeEllipse(target.x, target.d, 34, 13);
 
+    const active = new Set<number>();
     for (const shot of [...arrows, ...impacts]) {
+      active.add(shot.id);
+      let art = this.projectileArt.get(shot.id);
+      if (!art) {
+        art = { shaft: this.add.graphics(), shadow: this.add.graphics() };
+        this.projectileArt.set(shot.id, art);
+      }
       const { point, previous } = shot;
       const x = point.x, y = projectY(point.d, point.z);
       const dx = x - previous.x, dy = y - projectY(previous.d, previous.z);
       const length = Math.hypot(dx, dy) || 1;
-      if (!('kind' in shot)) g.fillStyle(INK, .35).fillEllipse(x, point.d, 7, 3);
+      const impact = 'kind' in shot;
+      art.shadow.clear().setDepth(point.d - .15);
+      if (!impact) art.shadow.fillStyle(INK, .35).fillEllipse(x, point.d, 7, 3);
+      const g = art.shaft.clear().setDepth((impact ? shot.depth : point.d) + .05);
       g.lineStyle(2, INK).lineBetween(x - dx / length * 20, y - dy / length * 20, x, y);
       g.lineStyle(2, STRING).lineBetween(x - dx / length * 12, y - dy / length * 12, x, y);
-      if ('kind' in shot && shot.age < .23) {
+      if (impact && shot.age < .23) {
         const flare = (1 - shot.age / .23) * 8;
         g.lineStyle(2, STRING, 1 - shot.age / .23)
           .lineBetween(x - flare, y, x + flare, y).lineBetween(x, y - flare, x, y + flare);
       }
     }
+    for (const [id, art] of this.projectileArt) {
+      if (active.has(id)) continue;
+      art.shaft.destroy();
+      art.shadow.destroy();
+      this.projectileArt.delete(id);
+    }
     const positions = JSON.stringify({
+      controlledId: player.id,
       player: { x: Math.round(player.x), d: Math.round(player.d), facing: player.facing },
-      targets: Object.fromEntries(TARGETS.map(t => [t.id, screen(t.x, projectY(t.d, t.z))])),
-      mithra: screen(companion.x, projectY(companion.d, 18))
+      targets: Object.fromEntries(layout.targets.map(t => [t.id, screen(t.x, projectY(t.d, t.z))])),
+      actors: Object.fromEntries(actors.map(actor => [actor.id, screen(actor.x, projectY(actor.d, actor.z + 18))])),
+      ground: Object.fromEntries(actors.map(actor => [actor.id, { x: Math.round(actor.x), d: Math.round(actor.d) }])),
+      stations: Object.fromEntries(layout.stations.map(station => [station.id, screen(station.x, station.d)]))
     });
     if (positions !== this.screenState) {
       this.screenState = positions;

@@ -14,7 +14,10 @@ const status = (page: Page) => page.getByTestId('varuna-status');
 type View = {
   player: { x: number; d: number; facing: string };
   targets: Record<string, [number, number]>;
-  mithra: [number, number];
+  controlledId: string;
+  actors: Record<string, [number, number]>;
+  ground: Record<string, { x: number; d: number }>;
+  stations: Record<string, [number, number]>;
 };
 const view = async (page: Page): Promise<View> => JSON.parse((await canvas(page).getAttribute('data-archery-view'))!);
 const enter = async (page: Page) => {
@@ -49,7 +52,7 @@ const evidence = async (page: Page, info: TestInfo, name: string) => {
 test('desktop courtyard supports cardinal and diagonal shots and returns to the saved entrance', async ({ page }, info) => {
   const failures: string[] = [];
   page.on('pageerror', error => failures.push(error.message));
-  await seedJourney(page, seed, { flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins' });
+  await seedJourney(page, seed, { flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins', characterId: 'mithra' });
   await page.goto(url + '19,18');
   await expect(page.getByRole('heading', { name: 'Settlement at 19, 18' })).toBeVisible({ timeout: 45_000 });
   await expect(button(page, 'Enter Archery Ground')).toHaveCount(0);
@@ -79,7 +82,6 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await target(page).selectOption('north');
   await button(page, 'Prepare Shot').click();
   await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
-  await evidence(page, info, 'courtyard-desktop.png');
   await button(page, 'Release').click();
   await expect(page.getByTestId('varuna-ammo')).toHaveText('0 arrows');
 
@@ -90,12 +92,50 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await button(page, 'Ceasefire').click();
   await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
 
+  await button(page, 'Control Mithra').click();
+  await expect.poll(async () => (await view(page)).controlledId).toBe('mithra');
+  await expect(page.getByTestId('mithra-ammo')).toHaveText('4 arrows');
+  await button(page, 'Select Varuna').click();
+  await button(page, 'Control Varuna').click();
+  await expect.poll(async () => (await view(page)).controlledId).toBe('varuna');
+  await expect(page.getByTestId('varuna-ammo')).toHaveText('0 arrows');
+
+  await button(page, 'Select instructor').click();
+  await button(page, 'Talk to instructor').click();
+  await page.getByRole('combobox', { name: 'Training drill' }).selectOption({ label: 'Group volley' });
+  await expect(page.getByRole('region', { name: 'Training conversation' })).toContainText('assign a target', { timeout: 12_000 });
+  await button(page, 'Close training').click();
+
+  await button(page, 'Select group').click();
+  await button(page, 'Assign target').click();
+  await button(page, 'Ready bow').click();
+  await expect(page.getByTestId('mithra-status')).toHaveText('Ready to release', { timeout: 14_000 });
+  await expect(page.getByTestId('archery-trainee-2-ammo')).toHaveText('5 arrows');
+  await evidence(page, info, 'courtyard-desktop.png');
+  await button(page, 'Fire').click();
+  await expect(page.getByTestId('archery-trainee-2-ammo')).toHaveText('4 arrows', { timeout: 14_000 });
+
+  await page.getByRole('combobox', { name: 'Position order' }).selectOption('move');
+  const [x, y] = (await view(page)).stations.west!;
+  await canvas(page).click({ position: { x, y } });
+  await expect.poll(async () => (await view(page)).ground['archery-trainee-2']!.x, { timeout: 15_000 }).toBeLessThan(215);
+  await page.getByRole('combobox', { name: 'Position order' }).selectOption('withdraw');
+  await expect.poll(async () => (await view(page)).ground['archery-trainee-2']!.d, { timeout: 15_000 }).toBeGreaterThan(355);
+
+  await button(page, 'Ready bow').click();
+  await button(page, 'Select group').click();
+  await expect(button(page, 'Select group')).toHaveAttribute('aria-pressed', 'false');
+  await button(page, 'Global ceasefire').click();
+  await expect(page.getByTestId('archery-trainee-2-status')).toHaveText('Ceasefire acknowledged');
+
   await button(page, 'Exit Archery Ground').click();
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
   await expect(canvas(page)).not.toHaveAttribute('data-archery-view', /.+/);
   await enter(page);
   await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
   await page.reload();
   await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
   const saved = await page.evaluate(() => Object.keys(localStorage).flatMap(key =>
     key.endsWith(':journey:pinaka-playtest') ? [JSON.parse(localStorage.getItem(key)!).flags] : []
   ));
@@ -115,7 +155,7 @@ test.describe('touch courtyard', () => {
     };
     await tapAt((await view(page)).targets.north!);
     await expect(target(page)).toHaveValue('north');
-    await tapAt((await view(page)).mithra);
+    await tapAt((await view(page)).actors.mithra!);
     await expect(button(page, 'Select Mithra')).toHaveAttribute('aria-pressed', 'true');
     const exit = await button(page, 'Exit Archery Ground').boundingBox();
     const ceasefire = await button(page, 'Ceasefire').boundingBox();
@@ -145,14 +185,14 @@ test.describe('touch courtyard', () => {
     await button(page, 'Practise').tap();
     await button(page, 'Select Mithra').tap();
     await expect(button(page, 'Select Mithra')).toHaveAttribute('aria-pressed', 'false');
-    await expect(button(page, 'Ceasefire')).toBeVisible();
+    await expect(button(page, 'Global ceasefire')).toBeVisible();
     await expect(button(page, 'Fire')).toHaveCount(0);
     await target(page).selectOption('east');
     const mithra = page.getByRole('region', { name: 'Mithra' });
     await expect(mithra).toContainText('North target');
-    await button(page, 'Ceasefire').tap();
+    await button(page, 'Global ceasefire').tap();
     await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
-    await expect(button(page, 'Ceasefire')).toHaveCount(0);
+    await expect(button(page, 'Global ceasefire')).toBeVisible();
     await expect(mithra).not.toContainText('North target');
   });
 });
