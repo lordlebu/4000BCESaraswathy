@@ -1,8 +1,9 @@
+import { drawProgress, weaponAnchors, weaponGeometry } from '../src/game/archeryPresentation';
 import { describe, expect, it } from 'vitest';
 import { ArcheryRange, QUIVER, type ActorSpec, type RangeCommand } from '../src/world/archery';
 
 import { rangePeople } from '../src/content/archeryPeople';
-import { HARAPPA_RANGE } from '../src/world/archeryLayout';
+import { HARAPPA_RANGE, LOTHAL_RANGE } from '../src/world/archeryLayout';
 
 const { cover: COVER, rack: RACK } = HARAPPA_RANGE;
 const mithra = (range: ArcheryRange) => range.actors.find(actor => actor.id === 'mithra')!;
@@ -314,4 +315,36 @@ describe('Twin Cities practice archery', () => {
     expect(range.view().arrows).toBe(QUIVER);
     expect(mithraView(range).ammunition).toBe(QUIVER);
   });
+});
+
+it('centres the nocked arrow on the string and draws it to the pose hand', () => {
+  for (const art of ['varuna', 'mithra', 'archery:other-trainee']) {
+    for (const facing of ['up', 'down', 'left', 'right'] as const) {
+      for (const crouching of [false, true]) {
+        const anchor = weaponAnchors(art, { facing, crouching }, true);
+        const aimed = weaponGeometry(anchor, 1, 0, drawProgress({ phase: 'aim', age: 0 }));
+        const drawn = weaponGeometry(anchor, 1, 0, drawProgress({ phase: 'draw', age: 1 }));
+        expect(aimed.string).not.toEqual(drawn.string);
+        expect(drawn.string[0]).toBeCloseTo(anchor.hand[0]);
+        expect(drawn.string[1]).toBeCloseTo(anchor.hand[1]);
+        expect(Math.hypot(drawn.tip[0] - drawn.string[0], drawn.tip[1] - drawn.string[1])).toBeCloseTo(22);
+      }
+    }
+  }
+});
+
+it('uses Lothal spawn, targets, and cover through the shared archery simulation', () => {
+  const range = new ArcheryRange('lothal-smoke', LOTHAL_RANGE);
+  expect(range.view().rangeId).toBe('lothal');
+  expect(range.player).toMatchObject(LOTHAL_RANGE.spawns.varuna);
+  expect(range.layout.targets[0]?.name).toBe('North reed target');
+  expect(range.layout.solids[0]?.bounds).toEqual(LOTHAL_RANGE.cover);
+  range.command({ type: 'target', target: 'north' });
+  range.command({ type: 'prepare' });
+  for (let i = 0; i < 100; ++i) range.step();
+  expect(range.view().canRelease).toBe(true);
+  range.command({ type: 'release' });
+  range.step();
+  expect(range.arrows).toHaveLength(1);
+  expect(range.arrows[0]!.flight.end.d).toBeLessThan(range.player.d);
 });

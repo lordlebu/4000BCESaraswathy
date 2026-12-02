@@ -74,6 +74,7 @@ interface Arrow {
 }
 interface Impact { id: number; kind: ImpactKind; depth: number; point: Position; previous: Position; age: number }
 export interface RangeView {
+  rangeId: RangeLayout['id'];
   target: TargetId;
   playerStatus: string;
   controlledId: ActorId;
@@ -103,7 +104,7 @@ export interface ActorView {
 
 type Training = { mode: 'rest' | 'practice' | 'replenish'; remaining: number; stopAfter: number; home: GroundPoint };
 
-const PHASE_SECONDS = { nock: .32, aim: .30, draw: .48, release: .14, recover: .55 };
+export const PHASE_SECONDS = { nock: .32, aim: .30, draw: .48, release: .14, recover: .55 };
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 const lengthOf = (vector: GroundPoint) => Math.hypot(vector.x, vector.d);
 const fromTo = (from: GroundPoint, to: GroundPoint) => ({ x: to.x - from.x, d: to.d - from.d });
@@ -691,7 +692,7 @@ export class ArcheryRange {
     };
     const player = this.player;
     return {
-      target: player.target, playerStatus: status(player), controlledId: player.id,
+      rangeId: this.layout.id, target: player.target, playerStatus: status(player), controlledId: player.id,
       actors: this.actors.map(actor => ({
         id: actor.id, name: actor.name, portraitId: actor.portraitId, status: status(actor), ammunition: actor.ammunition,
         assignedTarget: shootingOrder(actor.order) || actor.explicitTarget ? actor.target : null,

@@ -5,7 +5,6 @@ import { step } from './walk';
 test.use({ video: process.env.PINAKA_RECORD_VIDEO === '1' ? 'on' : 'off' });
 
 const seed = 'pinaka-playtest';
-const site = 'poi_harappa_archery_ground';
 const url = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&at=`;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const target = (page: Page) => page.getByRole('combobox', { name: 'Practice target' });
@@ -177,12 +176,14 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   expect(failures).toEqual([]);
 });
 
-test.describe('touch courtyard', () => {
+test.describe('touch Lothal range', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } });
 
   test('selects a target and Mithra on the ground and orders her while moving', async ({ page }, info) => {
-    await page.goto(url + site);
+    await page.goto(url.replace('field_map_twins', 'field_map_lothal') + 'poi_lothal_camp');
     await enter(page);
+    await expect(page.getByRole('heading', { name: 'Lothal Archery Ground' })).toBeVisible();
+    await expect(target(page).locator('option[value=north]')).toHaveText('North reed target');
     const tapAt = async ([x, y]: [number, number]) => {
       const box = (await canvas(page).boundingBox())!;
       await page.touchscreen.tap(box.x + x, box.y + y);
@@ -226,10 +227,15 @@ test.describe('touch courtyard', () => {
     await expect(button(page, 'Fire')).toHaveCount(0);
     await target(page).selectOption('east');
     const mithra = page.getByRole('region', { name: 'Mithra' });
-    await expect(mithra).toContainText('North target');
+    await expect(mithra).toContainText('North reed target');
     await button(page, 'Global ceasefire').tap();
     await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
     await expect(button(page, 'Global ceasefire')).toBeVisible();
-    await expect(mithra).not.toContainText('North target');
+    await expect(mithra).not.toContainText('North reed target');
+    await button(page, 'Exit Archery Ground').tap();
+    await expect(canvas(page)).not.toHaveAttribute('data-archery-view', /.+/);
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible();
+    await page.goto(url.replace('field_map_twins', 'field_map_lothal') + '0,0');
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 15_000 });
   });
 });

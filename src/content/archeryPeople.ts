@@ -1,13 +1,13 @@
-import { HARAPPA_RANGE } from '../world/archeryLayout';
+import { HARAPPA_RANGE, type RangeLayout } from '../world/archeryLayout';
 import type { ActorSpec } from '../world/archery';
 import { tileHash } from '../world/rng';
-import { TWIN_MAP, twinWorldSeed } from '../world/twinGeneration';
+import { twinWorldSeed } from '../world/twinGeneration';
 import { dealNpcRoster, npcProfile, npcWardrobe } from './npcFactory';
 import { givenNames } from './places';
 
-export function rangePeople(seed: string) {
+export function rangePeople(seed: string, layout: RangeLayout = HARAPPA_RANGE) {
   const names = [...givenNames.harappan!];
-  const rangeSeed = twinWorldSeed(seed);
+  const rangeSeed = layout.id === 'harappa' ? twinWorldSeed(seed) : seed;
   const briefs = ['instructor', 'trainee-1', 'trainee-2'].map((role, slot) => {
     const id = `archery-${role}`;
     const pick = tileHash(rangeSeed, slot, 0, 'archery-names') % names.length;
@@ -17,12 +17,12 @@ export function rangePeople(seed: string) {
       culture: 'harappan' as const, bodies: npcWardrobe('harappan', 'traveller-carrier')
     };
   });
-  return dealNpcRoster(TWIN_MAP, seed, briefs).map((identity, slot) => {
+  return dealNpcRoster(layout.map, seed, briefs).map((identity, slot) => {
     const id = briefs[slot]!.id;
-    const profile = npcProfile(TWIN_MAP, seed, { ...identity, id });
+    const profile = npcProfile(layout.map, seed, { ...identity, id });
     const actor: ActorSpec = {
       id, name: profile.name, art: identity.art, portraitId: identity.look.portraitId,
-      spawn: slot ? HARAPPA_RANGE.spawns.trainees[slot - 1]! : HARAPPA_RANGE.spawns.instructor,
+      spawn: slot ? layout.spawns.trainees[slot - 1]! : layout.spawns.instructor,
       controllable: false, equipment: slot ? 'practice-bow' : null,
       ...(slot > 0 && { training: { target: slot === 1 ? 'west' : 'east', delay: slot + 1 } }),
       competency: 1 + tileHash(rangeSeed, slot, 0, `archery-competency:${id}`) % 5

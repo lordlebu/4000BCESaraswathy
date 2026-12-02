@@ -1,4 +1,4 @@
-import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
+import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
 import type { RangeView } from '../world/archery';
 import { RecoveryScreen } from './Fallback';
 import type { EncounterState } from '../content/encounterState';
@@ -525,7 +525,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setArrival(payload);
       setMemory('');
       travelledRef.current = payload.travelled;
-      if (returnToArchery.current && (payload.at.x !== ARCHERY_ENTRANCE.x || payload.at.y !== ARCHERY_ENTRANCE.y)) {
+      const gate = fieldPlaced.current.find(place => place.poiId === rangeGateForMap(payload.fieldMapId))?.at;
+      if (returnToArchery.current && (!gate || payload.at.x !== gate.x || payload.at.y !== gate.y)) {
         returnToArchery.current = undefined;
         flushJourney.current();
       }
@@ -1188,7 +1189,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         culture: speaker.culture, givenName: speaker.givenName
       } : null;
     return [
-      ...(standingOn === ARCHERY_POI ? [{
+      ...(rangeAtGate(fieldMapId, standingOn) ? [{
         id: 'archery-ground',
         label: 'Enter Archery Ground',
         mark: '➶',
