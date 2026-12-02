@@ -339,14 +339,27 @@ it('keeps the fixed grip while the drawing hand, string and arrow move together'
         expect(drawn.hand).toEqual(drawn.string);
         expect(drawn.hand).not.toEqual(aimed.hand);
         const arm = drawingArmFor(facing, drawn);
-        if (facing === 'up') expect(arm).toBeNull();
-        else {
+        if (facing === 'up') {
+          expect(arm).toBeNull();
+          expect(drawn.grip[0]).toBe(0);
+          expect(anchor.halfSpan).toBe(4);
+          const straight = weaponGeometry(anchor, [0, -1], 1);
+          expect(straight.endB[0] - straight.endA[0]).toBe(8);
+          expect(Math.abs(straight.tip[0])).toBe(0);
+          expect(straight.tip[1]).toBe(drawn.grip[1] - 8);
+        } else {
           expect(arm?.hand).toEqual(drawn.string);
+          expect(arm?.shoulder).toEqual(anchor.attachment);
           if (facing === 'down') {
-            expect(arm?.shoulder[0]).toBeGreaterThan(0);
-            expect(arm?.shoulder[0]).toBeLessThan(drawn.grip[0]);
-            expect(arm?.shoulder).not.toEqual(anchor.attachment);
-          } else expect(arm?.shoulder).toEqual(anchor.attachment);
+            expect(drawn.grip[0]).toBe(0);
+            expect(anchor.halfSpan).toBe(6);
+            const straight = weaponGeometry(anchor, [0, 1], 1);
+            expect(straight.endA[0] - straight.endB[0]).toBe(12);
+            expect(arm?.shoulder).toEqual([3, drawn.grip[1] - 7]);
+            const released = weaponGeometry(anchor, aim, 1, 0);
+            expect(released.hand).toEqual(drawn.hand);
+            expect(released.string).toEqual(aimed.string);
+          }
         }
         expect(drawn.frame).toBe(arrowFrame(...aim));
         expect(Math.abs(Math.hypot(drawn.tip[0] - drawn.string[0], drawn.tip[1] - drawn.string[1]) - 18)).toBeLessThan(1.5);

@@ -109,6 +109,41 @@ def split_hand(body, hand, grip, row, column):
     return hand_art, attachment
 
 
+def fold_bow_arm(body, resting, hand, *, left=False, front=False):
+    """Restore the resting outline only where the raised arm leaves the body."""
+    gx, gy = hand
+    for y in range(gy - 4, gy + (5 if front else 10)):
+        row = resting.crop((0, y, CELL[0], y + 1)).getbbox()
+        if not row:
+            continue
+        contour = row[0] if left else row[2] - 1
+        edge = min(contour, FOOT[0] + 7) if front else contour
+        outside = range(edge) if left else range(edge + 1, CELL[0])
+        if (left and edge <= gx) or (not left and edge >= gx):
+            continue
+        if not any(body.getpixel((x, y))[3] for x in outside):
+            continue
+        for x in outside:
+            body.putpixel((x, y), (0, 0, 0, 0))
+        if body.getpixel((edge, y))[3]:
+            body.putpixel((edge, y), resting.getpixel((contour, y)))
+
+
+def compact_fist(source, centre):
+    x, y = centre
+    shades = [pixel for pixel in (source.getpixel((px, py))
+                                  for px in range(x - 3, x + 4) for py in range(y - 2, y + 3))
+              if skin(pixel)]
+    if not shades:
+        raise ValueError('Missing paint for a foreshortened hand')
+    shades.sort(key=lightness)
+    fist = Image.new('RGBA', (5, 5))
+    draw = ImageDraw.Draw(fist)
+    draw.rounded_rectangle((0, 0, 4, 4), radius=1, fill=shades[len(shades) // 2], outline='#39261f')
+    draw.line((1, 3, 3, 3), fill=shades[0])
+    return fist
+
+
 def arrow_sprite():
     image = Image.new('RGBA', (ARROW_CELL, ARROW_CELL))
     draw = ImageDraw.Draw(image)
@@ -200,10 +235,38 @@ def sprites():
                 anchors = {'grip': grip_offset}
                 if pose:
                     hand_art, attachment = split_hand(body, hand_point, grip_point, row, column)
-                    arms.paste(hand_art, (HAND_CELL * column, HAND_CELL * row))
                     anchors.update(attachment=[attachment[0] - FOOT[0], attachment[1] - FOOT[1]],
                                    startPull=3, fullPull=10 if column < 4 else 8)
+                    if column < 4:
+                        left = column * 2 * CELL[0]
+                        resting = atlas.crop((left, row * CELL[1], left + CELL[0], (row + 1) * CELL[1]))
+                        north = column >= 2
+                        if not north:
+                            fixed_hand = compact_fist(body, grip_point)
+                        if north:
+                            fold_bow_arm(body, resting, grip_point, left=True)
+                            fold_bow_arm(body, resting, hand_point)
+                            anchors.update(grip=[0, y - FOOT[1] + 6], startPull=7, halfSpan=4, setback=2)
+                        else:
+                            fold_bow_arm(body, resting, grip_point, front=True)
+                            gx, gy = FOOT[0], grip_point[1]
+                            sleeve = ImageColor.getrgb(('#263d61', '#846743', '#4e4462')[row])
+                            for sx in range(gx + 4, gx + 8):
+                                for sy in range(gy - 2, gy + 3):
+                                    if skin(body.getpixel((sx, sy))):
+                                        body.putpixel((sx, sy), (*sleeve, 255))
+                            body.alpha_composite(fixed_hand, (gx - 2, gy - 2))
+                            small_hand = compact_fist(hand_art, (HAND_CELL // 2, HAND_CELL // 2))
+                            hand_art = Image.new('RGBA', (HAND_CELL, HAND_CELL))
+                            hand_art.paste(small_hand, (2, 2))
+                            anchors.update(grip=[0, gy - FOOT[1]], attachment=[3, gy - FOOT[1] - 7],
+                                           startPull=4, fullPull=8, halfSpan=6, setback=2)
+                    arms.paste(hand_art, (HAND_CELL * column, HAND_CELL * row))
                     body = body_only(body)
+                elif column < 2:
+                    anchors.update(halfSpan=6, setback=2)
+                elif column < 4:
+                    anchors.update(grip=[0, y - FOOT[1] + 13], halfSpan=4, setback=2)
                 atlas.paste(body, ((column * 2 + pose) * CELL[0], row * CELL[1]))
                 poses[pose][row].append(anchors)
     return atlas, arms, poses

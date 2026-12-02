@@ -5,7 +5,14 @@ import type { Position, TargetId } from '../world/archeryLayout';
 
 type Point = readonly [number, number];
 type WeaponPose = Pick<Archer, 'facing' | 'crouching'>;
-interface WeaponAnchors { grip: Point; attachment?: Point; startPull: number; fullPull: number }
+interface WeaponAnchors {
+  grip: Point;
+  attachment?: Point;
+  startPull: number;
+  fullPull: number;
+  halfSpan?: number;
+  setback?: number;
+}
 
 const DIRECTIONS = { down: 0, up: 1, right: 2, left: 3 };
 const AIM_VECTORS: Record<Archer['facing'], Point> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -37,14 +44,16 @@ export function actionPose({ phase, age, moving, prepared }: Pick<Archer, 'phase
 export function weaponAnchors(body: string, stance: WeaponPose, raised: boolean): WeaponAnchors {
   const row = poseRow(body);
   if (row !== undefined) {
-    const frame: { grip: number[]; attachment?: number[]; startPull?: number; fullPull?: number }
-      = anchors.poses[Number(raised)]![row]![poseColumn(stance)]!;
+    const frame: { grip: number[]; attachment?: number[]; startPull?: number; fullPull?: number;
+      halfSpan?: number; setback?: number } = anchors.poses[Number(raised)]![row]![poseColumn(stance)]!;
     const attachment = frame.attachment;
     return {
       grip: [frame.grip[0]!, frame.grip[1]!],
       ...(attachment && { attachment: [attachment[0]!, attachment[1]!] }),
       startPull: frame.startPull ?? 3,
-      fullPull: frame.fullPull ?? 3
+      fullPull: frame.fullPull ?? 3,
+      halfSpan: frame.halfSpan,
+      setback: frame.setback
     };
   }
   const [x, y] = GENERIC[stance.facing][Number(stance.crouching)]!;
@@ -74,21 +83,18 @@ export function weaponGeometry(anchor: WeaponAnchors, aim: Point, handPull: numb
   const pull = (progress: number) => anchor.startPull + (anchor.fullPull - anchor.startPull) * progress;
   const string = offset(-pull(stringPull));
   const hand = handPull === stringPull ? string : offset(-pull(handPull));
+  const halfSpan = anchor.halfSpan ?? 8;
+  const setback = anchor.setback ?? 3;
   return {
     grip: anchor.grip, attachment: anchor.attachment, hand, string, frame,
-    endA: offset(-3, -8), endB: offset(-3, 8),
+    endA: offset(-setback, -halfSpan), endB: offset(-setback, halfSpan),
     tip: offset(anchors.arrow.length - pull(stringPull))
   };
 }
 
 export function drawingArmFor(facing: Archer['facing'], pose: ReturnType<typeof weaponGeometry>) {
   if (!pose.attachment || facing === 'up') return null;
-  // From the front, the forearm reaches forward from the near shoulder. The side
-  // silhouettes keep their wider pull across the body.
-  const shoulder: Point = facing === 'down'
-    ? [pose.grip[0] - Math.sign(pose.grip[0]) * 4, pose.grip[1] - 7]
-    : pose.attachment;
-  return { shoulder, hand: pose.hand };
+  return { shoulder: pose.attachment, hand: pose.hand };
 }
 
 export const IMPACT_DISPLAY = { perTarget: 6, looseCount: 12, looseSeconds: 6 };

@@ -311,16 +311,18 @@ export class ArcheryScene extends Phaser.Scene {
     const endB = point(geometry.endB);
     const grip = point(geometry.grip);
     const apex = point(geometry.string);
+    const front = row !== undefined && actor.facing === 'down';
     const arm = posed && pose.raised ? drawingArmFor(actor.facing, geometry) : null;
     if (arm) {
       const armStart = point(arm.shoulder);
       const armEnd = point(arm.hand);
-      forearm.setDepth(layer).lineStyle(4 * scale, 0x39261f).lineBetween(...armStart, ...armEnd)
-        .lineStyle(2 * scale, actionArt.sleeve).lineBetween(...armStart, ...armEnd);
+      forearm.setDepth(layer).lineStyle((front ? 3 : 4) * scale, 0x39261f).lineBetween(...armStart, ...armEnd)
+        .lineStyle((front ? 1 : 2) * scale, actionArt.sleeve).lineBetween(...armStart, ...armEnd);
       hand.setVisible(true).setFrame(row! * 8 + column).setPosition(...armEnd).setScale(scale).setDepth(layer + .01);
     }
-    bow.setDepth(layer + .02).lineStyle(3, INK).beginPath().moveTo(...endA).lineTo(...grip).lineTo(...endB).strokePath();
-    bow.lineStyle(1.4, 0xe4b977).beginPath().moveTo(...endA).lineTo(...grip).lineTo(...endB).strokePath();
+    bow.setDepth(layer + .02).lineStyle(front ? 2 : 3, INK)
+      .beginPath().moveTo(...endA).lineTo(...grip).lineTo(...endB).strokePath();
+    bow.lineStyle(front ? 1 : 1.4, 0xe4b977).beginPath().moveTo(...endA).lineTo(...grip).lineTo(...endB).strokePath();
     string.setDepth(layer + .03).lineStyle(1, 0xc4ab81, .92).beginPath()
       .moveTo(...endA).lineTo(...apex).lineTo(...endB).strokePath();
     if (pose.nocked) {
