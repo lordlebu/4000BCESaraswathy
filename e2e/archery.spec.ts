@@ -3,7 +3,7 @@ import { seedJourney } from './journey-fixture';
 import { step } from './walk';
 
 const recording = process.env.PINAKA_RECORD_VIDEO === '1';
-test.use({ video: recording ? 'on' : 'off' });
+test.use({ video: recording ? { mode: 'on', size: { width: 1280, height: 720 } } : 'off' });
 
 const seed = 'pinaka-playtest';
 const url = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&at=`;
@@ -26,7 +26,7 @@ const enter = async (page: Page) => {
   await expect(button(page, 'Prepare Shot')).toBeEnabled({ timeout: 15_000 });
   await expect(canvas(page)).toHaveAttribute('data-archery-view', /.+/);
 };
-const shot = async (page: Page, direction: string, remaining: number) => {
+const shot = async (page: Page, direction: string, remaining: number, info?: TestInfo) => {
   const verticalRow = direction === 'south' ? 0 : direction === 'north' ? 4 : null;
   const phases = verticalRow === null ? null : await canvas(page).evaluateHandle(element => {
     const frames = new Map<string, number>();
@@ -41,8 +41,9 @@ const shot = async (page: Page, direction: string, remaining: number) => {
   });
   await target(page).selectOption(direction);
   await button(page, 'Prepare Shot').click();
-  if (recording && direction === 'east') {
+  if (recording && info) {
     await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
+    await evidence(page, info, `draw-${direction}.png`);
     await page.waitForTimeout(700); // Give the review recording a beat at full draw.
   }
   await button(page, 'Release').click({ timeout: 15_000 });
@@ -105,13 +106,13 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   expect(crouched.playerPose.texture).toBe('range-archery-poses');
   await button(page, 'Crouch / stand').click();
 
-  await shot(page, 'north', 4);
+  await shot(page, 'north', 4, info);
   expect((await view(page)).player.facing).toBe('up');
-  await shot(page, 'south', 3);
+  await shot(page, 'south', 3, info);
   expect((await view(page)).player.facing).toBe('down');
   await shot(page, 'west', 2);
   expect((await view(page)).player.facing).toBe('left');
-  await shot(page, 'east', 1);
+  await shot(page, 'east', 1, info);
   expect((await view(page)).player.facing).toBe('right');
 
   const start = (await view(page)).player;

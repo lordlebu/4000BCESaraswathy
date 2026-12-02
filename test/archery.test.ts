@@ -1,4 +1,5 @@
-import { actionPalette, actionPose, arrowFrame, PracticeImpactArt, projectedAim, weaponAnchors, weaponGeometry } from '../src/game/archeryPresentation';
+import { actionPalette, actionPose, arrowFrame, drawingArmFor, PracticeImpactArt, projectedAim,
+  weaponAnchors, weaponGeometry } from '../src/game/archeryPresentation';
 import { describe, expect, it } from 'vitest';
 import { ArcheryRange, PHASE_SECONDS, QUIVER, type ActorSpec, type Impact, type RangeCommand } from '../src/world/archery';
 
@@ -337,6 +338,16 @@ it('keeps the fixed grip while the drawing hand, string and arrow move together'
         expect(aimed.hand).toEqual(aimed.string);
         expect(drawn.hand).toEqual(drawn.string);
         expect(drawn.hand).not.toEqual(aimed.hand);
+        const arm = drawingArmFor(facing, drawn);
+        if (facing === 'up') expect(arm).toBeNull();
+        else {
+          expect(arm?.hand).toEqual(drawn.string);
+          if (facing === 'down') {
+            expect(arm?.shoulder[0]).toBeGreaterThan(0);
+            expect(arm?.shoulder[0]).toBeLessThan(drawn.grip[0]);
+            expect(arm?.shoulder).not.toEqual(anchor.attachment);
+          } else expect(arm?.shoulder).toEqual(anchor.attachment);
+        }
         expect(drawn.frame).toBe(arrowFrame(...aim));
         expect(Math.abs(Math.hypot(drawn.tip[0] - drawn.string[0], drawn.tip[1] - drawn.string[1]) - 18)).toBeLessThan(1.5);
       }

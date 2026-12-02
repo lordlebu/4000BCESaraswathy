@@ -17,7 +17,7 @@ import { lookKey, type Look } from '../../content/looks';
 import type { RangeId } from '../../content/archeryGround';
 import { ARCHERY_RANGES, type GroundArt, type RangeArt } from '../../world/archeryLayout';
 import { OVERDRAW_SHEET, TERRAIN_SHEET, FENCE_SIDE, fenceFrame, overdrawFrame, tileFrame } from '../tileTextures';
-import { actionPalette, actionPose, arrowFrame, poseColumn, poseRow, PracticeImpactArt,
+import { actionPalette, actionPose, arrowFrame, drawingArmFor, poseColumn, poseRow, PracticeImpactArt,
   projectedAim, weaponAnchors, weaponGeometry } from '../archeryPresentation';
 import { recolourPixels } from '../recolour';
 
@@ -311,12 +311,13 @@ export class ArcheryScene extends Phaser.Scene {
     const endB = point(geometry.endB);
     const grip = point(geometry.grip);
     const apex = point(geometry.string);
-    if (posed && pose.raised && geometry.attachment) {
-      const armStart = point(geometry.attachment);
-      const armEnd = point(geometry.hand);
+    const arm = posed && pose.raised ? drawingArmFor(actor.facing, geometry) : null;
+    if (arm) {
+      const armStart = point(arm.shoulder);
+      const armEnd = point(arm.hand);
       forearm.setDepth(layer).lineStyle(4 * scale, 0x39261f).lineBetween(...armStart, ...armEnd)
         .lineStyle(2 * scale, actionArt.sleeve).lineBetween(...armStart, ...armEnd);
-      hand.setVisible(true).setFrame(row * 8 + column).setPosition(...armEnd).setScale(scale).setDepth(layer + .01);
+      hand.setVisible(true).setFrame(row! * 8 + column).setPosition(...armEnd).setScale(scale).setDepth(layer + .01);
     }
     bow.setDepth(layer + .02).lineStyle(3, INK).beginPath().moveTo(...endA).lineTo(...grip).lineTo(...endB).strokePath();
     bow.lineStyle(1.4, 0xe4b977).beginPath().moveTo(...endA).lineTo(...grip).lineTo(...endB).strokePath();

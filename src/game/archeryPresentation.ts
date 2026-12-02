@@ -81,6 +81,16 @@ export function weaponGeometry(anchor: WeaponAnchors, aim: Point, handPull: numb
   };
 }
 
+export function drawingArmFor(facing: Archer['facing'], pose: ReturnType<typeof weaponGeometry>) {
+  if (!pose.attachment || facing === 'up') return null;
+  // From the front, the forearm reaches forward from the near shoulder. The side
+  // silhouettes keep their wider pull across the body.
+  const shoulder: Point = facing === 'down'
+    ? [pose.grip[0] - Math.sign(pose.grip[0]) * 4, pose.grip[1] - 7]
+    : pose.attachment;
+  return { shoulder, hand: pose.hand };
+}
+
 export const IMPACT_DISPLAY = { perTarget: 6, looseCount: 12, looseSeconds: 6 };
 
 export class PracticeImpactArt {
