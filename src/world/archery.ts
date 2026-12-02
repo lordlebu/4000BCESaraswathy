@@ -60,20 +60,21 @@ export interface Archer extends Position, Omit<ActorSpec, 'spawn'> {
   blocked: boolean;
 }
 type ImpactKind = 'target' | 'cover' | 'scenery' | 'friendly' | 'ground';
-interface Obstruction { kind: ImpactKind; bounds: Box; depth?: number }
+interface Obstruction { kind: ImpactKind; bounds: Box; depth?: number; targetId?: TargetId }
 interface Flight { start: Position; end: Position; duration: number; loft: number }
 interface Arrow {
   id: number;
   flight: Flight;
   owner: Archer['id'];
-  launchPose: Pick<Archer, 'x' | 'd' | 'z' | 'facing' | 'crouching'>;
+  launchPose: Pick<Archer, 'x' | 'd' | 'z' | 'facing' | 'crouching' | 'target'>;
   training: boolean;
   age: number;
   point: Position;
   previous: Position;
 }
-interface Impact { id: number; kind: ImpactKind; depth: number; point: Position; previous: Position; age: number }
+export interface Impact { id: number; kind: ImpactKind; targetId?: TargetId; depth: number; point: Position; previous: Position; age: number }
 export interface RangeView {
+  rangeId: RangeLayout['id'];
   target: TargetId;
   playerStatus: string;
   controlledId: ActorId;
@@ -103,7 +104,7 @@ export interface ActorView {
 
 type Training = { mode: 'rest' | 'practice' | 'replenish'; remaining: number; stopAfter: number; home: GroundPoint };
 
-const PHASE_SECONDS = { nock: .32, aim: .30, draw: .48, release: .14, recover: .55 };
+export const PHASE_SECONDS = { nock: .32, aim: .30, draw: .48, release: .14, recover: .55 };
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 const lengthOf = (vector: GroundPoint) => Math.hypot(vector.x, vector.d);
 const fromTo = (from: GroundPoint, to: GroundPoint) => ({ x: to.x - from.x, d: to.d - from.d });
@@ -180,7 +181,7 @@ export class ArcheryRange {
         controllable: true, equipment: 'practice-bow', competency: 3 },
       ...extraActors
     ];
-    const target = layout.targets.at(-1)!.id;
+    const target = layout.defaultTarget;
     this.actors = roster.map(spec => makeArcher(spec, target));
     for (const actor of this.actors) this.resumeTraining(actor);
     this.footprints = [...layout.solids.map(solid => solid.bounds), ...layout.targetFootprints].map(bounds => ({
@@ -391,7 +392,7 @@ export class ArcheryRange {
     const training = this.training.has(archer.id);
     const { x, d, z, facing, crouching } = archer;
     this.arrows.push({
-      id: this.nextArrow++, flight, owner: archer.id, launchPose: { x, d, z, facing, crouching },
+      id: this.nextArrow++, flight, owner: archer.id, launchPose: { x, d, z, facing, crouching, target: target.id },
       training, age: 0, point: flight.start, previous: flight.start
     });
     archer.shots++;
@@ -420,12 +421,13 @@ export class ArcheryRange {
       const next = traceFlight(arrow.flight, arrow.age);
       const blockers: Obstruction[] = [
         ...this.obstructions(arrow.owner),
-        ...this.layout.targets.map(target => ({ kind: 'target' as const, depth: target.d, bounds: box(target, 12, 12, target.z - 13, target.z + 13) })),
+        ...this.layout.targets.map(target => ({ kind: 'target' as const, targetId: target.id, depth: target.d,
+          bounds: box(target, 12, 12, target.z - 13, target.z + 13) })),
         { kind: 'ground' as const, bounds: { min: { x: -200, d: -200, z: -999 }, max: { x: this.layout.width + 200, d: this.layout.depth + 200, z: 0 } } }
       ];
-      const collisions = blockers.flatMap(({ kind, bounds, depth }) => {
+      const collisions = blockers.flatMap(({ kind, bounds, depth, targetId }) => {
         const t = segmentEntry(arrow.point, next, bounds);
-        return t === null ? [] : [{ kind, t, depth }];
+        return t === null ? [] : [{ kind, t, depth, targetId }];
       }).sort((a, b) => a.t - b.t);
       const hit = collisions[0];
       arrow.previous = arrow.point;
@@ -433,7 +435,8 @@ export class ArcheryRange {
         const at = { ...next };
         for (const axis of ['x', 'd', 'z'] as const) at[axis] = arrow.previous[axis] + (next[axis] - arrow.previous[axis]) * hit.t;
         const point = hit.kind === 'friendly' ? { ...at, z: 0 } : at;
-        this.impacts.push({ id: arrow.id, kind: hit.kind, depth: hit.depth ?? at.d, point, previous: arrow.previous, age: 0 });
+        this.impacts.push({ id: arrow.id, kind: hit.kind, targetId: hit.targetId, depth: hit.depth ?? at.d,
+          point, previous: arrow.previous, age: 0 });
         this.arrows.splice(index, 1);
         const name = this.byId.get(arrow.owner)!.name;
         if (hit.kind === 'target') this.hits++;
@@ -578,7 +581,7 @@ export class ArcheryRange {
           if (!switched) this.movement = command.vector;
           break;
         case 'target':
-          if (switched) break;
+          if (switched || !this.layout.targets.some(target => target.id === command.target)) break;
           if (player.target !== command.target) this.cancel(player);
           player.target = command.target;
           break;
@@ -606,6 +609,7 @@ export class ArcheryRange {
           for (const actor of this.selectedArchers()) this.resumeTraining(actor);
           break;
         case 'assign-target':
+          if (!this.layout.targets.some(target => target.id === command.target)) break;
           for (const actor of this.selectedArchers()) {
             this.suspendTraining(actor);
             if (actor.target !== command.target) {
@@ -691,7 +695,7 @@ export class ArcheryRange {
     };
     const player = this.player;
     return {
-      target: player.target, playerStatus: status(player), controlledId: player.id,
+      rangeId: this.layout.id, target: player.target, playerStatus: status(player), controlledId: player.id,
       actors: this.actors.map(actor => ({
         id: actor.id, name: actor.name, portraitId: actor.portraitId, status: status(actor), ammunition: actor.ammunition,
         assignedTarget: shootingOrder(actor.order) || actor.explicitTarget ? actor.target : null,

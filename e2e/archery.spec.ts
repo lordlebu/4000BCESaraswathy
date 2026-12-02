@@ -2,10 +2,10 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { seedJourney } from './journey-fixture';
 import { step } from './walk';
 
-test.use({ video: process.env.PINAKA_RECORD_VIDEO === '1' ? 'on' : 'off' });
+const recording = process.env.PINAKA_RECORD_VIDEO === '1';
+test.use({ video: recording ? { mode: 'on', size: { width: 1280, height: 720 } } : 'off' });
 
 const seed = 'pinaka-playtest';
-const site = 'poi_harappa_archery_ground';
 const url = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&at=`;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const target = (page: Page) => page.getByRole('combobox', { name: 'Practice target' });
@@ -26,7 +26,7 @@ const enter = async (page: Page) => {
   await expect(button(page, 'Prepare Shot')).toBeEnabled({ timeout: 15_000 });
   await expect(canvas(page)).toHaveAttribute('data-archery-view', /.+/);
 };
-const shot = async (page: Page, direction: string, remaining: number) => {
+const shot = async (page: Page, direction: string, remaining: number, info?: TestInfo) => {
   const verticalRow = direction === 'south' ? 0 : direction === 'north' ? 4 : null;
   const phases = verticalRow === null ? null : await canvas(page).evaluateHandle(element => {
     const frames = new Map<string, number>();
@@ -41,6 +41,11 @@ const shot = async (page: Page, direction: string, remaining: number) => {
   });
   await target(page).selectOption(direction);
   await button(page, 'Prepare Shot').click();
+  if (recording && info) {
+    await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
+    await evidence(page, info, `draw-${direction}.png`);
+    await page.waitForTimeout(700); // Give the review recording a beat at full draw.
+  }
   await button(page, 'Release').click({ timeout: 15_000 });
   await expect(page.getByTestId('varuna-ammo')).toHaveText(`${remaining} arrows`);
   await expect(page.locator('.archery-outcome')).toContainText(/Varuna (hit|missed)/, { timeout: 12_000 });
@@ -76,7 +81,13 @@ const evidence = async (page: Page, info: TestInfo, name: string) => {
 test('desktop courtyard supports cardinal and diagonal shots and returns to the saved entrance', async ({ page }, info) => {
   const failures: string[] = [];
   page.on('pageerror', error => failures.push(error.message));
-  await seedJourney(page, seed, { flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins', characterId: 'mithra' });
+  await seedJourney(page, seed, {
+    flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins', characterId: 'mithra',
+    npcAppearances: {
+      'field_map_twins:archery-trainee-1': 'harappan-m-01/traveller-adult-m',
+      'field_map_twins:archery-trainee-2': 'harappan-m-03/traveller-adult-m'
+    }
+  });
   await page.goto(url + '19,18');
   await expect(page.getByRole('heading', { name: 'Settlement at 19, 18' })).toBeVisible({ timeout: 45_000 });
   await expect(button(page, 'Enter Archery Ground')).toHaveCount(0);
@@ -95,13 +106,13 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   expect(crouched.playerPose.texture).toBe('range-archery-poses');
   await button(page, 'Crouch / stand').click();
 
-  await shot(page, 'north', 4);
+  await shot(page, 'north', 4, info);
   expect((await view(page)).player.facing).toBe('up');
-  await shot(page, 'south', 3);
+  await shot(page, 'south', 3, info);
   expect((await view(page)).player.facing).toBe('down');
   await shot(page, 'west', 2);
   expect((await view(page)).player.facing).toBe('left');
-  await shot(page, 'east', 1);
+  await shot(page, 'east', 1, info);
   expect((await view(page)).player.facing).toBe('right');
 
   const start = (await view(page)).player;
@@ -145,6 +156,10 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await expect(page.getByTestId('mithra-status')).toHaveText('Ready to release', { timeout: 14_000 });
   await expect(traineeAmmo).toHaveText(`${beforeVolley} arrows`);
   await evidence(page, info, 'courtyard-desktop.png');
+  if (recording) {
+    const { actors } = await view(page);
+    await info.attach('palette-positions', { body: JSON.stringify(actors), contentType: 'application/json' });
+  }
   await button(page, 'Fire').click();
   // Mithra still has a stocked quiver even if the trainee was resupplying when the order arrived.
   await expect(page.getByTestId('mithra-ammo')).toHaveText('3 arrows', { timeout: 14_000 });
@@ -177,12 +192,49 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   expect(failures).toEqual([]);
 });
 
-test.describe('touch courtyard', () => {
+const regionalGrounds = [
+  ['dwarka', 'poi_caravan_camp', 'The Caravan Ground', 'North Dwarka', 'ridge'],
+  ['narmada', 'poi_high_camp', 'The High Camp', 'Narmada', 'glade'],
+  ['aravali', 'poi_nomad_ground', 'Nomad Ground', 'Aravali', 'rise']
+] as const;
+
+for (const [region, poi, place, title, defaultTarget] of regionalGrounds) {
+  test(`regional ground ${title} opens at its canon entrance and restores the journey`, async ({ page }, info) => {
+    const failures: string[] = [];
+    page.on('pageerror', error => failures.push(error.message));
+    const map = `field_map_${region}`;
+    const localUrl = url.replace('field_map_twins', map);
+    await seedJourney(page, seed, { fieldMapId: map, characterId: 'mithra' });
+    await page.goto(localUrl + poi);
+    await expect(page.getByRole('heading', { name: place, exact: true })).toBeVisible({ timeout: 45_000 });
+    await enter(page);
+    await expect(page.getByRole('heading', { name: `${title} Archery Ground` })).toBeVisible();
+    await expect(target(page)).toHaveValue(defaultTarget);
+    await button(page, 'Prepare Shot').click();
+    await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
+    await page.keyboard.press('KeyF');
+    await expect(page.getByTestId('varuna-ammo')).toHaveText('4 arrows');
+    await evidence(page, info, `${region}-archery-ground.png`);
+    await button(page, 'Exit Archery Ground').click();
+    await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible();
+    await enter(page);
+    await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
+    await page.goto(localUrl + '0,0');
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
+    expect(failures).toEqual([]);
+  });
+}
+
+test.describe('touch Lothal range', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } });
 
   test('selects a target and Mithra on the ground and orders her while moving', async ({ page }, info) => {
-    await page.goto(url + site);
+    await page.goto(url.replace('field_map_twins', 'field_map_lothal') + 'poi_lothal_camp');
     await enter(page);
+    await expect(page.getByRole('heading', { name: 'Lothal Archery Ground' })).toBeVisible();
+    await expect(target(page).locator('option[value=north]')).toHaveText('North reed target');
     const tapAt = async ([x, y]: [number, number]) => {
       const box = (await canvas(page).boundingBox())!;
       await page.touchscreen.tap(box.x + x, box.y + y);
@@ -226,10 +278,15 @@ test.describe('touch courtyard', () => {
     await expect(button(page, 'Fire')).toHaveCount(0);
     await target(page).selectOption('east');
     const mithra = page.getByRole('region', { name: 'Mithra' });
-    await expect(mithra).toContainText('North target');
+    await expect(mithra).toContainText('North reed target');
     await button(page, 'Global ceasefire').tap();
     await expect(page.getByTestId('mithra-status')).toHaveText('Ceasefire acknowledged');
     await expect(button(page, 'Global ceasefire')).toBeVisible();
-    await expect(mithra).not.toContainText('North target');
+    await expect(mithra).not.toContainText('North reed target');
+    await button(page, 'Exit Archery Ground').tap();
+    await expect(canvas(page)).not.toHaveAttribute('data-archery-view', /.+/);
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible();
+    await page.goto(url.replace('field_map_twins', 'field_map_lothal') + '0,0');
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 15_000 });
   });
 });

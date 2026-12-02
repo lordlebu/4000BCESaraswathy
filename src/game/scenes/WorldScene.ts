@@ -1,4 +1,4 @@
-import { ARCHERY_POI } from '../../content/archeryGround';
+import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
 import { campPeople } from '../../content/campLife';
 import { loadCaravanArt } from '../systems/CaravanRig';
 import { EnkiduView } from '../systems/EnkiduView';
@@ -881,8 +881,9 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  canEnterArchery(): boolean {
-    return Boolean(this.built && !this.moving && !this.ride && poiAt(this.built, this.at)?.poi.id === ARCHERY_POI);
+  canEnterArchery() {
+    return this.built && !this.moving && !this.ride
+      ? rangeAtGate(this.built.fieldMap.id, poiAt(this.built, this.at)?.poi.id) : undefined;
   }
 
   clearArcheryInput(): void {
@@ -917,8 +918,8 @@ export class WorldScene extends Phaser.Scene {
       }
       this.enkidu = new EnkiduView(this, this.world, landing.at, this.built.placed.map(({ at }) => at));
     }
-    const returnToRange = this.built.fieldMap.id === TWIN_MAP && loadJourney(data.seed).returnToArcheryEntrance;
-    this.at = startTileFor(this.built, returnToRange ? `?at=${ARCHERY_POI}` : window.location.search);
+    const gate = rangeGateForMap(this.built.fieldMap.id);
+    this.at = startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.

@@ -96,13 +96,14 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       rangeLoading = true;
       try {
         const { ArcheryScene } = await import('./scenes/ArcheryScene');
-        if (game.current !== instance || !world.canEnterArchery()) return;
+        const rangeId = world.canEnterArchery();
+        if (game.current !== instance || !rangeId) return;
         if (!instance.scene.keys.ArcheryRange) instance.scene.add('ArcheryRange', ArcheryScene);
         world.clearArcheryInput();
         instance.scene.sleep('WorldScene');
         rangeOpen = true;
         EventBus.emitEvent('archery-visibility', { open: true });
-        instance.scene.start('ArcheryRange', { seed });
+        instance.scene.start('ArcheryRange', { seed, rangeId });
       } catch (error) {
         console.error('[archery] could not open the range', error);
         if (game.current !== instance) return;

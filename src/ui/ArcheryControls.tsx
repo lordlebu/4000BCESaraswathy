@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { EventBus } from '../game/EventBus';
-import type { ActorId, GroundPoint, RangeCommand, RangeView, TargetId } from '../world/archery';
+import type { ActorId, GroundPoint, RangeCommand, RangeView } from '../world/archery';
 import { Dialogue } from './Dialogue';
 import { Artwork } from './Artwork';
 import { strangerFaceBinding } from './StrangerFace';
 import { bindingCandidates } from './visualBinding';
-import { TRAINING_DRILLS } from '../content/archeryPeople';
-import { HARAPPA_RANGE } from '../world/archeryLayout';
+import { trainingDrills } from '../content/archeryPeople';
+import { ARCHERY_RANGES } from '../world/archeryLayout';
 import './archery.css';
 
 const send = (command: RangeCommand) => EventBus.emitEvent('archery-command', command);
@@ -25,6 +25,8 @@ const directions = [['north', '↑'], ['west', '←'], ['south', '↓'], ['east'
 const orders = [['ready', 'Ready bow'], ['fire', 'Fire'], ['practise', 'Practise']] as const;
 
 export function ArcheryControls({ view }: { view: RangeView | null }) {
+  const layout = ARCHERY_RANGES[view?.rangeId ?? 'harappa'];
+  const drills = trainingDrills(layout);
   const header = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -141,7 +143,7 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
   return (
     <section className="archery-controls" aria-label="Archery Ground controls">
       <header ref={header} className="archery-header">
-        <h1 ref={heading} tabIndex={-1}>Archery Ground</h1>
+        <h1 ref={heading} tabIndex={-1}>{layout.title}</h1>
         <button type="button" onClick={exit}>Exit Archery Ground</button>
       </header>
       <div className="archery-movement" role="group" aria-label="Movement">
@@ -158,9 +160,9 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
           {view?.result && <span className="archery-outcome">{view.result}</span>}
         </p>
         <div className="archery-actions" role="group" aria-label="Practice actions">
-          <select aria-label="Practice target" value={view?.target ?? 'east'}
-            onChange={event => send({ type: 'target', target: event.currentTarget.value as TargetId })}>
-            {HARAPPA_RANGE.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
+          <select aria-label="Practice target" value={view?.target ?? layout.defaultTarget}
+            onChange={event => send({ type: 'target', target: event.currentTarget.value })}>
+            {layout.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
           </select>
           {view?.preparing
             ? <button type="button" disabled={!view.canRelease} onClick={() => send({ type: 'release' })}>Release</button>
@@ -173,7 +175,7 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
         <div className="archery-roster" role="group" aria-label="Range actors">
           {others.map(actor => {
             const isSelected = view?.selectedIds.includes(actor.id) ?? false;
-            const assigned = HARAPPA_RANGE.targets.find(target => target.id === actor.assignedTarget);
+            const assigned = layout.targets.find(target => target.id === actor.assignedTarget);
             return (
               <section key={actor.id} className="archery-companion" aria-label={actor.name}>
                 <button type="button" aria-label={actor.equipped ? `Select ${actor.name}` : 'Select instructor'}
@@ -234,13 +236,13 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
           <div className="archery-actions" role="group" aria-label="Destination">
             <span>Tap a position</span>
             <select aria-label="Practice position" value="" onChange={event => {
-              const station = HARAPPA_RANGE.stations.find(candidate => candidate.id === event.currentTarget.value);
+              const station = layout.stations.find(candidate => candidate.id === event.currentTarget.value);
               if (!station) return;
               send({ type: 'move-here', point: station });
               selectPoint(false);
             }}>
               <option value="">Choose a position</option>
-              {HARAPPA_RANGE.stations.map(station => <option key={station.id} value={station.id}>{station.name}</option>)}
+              {layout.stations.map(station => <option key={station.id} value={station.id}>{station.name}</option>)}
             </select>
             <button type="button" onClick={() => selectPoint(false)}>Cancel</button>
           </div>
@@ -256,9 +258,9 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
             </div>
             <select aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
               <option value="" disabled>Choose a drill</option>
-              {TRAINING_DRILLS.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
+              {drills.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
             </select>
-            {drill !== null && <Dialogue beats={TRAINING_DRILLS[drill]!.beats} onDone={() => setDrill(null)} />}
+            {drill !== null && <Dialogue beats={drills[drill]!.beats} onDone={() => setDrill(null)} />}
           </div>
         )}
       </div>
