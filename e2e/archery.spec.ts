@@ -2,7 +2,8 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { seedJourney } from './journey-fixture';
 import { step } from './walk';
 
-test.use({ video: process.env.PINAKA_RECORD_VIDEO === '1' ? 'on' : 'off' });
+const recording = process.env.PINAKA_RECORD_VIDEO === '1';
+test.use({ video: recording ? 'on' : 'off' });
 
 const seed = 'pinaka-playtest';
 const url = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&at=`;
@@ -40,6 +41,10 @@ const shot = async (page: Page, direction: string, remaining: number) => {
   });
   await target(page).selectOption(direction);
   await button(page, 'Prepare Shot').click();
+  if (recording && direction === 'east') {
+    await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
+    await page.waitForTimeout(700); // Give the review recording a beat at full draw.
+  }
   await button(page, 'Release').click({ timeout: 15_000 });
   await expect(page.getByTestId('varuna-ammo')).toHaveText(`${remaining} arrows`);
   await expect(page.locator('.archery-outcome')).toContainText(/Varuna (hit|missed)/, { timeout: 12_000 });
@@ -75,7 +80,13 @@ const evidence = async (page: Page, info: TestInfo, name: string) => {
 test('desktop courtyard supports cardinal and diagonal shots and returns to the saved entrance', async ({ page }, info) => {
   const failures: string[] = [];
   page.on('pageerror', error => failures.push(error.message));
-  await seedJourney(page, seed, { flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins', characterId: 'mithra' });
+  await seedJourney(page, seed, {
+    flags: ['archery-fixture-preserved'], fieldMapId: 'field_map_twins', characterId: 'mithra',
+    npcAppearances: {
+      'field_map_twins:archery-trainee-1': 'harappan-m-01/traveller-adult-m',
+      'field_map_twins:archery-trainee-2': 'harappan-m-03/traveller-adult-m'
+    }
+  });
   await page.goto(url + '19,18');
   await expect(page.getByRole('heading', { name: 'Settlement at 19, 18' })).toBeVisible({ timeout: 45_000 });
   await expect(button(page, 'Enter Archery Ground')).toHaveCount(0);
@@ -144,6 +155,10 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await expect(page.getByTestId('mithra-status')).toHaveText('Ready to release', { timeout: 14_000 });
   await expect(traineeAmmo).toHaveText(`${beforeVolley} arrows`);
   await evidence(page, info, 'courtyard-desktop.png');
+  if (recording) {
+    const { actors } = await view(page);
+    await info.attach('palette-positions', { body: JSON.stringify(actors), contentType: 'application/json' });
+  }
   await button(page, 'Fire').click();
   // Mithra still has a stocked quiver even if the trainee was resupplying when the order arrived.
   await expect(page.getByTestId('mithra-ammo')).toHaveText('3 arrows', { timeout: 14_000 });

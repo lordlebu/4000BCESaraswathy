@@ -31,11 +31,11 @@ export function rangePeople(seed: string, layout: RangeLayout = HARAPPA_RANGE) {
   });
 }
 
-export const TRAINING_DRILLS = [
+export const trainingDrills = (layout: RangeLayout) => [
   { title: 'Individual archery', beats: ['Select a target, prepare a shot, then release when your bow is ready. Recover before you draw again.'] },
   { title: 'Companion practice', beats: ['Select another archer and choose Practise. They take their own time between shots and stop when their quiver is empty.'] },
   { title: 'Group volley', beats: ['Select the group and assign a target. Ready bow prepares everyone. Fire gives them permission to release.', 'If someone reports a blocked shot, the ready archers can still release together.'] },
-  { title: 'Crouching and cover', beats: ['Stand beside the low brick cover and compare aiming while upright and crouched. A crouch is slower and lowers the arrow.'] },
+  { title: 'Crouching and cover', beats: [`Stand beside the ${layout.coverLabel} and compare aiming while upright and crouched. A crouch is slower and lowers the arrow.`] },
   { title: 'Repositioning', beats: ['Use Move here to give someone a clear position. Archers can also look for room when a practice shot is blocked.'] },
   { title: 'Ceasefire', beats: ['Give Ready bow, then use Global ceasefire before a release. The archers lower their bows even while you have no one selected.'] },
   { title: 'Regroup and withdraw', beats: ['Use Regroup to gather around you once, or Follow to keep the group nearby. Withdraw sends the selected archers to the south gate.'] }

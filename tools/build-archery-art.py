@@ -4,13 +4,17 @@ import io
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'assets/source/archery'
 OUTPUT = ROOT / 'assets/archery'
 CELL = (44, 42)
 FOOT = (22, 41)
+HAND_CELL = 9
+ARROW_LENGTH = 18
+ARROW_CELL = 41
+ARROW_ANGLES = 32
 SCALE = 4.75
 X = [(212, 366), (388, 545), (604, 770), (783, 942),
      (1007, 1161), (1180, 1344), (1394, 1555), (1570, 1728)]
@@ -37,17 +41,90 @@ LOW_GRIP = [
     [(310, 738), (482, 772), (658, 736), (826, 759), (1098, 740), (1273, 770), (1452, 736), (1629, 769)],
 ]
 
+# Source swatches for the adult-m action art, paired with the overworld body's existing
+# skin and shoulder-dye slots. Leave outlines, hair, eyes and the cream garment alone.
+SKIN = ('#a65e38', '#cc7b49', '#ea9552', '#f2b576', '#fac897')
+SASH = ('#352f43', '#4e4462', '#574d6b', '#61597d')
+
+
+def lightness(rgb):
+    return max(rgb[:3]) + min(rgb[:3])
+
+
+def ramp(colours):
+    return [ImageColor.getrgb(colour) for colour in colours]
+
+
+def shade(pixel, colours):
+    return (*min(colours, key=lambda colour: abs(lightness(colour) - lightness(pixel))), pixel[3])
+
+
+def skin(pixel):
+    r, g, b, a = pixel
+    return a and r >= 118 and r - g >= 12 and g - b >= 13
+
+
+def adult_colours(image, column, grip, hand, top):
+    skin_ramp, sash_ramp = ramp(SKIN), ramp(SASH)
+    facing = column // 2
+    face_x = (13, 13, 17, 9)[facing]
+    for y in range(CELL[1]):
+        for x in range(CELL[0]):
+            pixel = image.getpixel((x, y))
+            r, g, b, a = pixel
+            on_face = (facing != 1 and face_x <= x <= face_x + 17 and top + 5 <= y <= top + 18)
+            near_hand = any(abs(x - px) <= 5 and abs(y - py) <= 3 for px, py in (grip, hand))
+            if skin(pixel) and (on_face or near_hand):
+                image.putpixel((x, y), shade(pixel, skin_ramp))
+            elif a and top + 15 <= y <= 38 and 34 <= r <= 145 and b >= r + 4 and b >= g + 7:
+                image.putpixel((x, y), shade(pixel, sash_ramp))
+
+
+def split_hand(body, hand, grip, row, column):
+    hx, hy = hand
+    facing = column // 2
+    # Select the small skin cluster around the authored hand point and its one-pixel edge.
+    # The side poses overlap the torso, so restore the handful of covered sleeve pixels there.
+    inside = [(x, y) for x in range(hx - 3, hx + 4) for y in range(hy - 2, hy + 3)
+              if skin(body.getpixel((x, y)))]
+    hand_art = Image.new('RGBA', (HAND_CELL, HAND_CELL))
+    half = HAND_CELL // 2
+    sleeve = ImageColor.getrgb(('#263d61', '#846743', '#4e4462')[row])
+    for x in range(hx - half, hx + half + 1):
+        for y in range(hy - half, hy + half + 1):
+            pixel = body.getpixel((x, y))
+            if not pixel[3] or not any(abs(x - sx) <= 1 and abs(y - sy) <= 1 for sx, sy in inside):
+                continue
+            # Keep the upper-arm seam on the body side of the cut.
+            if facing < 2 and (x - hx) * (-1 if hx < FOOT[0] else 1) < -2:
+                continue
+            hand_art.putpixel((x - hx + half, y - hy + half), pixel)
+            fixed_arm = facing >= 2 and abs(y - grip[1]) <= 1 and min(FOOT[0], grip[0]) <= x <= max(FOOT[0], grip[0])
+            on_torso = facing >= 2 and abs(x - FOOT[0]) <= 5
+            body.putpixel((x, y), (*sleeve, 255) if fixed_arm or on_torso else (0, 0, 0, 0))
+    if not hand_art.getbbox():
+        raise ValueError(f'Missing draw hand for row {row}, column {column}')
+    side = -1 if hx < FOOT[0] else 1
+    attachment = (FOOT[0] + side * 4, hy + 3) if facing < 2 else (hx - (1 if grip[0] > hx else -1) * 3, hy + 3)
+    return hand_art, attachment
+
 
 def arrow_sprite():
-    image = Image.new('RGBA', (22, 5))
+    image = Image.new('RGBA', (ARROW_CELL, ARROW_CELL))
     draw = ImageDraw.Draw(image)
-    draw.line((2, 2, 20, 2), fill='#71503b')
-    draw.line((5, 2, 17, 2), fill='#e6bc72')
-    draw.polygon([(0, 0), (4, 0), (6, 2), (4, 4), (0, 4), (2, 2)], fill='#bb7158')
-    draw.point((2, 1), fill='#f4d69a')
-    draw.polygon([(17, 0), (21, 2), (17, 4)], fill='#aaafaa')
-    draw.point((19, 2), fill='#e2e4ce')
-    return image
+    tip = ARROW_CELL // 2
+    tail = tip - ARROW_LENGTH
+    draw.line((tail, tip, tip, tip), fill='#65462e')
+    draw.line((tail + 4, tip, tip - 4, tip), fill='#ac7949')
+    draw.line((tail + 2, tip - 1, tail + 4, tip - 1), fill='#ac9274')
+    draw.line((tail + 1, tip + 1, tail + 3, tip + 1), fill='#887461')
+    draw.polygon([(tip - 3, tip - 1), (tip, tip), (tip - 3, tip + 1)], fill='#8a9282')
+    draw.point((tip - 2, tip), fill='#c1bda4')
+    atlas = Image.new('RGBA', (ARROW_CELL * 8, ARROW_CELL * (ARROW_ANGLES // 8)))
+    for index in range(ARROW_ANGLES):
+        rotated = image.rotate(-360 * index / ARROW_ANGLES, resample=Image.Resampling.NEAREST)
+        atlas.paste(rotated, (ARROW_CELL * (index % 8), ARROW_CELL * (index // 8)))
+    return atlas
 
 
 def key(image, background):
@@ -86,6 +163,7 @@ def body_only(image):
 
 def sprites():
     atlas = Image.new('RGBA', (CELL[0] * 16, CELL[1] * 3))
+    arms = Image.new('RGBA', (HAND_CELL * 8, HAND_CELL * 3))
     poses = [[], []]
     for pose, filename in enumerate(['archers-lowered.png', 'archers-draw.png']):
         plate = Image.open(SOURCE / filename)
@@ -107,18 +185,28 @@ def sprites():
                 y = FOOT[1] - height
                 if x < 0 or x + width > CELL[0] or y < 0:
                     raise ValueError(f'Pose extends beyond its cell: {filename} row {row} column {column}')
-                atlas.paste(frame, ((column * 2 + pose) * CELL[0] + x, row * CELL[1] + y))
-
                 def offset(point):
                     return [round((point[0] - BODY_X[row][column]) / pose_scale),
                             round((point[1] - (top + y1)) / pose_scale)]
 
                 grip = GRIP[row][column] if pose else LOW_GRIP[row][column]
-                poses[pose][row].append({
-                    'grip': offset(grip),
-                    'hand': offset(PULL[row][column]) if pose else offset(grip)
-                })
-    return atlas, poses
+                grip_offset = offset(grip)
+                hand_offset = offset(PULL[row][column]) if pose else grip_offset
+                body = Image.new('RGBA', CELL)
+                body.paste(frame, (x, y))
+                grip_point, hand_point = ((FOOT[0] + dx, FOOT[1] + dy) for dx, dy in (grip_offset, hand_offset))
+                if row == 2:
+                    adult_colours(body, column, grip_point, hand_point, y)
+                anchors = {'grip': grip_offset}
+                if pose:
+                    hand_art, attachment = split_hand(body, hand_point, grip_point, row, column)
+                    arms.paste(hand_art, (HAND_CELL * column, HAND_CELL * row))
+                    anchors.update(attachment=[attachment[0] - FOOT[0], attachment[1] - FOOT[1]],
+                                   startPull=3, fullPull=10 if column < 4 else 8)
+                    body = body_only(body)
+                atlas.paste(body, ((column * 2 + pose) * CELL[0], row * CELL[1]))
+                poses[pose][row].append(anchors)
+    return atlas, arms, poses
 
 
 def prop(plate, bounds, size):
@@ -140,10 +228,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    sheet, poses = sprites()
+    sheet, hands, poses = sprites()
     props = Image.open(SOURCE / 'courtyard-props.png')
     images = {
         'archers.png': sheet,
+        'hands.png': hands,
         'arrow.png': arrow_sprite(),
         'target.png': prop(props, (265, 181, 531, 497), (30, 37)),
         'rack.png': prop(props, (853, 254, 1172, 483), (34, 24)),
@@ -155,7 +244,9 @@ def main():
             image.save(data, format='PNG', optimize=True)
             output(OUTPUT / name, data.getvalue(), args.check)
     output(OUTPUT / 'anchors.json', (json.dumps({
-        'cell': CELL, 'foot': FOOT, 'poses': poses
+        'cell': CELL, 'foot': FOOT, 'poses': poses, 'handCell': HAND_CELL,
+        'arrow': {'cell': ARROW_CELL, 'length': ARROW_LENGTH, 'angles': ARROW_ANGLES},
+        'adultSwatches': {'skin': SKIN, 'second': SASH}
     }, separators=(',', ':')) + '\n').encode(), args.check)
 
 

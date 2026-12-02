@@ -5,7 +5,7 @@ import { Dialogue } from './Dialogue';
 import { Artwork } from './Artwork';
 import { strangerFaceBinding } from './StrangerFace';
 import { bindingCandidates } from './visualBinding';
-import { TRAINING_DRILLS } from '../content/archeryPeople';
+import { trainingDrills } from '../content/archeryPeople';
 import { ARCHERY_RANGES } from '../world/archeryLayout';
 import './archery.css';
 
@@ -26,6 +26,7 @@ const orders = [['ready', 'Ready bow'], ['fire', 'Fire'], ['practise', 'Practise
 
 export function ArcheryControls({ view }: { view: RangeView | null }) {
   const layout = ARCHERY_RANGES[view?.rangeId ?? 'harappa'];
+  const drills = trainingDrills(layout);
   const header = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -257,9 +258,9 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
             </div>
             <select aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
               <option value="" disabled>Choose a drill</option>
-              {TRAINING_DRILLS.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
+              {drills.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
             </select>
-            {drill !== null && <Dialogue beats={TRAINING_DRILLS[drill]!.beats} onDone={() => setDrill(null)} />}
+            {drill !== null && <Dialogue beats={drills[drill]!.beats} onDone={() => setDrill(null)} />}
           </div>
         )}
       </div>

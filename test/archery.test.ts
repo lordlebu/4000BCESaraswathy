@@ -1,9 +1,11 @@
-import { drawProgress, weaponAnchors, weaponGeometry } from '../src/game/archeryPresentation';
+import { actionPalette, actionPose, arrowFrame, PracticeImpactArt, projectedAim, weaponAnchors, weaponGeometry } from '../src/game/archeryPresentation';
 import { describe, expect, it } from 'vitest';
-import { ArcheryRange, QUIVER, type ActorSpec, type RangeCommand } from '../src/world/archery';
+import { ArcheryRange, PHASE_SECONDS, QUIVER, type ActorSpec, type Impact, type RangeCommand } from '../src/world/archery';
 
-import { rangePeople } from '../src/content/archeryPeople';
+import { rangePeople, trainingDrills } from '../src/content/archeryPeople';
 import { HARAPPA_RANGE, LOTHAL_RANGE } from '../src/world/archeryLayout';
+import { APPEARANCE_KITS } from '../src/content/npcAppearance';
+import { recolourPixels } from '../src/game/recolour';
 
 const { cover: COVER, rack: RACK } = HARAPPA_RANGE;
 const mithra = (range: ArcheryRange) => range.actors.find(actor => actor.id === 'mithra')!;
@@ -317,20 +319,87 @@ describe('Twin Cities practice archery', () => {
   });
 });
 
-it('centres the nocked arrow on the string and draws it to the pose hand', () => {
-  for (const art of ['varuna', 'mithra', 'archery:other-trainee']) {
+it('keeps the fixed grip while the drawing hand, string and arrow move together', () => {
+  for (const body of ['varuna', 'mithra', 'traveller-adult-m']) {
     for (const facing of ['up', 'down', 'left', 'right'] as const) {
       for (const crouching of [false, true]) {
-        const anchor = weaponAnchors(art, { facing, crouching }, true);
-        const aimed = weaponGeometry(anchor, 1, 0, drawProgress({ phase: 'aim', age: 0 }));
-        const drawn = weaponGeometry(anchor, 1, 0, drawProgress({ phase: 'draw', age: 1 }));
-        expect(aimed.string).not.toEqual(drawn.string);
-        expect(drawn.string[0]).toBeCloseTo(anchor.hand[0]);
-        expect(drawn.string[1]).toBeCloseTo(anchor.hand[1]);
-        expect(Math.hypot(drawn.tip[0] - drawn.string[0], drawn.tip[1] - drawn.string[1])).toBeCloseTo(22);
+        const stance = { facing, crouching };
+        const anchor = weaponAnchors(body, stance, true);
+        const origin = { ...stance, x: 0, d: 0, z: 0 };
+        const target = { x: facing === 'left' ? -24 : 24, d: facing === 'up' ? -60 : 60, z: 24 };
+        const aim = projectedAim(origin, target);
+        const aimed = weaponGeometry(anchor, aim, 0);
+        const drawn = weaponGeometry(anchor, aim, 1);
+        expect(anchor.attachment).toBeDefined();
+        expect(aimed.grip).toEqual(drawn.grip);
+        expect(aimed.endA).toEqual(drawn.endA);
+        expect(aimed.endB).toEqual(drawn.endB);
+        expect(aimed.hand).toEqual(aimed.string);
+        expect(drawn.hand).toEqual(drawn.string);
+        expect(drawn.hand).not.toEqual(aimed.hand);
+        expect(drawn.frame).toBe(arrowFrame(...aim));
+        expect(Math.abs(Math.hypot(drawn.tip[0] - drawn.string[0], drawn.tip[1] - drawn.string[1]) - 18)).toBeLessThan(1.5);
       }
     }
   }
+});
+
+it('holds full draw indefinitely and separates the projectile on release or cancels on ceasefire', () => {
+  const range = new ArcheryRange('gate-a-draw');
+  const pose = () => actionPose(range.player);
+  range.command({ type: 'prepare' });
+  range.step();
+  expect(pose()).toMatchObject({ nocked: true, handPull: 0 });
+  for (let i = 0; i < 120; i++) range.step();
+  expect(pose()).toMatchObject({ nocked: true, handPull: 1, stringPull: 1 });
+  for (let i = 0; i < 120; i++) range.step();
+  expect(pose()).toMatchObject({ nocked: true, handPull: 1, stringPull: 1 });
+  range.command({ type: 'ceasefire' });
+  range.step();
+  expect(pose()).toMatchObject({ raised: false, nocked: false, handPull: 0 });
+  expect(range.arrows).toHaveLength(0);
+  range.command({ type: 'prepare' });
+  for (let i = 0; i < 100; i++) range.step();
+  range.command({ type: 'release' });
+  range.step();
+  expect(pose()).toMatchObject({ nocked: false, raised: true });
+  expect(range.arrows).toHaveLength(1);
+  const releasing = (age: number) => actionPose({ ...range.player, phase: 'release', age });
+  expect(releasing(PHASE_SECONDS.release).stringPull).toBe(0);
+  expect(releasing(PHASE_SECONDS.release).handPull).toBe(1);
+  expect(actionPose({ ...range.player, moving: true, prepared: true }).nocked).toBe(false);
+});
+
+it('reuses adult appearance swatches without changing neutral materials', () => {
+  const samples = ['harappan-m-01', 'harappan-m-03'].map(portrait =>
+    APPEARANCE_KITS.find(kit => kit.id === `${portrait}/traveller-adult-m`)!.look);
+  const pixels = samples.map(look => {
+    const rgba = Uint8Array.from([234, 149, 82, 255, 78, 68, 98, 255, 41, 26, 18, 255]);
+    recolourPixels(rgba, actionPalette(look));
+    return Array.from(rgba);
+  });
+  expect(pixels[0]!.slice(0, 4)).not.toEqual(pixels[1]!.slice(0, 4));
+  expect(pixels[0]!.slice(4, 8)).not.toEqual(pixels[1]!.slice(4, 8));
+  for (const rgba of pixels) expect(rgba.slice(8)).toEqual([41, 26, 18, 255]);
+});
+
+it('retains the newest visual impacts per target independently of transient misses', () => {
+  const art = new PracticeImpactArt({ perTarget: 2, looseCount: 1, looseSeconds: 1 });
+  const impact = (id: number, targetId?: Impact['targetId'], age = 0): Impact => ({
+    id, targetId, kind: targetId ? 'target' : 'ground', age, depth: 0,
+    point: { x: 0, d: 0, z: 0 }, previous: { x: 1, d: 1, z: 0 }
+  });
+  const records = [
+    impact(4, 'east'), impact(3, 'east'), impact(5, 'east'), impact(1, 'west'),
+    impact(6), impact(7), impact(8, undefined, 2)
+  ];
+  const ids = (visible: Impact[]) => visible.map(({ id }) => id);
+  expect(ids(art.visible(records))).toEqual([3, 5, 1, 7]);
+  expect(ids(art.visible(records))).toEqual([3, 5, 1, 7]);
+  expect(ids(art.visible([]))).toEqual([3, 5, 1]);
+  expect(records).toHaveLength(7);
+  art.clear();
+  expect(art.visible([])).toEqual([]);
 });
 
 it('uses Lothal spawn, targets, and cover through the shared archery simulation', () => {
@@ -339,6 +408,7 @@ it('uses Lothal spawn, targets, and cover through the shared archery simulation'
   expect(range.player).toMatchObject(LOTHAL_RANGE.spawns.varuna);
   expect(range.layout.targets[0]?.name).toBe('North reed target');
   expect(range.layout.solids[0]?.bounds).toEqual(LOTHAL_RANGE.cover);
+  expect(trainingDrills(LOTHAL_RANGE)[3]!.beats[0]).toContain('low timber screen');
   range.command({ type: 'target', target: 'north' });
   range.command({ type: 'prepare' });
   for (let i = 0; i < 100; ++i) range.step();

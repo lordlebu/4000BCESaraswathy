@@ -44,12 +44,14 @@ export interface RangeLayout {
   cover: Box;
   scenery: readonly Scenery[];
   stations: readonly Station[];
+  coverLabel: string;
   solids: readonly { bounds: Box; depth: number; kind: 'cover' | 'scenery' }[];
   art: {
     background: number;
     outside: GroundArt;
     border: GroundArt;
     floor: GroundArt;
+    groundPatches?: readonly { columns: readonly number[]; row: number; ground: GroundArt }[];
     boundary: 'brick' | 'timber';
     paving?: RangeArt & { patches: readonly { firstColumn: number; lastColumn: number; firstRow: number; lastRow: number }[] };
     cover: RangeArt | { fence: true };
@@ -85,6 +87,7 @@ const fixtures = (targets: readonly Target[], rack: GroundPoint, cover: Box, sce
 
 export const HARAPPA_RANGE = {
   id: 'harappa', map: RANGE_GATES.harappa.map, title: 'Archery Ground',
+  coverLabel: 'low brick cover',
   gate: { row: 13, columns: [8, 9] },
   art: {
     background: 0x8f9365, outside: { key: 'twins-ground', frame: 9 },
@@ -127,11 +130,23 @@ const lothalCover = box({ x: 334, d: 157 }, 19, 8, 0, 16);
 
 export const LOTHAL_RANGE = {
   id: 'lothal', map: RANGE_GATES.lothal.map, title: 'Lothal Archery Ground',
+  coverLabel: 'low timber screen',
   tile, width: tile * 16, depth: tile * 13, gate: { row: 12, columns: [7, 8] },
   bounds: { min: { x: inset, d: inset }, max: { x: tile * 16 - inset, d: tile * 13 - inset } },
   art: {
     background: 0x74895c, outside: { biome: 'wetland' }, border: { biome: 'plains' },
-    floor: { biome: 'settlement' }, boundary: 'timber', cover: { fence: true }, ...equipmentArt
+    floor: { biome: 'settlement' }, boundary: 'timber', cover: { fence: true }, ...equipmentArt,
+    groundPatches: [
+      { row: 1, columns: [1, 2, 3, 14], ground: { biome: 'plains' } },
+      { row: 2, columns: [1, 2, 14], ground: { biome: 'plains' } },
+      { row: 3, columns: [1, 14], ground: { biome: 'plains' } },
+      { row: 4, columns: [14], ground: { biome: 'wetland' } },
+      { row: 5, columns: [14], ground: { biome: 'plains' } },
+      { row: 8, columns: [1], ground: { biome: 'plains' } },
+      { row: 9, columns: [1, 2], ground: { biome: 'plains' } },
+      { row: 10, columns: [1, 2, 13, 14], ground: { biome: 'plains' } },
+      { row: 11, columns: [1, 2, 3, 12, 13, 14], ground: { biome: 'plains' } }
+    ]
   },
   spawns: {
     varuna: { x: 256, d: 239 }, mithra: { x: 208, d: 275 },
