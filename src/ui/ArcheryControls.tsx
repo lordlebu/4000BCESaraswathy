@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { EventBus } from '../game/EventBus';
-import type { ActorId, GroundPoint, RangeCommand, RangeView, TargetId } from '../world/archery';
+import type { ActorId, GroundPoint, RangeCommand, RangeView } from '../world/archery';
 import { Dialogue } from './Dialogue';
 import { Artwork } from './Artwork';
 import { strangerFaceBinding } from './StrangerFace';
@@ -160,8 +160,8 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
           {view?.result && <span className="archery-outcome">{view.result}</span>}
         </p>
         <div className="archery-actions" role="group" aria-label="Practice actions">
-          <select aria-label="Practice target" value={view?.target ?? 'east'}
-            onChange={event => send({ type: 'target', target: event.currentTarget.value as TargetId })}>
+          <select aria-label="Practice target" value={view?.target ?? layout.defaultTarget}
+            onChange={event => send({ type: 'target', target: event.currentTarget.value })}>
             {layout.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
           </select>
           {view?.preparing

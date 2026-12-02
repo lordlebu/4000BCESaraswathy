@@ -181,7 +181,7 @@ export class ArcheryRange {
         controllable: true, equipment: 'practice-bow', competency: 3 },
       ...extraActors
     ];
-    const target = layout.targets.at(-1)!.id;
+    const target = layout.defaultTarget;
     this.actors = roster.map(spec => makeArcher(spec, target));
     for (const actor of this.actors) this.resumeTraining(actor);
     this.footprints = [...layout.solids.map(solid => solid.bounds), ...layout.targetFootprints].map(bounds => ({
@@ -581,7 +581,7 @@ export class ArcheryRange {
           if (!switched) this.movement = command.vector;
           break;
         case 'target':
-          if (switched) break;
+          if (switched || !this.layout.targets.some(target => target.id === command.target)) break;
           if (player.target !== command.target) this.cancel(player);
           player.target = command.target;
           break;
@@ -609,6 +609,7 @@ export class ArcheryRange {
           for (const actor of this.selectedArchers()) this.resumeTraining(actor);
           break;
         case 'assign-target':
+          if (!this.layout.targets.some(target => target.id === command.target)) break;
           for (const actor of this.selectedArchers()) {
             this.suspendTraining(actor);
             if (actor.target !== command.target) {

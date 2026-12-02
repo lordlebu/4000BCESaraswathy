@@ -4,8 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { ArcheryRange, PHASE_SECONDS, QUIVER, type ActorSpec, type Impact, type RangeCommand } from '../src/world/archery';
 
 import { rangePeople, trainingDrills } from '../src/content/archeryPeople';
-import { HARAPPA_RANGE, LOTHAL_RANGE } from '../src/world/archeryLayout';
+import { rangeAtGate, rangeGateForMap } from '../src/content/archeryGround';
+import { npcWardrobe } from '../src/content/npcFactory';
+import { fieldMap, givenNames, npc, poi } from '../src/content/places';
+import { ARCHERY_RANGES, HARAPPA_RANGE, LOTHAL_RANGE } from '../src/world/archeryLayout';
 import { APPEARANCE_KITS } from '../src/content/npcAppearance';
+import { decorFrame, FEATURES, hasTileArt } from '../src/game/frames';
 import { recolourPixels } from '../src/game/recolour';
 
 const { cover: COVER, rack: RACK } = HARAPPA_RANGE;
@@ -23,6 +27,81 @@ const draw = (range: ArcheryRange) => {
   send(range, { type: 'prepare' });
   tick(range, 70);
 };
+
+describe.each(Object.values(ARCHERY_RANGES))('$title configuration', layout => {
+  it('matches the canon gate, regional names, wardrobe and scenery', () => {
+    const entrance = poi(layout.poi);
+    expect(entrance?.fieldMap).toBe(layout.map);
+    expect(fieldMap(layout.map)?.region).toBe(layout.region);
+    expect(rangeGateForMap(layout.map)).toBe(layout.poi);
+    expect(rangeAtGate(layout.map, layout.poi)).toBe(layout.id);
+    expect(rangeAtGate(layout.map, 'another-gate')).toBeUndefined();
+    const { culture, wardrobe } = layout.roster;
+    if (['dwarka', 'narmada', 'aravali'].includes(layout.id)) {
+      expect(entrance?.npcs.some(id => npc(id)?.language === culture)).toBe(true);
+    }
+    const roster = rangePeople('regional-practice', layout);
+    expect(roster).toEqual(rangePeople('regional-practice', layout));
+    expect(new Set(roster.map(({ actor }) => actor.name)).size).toBe(3);
+    for (const { actor, look } of roster) {
+      expect(givenNames[culture]).toContain(actor.name);
+      expect(npcWardrobe(culture, wardrobe)).toContain(look.body);
+      expect(APPEARANCE_KITS.some(kit => kit.culture === culture && kit.look.portraitId === look.portraitId &&
+        kit.look.body === look.body)).toBe(true);
+    }
+    for (const ground of [layout.art.floor, layout.art.border, layout.art.outside,
+      ...layout.art.groundPatches?.map(patch => patch.ground) ?? []]) {
+      if ('biome' in ground) expect(hasTileArt(ground.biome)).toBe(true);
+    }
+    for (const art of [layout.art.cover, ...layout.scenery.map(prop => prop.art)]) {
+      if ('feature' in art) expect(FEATURES[art.feature]?.frames[art.variant ?? 0]).toBeDefined();
+      if ('decor' in art) expect(decorFrame(art.decor, art.variant)).not.toBeNull();
+    }
+  });
+
+  it('uses local targets and can reach all marked positions', () => {
+    const ids = layout.targets.map(target => target.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain(layout.defaultTarget);
+    for (const id of layout.traineeTargets) expect(ids).toContain(id);
+    expect(layout.targetFootprints).toHaveLength(ids.length);
+    expect(layout.gate.row).toBe(layout.depth / layout.tile - 1);
+    for (const spawn of [layout.spawns.varuna, layout.spawns.mithra, layout.spawns.instructor, ...layout.spawns.trainees]) {
+      expect(spawn.x).toBeGreaterThanOrEqual(layout.bounds.min.x);
+      expect(spawn.x).toBeLessThanOrEqual(layout.bounds.max.x);
+      expect(spawn.d).toBeGreaterThanOrEqual(layout.bounds.min.d);
+      expect(spawn.d).toBeLessThanOrEqual(layout.bounds.max.d);
+      for (const bounds of [...layout.targetFootprints, ...layout.solids.map(solid => solid.bounds)]) {
+        expect(spawn.x >= bounds.min.x - 9 && spawn.x <= bounds.max.x + 9 &&
+          spawn.d >= bounds.min.d - 7 && spawn.d <= bounds.max.d + 7).toBe(false);
+      }
+    }
+    const range = new ArcheryRange('regional-practice', layout);
+    expect(range.view().target).toBe(layout.defaultTarget);
+    send(range, { type: 'target', target: 'unlisted-target' });
+    expect(range.view().target).toBe(layout.defaultTarget);
+    const selected = layout.traineeTargets[0];
+    send(range, { type: 'target', target: selected });
+    expect(range.view().target).toBe(selected);
+    send(range, { type: 'select', actorId: 'mithra' });
+    send(range, { type: 'assign-target', target: selected });
+    send(range, { type: 'assign-target', target: 'unlisted-target' });
+    expect(mithra(range).target).toBe(selected);
+    for (const station of layout.stations) {
+      send(range, station.id === 'entrance'
+        ? { type: 'order', order: 'withdraw' }
+        : { type: 'move-here', point: station });
+      tick(range, 320);
+      expect(mithra(range)).toMatchObject({ x: station.x, d: station.d });
+    }
+  });
+});
+
+it('draws separate Maru rosters for the same journey seed at Narmada and Aravali', () => {
+  const names = (layout: typeof ARCHERY_RANGES.narmada) =>
+    rangePeople('pinaka-playtest', layout).map(({ actor }) => actor.name);
+  expect(names(ARCHERY_RANGES.narmada)).not.toEqual(names(ARCHERY_RANGES.aravali));
+});
 
 describe('Twin Cities practice archery', () => {
   it('paces each shot through the full cycle and consumes only one arrow under repeated release', () => {

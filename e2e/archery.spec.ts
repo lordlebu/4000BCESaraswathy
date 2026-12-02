@@ -192,6 +192,41 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   expect(failures).toEqual([]);
 });
 
+const regionalGrounds = [
+  ['dwarka', 'poi_caravan_camp', 'The Caravan Ground', 'North Dwarka', 'ridge'],
+  ['narmada', 'poi_high_camp', 'The High Camp', 'Narmada', 'glade'],
+  ['aravali', 'poi_nomad_ground', 'Nomad Ground', 'Aravali', 'rise']
+] as const;
+
+for (const [region, poi, place, title, defaultTarget] of regionalGrounds) {
+  test(`regional ground ${title} opens at its canon entrance and restores the journey`, async ({ page }, info) => {
+    const failures: string[] = [];
+    page.on('pageerror', error => failures.push(error.message));
+    const map = `field_map_${region}`;
+    const localUrl = url.replace('field_map_twins', map);
+    await seedJourney(page, seed, { fieldMapId: map, characterId: 'mithra' });
+    await page.goto(localUrl + poi);
+    await expect(page.getByRole('heading', { name: place, exact: true })).toBeVisible({ timeout: 45_000 });
+    await enter(page);
+    await expect(page.getByRole('heading', { name: `${title} Archery Ground` })).toBeVisible();
+    await expect(target(page)).toHaveValue(defaultTarget);
+    await button(page, 'Prepare Shot').click();
+    await expect(button(page, 'Release')).toBeEnabled({ timeout: 15_000 });
+    await page.keyboard.press('KeyF');
+    await expect(page.getByTestId('varuna-ammo')).toHaveText('4 arrows');
+    await evidence(page, info, `${region}-archery-ground.png`);
+    await button(page, 'Exit Archery Ground').click();
+    await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible();
+    await enter(page);
+    await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
+    await page.goto(localUrl + '0,0');
+    await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
+    expect(failures).toEqual([]);
+  });
+}
+
 test.describe('touch Lothal range', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } });
 

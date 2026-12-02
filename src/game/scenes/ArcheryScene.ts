@@ -6,6 +6,7 @@ import targetUrl from '../../../assets/archery/target.png?url';
 import rackUrl from '../../../assets/archery/rack.png?url';
 import boundaryUrl from '../../../assets/archery/boundary.png?url';
 import boundaryEndUrl from '../../../assets/archery/boundary-end.png?url';
+import wagonUrl from '../../../assets/wanderers/sinauli-wagon-right.png?url';
 import anchors from '../../../assets/archery/anchors.json';
 import {
   ArcheryRange, TICK, type ActorId, type Archer, type GroundPoint, type RangeCommand
@@ -15,8 +16,9 @@ import { animFor, createCharacterAnimations, dyeSheet, figureScale, forgetSheet,
 import { rangePeople } from '../../content/archeryPeople';
 import { lookKey, type Look } from '../../content/looks';
 import type { RangeId } from '../../content/archeryGround';
-import { ARCHERY_RANGES, type GroundArt, type RangeArt } from '../../world/archeryLayout';
-import { OVERDRAW_SHEET, TERRAIN_SHEET, FENCE_SIDE, fenceFrame, overdrawFrame, tileFrame } from '../tileTextures';
+import { ARCHERY_RANGES, type GroundArt, type RangeArt, type SceneryArt } from '../../world/archeryLayout';
+import { DECOR_SHEET, FEATURE_SHEET, OVERDRAW_SHEET, TERRAIN_SHEET, FENCE_SIDE, fenceFrame, overdrawFrame, tileFrame } from '../tileTextures';
+import { decorFrame, FEATURES } from '../frames';
 import { actionPalette, actionPose, arrowFrame, drawingArmFor, poseColumn, poseRow, PracticeImpactArt,
   projectedAim, weaponAnchors, weaponGeometry } from '../archeryPresentation';
 import { recolourPixels } from '../recolour';
@@ -25,11 +27,22 @@ const POSES = 'range-archery-poses';
 const HANDS = 'range-drawing-hands';
 const ARROW = 'range-arrow';
 const PROP_URLS = {
-  'range-target': targetUrl, 'range-rack': rackUrl, 'range-boundary': boundaryUrl, 'range-boundary-end': boundaryEndUrl
+  'range-target': targetUrl, 'range-rack': rackUrl, 'range-boundary': boundaryUrl, 'range-boundary-end': boundaryEndUrl,
+  'range-parked-wagon': wagonUrl
 };
 const groundFrame = (art: GroundArt, shade = 0): RangeArt =>
   'biome' in art ? { key: TERRAIN_SHEET, frame: tileFrame(art.biome, shade) }
     : { key: art.key, frame: (art.frame ?? 0) + shade };
+
+function sceneryFrame(art: SceneryArt): RangeArt {
+  if ('plant' in art) return {
+    key: OVERDRAW_SHEET, frame: overdrawFrame(art.plant === 'reeds-wetland' ? 'wetland' : 'coast', art.variant) ?? 0
+  };
+  if ('feature' in art) return { key: FEATURE_SHEET, frame: FEATURES[art.feature]!.frames[art.variant ?? 0]! };
+  if ('decor' in art) return { key: DECOR_SHEET, frame: decorFrame(art.decor, art.variant)! };
+  if ('fence' in art) return { key: OVERDRAW_SHEET, frame: fenceFrame(FENCE_SIDE.south) };
+  return art;
+}
 
 const FOOT = { x: .5, y: 1 };
 const POSE_FOOT = { x: anchors.foot[0]! / anchors.cell[0]!, y: anchors.foot[1]! / anchors.cell[1]! };
@@ -216,7 +229,7 @@ export class ArcheryScene extends Phaser.Scene {
         const ground = groundFrame(edge ? art.border : patch?.ground ?? art.floor, shade);
         const x = (column + .5) * size, y = (row + .5) * size;
         this.add.image(x, y, ground.key, ground.frame).setDisplaySize(size, size).setVertexRoundMode('full').setDepth(-2);
-        if (edge && !entrance) {
+        if (art.boundary && edge && !entrance) {
           if (art.boundary === 'timber') {
             const sides = (row === 0 ? FENCE_SIDE.north : 0) | (row === rows - 1 ? FENCE_SIDE.south : 0)
               | (column === 0 ? FENCE_SIDE.west : 0) | (column === columns - 1 ? FENCE_SIDE.east : 0);
@@ -235,22 +248,19 @@ export class ArcheryScene extends Phaser.Scene {
       }
     }
 
-    const furnishing = (x: number, d: number, artRef: RangeArt, width: number) => {
-      this.add.ellipse(x, d - 2, width * .76, width * .20, 0x422a22, .19).setDepth(d - .2);
+    const furnishing = (x: number, d: number, artRef: RangeArt, width: number, shadow = true) => {
+      if (shadow) this.add.ellipse(x, d - 2, width * .76, width * .20, 0x422a22, .19).setDepth(d - .2);
       const image = this.add.image(x, d, artRef.key, artRef.frame).setOrigin(.5, 1).setDepth(d);
       image.setDisplaySize(width, width * image.frame.height / image.frame.width);
     };
     for (const prop of scenery) {
-      const picture = 'plant' in prop.art
-        ? { key: OVERDRAW_SHEET, frame: overdrawFrame(prop.art.plant === 'reeds-wetland' ? 'wetland' : 'coast', prop.art.variant) ?? 0 }
-        : prop.art;
-      furnishing(prop.x, prop.d, picture, prop.width);
+      furnishing(prop.x, prop.d, sceneryFrame(prop.art), prop.width, !('decor' in prop.art));
     }
 
     const coverWidth = cover.max.x - cover.min.x;
     const coverX = cover.min.x + coverWidth / 2;
     const coverD = cover.max.d;
-    const coverArt = 'fence' in art.cover ? { key: OVERDRAW_SHEET, frame: fenceFrame(FENCE_SIDE.south) } : art.cover;
+    const coverArt = sceneryFrame(art.cover);
     this.add.ellipse(coverX + 3, coverD, coverWidth + 10, 16, 0x684837, .35).setDepth(coverD - .3);
     this.add.image(coverX, coverD, coverArt.key, coverArt.frame).setOrigin(.5, 1)
       .setDisplaySize(coverWidth, 'fence' in art.cover ? coverWidth : cover.max.z + cover.max.d - cover.min.d).setDepth(coverD);
