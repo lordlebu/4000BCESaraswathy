@@ -1,0 +1,210 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { rangePeople } from '../content/archeryPeople';
+import {
+  DELIVERY, EXPEDITION_GOODS, FIRST_EXPEDITION, provisioned, requiredCargo, underway
+} from '../content/expedition';
+import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
+import { count, type Satchel } from '../content/satchel';
+import { KM_PER_TILE } from '../game/dayNight';
+import { EventBus } from '../game/EventBus';
+import { characterFor } from '../game/characters';
+import type { ExpeditionRecipient } from '../world/encounterMovement';
+import type { GroundPoint } from '../world/archeryLayout';
+import type { TravelCommand, TravelView } from '../world/expeditionTravel';
+import type { useFirstExpedition } from './useFirstExpedition';
+import { Artwork } from './Artwork';
+import { strangerFaceBinding } from './StrangerFace';
+import { bindingCandidates } from './visualBinding';
+import './archery.css';
+import './expedition.css';
+
+const DESTINATION = 'The Earthen Workshop';
+const send = (command: TravelCommand) => EventBus.emitEvent('expedition-command', command);
+
+export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
+  expedition: ReturnType<typeof useFirstExpedition>; satchel: Satchel; party?: ExpeditionParty; seed: string;
+}) {
+  const trip = expedition.trip!;
+  const members = 2 + (party?.recruits.length ?? 0);
+  const supplies = requiredCargo(members);
+  const trainees = useMemo(() => rangePeople(seed), [seed]);
+  const ready = Boolean(party && expedition.routeUsable && provisioned(trip.cargo, members));
+  return (
+    <section className="archery-controls expedition-controls" aria-label="Expedition preparation">
+      <header className="archery-header"><h1>Prepare expedition</h1></header>
+      <div className="archery-dock expedition-prep">
+        <h2>Harappa to {DESTINATION}</h2>
+        {underway(trip) ? <>
+          <p>The saved expedition cannot resume on this road. Bring the party and remaining cargo back to the Harappa gate.</p>
+          <button type="button" onClick={expedition.recover}>Recover at Harappa</button>
+        </> : <>
+          <p>{FIRST_EXPEDITION.name}{expedition.routeUsable &&
+            ` · ${((trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${expedition.hours.toFixed(1)} hours`}</p>
+          {party && <ul aria-label="Expedition members">
+            {EXPEDITION_WALKERS.map(id => <li key={id}>{characterFor(id).name} · {EXPEDITION_DUTIES[party.duties[id]]}</li>)}
+            {party.recruits.map(recruit => <li key={recruit.id}>
+              {trainees.find(({ profile }) => profile.key === recruit.id)?.actor.name} · {EXPEDITION_DUTIES[recruit.duty]}
+            </li>)}
+          </ul>}
+          {expedition.routeUsable ? <>
+            <table className="expedition-cargo">
+              <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Loaded / needed</th>
+                <th scope="col">Transfer</th></tr></thead>
+              <tbody>{EXPEDITION_GOODS.map(([id, label]) => (
+                <tr key={id}><th scope="row">{label}</th><td>{count(satchel, id)}</td>
+                  <td data-testid={id}>{count(trip.cargo, id)} / {supplies[id]}</td>
+                  <td><div className="archery-actions">
+                    <button type="button" aria-label={`Load ${label.toLowerCase()}`} disabled={!count(satchel, id)}
+                      onClick={() => expedition.load(id, 1)}>Load</button>
+                    <button type="button" aria-label={`Unload ${label.toLowerCase()}`} disabled={!count(trip.cargo, id)}
+                      onClick={() => expedition.load(id, -1)}>Unload</button>
+                  </div></td>
+                </tr>
+              ))}</tbody>
+            </table>
+            {party && !trip.issued && <button type="button" onClick={expedition.issue}>Issue starter supplies</button>}
+          </> : <p role="status">There is no continuous cart road to the workshop. The cart needs dry ground and must stay off the railway.</p>}
+          <div className="archery-actions">
+            <button type="button" disabled={!ready} onClick={expedition.depart}>Depart</button>
+            <button type="button" onClick={expedition.cancel}>Cancel preparation</button>
+          </div>
+        </>}
+      </div>
+    </section>
+  );
+}
+
+const directions = [
+  ['north', '↑', { x: 0, d: -1 }], ['west', '←', { x: -1, d: 0 }],
+  ['south', '↓', { x: 0, d: 1 }], ['east', '→', { x: 1, d: 0 }]
+] as const;
+const walkKeys: Record<string, GroundPoint> = {
+  KeyW: directions[0][2], ArrowUp: directions[0][2], KeyA: directions[1][2], ArrowLeft: directions[1][2],
+  KeyS: directions[2][2], ArrowDown: directions[2][2], KeyD: directions[3][2], ArrowRight: directions[3][2]
+};
+
+export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView | null; onRecover: () => void }) {
+  const dock = useRef<HTMLDivElement>(null);
+  const held = useRef(new Map<string | number, GroundPoint>());
+  const [roster, showRoster] = useState(false);
+  const [recipient, setRecipient] = useState<ExpeditionRecipient | null>(null);
+  const companions = view?.walkers.filter(actor => actor.id !== view.controlled) ?? [];
+  if (recipient?.type === 'individual' && !companions.some(actor => actor.id === recipient.actorId)) setRecipient(null);
+  const publishMovement = () => {
+    let x = 0, d = 0;
+    for (const vector of held.current.values()) { x += vector.x; d += vector.d; }
+    send({ type: 'move', vector: { x: Math.sign(x), d: Math.sign(d) } });
+  };
+
+  useLayoutEffect(() => {
+    const report = () => EventBus.emitEvent('expedition-inset',
+      dock.current ? window.innerHeight - dock.current.getBoundingClientRect().top : 140);
+    const observer = new ResizeObserver(report);
+    if (dock.current) observer.observe(dock.current);
+    window.addEventListener('resize', report);
+    report();
+    return () => { observer.disconnect(); window.removeEventListener('resize', report); };
+  }, []);
+
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      const vector = walkKeys[event.code];
+      if (!vector || event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      held.current.set(event.code, vector);
+      publishMovement();
+    };
+    const up = (event: KeyboardEvent) => { if (held.current.delete(event.code)) publishMovement(); };
+    const clear = () => { held.current.clear(); publishMovement(); };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', clear);
+      clear();
+    };
+  }, []);
+
+  const begin = (event: PointerEvent<HTMLButtonElement>, vector: GroundPoint) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    held.current.set(event.pointerId, vector);
+    publishMovement();
+  };
+  const end = (event: PointerEvent<HTMLButtonElement>) => {
+    if (held.current.delete(event.pointerId)) publishMovement();
+  };
+  const trip = view?.trip;
+  const arrived = trip?.phase === 'arrived';
+  return (
+    <section className="archery-controls expedition-controls" aria-label="Expedition travel">
+      <header className="archery-header"><h1>{trip?.phase === 'returning' ? 'Returning to Harappa' : DESTINATION}</h1></header>
+      {view?.controlled && <div className="archery-movement" role="group" aria-label="Expedition movement">
+        {directions.map(([direction, arrow, vector]) => <button type="button" key={direction} data-direction={direction}
+          aria-label={`Move ${direction}`} onPointerDown={event => begin(event, vector)} onPointerUp={end}
+          onPointerCancel={end} onLostPointerCapture={end}>{arrow}</button>)}
+      </div>}
+      <div ref={dock} className="archery-dock expedition-dock">
+        <p className="archery-result" role="status">
+          <strong>Gorur Gari</strong> <span data-testid="cart-state">{view?.state ?? 'Opening the road…'}</span>
+          {trip && <span data-testid="expedition-progress">Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
+        </p>
+        {trip && <p className="archery-result" aria-label="Expedition cargo">
+          {EXPEDITION_GOODS.map(([id, label]) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
+        </p>}
+        <div className="archery-actions">
+          <button type="button" disabled={!view || arrived || view.state === 'Travelling' || view.state === 'Route blocked'}
+            onClick={() => send({ type: 'continue' })}>Continue journey</button>
+          <button type="button" disabled={!view || !['Travelling', 'Waiting for the party'].includes(view.state)}
+            onClick={() => send({ type: 'halt' })}>Halt</button>
+          <button type="button" disabled={!view} onClick={() => send({ type: 'order', order: 'regroup', recipient: { type: 'all' } })}>
+            Regroup party
+          </button>
+          {trip?.phase !== 'returning' && <button type="button" disabled={!view} onClick={() => send({ type: 'return' })}>Return</button>}
+          {arrived && (trip.delivered ? <span role="status">Clay delivered</span> :
+            <button type="button" disabled={!count(trip.cargo, DELIVERY)} onClick={() => send({ type: 'deliver' })}>
+              Deliver clay
+            </button>)}
+          {view?.state === 'Route blocked' && <button type="button" onClick={onRecover}>Recover at Harappa</button>}
+          <button type="button" aria-expanded={roster} onClick={() => showRoster(value => !value)}>Party and orders</button>
+        </div>
+        {roster && view && <div className="expedition-order-panel">
+          <ul className="expedition-members" aria-label="Travelling party">
+            {view.walkers.map(actor => <li key={actor.id} className="expedition-member">
+              {actor.portraitId && <Artwork sources={bindingCandidates(strangerFaceBinding(actor.portraitId))}
+                width={28} height={28} alt="" />}
+              <div><strong>{actor.name}</strong><p>{EXPEDITION_DUTIES[actor.duty]} · {
+                actor.id === view.controlled ? 'In control' : actor.order ?? (actor.moving ? 'Walking' : 'Waiting')}</p></div>
+            </li>)}
+          </ul>
+          <div className="archery-actions">
+            <select aria-label="Travel controller" value={view.controlled ?? ''} onChange={event => {
+              const id = event.currentTarget.value;
+              held.current.clear();
+              send({ type: 'control', id: id === 'varuna' || id === 'mithra' ? id : null });
+            }}>
+              <option value="">Direct the party</option><option value="varuna">Control Varuna</option><option value="mithra">Control Mithra</option>
+            </select>
+            <select aria-label="Travel order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
+              onChange={event => {
+                const id = event.currentTarget.value;
+                setRecipient(id === 'all' ? { type: 'all' } : id ? { type: 'individual', actorId: id } : null);
+              }}>
+              <option value="">Choose recipient</option><option value="all">All companions</option>
+              {companions.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
+            </select>
+            <select aria-label="Travel order" value="" disabled={!recipient} onChange={event => {
+              const order = event.currentTarget.value;
+              if (recipient && (order === 'follow' || order === 'hold' || order === 'regroup')) send({ type: 'order', order, recipient });
+            }}>
+              <option value="">Order</option><option value="follow">Follow cart</option><option value="hold">Hold</option>
+              <option value="regroup">Regroup</option>
+            </select>
+          </div>
+        </div>}
+      </div>
+    </section>
+  );
+}

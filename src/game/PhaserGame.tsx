@@ -90,9 +90,11 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
 
     let rangeLoading = false;
     let rangeOpen = false;
+    let expeditionLoading = false;
+    let expeditionOpen = false;
     const enterArchery = async ({ seed, party }: UiToGame['enter-archery']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
-      if (rangeLoading || rangeOpen || !world.canEnterArchery()) return;
+      if (rangeLoading || rangeOpen || expeditionLoading || expeditionOpen || !world.canEnterArchery()) return;
       rangeLoading = true;
       try {
         const { ArcheryScene } = await import('./scenes/ArcheryScene');
@@ -123,6 +125,45 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       rangeOpen = false;
       EventBus.emitEvent('archery-visibility', { open: false });
     };
+    const enterExpedition = async ({ seed, party, trip }: UiToGame['enter-expedition']) => {
+      const world = instance.scene.getScene('WorldScene') as WorldScene;
+      if (rangeLoading || expeditionLoading || expeditionOpen || world.canEnterArchery() !== 'harappa') return;
+      expeditionLoading = true;
+      try {
+        const { ExpeditionScene } = await import('./scenes/ExpeditionScene');
+        if (game.current !== instance || world.canEnterArchery() !== 'harappa') return;
+        const terrain = world.expeditionLandscape(trip.route);
+        if (!instance.scene.keys.FirstExpedition) instance.scene.add('FirstExpedition', ExpeditionScene);
+        world.clearArcheryInput();
+        if (rangeOpen) {
+          instance.scene.stop('ArcheryRange');
+          rangeOpen = false;
+          EventBus.emitEvent('archery-visibility', { open: false });
+        } else instance.scene.sleep('WorldScene');
+        expeditionOpen = true;
+        EventBus.emitEvent('expedition-visibility', { open: true });
+        instance.scene.start('FirstExpedition', { seed, party, trip, ...terrain });
+      } catch (error) {
+        console.error('[expedition] could not open the road', error);
+        if (game.current !== instance) return;
+        if (expeditionOpen) instance.scene.wake('WorldScene');
+        expeditionOpen = false;
+        EventBus.emitEvent('expedition-visibility', { open: false, failed: true });
+      } finally {
+        expeditionLoading = false;
+      }
+    };
+    const exitExpedition = ({ travelled }: UiToGame['exit-expedition']) => {
+      if (!expeditionOpen) return;
+      expeditionOpen = false;
+      instance.scene.stop('FirstExpedition');
+      const world = instance.scene.getScene('WorldScene') as WorldScene;
+      world.finishExpedition(travelled);
+      instance.scene.wake('WorldScene');
+      EventBus.emitEvent('expedition-visibility', { open: false });
+    };
+    EventBus.onEvent('enter-expedition', enterExpedition);
+    EventBus.onEvent('exit-expedition', exitExpedition);
     EventBus.onEvent('enter-archery', enterArchery);
     EventBus.onEvent('exit-archery', exitArchery);
 
@@ -166,6 +207,8 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       EventBus.offEvent('zoom-changed', onZoom);
       EventBus.offEvent('enter-archery', enterArchery);
       EventBus.offEvent('exit-archery', exitArchery);
+      EventBus.offEvent('enter-expedition', enterExpedition);
+      EventBus.offEvent('exit-expedition', exitExpedition);
       game.current = null;
       // Held before destroying: `destroy` clears the reference, and this is the one canvas we know
       // belongs to this game, so removing it cannot take a newer mount's canvas with it.

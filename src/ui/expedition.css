@@ -1,0 +1,28 @@
+.stage[data-expedition="true"] > :not(.map-surface):not(.expedition-controls) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.expedition-prep, .expedition-dock { width: min(100%, 580px); }
+.expedition-prep { max-height: 78dvh; overflow: auto; gap: 8px; }
+
+.expedition-prep h2, .expedition-prep p, .expedition-prep ul, .expedition-order-panel p {
+  margin: 0;
+}
+
+.expedition-prep h2 { font: bold 17px Georgia, serif; }
+
+.expedition-cargo {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.expedition-cargo :is(th, td) { padding: 3px 4px; }
+.expedition-cargo tbody tr { border-top: 1px solid #d9c9a8; }
+.expedition-cargo tbody th { font-weight: normal; }
+.expedition-cargo .archery-actions { gap: 3px; }
+
+.expedition-order-panel { display: grid; gap: 6px; max-height: 36dvh; overflow: auto; }
+
+.expedition-controls select:disabled { opacity: .58; }

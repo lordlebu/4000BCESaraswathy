@@ -1,10 +1,12 @@
 import { tileHash } from './rng';
+import { acceptsRecipient, ENCOUNTER_TICK, limitedGroundStep, type ExpeditionRecipient } from './encounterMovement';
+export type { ExpeditionRecipient } from './encounterMovement';
 import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 
 import { box, HARAPPA_RANGE, type Box, type GroundPoint, type Position, type RangeLayout, type TargetId } from './archeryLayout';
 
 export const QUIVER = 5;
-export const TICK = 1 / 60;
+export const TICK = ENCOUNTER_TICK;
 export type { GroundPoint, TargetId } from './archeryLayout';
 const REPOSITION_OFFSETS = [
   { x: 0, d: -1 }, { x: 1, d: 0 }, { x: 0, d: 1 }, { x: -1, d: 0 },
@@ -19,7 +21,6 @@ type Order = ShootingOrder | PositionOrder;
 const shootingOrder = (order: Order | 'hold' | null): order is ShootingOrder =>
   order === 'ready' || order === 'fire' || order === 'practise';
 export type ActorId = string;
-export type ExpeditionRecipient = { type: 'all' } | { type: 'individual'; actorId: ActorId };
 export type RangeCommand =
   | { type: 'move'; vector: GroundPoint }
   | { type: 'stance' | 'prepare' | 'release' | 'replenish' | 'ceasefire' }
@@ -259,9 +260,7 @@ export class ArcheryRange {
 
   private walk(archer: Archer, vector: GroundPoint) {
     const limit = (archer.crouching ? 78 : 150) * TICK;
-    const divisor = Math.max(1, lengthOf(vector) / limit);
-    const dx = vector.x / divisor;
-    const dd = vector.d / divisor;
+    const { x: dx, d: dd } = limitedGroundStep(vector, limit);
     const bounds = this.layout.bounds;
     const across = { x: clamp(archer.x + dx, bounds.min.x, bounds.max.x), d: archer.d };
     const x = this.canTraverse(archer, archer, across) ? across.x : archer.x;
@@ -663,7 +662,7 @@ export class ArcheryRange {
           if (switched) break;
           const actors = command.type === 'order' ? this.selectedArchers() : this.commandable().filter(actor =>
             this.expeditionMembers.has(actor.id) &&
-              (command.recipient.type === 'all' || actor.id === command.recipient.actorId)
+              acceptsRecipient(command.recipient, actor.id, this.controlledId)
           );
           for (const actor of actors) this.orderActor(actor, command.order);
           break;
