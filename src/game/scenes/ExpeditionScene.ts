@@ -4,7 +4,7 @@ import { rangePeople } from '../../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
 import type { ActiveExpedition } from '../../content/expedition';
 import { stepCostOn } from '../../content/species';
-import type { World } from '../../world/types';
+import type { BiomeId, World } from '../../world/types';
 import { ENCOUNTER_TICK } from '../../world/encounterMovement';
 import { ExpeditionTravel, type TravelCommand, type TravelMember } from '../../world/expeditionTravel';
 import { EventBus } from '../EventBus';
@@ -15,12 +15,14 @@ import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
 import { lookKey } from '../../content/looks';
 import { characterFor } from '../characters';
 import { bakeTerrainProfile } from '../twinTerrainTextures';
-import { expeditionTerrainProfile } from '../twinTerrain';
+import { expeditionTerrainProfile, TERRAIN_STEP } from '../twinTerrain';
 import { TWIN_KEYS } from '../twinArt';
 import { offsetTravel, VEHICLE_PARTS, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
 
 const VEHICLE = 'expedition-vehicle';
 const TERRAIN = 'expedition-terrain';
+const VERGE_TONES = 'expedition-verge-tones';
+const ROAD = 'expedition-road-surface';
 const directionFrame = { down: 0, up: 1, right: 2, left: 3 };
 const componentRows = { cart: 0, ox: 1, yoke: 4, cargo: 5 } as const;
 type VehicleComponent = keyof typeof componentRows;
@@ -87,7 +89,7 @@ export class ExpeditionScene extends Phaser.Scene {
       .setOrigin(vehicleOrigin.x, vehicleOrigin.y).setScale(WALKER_SCALE));
     this.textures.get(VEHICLE).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.figures.clear();
-    for (const actor of members) {
+    for (const actor of this.travel.walkers) {
       createCharacterAnimations(this, actor.art);
       const sprite = this.add.sprite(0, 0, actor.art, 0).setOrigin(.5, 1).setScale(WALKER_SCALE);
       const shadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .45, TILE_SIZE * .17);
@@ -105,6 +107,8 @@ export class ExpeditionScene extends Phaser.Scene {
       this.rig.clear();
       this.terrainTiles = [];
       this.textures.remove(TERRAIN);
+      this.textures.remove(VERGE_TONES);
+      this.textures.remove(ROAD);
     });
     this.draw(0);
   }
@@ -113,6 +117,10 @@ export class ExpeditionScene extends Phaser.Scene {
     const { terrain, road, scenery } = layout;
     const atlas = bakeTerrainProfile(this, terrain, expeditionTerrainProfile(), TERRAIN);
     this.textures.get(atlas.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    bakeVergeTones(this, terrain);
+    this.add.image(0, 0, VERGE_TONES).setOrigin(0)
+      .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10);
+    bakeRoadSurface(this);
     this.terrainTiles = [];
     const connected = (x: number, y: number) => road.has(`${x},${y}`);
     for (const row of terrain.tiles) for (const tile of row) {
@@ -123,7 +131,11 @@ export class ExpeditionScene extends Phaser.Scene {
       const images = [add(atlas.key, atlas.frames[y]![x]!, 0)];
       if (tile.road) {
         const mask = runSides(x, y, connected);
-        images.push(tile.biome === 'settlement' ? add('twins-roads', 32 + mask, 70) : add(TWIN_KEYS.routes, mask, 70));
+        images.push(add(ROAD, mask, 65));
+        if (tile.biome === 'settlement' && (x + y * 2) % 3 !== 0) {
+          images.push(add('twins-surfaces', 0, 70)
+            .setDisplaySize(TILE_SIZE * .54, TILE_SIZE * .54).setOrigin(.5, .68).setAlpha(.67));
+        }
       }
       this.terrainTiles.push({ x, y, images });
     }
@@ -134,8 +146,8 @@ export class ExpeditionScene extends Phaser.Scene {
       const depth = footDepth(prop.d + prop.halfD);
       if (prop.solid) this.add.image(x, y, SHADOW_TEXTURE)
         .setDisplaySize(prop.halfX * 2 * TILE_SIZE, prop.halfD * 2 * TILE_SIZE).setDepth(depth - .07);
-      this.add.image(x, y + prop.halfD * TILE_SIZE, art.key, art.frame).setOrigin(.5, 1)
-        .setScale(art.scale).setDepth(depth);
+      this.add.image(x, y + prop.halfD * TILE_SIZE, art.key, art.frame).setOrigin(.5, art.base)
+        .setScale(art.scale).setDepth(depth).texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
   }
 
@@ -215,12 +227,72 @@ export class ExpeditionScene extends Phaser.Scene {
 }
 
 function sceneryArt(prop: TravelScenery) {
+  const potteryCourt = 'twins-nes-landmarks';
   switch (prop.kind) {
-    case 'workshop': return { key: TWIN_KEYS.objects, frame: 0, scale: 1.17 };
-    case 'home': return { key: TWIN_KEYS.housesDetail, frame: prop.variant, scale: 1.3 };
-    case 'tree': return { key: TWIN_KEYS.courtyard, frame: 0, scale: .78 };
-    case 'garden': return { key: TWIN_KEYS.details, frame: 8, scale: .64 };
-    case 'vessels': return { key: TWIN_KEYS.details, frame: 5 + prop.variant, scale: .72 };
-    case 'scrub': return { key: 'twins-shrubs', frame: prop.variant, scale: .42 };
+    case 'workshop': return { key: potteryCourt, frame: 0, scale: 3.2, base: 44 / 48 };
+    case 'home': return { key: 'twins-homes-painted', frame: Number(prop.variant === 1), scale: 1.13, base: 136 / 144 };
+    case 'tree': return { key: TWIN_KEYS.courtyard, frame: 0, scale: .77 + prop.variant * .085, base: 1 };
+    case 'garden': return { key: potteryCourt, frame: prop.variant % 2 ? 5 : 6, scale: 1.7, base: 44 / 48 };
+    case 'vessels': return { key: potteryCourt, frame: 1, scale: 1.66, base: 44 / 48 };
+    case 'shade': return { key: potteryCourt, frame: 3, scale: 2.1, base: 44 / 48 };
+    case 'grasses': return { key: potteryCourt, frame: prop.variant === 1 ? 15 : 10, scale: .62 + prop.variant * .14, base: 44 / 48 };
   }
+}
+
+const vergeColours: Partial<Record<BiomeId, readonly [number, number, number, number]>> = {
+  settlement: [180, 152, 110, 204], desert: [194, 173, 118, 204], plains: [158, 163, 108, 204],
+  hills: [157, 157, 115, 204]
+};
+
+function bakeVergeTones(scene: Phaser.Scene, terrain: World) {
+  const step = 12;
+  const atlas = scene.textures.createCanvas(VERGE_TONES, terrain.width * step, terrain.height * step)!;
+  const ctx = atlas.getContext();
+  const pixels = ctx.createImageData(atlas.width, atlas.height);
+  const colours = terrain.tiles.map(row => row.map(tile => vergeColours[tile.biome] ?? [170, 165, 112, 0]));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < pixels.height; y++) for (let x = 0; x < pixels.width; x++) {
+    const across = Phaser.Math.Clamp((x + .5) / step - .5 + Math.sin(y / 13) * .19, 0, terrain.width - 1);
+    const along = Phaser.Math.Clamp((y + .5) / step - .5 + Math.sin(x / 19) * .19, 0, terrain.height - 1);
+    const west = Math.floor(across), east = Math.ceil(across);
+    const north = Math.floor(along), south = Math.ceil(along);
+    const u = smooth(across - west), v = smooth(along - north);
+    const a = colours[north]![west]!, b = colours[north]![east]!;
+    const c = colours[south]![west]!, d = colours[south]![east]!;
+    for (let channel = 0; channel < 4; channel++) {
+      pixels.data[(y * pixels.width + x) * 4 + channel] =
+        (a[channel]! * (1 - u) + b[channel]! * u) * (1 - v) + (c[channel]! * (1 - u) + d[channel]! * u) * v;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  atlas.refresh();
+  atlas.setFilter(Phaser.Textures.FilterMode.NEAREST);
+}
+
+// A broad worn shoulder follows the linked road segments and fades into the existing ground.
+// Keep the same width at frame edges so bends and straight stretches join without seams.
+function bakeRoadSurface(scene: Phaser.Scene) {
+  const size = 32;
+  const atlas = scene.textures.createCanvas(ROAD, size * 16, size)!;
+  const ctx = atlas.getContext();
+  for (let mask = 0; mask < 16; mask++) {
+    const pixels = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const dx = x + .5 - size / 2;
+      const dy = y + .5 - size / 2;
+      let distance = Math.hypot(dx, dy);
+      for (const [side, [ax, ay]] of TERRAIN_STEP.entries()) {
+        if ((mask & (1 << side)) && dx * ax + dy * ay >= 0) {
+          distance = Math.min(distance, Math.abs(dx * ay - dy * ax));
+        }
+      }
+      const variation = (Math.floor(x / 2) * 7 + Math.floor(y / 2) * 11) % 5;
+      const alpha = Math.round(196 * Math.min(1, Math.max(0, (14.2 + variation * .28 - distance) / 5)));
+      pixels.data.set([185 + variation * 2, 150 + variation * 2, 111 + variation, alpha], (y * size + x) * 4);
+    }
+    ctx.putImageData(pixels, mask * size, 0);
+    atlas.add(mask, 0, mask * size, 0, size, size);
+  }
+  atlas.refresh();
+  atlas.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }

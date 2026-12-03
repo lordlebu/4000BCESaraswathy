@@ -63,6 +63,9 @@ test.describe('desktop workshop expedition', () => {
     await button(page, 'Deliver clay').click({ timeout: 55_000 });
     await expect(page.getByRole('status').filter({ hasText: 'Clay delivered' })).toBeVisible();
     expect((await saved(page)).activeExpedition.delivered).toBe(true);
+    const workshop = info.outputPath('earthen-workshop.png');
+    await page.screenshot({ path: workshop });
+    await info.attach('earthen-workshop', { path: workshop, contentType: 'image/png' });
     await button(page, 'Return').click();
     await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 55_000 });
     await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');

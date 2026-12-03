@@ -4,7 +4,8 @@ import { acceptsRecipient, ENCOUNTER_TICK, limitedGroundStep, separation, type E
 import type { GroundPoint } from './archeryLayout';
 import type { Point, Tile, World } from './types';
 import {
-  buildExpeditionLayout, offsetTravel, overlapsFootprint, PARTY_SPACING, vehicleFootprints, WALKER_CLEARANCE,
+  buildExpeditionLayout, cartGroundUnder, footprintsOverlap, offsetTravel, overlapsFootprint, PARTY_SPACING,
+  vehicleFootprints, WALKER_CLEARANCE,
   type ExpeditionLayout, type TravelFacing, type TravelFootprint
 } from './expeditionLayout';
 import { findPath } from './pathfind';
@@ -50,6 +51,9 @@ const formations: Record<ExpeditionDuty, number> = {
 const NAV_SCALE = 2;
 const navPoint = (p: GroundPoint): Point => ({ x: Math.floor(p.x * NAV_SCALE), y: Math.floor(p.d * NAV_SCALE) });
 const navCentre = ({ x, y }: Point): GroundPoint => ({ x: (x + .5) / NAV_SCALE, d: (y + .5) / NAV_SCALE });
+const fallbackOffsets = Array.from({ length: 13 * 13 }, (_, i) => ({ x: (i % 13 - 6) / 2, d: (Math.floor(i / 13) - 6) / 2 }))
+  .filter(({ x, d }) => x * x + d * d <= 3.2 ** 2)
+  .sort((a, b) => Math.hypot(a.x, a.d) - Math.hypot(b.x, b.d));
 
 export class ExpeditionTravel {
   readonly walkers: TravelWalker[];
@@ -62,6 +66,7 @@ export class ExpeditionTravel {
   private motion = { x: 0, d: 0 };
   private returnTarget: number | null = null;
   private readonly solids: readonly TravelFootprint[];
+  private readonly placementBlocked: boolean;
   private vehicle: readonly TravelFootprint[];
   private turning: readonly TravelFootprint[] = [];
   private formationFacing: Facing;
@@ -80,13 +85,25 @@ export class ExpeditionTravel {
     this.vehicle = vehicleFootprints(this.cart, this.cartFacing);
     this.solids = this.layout.scenery.filter(prop => prop.solid);
     this.state = trip.phase === 'arrived' ? 'At the workshop' : 'Halted';
-    this.walkers = members.map(member => ({ ...member, ...this.cart, facing: 'down', moving: false, order: null }));
-    // Spawn sequentially so the same reserved space cannot be used by two walkers.
-    const placed: TravelWalker[] = [];
-    for (const [i, walker] of this.walkers.entries()) {
-      Object.assign(walker, this.spot(walker, i, placed));
-      placed.push(walker);
+    this.walkers = [];
+    for (const [i, member] of members.entries()) {
+      const walker: TravelWalker = { ...member, ...this.cart, facing: 'down', moving: false, order: null };
+      const start = this.spot(walker, i, this.walkers);
+      if (start) this.walkers.push({ ...walker, ...start });
     }
+    this.placementBlocked = this.walkers.length !== members.length;
+    if (this.placementBlocked || !this.vehicleClear(this.vehicle)) this.blockRoute();
+  }
+
+  private vehicleClear(parts: readonly TravelFootprint[]) {
+    return parts.every(part => cartGroundUnder(this.layout.terrain.tiles, part) &&
+      !this.solids.some(prop => footprintsOverlap(prop, part)));
+  }
+
+  private blockRoute() {
+    this.running = false;
+    this.turning = [];
+    this.state = 'Route blocked';
   }
 
   private standable(pos: GroundPoint) {
@@ -102,9 +119,19 @@ export class ExpeditionTravel {
       [along, side], [along, -side], [-.85, side], [-.85, -side],
       [-1.48, -.75], [-1.48, .75], [.08, -1.72], [.08, 1.72], [1.65, -1.38], [1.65, 1.38]
     ];
-    return slots.map(([longitudinal, lateral]) => offsetTravel(this.cart, this.formationFacing, longitudinal!, lateral!))
-      .find(pos => this.standable(pos) && !this.turning.some(part => overlapsFootprint(pos, part, WALKER_CLEARANCE)) &&
-        occupied.every(other => separation(pos, other) >= PARTY_SPACING + .06)) ?? walker;
+    const available = (pos: GroundPoint) => this.standable(pos) &&
+      !this.turning.some(part => overlapsFootprint(pos, part, WALKER_CLEARANCE)) &&
+      occupied.every(other => separation(pos, other) >= PARTY_SPACING + .06);
+    for (const [longitudinal, lateral] of slots) {
+      const pos = offsetTravel(this.cart, this.formationFacing, longitudinal!, lateral!);
+      if (available(pos)) return pos;
+    }
+    if (available(walker) && separation(this.cart, walker) <= 3.2) return { x: walker.x, d: walker.d };
+    for (const offset of fallbackOffsets) {
+      const pos = { x: this.cart.x + offset.x, d: this.cart.d + offset.d };
+      if (available(pos)) return pos;
+    }
+    return undefined;
   }
 
   command(command: TravelCommand) {
@@ -165,6 +192,10 @@ export class ExpeditionTravel {
 
   private advanceCart() {
     if (this.trip.phase === 'returned') return;
+    if (this.placementBlocked) {
+      this.blockRoute();
+      return;
+    }
     if (!this.running) {
       if (this.state !== 'Route blocked') this.state = this.trip.phase === 'arrived' ? 'At the workshop' : 'Halted';
       return;
@@ -177,8 +208,7 @@ export class ExpeditionTravel {
     const tile = route[next];
     const ground = tile && this.world.tiles[tile.y]?.[tile.x];
     if (!cartGround(ground) || (!ground?.road && next !== 0 && next !== route.length - 1)) {
-      this.running = false;
-      this.state = 'Route blocked';
+      this.blockRoute();
       return;
     }
     const destination = this.layout.checkpoints[next]!;
@@ -187,17 +217,15 @@ export class ExpeditionTravel {
     const step = limitedGroundStep(vector, 1.55 * ENCOUNTER_TICK);
     const position = { x: this.cart.x + step.x, d: this.cart.d + step.d };
     const parts = vehicleFootprints(position, direction);
+    if (!this.vehicleClear(parts)) {
+      this.blockRoute();
+      return;
+    }
     this.formationFacing = direction;
     this.turning = direction === this.cartFacing ? [] : parts;
     if (this.walkers.some(walker => separation(this.cart, walker) > 3.6 ||
         parts.some(part => overlapsFootprint(walker, part, WALKER_CLEARANCE)))) {
       this.state = 'Waiting for the party';
-      return;
-    }
-    if (parts.some(part => this.solids.some(prop =>
-      Math.abs(prop.x - part.x) < prop.halfX + part.halfX && Math.abs(prop.d - part.d) < prop.halfD + part.halfD))) {
-      this.running = false;
-      this.state = 'Route blocked';
       return;
     }
     this.state = 'Travelling';
@@ -224,6 +252,12 @@ export class ExpeditionTravel {
         walker.moving = false;
       } else {
         const destination = this.spot(walker, index, reserved);
+        if (!destination) {
+          this.detours.delete(walker.id);
+          reserved.push(walker);
+          walker.moving = false;
+          continue;
+        }
         reserved.push(destination);
         let waypoint = this.detours.get(walker.id);
         if (waypoint && !this.standable(waypoint)) {
