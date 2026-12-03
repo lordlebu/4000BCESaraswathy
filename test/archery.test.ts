@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ArcheryRange, PHASE_SECONDS, QUIVER, type ActorSpec, type Impact, type RangeCommand } from '../src/world/archery';
 
 import { rangePeople, trainingDrills } from '../src/content/archeryPeople';
+import { EXPEDITION_TRAINEES, type ExpeditionParty } from '../src/content/expeditionParty';
 import { rangeAtGate, rangeGateForMap } from '../src/content/archeryGround';
 import { npcWardrobe } from '../src/content/npcFactory';
 import { fieldMap, givenNames, npc, poi } from '../src/content/places';
@@ -104,6 +105,53 @@ it('draws separate Maru rosters for the same journey seed at Narmada and Aravali
 });
 
 describe('Twin Cities practice archery', () => {
+  it('executes expedition orders only for current, uncontrolled members independently of range selection', () => {
+    const seed = 'expedition-rehearsal';
+    const range = new ArcheryRange(seed, HARAPPA_RANGE, rangePeople(seed).map(({ actor }) => actor));
+    const [first, second] = EXPEDITION_TRAINEES;
+    const recruited = range.actors.find(actor => actor.id === first.actorId)!;
+    const other = range.actors.find(actor => actor.id === second.actorId)!;
+    const party: ExpeditionParty = {
+      duties: { varuna: 'leadership', mithra: 'scouting' }, recruits: [{ id: first.id, duty: 'archery' }]
+    };
+    const follow = { type: 'expedition-order', order: 'follow' } as const;
+    const all = { type: 'all' } as const;
+    const individual = (actorId: string) => ({ type: 'individual', actorId } as const);
+    send(range, { type: 'select-group' });
+    const selected = range.view().selectedIds;
+
+    send(range, { ...follow, recipient: all });
+    expect(mithra(range).order).toBeNull();
+    range.setExpeditionParty(party);
+    send(range, { ...follow, recipient: individual(other.id) });
+    send(range, { ...follow, recipient: individual(range.player.id) });
+    expect(other.order).toBeNull();
+    expect(range.player.order).toBeNull();
+
+    send(range, { ...follow, recipient: all });
+    expect(mithra(range).order).toBe('follow');
+    expect(recruited.order).toBe('follow');
+    expect(range.player.order).toBeNull();
+    expect(other.order).toBeNull();
+
+    send(range, { type: 'expedition-order', order: 'hold', recipient: individual('mithra') });
+    expect(mithra(range).order).toBeNull();
+    expect(recruited.order).toBe('follow');
+
+    range.command({ ...follow, recipient: individual(recruited.id) });
+    range.setExpeditionParty({ ...party, recruits: [] });
+    tick(range);
+    expect(recruited.order).toBeNull();
+    expect(range.view().actors.find(actor => actor.id === recruited.id)?.status).toBe('Resting');
+    send(range, { ...follow, recipient: all });
+    expect(recruited.order).toBeNull();
+    expect(range.view().selectedIds).toEqual(selected);
+
+    send(range, { type: 'order', order: 'follow' });
+    expect(recruited.order).toBe('follow');
+    expect(other.order).toBe('follow');
+  });
+
   it('paces each shot through the full cycle and consumes only one arrow under repeated release', () => {
     const range = new ArcheryRange('shots');
     expect(range.player.phase).toBe('ready');

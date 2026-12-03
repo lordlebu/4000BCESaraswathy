@@ -16,6 +16,9 @@ import { bindNpcAppearances, rememberNpcAppearance } from '../src/content/npcApp
 import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
 import { hasLeftArrival } from '../src/content/encounterState';
 import { eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
+import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
+import { rangePeople } from '../src/content/archeryPeople';
+import { ENKIDU_FOLLOWS, ENKIDU_JOINED } from '../src/content/enkidu';
 
 const SEED = 'save-test';
 
@@ -29,6 +32,57 @@ function writeRaw(payload: unknown): void {
 }
 
 describe('current journeys', () => {
+  it('round trips an optional expedition without changing the walker, Enkidu or recruited profiles', () => {
+    const journal = {};
+    const before = loadJourney(SEED);
+    writeRaw({ ...before, characterId: 'mithra', flags: [ENKIDU_JOINED, ENKIDU_FOLLOWS] });
+    expect(loadJourney(SEED).expeditionParty).toBeUndefined();
+    expect(changeExpeditionParty(undefined, { type: 'invite', id: EXPEDITION_TRAINEES[0].id })).toBeUndefined();
+    let party = changeExpeditionParty(undefined, { type: 'form' })!;
+
+    bindNpcAppearances(SEED, journal);
+    const trainees = EXPEDITION_TRAINEES.map(({ id, actorId }) => {
+      const person = rangePeople(SEED).find(({ profile }) => profile.key === id)!;
+      expect(person.actor.id).toBe(actorId);
+      return person;
+    });
+    for (const { profile, look } of trainees) rememberNpcAppearance(journal, profile.key, look);
+    for (const { id } of EXPEDITION_TRAINEES) party = changeExpeditionParty(party, { type: 'invite', id })!;
+    const { id } = EXPEDITION_TRAINEES[0];
+    expect(changeExpeditionParty(party, { type: 'invite', id })).toBe(party);
+    expect(changeExpeditionParty(party, { type: 'form' })).toBe(party);
+    const assigned = changeExpeditionParty(party, { type: 'assign', id, duty: 'supplies' })!;
+    expect(assigned.recruits).toEqual([{ id, duty: 'supplies' }, { id: EXPEDITION_TRAINEES[1].id, duty: 'archery' }]);
+    const reassigned = changeExpeditionParty(assigned, { type: 'assign', id: 'mithra', duty: 'leadership' })!;
+    expect(reassigned.duties.mithra).toBe('leadership');
+    saveJourney(SEED, { ...loadJourney(SEED), expeditionParty: reassigned, npcAppearances: journal });
+
+    const restored = loadJourney(SEED);
+    expect(restored).toMatchObject({ characterId: 'mithra', flags: [ENKIDU_JOINED, ENKIDU_FOLLOWS], expeditionParty: reassigned });
+    bindNpcAppearances(SEED, restored.npcAppearances ?? {});
+    expect(rangePeople(SEED).filter(({ profile }) => trainees.some(person => person.profile.key === profile.key))).toEqual(trainees);
+    const dismissed = changeExpeditionParty(restored.expeditionParty, { type: 'dismiss', id })!;
+    expect(dismissed.recruits).toEqual([reassigned.recruits[1]]);
+    expect(changeExpeditionParty(dismissed, { type: 'assign', id, duty: 'scouting' })).toBe(dismissed);
+  });
+
+  it('keeps valid expedition entries when older or malformed data includes duplicate or ineligible recruits', () => {
+    const before = loadJourney(SEED);
+    const [first, second] = EXPEDITION_TRAINEES;
+    writeRaw({ ...before, discovered: ['9,3'], expeditionParty: {
+      duties: { varuna: 'retired-duty', mithra: 'archery' },
+      recruits: [null, { id: 'npc_enkidu', duty: 'scouting' }, { id: first.id, duty: 'scouting' },
+        { id: first.id, duty: 'leadership' }, { id: second.id, duty: 'invalid' }, { id: second.id, duty: 'supplies' }]
+    } });
+    expect(loadJourney(SEED)).toMatchObject({
+      discovered: ['9,3'],
+      expeditionParty: {
+        duties: { varuna: 'leadership', mithra: 'archery' },
+        recruits: [{ id: first.id, duty: 'scouting' }, { id: second.id, duty: 'supplies' }]
+      }
+    });
+  });
+
   it.each(fieldMaps.map(({ id }) => id))('restores NPC identity and compact history on %s', (map) => {
     const before = loadJourney(SEED);
     const journal = {};

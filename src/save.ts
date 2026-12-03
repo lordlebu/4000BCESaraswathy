@@ -5,6 +5,7 @@ import { type Progress, emptyProgress } from './journey';
 import type { DiaryEventEntry, EventOrigin } from './content/diaryEvents';
 import { readEncounters, type EncounterState } from './content/encounterState';
 import { readNpcAppearances, type NpcAppearanceJournal } from './content/npcAppearance';
+import { readExpeditionParty, type ExpeditionParty } from './content/expeditionParty';
 import { JOURNEY_VERSION, journeyStorageKey as key } from './storageKeys';
 
 /** The current journey and its cached ground share a storage lifecycle. */
@@ -31,6 +32,8 @@ export interface Journey {
   fieldMapId?: string;
   /** The last safe overworld tile while visiting the Twin Cities practice range. */
   returnToArcheryEntrance?: true;
+  /** Absent until the player forms a party. Practice state stays in the range session. */
+  expeditionParty?: ExpeditionParty;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -267,6 +270,7 @@ export function loadJourney(seed: string): Journey {
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
       fieldMapId: typeof parsed.fieldMapId === 'string' ? parsed.fieldMapId : undefined,
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
+      expeditionParty: readExpeditionParty(parsed.expeditionParty),
       discovered: readIds(parsed.discovered),
       reached: parsed.reached === true,
       collection: readCollection(parsed.collection),

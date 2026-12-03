@@ -1,4 +1,5 @@
 import type { RangeCommand, RangeView } from '../world/archery';
+import type { ExpeditionParty } from '../content/expeditionParty';
 // The one seam between React and Phaser.
 //
 // React owns the DOM chrome — journal, seed field, buttons. Phaser owns the canvas. Neither
@@ -253,9 +254,10 @@ export interface GameToUi {
  * sketch recorded an otter.
  */
 export interface UiToGame {
-  'enter-archery': { seed: string };
+  'enter-archery': { seed: string; party?: ExpeditionParty };
   'exit-archery': undefined;
   'archery-command': RangeCommand;
+  'archery-expedition-party': ExpeditionParty | undefined;
   'archery-layout': { top: number; bottom: number };
   'archery-pick-point': { enabled: boolean };
   'twin-knowledge': { completed: string[]; flags?: string[] };

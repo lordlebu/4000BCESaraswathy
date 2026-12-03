@@ -2,7 +2,9 @@ import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
 import type { RangeView } from '../world/archery';
 import { RecoveryScreen } from './Fallback';
 import type { EncounterState } from '../content/encounterState';
-import { bindNpcAppearances } from '../content/npcAppearance';
+import { bindNpcAppearances, rememberNpcAppearance } from '../content/npcAppearance';
+import type { NpcLook } from '../content/looks';
+import { changeExpeditionParty, type ExpeditionChange } from '../content/expeditionParty';
 import { ENKIDU_ID, ENKIDU_STRANGER } from '../content/enkidu';
 import { useDiscoveryNotices } from './useDiscoveryNotices';
 // Layout and shared state. The map is a sibling, not a child — React never renders a tile.
@@ -178,6 +180,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const initialJourney = useRef(loadJourney(seedFromUrl()));
   const [archeryOpen, setArcheryOpen] = useState(false);
   const [archeryView, setArcheryView] = useState<RangeView | null>(null);
+  const expedition = useRef(initialJourney.current.expeditionParty);
+  const [party, setParty] = useState(expedition.current);
   const returnToArchery = useRef(initialJourney.current.returnToArcheryEntrance);
   const flushJourney = useRef<() => void>(() => {});
   /** Where this map's places landed, from the scene's `world-ready`. See `settling`. */
@@ -206,6 +210,16 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const encounters = useRef<EncounterState | undefined>(initialJourney.current.encounters);
   const npcAppearances = useRef(initialJourney.current.npcAppearances ?? {});
   bindNpcAppearances(seed, npcAppearances.current);
+  const updateParty = useCallback((change: ExpeditionChange, look?: NpcLook) => {
+    const next = changeExpeditionParty(expedition.current, change);
+    if (next === expedition.current) return false;
+    if (change.type === 'invite' && look) rememberNpcAppearance(npcAppearances.current, change.id, look);
+    expedition.current = next;
+    setParty(next);
+    EventBus.emitEvent('archery-expedition-party', next);
+    flushJourney.current();
+    return true;
+  }, []);
   // Who is walking. Part of the journey rather than a setting: a save belongs to a traveller, so
   // the URL only decides it when the save has nothing to say.
   const [characterId, setCharacterId] = useState(
@@ -607,7 +621,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // second otherwise, and the journey is not worth a synchronous write that often.
   const savedDiaryEvents = useRef(diaryEvents);
   useEffect(() => {
-    const flush = () =>
+    const flush = () => {
+      if (latest.current.journeyEpoch !== journeyEpoch) return;
       saveJourney(seed, {
         characterId,
         discovered: discovered.current,
@@ -618,6 +633,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         nodesByMap,
         fieldMapId,
         returnToArcheryEntrance: returnToArchery.current,
+        expeditionParty: expedition.current,
         // The scene owns the clock and reports it with each step; this is only where it is kept
         // so the next boot can hand it back. Nought until the first tile is entered.
         travelled: travelledRef.current,
@@ -635,6 +651,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         flags: journeyFlags.current,
         pinned: pinned ?? undefined
       });
+    };
     flushJourney.current = flush;
     if (savedDiaryEvents.current !== diaryEvents) {
       savedDiaryEvents.current = diaryEvents;
@@ -647,7 +664,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, [seed, collection, reached, progress, satchel, nodesByMap, fieldMapId, pinned, diaryEvents]);
+  }, [seed, journeyEpoch, characterId, collection, reached, progress, satchel, nodesByMap, fieldMapId, pinned, diaryEvents]);
 
   /**
    * What the person being talked to is, if they are also somebody who walks a circuit.
@@ -743,6 +760,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     setCollection(emptyCollection());
     const loaded = loadJourney(next);
     returnToArchery.current = loaded.returnToArcheryEntrance;
+    expedition.current = loaded.expeditionParty;
+    setParty(loaded.expeditionParty);
     setJourneyEpoch(++latest.current.journeyEpoch);
     setTargetDiscoveryId(null);
     setProgress(loaded.progress);
@@ -1194,7 +1213,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         label: 'Enter Archery Ground',
         mark: '➶',
         blocked: null,
-        onDo: () => EventBus.emitEvent('enter-archery', { seed })
+        onDo: () => EventBus.emitEvent('enter-archery', { seed, party: expedition.current })
       }] : []),
       {
         id: 'take',
@@ -1731,7 +1750,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           characterId={characterId}
         />
       )}
-      {archeryOpen && <Suspense fallback={null}><ArcheryControls view={archeryView} /></Suspense>}
+      {archeryOpen && <Suspense fallback={null}>
+        <ArcheryControls view={archeryView} seed={seed} party={party} updateParty={updateParty} />
+      </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
 
       {journey && fieldMap(journey.from) && fieldMap(journey.to) && (
@@ -1792,6 +1813,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           // seed rather than wiping this one. Setting out for the first time keeps the seed the visit
           // arrived on -- a random one, or the one a shared link carried.
           const next = hasBegun(initialJourney.current) ? freshSeed() : seed;
+          if (next !== seed) flushJourney.current();
           clearJourney(next);
           generate(next);
           // A new walk starts where the address asks, else on the opening map -- never on the map

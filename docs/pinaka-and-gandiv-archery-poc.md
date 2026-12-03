@@ -34,6 +34,12 @@ Five practice grounds use Varuna’s Field Diary’s top-down camera, which foll
 
 Standing overworld frames for Varuna and Mithra both measure 40 px of visible height. The previous standing bow frames measured 35–36 px. The art builder now fits all standing action frames to 40 px at the same foot anchor. Crouched frames retain the stance proportions from the source.
 
+## Expedition party
+
+Open **Expedition party** at Harappa and form a party with Varuna and Mithra. Talk with either of the resident trainees to invite them. A member’s conversation offers Leadership, Scouting, Archery and Supply handling duties. The roster shows who is available, who is controlled and each companion’s current activity. Use the roster’s position order to Follow, Hold, Regroup or Withdraw with one companion or the whole party. Dismissing a trainee returns them to ordinary practice.
+
+The journey stores only stable recruit IDs and duties, and the existing appearance journal retains the trainees’ kits. The next visit uses the same generated profiles and starts a fresh practice session. Duties describe the assembly roster. The courtyard rehearses party movement while Enkidu’s overworld choices use their existing journey flags.
+
 ## Review
 
 The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify the outputs with `python tools/build-archery-art.py --check`. Run `npm run typecheck` and `npx vitest run test/archery.test.ts` to check canon entrances, roster compatibility, target IDs and station access for all five layouts. Run `npm run test:e2e -- e2e/archery.spec.ts` for Harappa desktop, Lothal touch, and the three regional entrance, shot and return scenarios. Set `PINAKA_RECORD_VIDEO=1` to keep gameplay recordings for review.

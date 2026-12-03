@@ -1,4 +1,5 @@
 import { tileHash } from './rng';
+import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 
 import { box, HARAPPA_RANGE, type Box, type GroundPoint, type Position, type RangeLayout, type TargetId } from './archeryLayout';
 
@@ -13,10 +14,12 @@ const REPOSITION_OFFSETS = [
 type Phase = 'ready' | 'nock' | 'aim' | 'draw' | 'release' | 'recover';
 type ShootingOrder = 'ready' | 'fire' | 'practise';
 type PositionOrder = 'move' | 'follow' | 'regroup' | 'withdraw';
+export type CompanionPositionOrder = Exclude<PositionOrder, 'move'> | 'hold';
 type Order = ShootingOrder | PositionOrder;
 const shootingOrder = (order: Order | 'hold' | null): order is ShootingOrder =>
   order === 'ready' || order === 'fire' || order === 'practise';
 export type ActorId = string;
+export type ExpeditionRecipient = { type: 'all' } | { type: 'individual'; actorId: ActorId };
 export type RangeCommand =
   | { type: 'move'; vector: GroundPoint }
   | { type: 'stance' | 'prepare' | 'release' | 'replenish' | 'ceasefire' }
@@ -26,7 +29,8 @@ export type RangeCommand =
   | { type: 'move-here'; point: GroundPoint }
   | { type: 'control'; actorId: ActorId }
   | { type: 'target'; target: TargetId }
-  | { type: 'order'; order: ShootingOrder | Exclude<PositionOrder, 'move'> | 'hold' };
+  | { type: 'order'; order: ShootingOrder | CompanionPositionOrder }
+  | { type: 'expedition-order'; order: CompanionPositionOrder; recipient: ExpeditionRecipient };
 
 export interface ActorSpec {
   id: ActorId;
@@ -166,6 +170,7 @@ export class ArcheryRange {
   private readonly byId: ReadonlyMap<ActorId, Archer>;
   private controlledId: ActorId;
   private selectedIds = new Set<ActorId>();
+  private expeditionMembers = new Set<ActorId>();
   private commands: RangeCommand[] = [];
   private movement: GroundPoint = { x: 0, d: 0 };
   private nextArrow = 0;
@@ -196,6 +201,19 @@ export class ArcheryRange {
 
   command(command: RangeCommand) {
     this.commands.push(command);
+  }
+
+  setExpeditionParty(party: ExpeditionParty | undefined) {
+    if (this.layout.id !== HARAPPA_RANGE.id) return;
+    const members = new Set<ActorId>(party ? EXPEDITION_WALKERS : []);
+    for (const { id, actorId } of EXPEDITION_TRAINEES) {
+      if (party?.recruits.some(recruit => recruit.id === id)) members.add(actorId);
+      else if (this.expeditionMembers.has(actorId)) {
+        const trainee = this.byId.get(actorId);
+        if (trainee) this.resumeTraining(trainee);
+      }
+    }
+    this.expeditionMembers = members;
   }
 
   private targetOf(id: TargetId) {
@@ -641,9 +659,15 @@ export class ArcheryRange {
           }
           break;
         case 'order':
+        case 'expedition-order': {
           if (switched) break;
-          for (const actor of this.selectedArchers()) this.orderActor(actor, command.order);
+          const actors = command.type === 'order' ? this.selectedArchers() : this.commandable().filter(actor =>
+            this.expeditionMembers.has(actor.id) &&
+              (command.recipient.type === 'all' || actor.id === command.recipient.actorId)
+          );
+          for (const actor of actors) this.orderActor(actor, command.order);
           break;
+        }
       }
     }
     for (const actor of this.actors) if (stoppedIds.has(actor.id) && actor.equipment) this.stopShooting(actor);
