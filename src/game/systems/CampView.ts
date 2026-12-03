@@ -35,7 +35,7 @@ import {
   PRINTED_GROUND,
   TWIN_CAMP_DETAILS,
   YURT_ONE_IN,
-  campKey,
+  campKey, campSmoke,
   carriesTint,
   troddenColour
 } from '../campArt';
@@ -266,7 +266,7 @@ export class CampView {
       way,
       trodden: this.drawTrodden(camp, way, 0.75, lamps),
       smokeAt: '',
-      smoke: this.campSmoke(fire.x, fire.y - 30)
+      smoke: campSmoke(this.scene, fire.x, fire.y - 30, this.host.smokeDepth)
     };
   }
 
@@ -542,31 +542,6 @@ export class CampView {
     const colour = n > 0 ? (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n) : null;
     this.groundColours.set(id, colour);
     return colour;
-  }
-
-  /** A soft grey puff, made once, and a slow column of them over the fire. */
-  private campSmoke(x: number, y: number): Phaser.GameObjects.Particles.ParticleEmitter | null {
-    if (!this.scene.textures.exists('camp-smoke')) {
-      const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
-      for (let r = 16; r > 0; r -= 2) {
-        g.fillStyle(0x8f8a84, 0.12);
-        g.fillCircle(16, 16, r);
-      }
-      g.generateTexture('camp-smoke', 32, 32);
-      g.destroy();
-    }
-    return this.scene.add
-      .particles(x, y, 'camp-smoke', {
-        speedY: { min: -60, max: -42 },
-        speedX: { min: -5, max: 9 },
-        lifespan: 7600,
-        scale: { start: 1.2, end: 4.2 },
-        alpha: { start: 0.9, end: 0.05 },
-        frequency: 260,
-        quantity: 1
-      })
-      .setDepth(this.host.smokeDepth)
-      .setName('camp-smoke');
   }
 
   /**

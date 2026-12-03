@@ -2,6 +2,7 @@ import { cartGround } from '../content/expedition';
 import type { GroundPoint } from './archeryLayout';
 import { tileHash } from './rng';
 import type { Point, Tile, World } from './types';
+import { fitExpeditionCamp, type CampSite } from './expeditionCampLayout';
 
 export type TravelFacing = 'up' | 'down' | 'left' | 'right';
 
@@ -55,6 +56,7 @@ export interface ExpeditionLayout {
   road: ReadonlySet<string>;
   scenery: readonly TravelScenery[];
   layBy: { checkpoint: number; area: TravelFootprint } | undefined;
+  campSite?: CampSite;
 }
 
 export const ROAD_SCALE = 3;
@@ -108,19 +110,27 @@ export function buildExpeditionLayout(world: World, route: readonly Point[]): Ex
     return { x: x! + .5, d: y! + .5, halfX: .5, halfD: .5 };
   });
   let layBy: ExpeditionLayout['layBy'];
+  let campSite: CampSite | undefined;
   const stops = checkpoints.map((_, i) => i).slice(1, -1)
     .sort((a, b) => Math.abs(a - checkpoints.length / 2) - Math.abs(b - checkpoints.length / 2));
-  for (const checkpoint of stops) {
-    const at = checkpoints[checkpoint]!;
-    const before = checkpoints[checkpoint - 1]!;
-    const facing = before.x === at.x ? 'down' : 'right';
-    for (const side of [-1, 1]) {
-      const area = { ...offsetTravel(at, facing, 0, side * 3.4), halfX: 1.65, halfD: 1.35 };
-      if (!cartGroundUnder(tiles, area) || roadPoints.some(road => footprintsOverlap(area, road, .38))) continue;
-      layBy = { checkpoint, area };
-      break;
+  for (const across of [3.4, 3.75, 4.1]) {
+    for (const checkpoint of stops) {
+      const at = checkpoints[checkpoint]!;
+      const before = checkpoints[checkpoint - 1]!;
+      const facing = before.x === at.x ? 'down' : 'right';
+      for (const side of [-1, 1]) {
+        const area = { ...offsetTravel(at, facing, 0, side * across), halfX: 1.65, halfD: 1.35 };
+        if (!cartGroundUnder(tiles, area) || roadPoints.some(road => footprintsOverlap(area, road, .38))) continue;
+        layBy ??= { checkpoint, area };
+        const candidate = fitExpeditionCamp(terrain, checkpoint, at, area, ['up', 'down', 'left', 'right']);
+        if (!candidate) continue;
+        layBy = { checkpoint, area };
+        campSite = candidate;
+        break;
+      }
+      if (campSite) break;
     }
-    if (layBy) break;
+    if (campSite) break;
   }
 
   const scenery: TravelScenery[] = [];
@@ -169,5 +179,5 @@ export function buildExpeditionLayout(world: World, route: readonly Point[]): Ex
     add({ x: x + .38 + ((hash >>> 8) % 5) * .09, d: y + .7,
       halfX: .14, halfD: .12, kind: 'grasses', variant: (hash >>> 16) % 3, solid: false });
   }
-  return { terrain, checkpoints, road, scenery, layBy };
+  return { terrain, checkpoints, road, scenery, layBy, campSite };
 }

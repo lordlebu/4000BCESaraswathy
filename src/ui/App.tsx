@@ -420,15 +420,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     latest.current.satchel = satchel;
   }, [progress, satchel]);
 
-  const firstExpedition = useFirstExpedition({ record: activeExpedition, party: expedition, latest, setSatchel,
-    travelled: travelledRef, flush: flushJourney, world, places: fieldPlaced, seed, onFailure: setMemory });
-
   // An image can load before React commits a new occurrence. Keep both writes in the same order.
   const setDiaryEvents = useCallback((entries: DiaryEventEntry[]) => {
     latest.current.diaryEvents = entries;
     setDiaryEventState(entries);
   }, []);
 
+
+  const firstExpedition = useFirstExpedition({ record: activeExpedition, party: expedition, latest, setSatchel,
+    travelled: travelledRef, flush: flushJourney, world, places: fieldPlaced, seed, onFailure: setMemory, setDiaryEvents });
 
   // The three scales. `fieldMapId` is the country under foot; `poiId` is the authored place
   // being stood in, if any; a sub-location opens inside the place panel rather than here,
@@ -651,7 +651,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         // reload. Unversioned: absent reads as none, which is true of every journey written before
         // there were events to have.
         seenEvents: seenEvents.current,
-        diaryEvents,
+        diaryEvents: [...latest.current.diaryEvents],
         // Strangers you have met, so somebody on the road can know you the second time.
         met: metStrangers.current,
         npcAppearances: npcAppearances.current,

@@ -1,3 +1,4 @@
+import { readExpeditionCamp, type CampHistory, type ExpeditionCamp } from './expeditionCamp';
 import { ARCHERY_POI } from './archeryGround';
 import { add, count, remove, type Satchel } from './satchel';
 import { crosses } from './vehicles';
@@ -32,6 +33,10 @@ export interface ActiveExpedition {
   cargo: Satchel;
   issued: boolean;
   delivered: boolean;
+  visited?: boolean;
+  revision?: number;
+  camp?: ExpeditionCamp;
+  campHistory?: CampHistory;
 }
 
 export const underway = (trip?: ActiveExpedition): trip is ActiveExpedition & { phase: 'outbound' | 'arrived' | 'returning' } =>
@@ -114,7 +119,7 @@ export function deliverCargo(trip: ActiveExpedition): ActiveExpedition {
 
 export function settleExpedition(trip: ActiveExpedition, satchel: Satchel) {
   for (const [id] of EXPEDITION_GOODS) satchel = add(satchel, id, count(trip.cargo, id));
-  return { trip: { ...trip, phase: 'returned' as const, checkpoint: 0, route: [], cargo: {} }, satchel };
+  return { trip: { ...trip, phase: 'returned' as const, checkpoint: 0, route: [], cargo: {}, camp: undefined }, satchel };
 }
 
 export function readActiveExpedition(value: unknown): ActiveExpedition | undefined {
@@ -132,6 +137,14 @@ export function readActiveExpedition(value: unknown): ActiveExpedition | undefin
     const quantity = saved.cargo?.[id];
     if (typeof quantity === 'number' && Number.isSafeInteger(quantity) && quantity > 0) cargo[id] = quantity;
   }
-  return { ...prepareExpedition(checkedRoute), phase: saved.phase, checkpoint: checkedRoute.length ? checkpoint : 0,
-    cargo, issued: saved.issued === true, delivered: saved.delivered === true };
+  const camp = readExpeditionCamp(saved.camp);
+  const active = underway(saved as ActiveExpedition);
+  const usableRoute = active && saved.camp !== undefined && (!camp || camp.checkpoint !== checkpoint ||
+    checkpoint <= 0 || checkpoint >= checkedRoute.length - 1) ? [] : checkedRoute;
+  const history = saved.campHistory;
+  return { ...prepareExpedition(usableRoute), phase: saved.phase, checkpoint: usableRoute.length ? checkpoint : 0,
+    camp: active ? camp : undefined,
+    campHistory: history ? { pitched: history.pitched === true, ate: history.ate === true, rested: history.rested === true } : undefined,
+    revision: Number.isSafeInteger(saved.revision) && saved.revision! >= 0 ? saved.revision : undefined,
+    cargo, visited: (saved.visited === true || saved.phase === 'arrived' || saved.delivered === true) || undefined, issued: saved.issued === true, delivered: saved.delivered === true };
 }
