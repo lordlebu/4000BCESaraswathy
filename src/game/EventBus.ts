@@ -22,7 +22,7 @@ import type { TravellerState } from '../content/travellers';
 export interface GameToUi {
   'expedition-status': TravelView;
   'expedition-visibility': { open: boolean; failed?: boolean };
-  'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number; session: number };
+  'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number; session: number; members?: string[] };
   'archery-visibility': { open: boolean; failed?: boolean };
   'archery-status': RangeView;
   'archery-point-picked': undefined;

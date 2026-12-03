@@ -97,7 +97,9 @@ export class ExpeditionTravel {
     this.vehicle = vehicleFootprints(this.cart, this.cartFacing);
     this.solids = this.layout.scenery.filter(prop => prop.solid);
     const site = this.layout.campSite;
-    if (site) this.campRoutine = new ExpeditionCampRoutine(site);
+    const validCamp = !trip.camp || site?.id === trip.camp.siteId && site.checkpoint === trip.checkpoint &&
+      !site.props.some(prop => this.solids.some(solid => footprintsOverlap(prop, solid, WALKER_CLEARANCE)));
+    if (site && validCamp) this.campRoutine = new ExpeditionCampRoutine(site);
     this.state = trip.phase === 'arrived' ? 'At the workshop' : 'Halted';
     this.walkers = [];
     for (const [i, member] of members.entries()) {
@@ -105,9 +107,7 @@ export class ExpeditionTravel {
       const start = this.spot(walker, i, this.walkers);
       if (start) this.walkers.push({ ...walker, ...start });
     }
-    this.placementBlocked = this.walkers.length !== members.length ||
-      Boolean(trip.camp && (site?.id !== trip.camp.siteId || site.checkpoint !== trip.checkpoint ||
-        site.props.some(prop => this.solids.some(solid => footprintsOverlap(prop, solid, WALKER_CLEARANCE)))));
+    this.placementBlocked = this.walkers.length !== members.length || !validCamp;
     if (this.placementBlocked || !this.vehicleClear(this.vehicle)) this.blockRoute();
   }
 

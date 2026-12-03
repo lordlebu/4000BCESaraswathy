@@ -4,7 +4,6 @@ import {
   underway, validExpeditionRoute, type ActiveExpedition, type CargoId
 } from '../content/expedition';
 import { acceptsExpeditionCommit } from '../content/expeditionCamp';
-import { rangePeople } from '../content/archeryPeople';
 import { occurrenceId, type DiaryEventEntry } from '../content/diaryEvents';
 import type { ExpeditionParty } from '../content/expeditionParty';
 import type { Satchel } from '../content/satchel';
@@ -55,16 +54,13 @@ export function useFirstExpedition({
     flush.current();
   }, [record, latest, setSatchel, flush]);
 
-  const settle = useCallback((finished: ActiveExpedition, recovered: boolean) => {
+  const settle = useCallback((finished: ActiveExpedition, members: string[], recovered: boolean) => {
     const result = settleExpedition(finished, latest.current.satchel);
-    const trainees = rangePeople(seed);
-    const members = ['Varuna', 'Mithra', ...(party.current?.recruits ?? []).map(({ id }) =>
-      trainees.find(({ profile }) => profile.key === id)?.actor.name ?? id)];
     const entry = expeditionMemory(finished, members, Math.floor(travelled.current / DAY_MS), recovered,
       latest.current.fieldMapId, latest.current.diaryEvents);
     setDiaryEvents([...latest.current.diaryEvents, entry]);
     commit(result.trip, result.satchel);
-  }, [commit, latest, party, seed, setDiaryEvents, travelled]);
+  }, [commit, latest, setDiaryEvents, travelled]);
 
   const launch = (next: ActiveExpedition, members: ExpeditionParty) => {
     if (launching.current || open) return;
@@ -80,11 +76,11 @@ export function useFirstExpedition({
       if (!open) setView(null);
       if (failed) onFailure('The road could not open. The expedition can be resumed at Harappa.');
     };
-    const checkpoint = ({ trip: next, elapsed, session: source }: GameToUi['expedition-checkpoint']) => {
+    const checkpoint = ({ trip: next, elapsed, session: source, members }: GameToUi['expedition-checkpoint']) => {
       if (source !== session.current || !acceptsExpeditionCommit(record.current, next, elapsed)) return;
       travelled.current += elapsed;
       if (next.phase === 'returned') {
-        settle(next, false);
+        settle(next, members ?? ['Varuna', 'Mithra'], false);
         EventBus.emitEvent('exit-expedition', { travelled: travelled.current });
       } else commit(next);
     };
@@ -149,9 +145,26 @@ export function useFirstExpedition({
       commit(next);
       launch(next, party.current);
     },
-    recover() {
-      if (!underway(record.current) || (party.current && validity(record.current) && view?.state !== 'Route blocked')) return;
-      settle(record.current, true);
+    async recover() {
+      const current = record.current;
+      if (!underway(current) || (party.current && validity(current) && view?.state !== 'Route blocked')) return;
+      const members = ['Varuna', 'Mithra'];
+      const recruits = party.current?.recruits ?? [];
+      if (recruits.length) {
+        try {
+          const { rangePeople } = await import('../content/archeryPeople');
+          const trainees = rangePeople(seed);
+          const names = recruits.flatMap(({ id }) => {
+            const person = trainees.find(({ profile }) => profile.key === id);
+            return person ? [person.actor.name] : [];
+          });
+          members.push(...names);
+        } catch {
+          members.push(recruits.length === 1 ? 'a recruited companion' : 'two recruited companions');
+        }
+      }
+      if (record.current !== current) return;
+      settle(current, members, true);
       setPreparing(false);
       if (open) EventBus.emitEvent('exit-expedition', { travelled: travelled.current });
     }

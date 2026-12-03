@@ -89,7 +89,9 @@ export class ExpeditionScene extends Phaser.Scene {
       const elapsed = time === 'overnight' ? dawn() : time !== undefined ? time * DAY_MS / 1440
         : crossed ? travelTimeMs(stepCostOn(world.tiles[crossed.y]![crossed.x]!)) : 0;
       this.travelled += elapsed;
-      EventBus.emitEvent('expedition-checkpoint', { trip: next, elapsed, session });
+      EventBus.emitEvent('expedition-checkpoint', {
+        trip: next, elapsed, session, members: next.phase === 'returned' ? members.map(actor => actor.name) : undefined
+      });
     });
 
     this.drawLocalMap(this.travel.layout);

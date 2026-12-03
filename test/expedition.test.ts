@@ -237,6 +237,7 @@ describe('Harappa workshop expedition', () => {
     expect(loaded.camp).toMatchObject({ ate: true });
     const travel = new ExpeditionTravel(loaded, world, partyFor('expedition-travel'), () => {});
     expect(travel.state).toBe('Route blocked');
+    expect(travel.campRoutine).toBeUndefined();
     const settled = settleExpedition(travel.trip, {});
     expect(settled.satchel).toEqual({ item_reed_mat: 1 });
     expect(settled.trip.issued).toBe(true);
