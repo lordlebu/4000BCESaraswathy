@@ -44,10 +44,12 @@ The journey stores only stable recruit IDs and duties, and the existing appearan
 
 At Harappa, open **Expedition party** and **Prepare expedition**. Load food, a water skin, a reed mat and clay into the Gorur Gari. The starter issue is available once per journey. The cart follows the existing cart-compatible road from the Archery Ground to the Earthen Workshop. Deliver a unit of clay at the workshop or return with it. Any remaining cargo goes back to the satchel at Harappa.
 
-The convoy walks in duty-based positions. Direct the party, or switch to Varuna or Mithra and walk near the cart. **Halt**, **Regroup party** and **Continue journey** manage the convoy. The roster opens individual and explicit whole-party orders. The expedition borrows the Twin Cities terrain and scenery and uses the existing driverless wagon as a review stand-in.
+The convoy walks in duty-based positions. Direct the party, or switch to Varuna or Mithra and walk near the cart. **Halt**, **Regroup party** and **Continue journey** manage the convoy. The roster opens individual and explicit whole-party orders. The local scene expands each canonical road step to three walkable cells and samples terrain and scenery from the loaded Twin Cities map and seed. Each saved checkpoint still maps to the same overworld tile. The layout reserves an intermediate roadside clearing for Gate B. Cart, ox, yoke and cargo use separate four-direction sprites, with two ox stride frames. The cart checks the next facing and footprint before moving, and walkers leave clearance around the rig, solid scenery and each other.
 
 The save keeps the route, phase, last reached waypoint and cargo in the ordinary journey. Reload at Harappa and choose **Resume expedition** to restart at the saved waypoint with the cart halted. A saved route that no longer fits the map can be recovered at the gate with its cargo. Gate B will check for a suitable intermediate camp stop and extend the cart road if needed.
 
 ## Review
+
+The native-pixel Gorur Gari atlas rebuilds with `python tools/build-expedition-vehicle.py`. Use `--check` to verify the tracked atlas. `e2e/expedition.spec.ts` covers the route, checkpoint reload and return on desktop and portrait touch.
 
 The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify the outputs with `python tools/build-archery-art.py --check`. Run `npm run typecheck` and `npx vitest run test/archery.test.ts` to check canon entrances, roster compatibility, target IDs and station access for all five layouts. Run `npm run test:e2e -- e2e/archery.spec.ts` for Harappa desktop, Lothal touch, and the three regional entrance, shot and return scenarios. Set `PINAKA_RECORD_VIDEO=1` to keep gameplay recordings for review.

@@ -14,7 +14,7 @@ export const TWIN_TURF = {
 export type TwinTurf=keyof typeof TWIN_TURF;
 export type TerrainPalette = { [Role in keyof typeof TWIN_TURF.sage]: string };
 export const TERRAIN_STEP = [[0,-1],[1,0],[0,1],[-1,0]] as const;
-type Surface='sand'|'turf'|'hill'|'rock'|'snow'|'water'|'wet'|'shore';
+type Surface='sand'|'clay'|'turf'|'hill'|'rock'|'snow'|'water'|'wet'|'shore';
 const surface=(t:Tile):Surface|null=>({desert:'sand',plains:'turf',forest:'turf',hills:'hill',mountains:'rock',snow:'snow',river:'water',sea:'water',wetland:'wet',coast:'shore'} as Record<string,Surface>)[t.biome]??null;
 const height=(t:Tile)=>t.biome==='snow'?3:t.biome==='mountains'?2:t.biome==='hills'?1:0;
 export type TerrainEdge={side:number;from:Surface;to:Surface;rise:number};
@@ -27,6 +27,7 @@ export interface TerrainRenderProfile {
   palette: TerrainPalette;
   art: (world: World, tile: Tile, variant: number) => TwinTerrainCell['art'];
   highland: (tile: Tile) => boolean;
+  surface?: (tile: Tile) => Surface | null;
   relief?: ReliefStyle;
 }
 
@@ -37,6 +38,13 @@ export function twinTerrainProfile(palette: TwinTurf, relief?: ReliefStyle): Ter
   };
 }
 
+export function expeditionTerrainProfile(): TerrainRenderProfile {
+  return {
+    ...twinTerrainProfile('sage'),
+    surface: tile => tile.biome === 'settlement' ? 'clay' : surface(tile)
+  };
+}
+
 function reliefKey(relief: ReliefCell | undefined): string {
   return relief ? `${relief.material}:${relief.joins}:${relief.faces}` : '';
 }
@@ -44,10 +52,11 @@ function reliefKey(relief: ReliefCell | undefined): string {
 /** Presentation only: no elevation, biome, RNG stream, collision or saved-ground changes. */
 export function profileTerrainCell(world:World,tile:Tile,profile:TerrainRenderProfile):TwinTerrainCell{
   const variant=tileHash(world.seed,tile.x,tile.y,'tile-variant')%4;
-  const art=profile.art(world,tile,variant),from=surface(tile),edges:TerrainEdge[]=[];
+  const surfaceOf = profile.surface ?? surface;
+  const art=profile.art(world,tile,variant),from=surfaceOf(tile),edges:TerrainEdge[]=[];
   const highland=profile.highland(tile);
   if(from)for(const [side,[dx,dy]] of TERRAIN_STEP.entries()){
-    const next=world.tiles[tile.y+dy]?.[tile.x+dx],to=next&&surface(next);
+    const next=world.tiles[tile.y+dy]?.[tile.x+dx],to=next&&surfaceOf(next);
     if(!next||!to)continue;
     const rise=from==='water'||to==='water'?0:Math.sign(height(next)-height(tile));
     if(from!==to||rise)edges.push({side,from,to,rise});
@@ -83,7 +92,7 @@ export function twinTerrainCell(world:World,tile:Tile):TwinTerrainCell {
 }
 
 export function terrainColourFor(surface:Surface,p:TerrainPalette):string{
-  return {sand:'#bea77a',turf:p.base,hill:p.hill,rock:p.rock,snow:p.snow,water:'#638e91',wet:'#84977b',shore:'#b6ac86'}[surface];
+  return {sand:'#bea77a',clay:'#b08255',turf:p.base,hill:p.hill,rock:p.rock,snow:p.snow,water:'#638e91',wet:'#84977b',shore:'#b6ac86'}[surface];
 }
 
 export function terrainColour(surface:Surface,palette:TwinTurf):string {

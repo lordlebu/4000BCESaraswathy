@@ -1,5 +1,3 @@
-import { corridor } from '../../world/expeditionTravel';
-import type { ExpeditionLandImage } from './ExpeditionScene';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
 import { campPeople } from '../../content/campLife';
 import { loadCaravanArt } from '../systems/CaravanRig';
@@ -888,20 +886,8 @@ export class WorldScene extends Phaser.Scene {
       ? rangeAtGate(this.built.fieldMap.id, poiAt(this.built, this.at)?.poi.id) : undefined;
   }
 
-  expeditionLandscape(route: readonly Point[]) {
-    const bounds = corridor(route, this.world);
-    const sheets = new Set(['twins-terrain-surface', ...Object.values(SHEET_KEY)]);
-    const landscape: ExpeditionLandImage[] = [];
-    for (const child of this.children.list) {
-      if (!(child instanceof Phaser.GameObjects.Image) || !sheets.has(child.texture.key)) continue;
-      const x = child.x / TILE_SIZE;
-      const y = child.y / TILE_SIZE;
-      if (x < bounds.left || x > bounds.right + 1 || y < bounds.top || y > bounds.bottom + 1) continue;
-      landscape.push({ x: child.x, y: child.y, key: child.texture.key, frame: child.frame.name,
-        originX: child.originX, originY: child.originY, width: child.displayWidth, height: child.displayHeight,
-        depth: child.depth, flipX: child.flipX, alpha: child.alpha });
-    }
-    return { world: this.world, landscape };
+  expeditionWorld(): World {
+    return this.world;
   }
 
   finishExpedition(travelled: number) {

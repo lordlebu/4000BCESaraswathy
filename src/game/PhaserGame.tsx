@@ -132,7 +132,6 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       try {
         const { ExpeditionScene } = await import('./scenes/ExpeditionScene');
         if (game.current !== instance || world.canEnterArchery() !== 'harappa') return;
-        const terrain = world.expeditionLandscape(trip.route);
         if (!instance.scene.keys.FirstExpedition) instance.scene.add('FirstExpedition', ExpeditionScene);
         world.clearArcheryInput();
         if (rangeOpen) {
@@ -142,7 +141,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
         } else instance.scene.sleep('WorldScene');
         expeditionOpen = true;
         EventBus.emitEvent('expedition-visibility', { open: true });
-        instance.scene.start('FirstExpedition', { seed, party, trip, ...terrain });
+        instance.scene.start('FirstExpedition', { seed, party, trip, world: world.expeditionWorld() });
       } catch (error) {
         console.error('[expedition] could not open the road', error);
         if (game.current !== instance) return;
