@@ -121,7 +121,7 @@ export class ArcheryScene extends Phaser.Scene {
     };
   }
 
-  create({ seed, rangeId }: { seed: string; rangeId: RangeId }) {
+  create({ seed, rangeId, party }: UiToGame['enter-archery'] & { rangeId: RangeId }) {
     const layout = ARCHERY_RANGES[rangeId];
     const ownedSheets = new Set<string>();
     const ownedActionArt = new Set<string>();
@@ -134,6 +134,7 @@ export class ArcheryScene extends Phaser.Scene {
       return { ...actor, art };
     });
     this.range = new ArcheryRange(seed, layout, roster);
+    this.range.setExpeditionParty(party);
     this.accumulator = 0;
     this.published = '';
     this.screenState = '';
@@ -158,6 +159,7 @@ export class ArcheryScene extends Phaser.Scene {
     this.targetRing = this.add.graphics();
 
     const onCommand = (command: RangeCommand) => this.range.command(command);
+    const onParty = (party: UiToGame['archery-expedition-party']) => this.range.setExpeditionParty(party);
     const onLayout = (insets: UiToGame['archery-layout']) => {
       this.insets = insets;
       this.hasLayout = true;
@@ -185,11 +187,13 @@ export class ArcheryScene extends Phaser.Scene {
       if (choice) this.range.command(choice.command);
     };
     EventBus.onEvent('archery-command', onCommand);
+    EventBus.onEvent('archery-expedition-party', onParty);
     EventBus.onEvent('archery-layout', onLayout);
     EventBus.onEvent('archery-pick-point', onPickPoint);
     this.input.on('pointerdown', onPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       EventBus.offEvent('archery-command', onCommand);
+      EventBus.offEvent('archery-expedition-party', onParty);
       EventBus.offEvent('archery-layout', onLayout);
       EventBus.offEvent('archery-pick-point', onPickPoint);
       for (const key of ownedSheets) forgetSheet(this, key);

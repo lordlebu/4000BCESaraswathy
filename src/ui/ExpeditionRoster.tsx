@@ -7,7 +7,7 @@ import {
 import type { NpcLook } from '../content/looks';
 import { characterFor, SHARED_FRAME } from '../game/characters';
 import { EventBus } from '../game/EventBus';
-import type { ActorView, CompanionPositionOrder, RangeView } from '../world/archery';
+import type { ActorView, CompanionPositionOrder, ExpeditionRecipient, RangeView } from '../world/archery';
 import { Artwork } from './Artwork';
 import { Dialogue } from './Dialogue';
 import { strangerFaceBinding } from './StrangerFace';
@@ -38,7 +38,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose }: Ex
   const people = useMemo(() => rangePeople(seed), [seed]);
   const [contactId, setContactId] = useState<ExpeditionMemberId | null>(null);
   const [choicesVisible, setChoicesVisible] = useState(false);
-  const [recipient, setRecipient] = useState('');
+  const [recipient, setRecipient] = useState<ExpeditionRecipient | null>(null);
   const [reply, setReply] = useState('');
   const closeButton = useRef<HTMLButtonElement>(null);
   const actors = new Map(view.actors.map(actor => [actor.id, actor]));
@@ -56,7 +56,9 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose }: Ex
     member.duty ? [{ ...member, duty: member.duty }] : []
   );
   const companions = members.filter(({ actor }) => actor.id !== view.controlledId);
-  const activeRecipient = companions.some(({ actor }) => actor.id === recipient) ? recipient : '';
+  if (recipient?.type === 'individual' && !companions.some(({ actor }) => actor.id === recipient.actorId)) {
+    setRecipient(null);
+  }
   const contact = [...walkers, ...trainees].find(({ id }) => id === contactId);
   const trainee = trainees.find(({ id }) => id === contactId);
 
@@ -113,7 +115,6 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose }: Ex
               {trainee && (trainee.duty ? (
                 <button type="button" onClick={() => {
                   if (updateParty({ type: 'dismiss', id: trainee.id })) {
-                    EventBus.emitEvent('archery-command', { type: 'resume-training', actorIds: [trainee.actor.id] });
                     setReply(`${trainee.actor.name} returns to training.`);
                   }
                   closeConversation();
@@ -143,15 +144,18 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose }: Ex
             ))}
           </ul>
           <div className="archery-actions" role="group" aria-label="Expedition orders">
-            <select aria-label="Order recipient" value={activeRecipient} onChange={event => setRecipient(event.currentTarget.value)}>
-              <option value="">All companions</option>
+            <select aria-label="Order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
+              onChange={event => {
+                const actorId = event.currentTarget.value;
+                setRecipient(actorId === 'all' ? { type: 'all' } : actorId ? { type: 'individual', actorId } : null);
+              }}>
+              <option value="">Choose recipient</option>
+              <option value="all">All companions</option>
               {companions.map(({ id, actor }) => <option key={id} value={actor.id}>{actor.name}</option>)}
             </select>
-            <select aria-label="Expedition position order" value="" onChange={event => {
+            <select aria-label="Expedition position order" value="" disabled={!recipient} onChange={event => {
               const next = positionOrders.find(([order]) => order === event.currentTarget.value);
-              if (!next) return;
-              const actorIds = companions.map(({ actor }) => actor.id).filter(id => !activeRecipient || id === activeRecipient);
-              EventBus.emitEvent('archery-command', { type: 'order', order: next[0], actorIds });
+              if (next && recipient) EventBus.emitEvent('archery-command', { type: 'expedition-order', order: next[0], recipient });
             }}>
               <option value="">Position order</option>
               {positionOrders.map(([id, label]) => <option key={id} value={id}>{label}</option>)}

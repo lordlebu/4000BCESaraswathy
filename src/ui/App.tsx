@@ -216,6 +216,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     if (change.type === 'invite' && look) rememberNpcAppearance(npcAppearances.current, change.id, look);
     expedition.current = next;
     setParty(next);
+    EventBus.emitEvent('archery-expedition-party', next);
     flushJourney.current();
     return true;
   }, []);
@@ -1212,7 +1213,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         label: 'Enter Archery Ground',
         mark: '➶',
         blocked: null,
-        onDo: () => EventBus.emitEvent('enter-archery', { seed })
+        onDo: () => EventBus.emitEvent('enter-archery', { seed, party: expedition.current })
       }] : []),
       {
         id: 'take',

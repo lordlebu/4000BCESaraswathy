@@ -230,7 +230,11 @@ test('Harappa expedition forms, rehearses, restores duties and dismisses a train
   await expect(member).toContainText('Supply handling');
 
   const starting = (await view(page)).ground[traineeId]!;
+  const recipient = roster.getByRole('combobox', { name: 'Order recipient' });
   const orders = roster.getByRole('combobox', { name: 'Expedition position order' });
+  await expect(recipient).toHaveValue('');
+  await expect(orders).toBeDisabled();
+  await recipient.selectOption('all');
   await orders.selectOption('follow');
   await expect.poll(async () => {
     const { x, d } = (await view(page)).ground[traineeId]!;
@@ -253,11 +257,33 @@ test('Harappa expedition forms, rehearses, restores duties and dismisses a train
   await openParty();
   await expect(member).toContainText('Supply handling');
   await expect(member.locator('img')).toHaveAttribute('src', portrait!);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(recipient).toBeInViewport();
+  await expect(orders).toBeInViewport();
+  await recipient.selectOption(traineeId);
+  await expect(orders).toBeEnabled();
   await talk.click();
   await button(page, 'Part ways for now').click();
   await expect(member).toHaveCount(0);
+  await expect(recipient).toHaveValue('');
+  await expect(orders).toBeDisabled();
   await expect(roster.getByRole('group', { name: 'Available to invite' }).getByRole('button')).toHaveCount(2);
   await expect.poll(async () => (await saved()).expeditionParty.recruits).toEqual([]);
+
+  await recipient.selectOption('mithra');
+  await button(page, 'Select Mithra').click();
+  await button(page, 'Control Mithra').click();
+  await expect.poll(async () => (await view(page)).controlledId).toBe('mithra');
+  await expect(recipient).toHaveValue('');
+  await expect(orders).toBeDisabled();
+  await button(page, 'Select Varuna').click();
+  await button(page, 'Control Varuna').click();
+  await expect.poll(async () => (await view(page)).controlledId).toBe('varuna');
+  await expect(recipient).toHaveValue('');
+  await expect(orders).toBeDisabled();
+  await recipient.selectOption('all');
+  await expect(orders).toBeEnabled();
+  await evidence(page, info, 'harappa-expedition-portrait.png');
   expect(await saved()).toMatchObject({ characterId: 'mithra', flags: expect.arrayContaining(flags) });
   expect(failures).toEqual([]);
 });

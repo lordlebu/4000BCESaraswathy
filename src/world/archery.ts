@@ -1,4 +1,5 @@
 import { tileHash } from './rng';
+import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 
 import { box, HARAPPA_RANGE, type Box, type GroundPoint, type Position, type RangeLayout, type TargetId } from './archeryLayout';
 
@@ -18,18 +19,18 @@ type Order = ShootingOrder | PositionOrder;
 const shootingOrder = (order: Order | 'hold' | null): order is ShootingOrder =>
   order === 'ready' || order === 'fire' || order === 'practise';
 export type ActorId = string;
+export type ExpeditionRecipient = { type: 'all' } | { type: 'individual'; actorId: ActorId };
 export type RangeCommand =
   | { type: 'move'; vector: GroundPoint }
   | { type: 'stance' | 'prepare' | 'release' | 'replenish' | 'ceasefire' }
   | { type: 'select'; actorId: ActorId }
-  | { type: 'select-group' | 'selected-ceasefire' }
-  | { type: 'resume-training'; actorIds?: readonly ActorId[] }
+  | { type: 'select-group' | 'selected-ceasefire' | 'resume-training' }
   | { type: 'assign-target'; target: TargetId }
   | { type: 'move-here'; point: GroundPoint }
   | { type: 'control'; actorId: ActorId }
   | { type: 'target'; target: TargetId }
-  | { type: 'order'; order: ShootingOrder }
-  | { type: 'order'; order: CompanionPositionOrder; actorIds?: readonly ActorId[] };
+  | { type: 'order'; order: ShootingOrder | CompanionPositionOrder }
+  | { type: 'expedition-order'; order: CompanionPositionOrder; recipient: ExpeditionRecipient };
 
 export interface ActorSpec {
   id: ActorId;
@@ -169,6 +170,7 @@ export class ArcheryRange {
   private readonly byId: ReadonlyMap<ActorId, Archer>;
   private controlledId: ActorId;
   private selectedIds = new Set<ActorId>();
+  private expeditionMembers = new Set<ActorId>();
   private commands: RangeCommand[] = [];
   private movement: GroundPoint = { x: 0, d: 0 };
   private nextArrow = 0;
@@ -199,6 +201,19 @@ export class ArcheryRange {
 
   command(command: RangeCommand) {
     this.commands.push(command);
+  }
+
+  setExpeditionParty(party: ExpeditionParty | undefined) {
+    if (this.layout.id !== HARAPPA_RANGE.id) return;
+    const members = new Set<ActorId>(party ? EXPEDITION_WALKERS : []);
+    for (const { id, actorId } of EXPEDITION_TRAINEES) {
+      if (party?.recruits.some(recruit => recruit.id === id)) members.add(actorId);
+      else if (this.expeditionMembers.has(actorId)) {
+        const trainee = this.byId.get(actorId);
+        if (trainee) this.resumeTraining(trainee);
+      }
+    }
+    this.expeditionMembers = members;
   }
 
   private targetOf(id: TargetId) {
@@ -476,8 +491,8 @@ export class ArcheryRange {
     return this.actors.filter(actor => actor !== this.player && actor.equipment);
   }
 
-  private selectedArchers(actorIds?: readonly ActorId[]) {
-    return this.commandable().filter(actor => actorIds ? actorIds.includes(actor.id) : this.selectedIds.has(actor.id));
+  private selectedArchers() {
+    return this.commandable().filter(actor => this.selectedIds.has(actor.id));
   }
 
   private resumeTraining(actor: Archer) {
@@ -609,7 +624,7 @@ export class ArcheryRange {
           for (const actor of this.selectedArchers()) stoppedIds.add(actor.id);
           break;
         case 'resume-training':
-          for (const actor of this.selectedArchers(command.actorIds)) this.resumeTraining(actor);
+          for (const actor of this.selectedArchers()) this.resumeTraining(actor);
           break;
         case 'assign-target':
           if (!this.layout.targets.some(target => target.id === command.target)) break;
@@ -644,11 +659,15 @@ export class ArcheryRange {
           }
           break;
         case 'order':
+        case 'expedition-order': {
           if (switched) break;
-          for (const actor of this.selectedArchers('actorIds' in command ? command.actorIds : undefined)) {
-            this.orderActor(actor, command.order);
-          }
+          const actors = command.type === 'order' ? this.selectedArchers() : this.commandable().filter(actor =>
+            this.expeditionMembers.has(actor.id) &&
+              (command.recipient.type === 'all' || actor.id === command.recipient.actorId)
+          );
+          for (const actor of actors) this.orderActor(actor, command.order);
           break;
+        }
       }
     }
     for (const actor of this.actors) if (stoppedIds.has(actor.id) && actor.equipment) this.stopShooting(actor);
