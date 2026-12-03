@@ -30,7 +30,7 @@ export function rangePeople(seed: string, layout: RangeLayout = HARAPPA_RANGE) {
       ...(slot > 0 && { training: { target: layout.traineeTargets[slot - 1]!, delay: slot + 1 } }),
       competency: 1 + tileHash(rangeSeed, slot, 0, `archery-competency:${id}`) % 5
     };
-    return { actor, look: identity.look };
+    return { actor, look: identity.look, profile };
   });
 }
 

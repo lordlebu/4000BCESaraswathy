@@ -170,3 +170,59 @@
     gap: 2px 4px;
   }
 }
+
+.expedition-roster {
+  grid-area: 2 / 1;
+  align-self: start;
+  justify-self: end;
+  width: min(100%, 326px);
+  max-height: 72%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 7px;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid #b8a88a;
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 2px 7px #42332140;
+  pointer-events: auto;
+}
+
+.expedition-heading { justify-content: space-between; }
+
+.expedition-roster h2 {
+  margin: 0;
+  font: bold 17px Georgia, serif;
+}
+
+.expedition-roster p { margin: 0; }
+
+.expedition-members {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.expedition-member {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.expedition-member img,
+.expedition-walker-face { flex: none; }
+
+.expedition-member img {
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.expedition-walker-face {
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}

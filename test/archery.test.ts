@@ -104,6 +104,31 @@ it('draws separate Maru rosters for the same journey seed at Narmada and Aravali
 });
 
 describe('Twin Cities practice archery', () => {
+  it('orders expedition recipients independently of range selection and returns a dismissed trainee to practice', () => {
+    const seed = 'expedition-rehearsal';
+    const range = new ArcheryRange(seed, HARAPPA_RANGE, rangePeople(seed).map(({ actor }) => actor));
+    const recruited = range.actors.find(actor => actor.id === 'archery-trainee-1')!;
+    const other = range.actors.find(actor => actor.id === 'archery-trainee-2')!;
+    send(range, { type: 'select-group' });
+    const selected = range.view().selectedIds;
+
+    send(range, { type: 'order', order: 'follow', actorIds: ['varuna', 'mithra', recruited.id, 'archery-instructor'] });
+    expect(mithra(range).order).toBe('follow');
+    expect(recruited.order).toBe('follow');
+    expect(range.player.order).toBeNull();
+    expect(other.order).toBeNull();
+    expect(range.actors.find(actor => actor.id === 'archery-instructor')?.order).toBeNull();
+    expect(range.view().selectedIds).toEqual(selected);
+
+    send(range, { type: 'order', order: 'hold', actorIds: ['mithra'] });
+    expect(mithra(range).order).toBeNull();
+    expect(recruited.order).toBe('follow');
+    send(range, { type: 'resume-training', actorIds: [recruited.id] });
+    expect(recruited.order).toBeNull();
+    expect(range.view().actors.find(actor => actor.id === recruited.id)?.status).toBe('Resting');
+    expect(range.view().selectedIds).toEqual(selected);
+  });
+
   it('paces each shot through the full cycle and consumes only one arrow under repeated release', () => {
     const range = new ArcheryRange('shots');
     expect(range.player.phase).toBe('ready');

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { seedJourney } from './journey-fixture';
+import { journeyStorageKey, seedJourney } from './journey-fixture';
 import { step } from './walk';
 
 const recording = process.env.PINAKA_RECORD_VIDEO === '1';
@@ -197,6 +197,70 @@ const regionalGrounds = [
   ['narmada', 'poi_high_camp', 'The High Camp', 'Narmada', 'glade'],
   ['aravali', 'poi_nomad_ground', 'Nomad Ground', 'Aravali', 'rise']
 ] as const;
+
+test('Harappa expedition forms, rehearses, restores duties and dismisses a trainee', async ({ page }, info) => {
+  const partySeed = 'expedition-party-playtest';
+  const flags = ['met:npc_enkidu', 'recruited:npc_enkidu', 'companion:npc_enkidu'];
+  const failures: string[] = [];
+  page.on('pageerror', error => failures.push(error.message));
+  await seedJourney(page, partySeed, { fieldMapId: 'field_map_twins', characterId: 'mithra', flags });
+  await page.goto(url.replace(seed, partySeed) + '19,17');
+  await enter(page);
+
+  const traineeId = 'archery-trainee-1';
+  const traineeRow = page.locator('.archery-companion').filter({ has: page.getByTestId(`${traineeId}-status`) });
+  const trainee = (await traineeRow.getByRole('button').innerText()).trim();
+  const roster = page.getByRole('region', { name: 'Expedition party' });
+  const member = roster.getByRole('listitem', { name: trainee, exact: true });
+  const talk = roster.getByRole('button', { name: `Talk with ${trainee}`, exact: true });
+  const openParty = () => button(page, 'Expedition party').click();
+  const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(partySeed));
+
+  await openParty();
+  await button(page, 'Form expedition party').click();
+  await expect(roster.getByRole('listitem')).toHaveCount(2);
+  await talk.click();
+  await button(page, 'Invite to expedition').click();
+  await expect(roster.getByRole('listitem')).toHaveCount(3);
+  const portrait = await member.locator('img').getAttribute('src');
+  await expect.poll(() => member.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await talk.click();
+  await roster.getByRole('combobox', { name: 'Assign duty' }).selectOption('supplies');
+  await button(page, 'Back to roster').click();
+  await expect(member).toContainText('Supply handling');
+
+  const starting = (await view(page)).ground[traineeId]!;
+  const orders = roster.getByRole('combobox', { name: 'Expedition position order' });
+  await orders.selectOption('follow');
+  await expect.poll(async () => {
+    const { x, d } = (await view(page)).ground[traineeId]!;
+    return Math.hypot(x - starting.x, d - starting.d);
+  }).toBeGreaterThan(20);
+  await orders.selectOption('hold');
+  await expect(page.getByTestId(`${traineeId}-status`)).toHaveText(/^(Ready|Out of arrows)$/);
+  await evidence(page, info, 'harappa-expedition-party.png');
+
+  expect(await saved()).toMatchObject({
+    characterId: 'mithra', flags: expect.arrayContaining(flags),
+    expeditionParty: {
+      duties: { varuna: 'leadership', mithra: 'scouting' },
+      recruits: [{ id: `field_map_twins:${traineeId}`, duty: 'supplies' }]
+    }
+  });
+  await page.reload();
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra', { timeout: 45_000 });
+  await enter(page);
+  await openParty();
+  await expect(member).toContainText('Supply handling');
+  await expect(member.locator('img')).toHaveAttribute('src', portrait!);
+  await talk.click();
+  await button(page, 'Part ways for now').click();
+  await expect(member).toHaveCount(0);
+  await expect(roster.getByRole('group', { name: 'Available to invite' }).getByRole('button')).toHaveCount(2);
+  await expect.poll(async () => (await saved()).expeditionParty.recruits).toEqual([]);
+  expect(await saved()).toMatchObject({ characterId: 'mithra', flags: expect.arrayContaining(flags) });
+  expect(failures).toEqual([]);
+});
 
 for (const [region, poi, place, title, defaultTarget] of regionalGrounds) {
   test(`regional ground ${title} opens at its canon entrance and restores the journey`, async ({ page }, info) => {

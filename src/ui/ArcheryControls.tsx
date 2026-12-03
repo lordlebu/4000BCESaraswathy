@@ -7,6 +7,7 @@ import { strangerFaceBinding } from './StrangerFace';
 import { bindingCandidates } from './visualBinding';
 import { trainingDrills } from '../content/archeryPeople';
 import { ARCHERY_RANGES } from '../world/archeryLayout';
+import { ExpeditionRoster, type ExpeditionRosterProps } from './ExpeditionRoster';
 import './archery.css';
 
 const send = (command: RangeCommand) => EventBus.emitEvent('archery-command', command);
@@ -24,7 +25,7 @@ const actionKeys: Record<string, RangeCommand> = {
 const directions = [['north', '↑'], ['west', '←'], ['south', '↓'], ['east', '→']] as const;
 const orders = [['ready', 'Ready bow'], ['fire', 'Fire'], ['practise', 'Practise']] as const;
 
-export function ArcheryControls({ view }: { view: RangeView | null }) {
+export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterProps, 'view' | 'onClose'> & { view: RangeView | null }) {
   const layout = ARCHERY_RANGES[view?.rangeId ?? 'harappa'];
   const drills = trainingDrills(layout);
   const header = useRef<HTMLElement>(null);
@@ -34,6 +35,12 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
   const [pickingPoint, setPickingPoint] = useState(false);
   const [drill, setDrill] = useState<number | null>(null);
   const [talking, setTalking] = useState(false);
+  const [showParty, setShowParty] = useState(false);
+  const partyButton = useRef<HTMLButtonElement>(null);
+  const closeParty = () => {
+    setShowParty(false);
+    partyButton.current?.focus();
+  };
   const layoutReady = view !== null;
   const player = view?.actors.find(actor => actor.id === view.controlledId);
   const others = view?.actors.filter(actor => actor !== player) ?? [];
@@ -196,6 +203,16 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
         <div className="archery-actions" role="group" aria-label="Range commands">
           <button type="button" aria-pressed={archers.length > 0 && archers.length === selected.length}
             onClick={() => { selectPoint(false); setTalking(false); send({ type: 'select-group' }); }}>Select group</button>
+          {view?.rangeId === 'harappa' && (
+            <button ref={partyButton} type="button" aria-expanded={showParty} onClick={() => {
+              if (showParty) closeParty();
+              else {
+                setTalking(false);
+                selectPoint(false);
+                setShowParty(true);
+              }
+            }}>Expedition party</button>
+          )}
           {instructor && (
             <button type="button" onClick={() => { clearMovement(); setDrill(null); setTalking(!talking); }}>
               Talk to instructor
@@ -264,6 +281,9 @@ export function ArcheryControls({ view }: { view: RangeView | null }) {
           </div>
         )}
       </div>
+      {showParty && view?.rangeId === 'harappa' && (
+        <ExpeditionRoster {...expedition} view={view} onClose={closeParty} />
+      )}
     </section>
   );
 }
