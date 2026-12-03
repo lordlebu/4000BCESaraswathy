@@ -1,3 +1,5 @@
+import { FIRST_EXPEDITION, underway, type ActiveExpedition } from '../content/expedition';
+import { useFirstExpedition } from './useFirstExpedition';
 import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
 import type { RangeView } from '../world/archery';
 import { RecoveryScreen } from './Fallback';
@@ -26,6 +28,8 @@ import { characterFor, walkers } from '../game/characters';
 import { isGeneratedTraveller, travellerAttributes, travellersOn } from '../content/travellers';
 import { SatchelStrip } from './SatchelStrip';
 import type { RecordTab } from './Records';
+const ExpeditionPreparation = lazy(() => import('./ExpeditionControls').then(module => ({ default: module.ExpeditionPreparation })));
+const ExpeditionTravelControls = lazy(() => import('./ExpeditionControls').then(module => ({ default: module.ExpeditionTravelControls })));
 const ArcheryControls = lazy(() => import('./ArcheryControls').then(module => ({ default: module.ArcheryControls })));
 const RecordTabs = lazy(() => import('./Records'));
 const GoalsPanel = lazy(() => import('./GoalsPanel').then(module => ({ default: module.GoalsPanel })));
@@ -181,6 +185,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const [archeryOpen, setArcheryOpen] = useState(false);
   const [archeryView, setArcheryView] = useState<RangeView | null>(null);
   const expedition = useRef(initialJourney.current.expeditionParty);
+  const activeExpedition = useRef<ActiveExpedition | undefined>(initialJourney.current.activeExpedition);
   const [party, setParty] = useState(expedition.current);
   const returnToArchery = useRef(initialJourney.current.returnToArcheryEntrance);
   const flushJourney = useRef<() => void>(() => {});
@@ -211,6 +216,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const npcAppearances = useRef(initialJourney.current.npcAppearances ?? {});
   bindNpcAppearances(seed, npcAppearances.current);
   const updateParty = useCallback((change: ExpeditionChange, look?: NpcLook) => {
+    if (underway(activeExpedition.current)) return false;
     const next = changeExpeditionParty(expedition.current, change);
     if (next === expedition.current) return false;
     if (change.type === 'invite' && look) rememberNpcAppearance(npcAppearances.current, change.id, look);
@@ -413,6 +419,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     latest.current.progress = progress;
     latest.current.satchel = satchel;
   }, [progress, satchel]);
+
+  const firstExpedition = useFirstExpedition({ record: activeExpedition, party: expedition, latest, setSatchel,
+    travelled: travelledRef, flush: flushJourney, world, places: fieldPlaced, seed, onFailure: setMemory });
 
   // An image can load before React commits a new occurrence. Keep both writes in the same order.
   const setDiaryEvents = useCallback((entries: DiaryEventEntry[]) => {
@@ -629,11 +638,12 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         collection,
         reached,
         progress,
-        satchel,
+        satchel: latest.current.satchel,
         nodesByMap,
         fieldMapId,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
+        activeExpedition: activeExpedition.current,
         // The scene owns the clock and reports it with each step; this is only where it is kept
         // so the next boot can hand it back. Nought until the first tile is entered.
         travelled: travelledRef.current,
@@ -762,6 +772,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     returnToArchery.current = loaded.returnToArcheryEntrance;
     expedition.current = loaded.expeditionParty;
     setParty(loaded.expeditionParty);
+    firstExpedition.reset(loaded.activeExpedition);
     setJourneyEpoch(++latest.current.journeyEpoch);
     setTargetDiscoveryId(null);
     setProgress(loaded.progress);
@@ -797,7 +808,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     url.searchParams.set('seed', next);
     window.history.replaceState(null, '', url);
     EventBus.emitEvent('new-journey', { seed: next });
-  }, [setDiaryEvents]);
+  }, [setDiaryEvents, firstExpedition.reset]);
 
   /**
    * Walk as somebody else.
@@ -1210,10 +1221,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     return [
       ...(rangeAtGate(fieldMapId, standingOn) ? [{
         id: 'archery-ground',
-        label: 'Enter Archery Ground',
+        label: standingOn === FIRST_EXPEDITION.origin && underway(firstExpedition.trip) ? 'Resume expedition' : 'Enter Archery Ground',
         mark: '➶',
         blocked: null,
-        onDo: () => EventBus.emitEvent('enter-archery', { seed, party: expedition.current })
+        onDo: () => {
+          if (standingOn === FIRST_EXPEDITION.origin && underway(firstExpedition.trip)) firstExpedition.resume();
+          else EventBus.emitEvent('enter-archery', { seed, party: expedition.current });
+        }
       }] : []),
       {
         id: 'take',
@@ -1320,7 +1334,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     StrangerFace,
     fieldMapId,
     startRest,
-    setHappening
+    setHappening,
+    firstExpedition.trip?.phase,
+    firstExpedition.resume
   ]);
 
   /**
@@ -1347,7 +1363,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       // A modal is open: it owns the keyboard, and Space is its own. Acting on the map underneath
       // something the player is reading is how a stray press loses a run.
-      if (activity || archeryOpen) return;
+      if (activity || archeryOpen || firstExpedition.open || firstExpedition.preparing) return;
 
       const wanted =
         e.code === 'KeyE'
@@ -1367,7 +1383,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tileActions, activity, archeryOpen]);
+  }, [tileActions, activity, archeryOpen, firstExpedition.open, firstExpedition.preparing]);
 
   /**
    * Whether the player has been shown how to make something.
@@ -1736,7 +1752,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined}>
+    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined} data-expedition={firstExpedition.open || firstExpedition.preparing || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}
@@ -1750,8 +1766,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           characterId={characterId}
         />
       )}
-      {archeryOpen && <Suspense fallback={null}>
-        <ArcheryControls view={archeryView} seed={seed} party={party} updateParty={updateParty} />
+      {archeryOpen && !firstExpedition.preparing && <Suspense fallback={null}>
+        <ArcheryControls view={archeryView} seed={seed} party={party} updateParty={updateParty}
+          prepareExpedition={firstExpedition.prepare} />
+      </Suspense>}
+      {firstExpedition.preparing && firstExpedition.trip && <Suspense fallback={null}>
+        <ExpeditionPreparation expedition={firstExpedition} satchel={satchel} party={party} seed={seed} />
+      </Suspense>}
+      {firstExpedition.open && <Suspense fallback={null}>
+        <ExpeditionTravelControls view={firstExpedition.view} onRecover={firstExpedition.recover} />
       </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
 

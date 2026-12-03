@@ -40,6 +40,18 @@ Open **Expedition party** at Harappa and form a party with Varuna and Mithra. Ta
 
 The journey stores only stable recruit IDs and duties, and the existing appearance journal retains the trainees’ kits. The next visit uses the same generated profiles and starts a fresh practice session. Duties describe the assembly roster. The courtyard rehearses party movement while Enkidu’s overworld choices use their existing journey flags.
 
+## First expedition — Gate A
+
+At Harappa, open **Expedition party** and **Prepare expedition**. Load food, a water skin, a reed mat and clay into the Gorur Gari. The starter issue is available once per journey. The cart follows the existing cart-compatible road from the Archery Ground to the Earthen Workshop. Deliver a unit of clay at the workshop or return with it. Any remaining cargo goes back to the satchel at Harappa.
+
+The convoy walks in duty-based positions. Direct the party, or switch to Varuna or Mithra and walk near the cart. **Halt**, **Regroup party** and **Continue journey** manage the convoy. The roster opens individual and explicit whole-party orders. The cart checks every terrain cell touched by the cart, yoke and ox in the new facing before moving. Companions reserve spaces in roster order and look for a nearby clear position when their usual formation is occupied. A blocked route can be recovered at Harappa.
+
+The local scene expands each canonical road step to three cells. Each checkpoint still maps to the same overworld tile. The workshop approach uses the existing Twin Cities pottery, shade, home, garden and neem sprites, with worn road shoulders and vegetation clustered by the journey seed. Scenery placement keeps the road and an intermediate roadside clearing open. The clearing is reserved for Gate B.
+
+The save keeps the route, phase, last reached waypoint and cargo in the ordinary journey. Reload at Harappa and choose **Resume expedition** to restart at the saved waypoint with the cart halted. A saved route that no longer fits the map can be recovered at the gate with its cargo. Gate B will check for a suitable intermediate camp stop and extend the cart road if needed.
+
 ## Review
+
+The current cart, ox, yoke and cargo sprites are still the test rig. The proposed four-direction Gorur Gari and roadside composition are awaiting owner review. Production integration, ox stride and wheel animation, and the replacement vehicle recording follow that approval. Use `python tools/build-expedition-vehicle.py --check` to verify the tracked test rig. `test/expedition.test.ts` exercises clearance, blocked formation placement and complete journeys across eight seeds. `e2e/expedition.spec.ts` covers travel, checkpoint reload and return on desktop and portrait touch.
 
 The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify the outputs with `python tools/build-archery-art.py --check`. Run `npm run typecheck` and `npx vitest run test/archery.test.ts` to check canon entrances, roster compatibility, target IDs and station access for all five layouts. Run `npm run test:e2e -- e2e/archery.spec.ts` for Harappa desktop, Lothal touch, and the three regional entrance, shot and return scenarios. Set `PINAKA_RECORD_VIDEO=1` to keep gameplay recordings for review.

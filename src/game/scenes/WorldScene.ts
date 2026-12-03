@@ -886,6 +886,16 @@ export class WorldScene extends Phaser.Scene {
       ? rangeAtGate(this.built.fieldMap.id, poiAt(this.built, this.at)?.poi.id) : undefined;
   }
 
+  expeditionWorld(): World {
+    return this.world;
+  }
+
+  finishExpedition(travelled: number) {
+    this.travelled = travelled;
+    this.clearArcheryInput();
+    this.arriveAt(this.at);
+  }
+
   clearArcheryInput(): void {
     this.queuedPath = [];
     this.pendingStep = null;

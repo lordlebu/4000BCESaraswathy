@@ -1,3 +1,5 @@
+import type { ActiveExpedition } from '../content/expedition';
+import type { TravelCommand, TravelView } from '../world/expeditionTravel';
 import type { RangeCommand, RangeView } from '../world/archery';
 import type { ExpeditionParty } from '../content/expeditionParty';
 // The one seam between React and Phaser.
@@ -18,6 +20,9 @@ import type { TravellerState } from '../content/travellers';
 
 /** Scene → React. */
 export interface GameToUi {
+  'expedition-status': TravelView;
+  'expedition-visibility': { open: boolean; failed?: boolean };
+  'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number };
   'archery-visibility': { open: boolean; failed?: boolean };
   'archery-status': RangeView;
   'archery-point-picked': undefined;
@@ -254,6 +259,10 @@ export interface GameToUi {
  * sketch recorded an otter.
  */
 export interface UiToGame {
+  'enter-expedition': { seed: string; trip: ActiveExpedition; party: ExpeditionParty };
+  'exit-expedition': { travelled: number };
+  'expedition-command': TravelCommand;
+  'expedition-inset': number;
   'enter-archery': { seed: string; party?: ExpeditionParty };
   'exit-archery': undefined;
   'archery-command': RangeCommand;

@@ -47,7 +47,7 @@ function paintTerrainCell(ctx:CanvasRenderingContext2D,cell:TwinTerrainCell,p:Te
   if(cell.relief) paintRelief(ctx,cell.relief,cell.variant);
   for(const edge of cell.edges){
     const water=edge.from==='water'||edge.to==='water';
-    const drySeam=!water&&(edge.from==='sand'||edge.to==='sand');
+    const drySeam=!water&&(edge.from==='sand'||edge.to==='sand'||edge.from==='clay'||edge.to==='clay');
     const width=water?6:drySeam?14:8;
     ctx.fillStyle=terrainColourFor(edge.to,p);
     // An earthy transition tile, then the feathered edge: avoids a bright green rectangle at sand.

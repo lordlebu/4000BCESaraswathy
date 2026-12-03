@@ -19,6 +19,7 @@ export interface ExpeditionRosterProps {
   party: ExpeditionParty | undefined;
   updateParty: (change: ExpeditionChange, look?: NpcLook) => boolean;
   onClose: () => void;
+  prepareExpedition: () => void;
 }
 
 const positionOrders = [
@@ -34,7 +35,7 @@ function MemberFace({ actor }: { actor: ActorView }) {
   }} />;
 }
 
-export function ExpeditionRoster({ view, seed, party, updateParty, onClose }: ExpeditionRosterProps) {
+export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prepareExpedition }: ExpeditionRosterProps) {
   const people = useMemo(() => rangePeople(seed), [seed]);
   const [contactId, setContactId] = useState<ExpeditionMemberId | null>(null);
   const [choicesVisible, setChoicesVisible] = useState(false);
@@ -161,6 +162,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose }: Ex
               {positionOrders.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </div>
+          <button type="button" onClick={prepareExpedition}>Prepare expedition</button>
           {trainees.some(({ duty }) => !duty) && (
             <div className="archery-actions" role="group" aria-label="Available to invite">
               <span>Available to invite</span>

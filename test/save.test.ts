@@ -16,6 +16,7 @@ import { bindNpcAppearances, rememberNpcAppearance } from '../src/content/npcApp
 import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
 import { hasLeftArrival } from '../src/content/encounterState';
 import { eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
+import { prepareExpedition } from '../src/content/expedition';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
 import { rangePeople } from '../src/content/archeryPeople';
 import { ENKIDU_FOLLOWS, ENKIDU_JOINED } from '../src/content/enkidu';
@@ -64,6 +65,22 @@ describe('current journeys', () => {
     const dismissed = changeExpeditionParty(restored.expeditionParty, { type: 'dismiss', id })!;
     expect(dismissed.recruits).toEqual([reassigned.recruits[1]]);
     expect(changeExpeditionParty(dismissed, { type: 'assign', id, duty: 'scouting' })).toBe(dismissed);
+  });
+
+  it('round trips a travel checkpoint and keeps cargo available for recovery if its route is invalid', () => {
+    const before = { ...loadJourney(SEED), characterId: 'mithra', travelled: 15, discovered: ['19,17'],
+      satchel: { material_reed_fibre: 3 }, flags: [ENKIDU_JOINED, ENKIDU_FOLLOWS] };
+    expect(before.activeExpedition).toBeUndefined();
+    const activeExpedition = {
+      ...prepareExpedition([{ x: 19, y: 17 }, { x: 19, y: 18 }]),
+      phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1 }
+    };
+    saveJourney(SEED, { ...before, activeExpedition });
+    expect(loadJourney(SEED)).toMatchObject({ ...before, activeExpedition });
+    writeRaw({ ...before, activeExpedition: { ...activeExpedition, checkpoint: 11 } });
+    expect(loadJourney(SEED).activeExpedition).toMatchObject({
+      phase: 'returning', route: [], checkpoint: 0, issued: true, cargo: { item_reed_mat: 1 }
+    });
   });
 
   it('keeps valid expedition entries when older or malformed data includes duplicate or ineligible recruits', () => {
