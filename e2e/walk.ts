@@ -1,34 +1,58 @@
-// Walking, in a way that survives a loaded machine.
-//
-// Every spec that moves the traveller used to press a key and wait a fixed number of
-// milliseconds. That is the same mistake the zoom spec made: a step is a tween whose length
-// depends on the terrain — wetland is deliberately slower than plains — and the scene ignores
-// input while one is in flight, so a press during a slow step is simply swallowed. It looks
-// like "the panel never opened" and is really "the second key never counted".
-//
-// The scene reports its destination at takeoff. Wait for the tile to change and the tween to finish.
-
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-
-type WalkerState = { x: number; y: number; moving: boolean };
-type WalkingWindow = Window & { __walker?: () => WalkerState };
+import { walkerIdle, type WalkerState, type WalkingWindow, type WalkTile } from './walkerIdle';
 
 // Keep the existing budget for slow terrain rendered in software.
 const ARRIVAL_TIMEOUT = 12_000;
+const STEP_OFFSETS = new Map<string, [number, number]>([
+  ['ArrowUp', [0, -1]], ['KeyW', [0, -1]],
+  ['ArrowDown', [0, 1]], ['KeyS', [0, 1]],
+  ['ArrowLeft', [-1, 0]], ['KeyA', [-1, 0]],
+  ['ArrowRight', [1, 0]], ['KeyD', [1, 0]]
+]);
 
-/** Take one step and wait for the traveller to finish moving on a different tile. */
+/** Require one successful step. Tests of blocked movement should press the key directly. */
 export async function step(page: Page, key: string): Promise<void> {
-  await requireFieldNotes(page);
-  const before = await page.evaluate(() => (window as WalkingWindow).__walker?.());
-  if (!before) throw new Error('The walking scene is not ready.');
-  // Phaser listens on the window. Pressing through a canvas locator would also wait for canvas
-  // layout stability, which can fail while the journal reflows.
-  await page.keyboard.press(key);
-  await page.waitForFunction(previous => {
+  const offset = STEP_OFFSETS.get(key);
+  if (!offset) throw new Error(`Unsupported walking key ${key}.`);
+  const [dx, dy] = offset;
+  const wait = { timeout: ARRIVAL_TIMEOUT, polling: 100 };
+  let start: WalkerState | undefined;
+  let target: WalkTile | undefined;
+  try {
+    start = await readWalker(page);
+    await requireFieldNotes(page);
+    await page.waitForFunction(walkerIdle, undefined, wait);
+    start = await readWalker(page);
+    if (!start) throw new Error('The walking scene lost its state before input.');
+    target = { x: start.x + dx, y: start.y + dy };
+    // Phaser listens on the window. The inspector reports the destination before the tween ends.
+    await page.keyboard.press(key);
+    await page.waitForFunction(walkerIdle, target, wait);
+  } catch (error) {
+    const final = await readWalker(page).catch(() => undefined);
+    throw new Error(
+      `Walk ${key} ${target ? `did not arrive and settle at (${target.x}, ${target.y})` : 'was not ready for input'}. ` +
+      `Start ${describeWalker(start)}. Final ${describeWalker(final)}.`,
+      { cause: error }
+    );
+  }
+}
+
+function readWalker(page: Page): Promise<WalkerState | undefined> {
+  return page.evaluate(() => {
     const walker = (window as WalkingWindow).__walker?.();
-    return walker && !walker.moving && (walker.x !== previous.x || walker.y !== previous.y);
-  }, { x: before.x, y: before.y }, { timeout: ARRIVAL_TIMEOUT, polling: 100 });
+    if (walker) {
+      const { x, y, biome, moving, pending, queued } = walker;
+      return { x, y, biome, moving, pending, queued };
+    }
+  });
+}
+
+function describeWalker(walker?: WalkerState): string {
+  if (!walker) return 'unavailable';
+  const { x, y, biome, moving, pending, queued } = walker;
+  return `(${x}, ${y}), biome=${biome}, moving=${moving}, pending=${pending}, queued=${queued}`;
 }
 
 /** Keep a missing journal distinct from an unfinished step. */
@@ -80,6 +104,34 @@ const BIOME_CODES = [...readFileSync('src/world/bake.ts', 'utf8')
   .split('export const BIOME_CODES')[1]!
   .split('];')[0]!
   .matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
+
+/** Verify that a fixed walking fixture still follows a road without crossing a point of interest. */
+export async function requireRoadRoute(
+  page: Page, seed: string, map: string, start: WalkTile, keys: string[]
+): Promise<void> {
+  const baked = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as {
+    biomes: string[];
+    flags: string[];
+    placed: [string, number, number][];
+  } | null, `south-of-tethys-v20:world:${seed}:${map}`);
+  if (!baked) throw new Error(`${map}/${seed}: no stored world to verify the road fixture`);
+  let { x, y } = start;
+  for (const key of [undefined, ...keys]) {
+    if (key) {
+      const offset = STEP_OFFSETS.get(key);
+      if (!offset) throw new Error(`Unsupported walking key ${key}.`);
+      x += offset[0];
+      y += offset[1];
+    }
+    const biome = BIOME_CODES[Number.parseInt(baked.biomes[y]?.[x] ?? '', 36)];
+    // The first bit of each baked tile's flags is the road flag (src/world/bake.ts).
+    const road = Boolean(Number.parseInt(baked.flags[y]?.[x] ?? '', 36) & 1);
+    const place = baked.placed.find(([, px, py]) => px === x && py === y);
+    if (!road || !biome || !APPROACHABLE.has(biome) || place) {
+      throw new Error(`${map}/${seed}: road fixture invalid at (${x}, ${y}), biome=${biome}, road=${road}, place=${place?.[0]}`);
+    }
+  }
+}
 
 /** Ground a walk up to a place may start on and cross: dry land, not water and not air. */
 const APPROACHABLE = new Set(['plains', 'coast', 'forest', 'hills', 'settlement', 'desert', 'wetland', 'mountains', 'snow']);

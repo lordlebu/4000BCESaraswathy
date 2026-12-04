@@ -72,8 +72,14 @@ test('a camp stands on its day, and walking up to it opens its scene', async ({ 
     await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
     const stood = await page.evaluate(() => (window as unknown as { __walker?: () => { x: number; y: number } }).__walker?.());
     if (!stood || stood.x !== at.x || stood.y !== at.y) continue;
+    const ground = await page.evaluate(({ x, y }) =>
+      (window as Window & { __tile?: (x: number, y: number) => string | null }).__tile?.(x, y),
+      { x: camp!.at.x + off.x / 2, y: camp!.at.y + off.y / 2 }
+    );
+    // Rule out unsuitable approaches before asking the walking helper to require a successful step.
+    if (!ground || ['sea', 'river', 'open_sky', 'sky_underside'].includes(ground)) continue;
     await step(page, key);
-    if (await card.isVisible({ timeout: 8_000 }).catch(() => false)) {
+    if (await card.isVisible()) {
       opened = true;
       break;
     }

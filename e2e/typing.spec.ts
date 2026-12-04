@@ -57,9 +57,19 @@ test('the keys still walk once the field is left', async ({ page }) => {
   // Keyboard routing only needs an ordinary step. The old wetland crossing exceeded the
   // shared arrival budget in CI even though the traveller reached the next tile.
   const at = await openGround(page, SEED);
-  // The tween can finish before React writes the arrival to the notes.
   await boot(page, at);
+  const map = page.getByRole('button', { name: 'Map', exact: true });
+  await map.click();
+  const dialog = page.getByRole('dialog', { name: 'Map and journey' });
+  const seed = dialog.locator('#seed');
+  await seed.click();
+  await expect(seed).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(map).toBeFocused();
+
   const before = await where(page);
   await step(page, 'KeyD');
+  // The tween can finish before React writes the arrival to the notes.
   await expect(page.locator('.journal h2'), 'walking stopped working').not.toHaveText(before);
 });
