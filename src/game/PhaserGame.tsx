@@ -127,12 +127,20 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     };
     const enterExpedition = async ({ seed, party, trip, session, travelled }: UiToGame['enter-expedition']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
-      if (rangeLoading || expeditionLoading || expeditionOpen || world.canEnterArchery() !== 'harappa') return;
+      if (rangeLoading || expeditionLoading || expeditionOpen) return;
+      if (!world.canEnterExpedition(trip)) {
+        EventBus.emitEvent('expedition-visibility', { open: false, failed: true });
+        return;
+      }
       expeditionLoading = true;
       try {
         const { ExpeditionScene } = await import('./scenes/ExpeditionScene');
-        if (game.current !== instance || world.canEnterArchery() !== 'harappa') return;
-        if (!instance.scene.keys.FirstExpedition) instance.scene.add('FirstExpedition', ExpeditionScene);
+        if (game.current !== instance) return;
+        if (!world.canEnterExpedition(trip)) {
+          EventBus.emitEvent('expedition-visibility', { open: false, failed: true });
+          return;
+        }
+        if (!instance.scene.keys.ExpeditionTravel) instance.scene.add('ExpeditionTravel', ExpeditionScene);
         world.clearArcheryInput();
         if (rangeOpen) {
           instance.scene.stop('ArcheryRange');
@@ -141,7 +149,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
         } else instance.scene.sleep('WorldScene');
         expeditionOpen = true;
         EventBus.emitEvent('expedition-visibility', { open: true });
-        instance.scene.start('FirstExpedition', { seed, party, trip, session, travelled, world: world.expeditionWorld(),
+        instance.scene.start('ExpeditionTravel', { seed, party, trip, session, travelled, world: world.expeditionWorld(),
           phaseOrigin: world.expeditionPhaseOrigin() });
       } catch (error) {
         console.error('[expedition] could not open the road', error);
@@ -156,7 +164,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     const exitExpedition = ({ travelled }: UiToGame['exit-expedition']) => {
       if (!expeditionOpen) return;
       expeditionOpen = false;
-      instance.scene.stop('FirstExpedition');
+      instance.scene.stop('ExpeditionTravel');
       const world = instance.scene.getScene('WorldScene') as WorldScene;
       world.finishExpedition(travelled);
       instance.scene.wake('WorldScene');

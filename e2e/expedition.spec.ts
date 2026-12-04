@@ -8,9 +8,10 @@ const flags = ['met:npc_enkidu', 'recruited:npc_enkidu', 'companion:npc_enkidu']
 const seed = 'expedition-travel';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
-const enter = async (page: Page, extra = {}) => {
+const enter = async (page: Page, extra = {}, beforeEntry?: () => Promise<void>) => {
   await seedJourney(page, seed, { characterId: 'mithra', fieldMapId: 'field_map_twins', flags, ...extra });
   await page.goto(`?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&hour=12&at=19,17`);
+  await beforeEntry?.();
   await button(page, 'Enter Archery Ground').click({ timeout: 45_000 });
   await button(page, 'Expedition party').click();
 };
@@ -42,6 +43,8 @@ test.describe('desktop workshop expedition', () => {
     await button(page, 'Prepare expedition').click();
     const prep = page.getByRole('region', { name: 'Expedition preparation' });
     await expect(prep).toContainText(recruited);
+    await expect(prep).toContainText('Deliver a unit of clay to the workshop.');
+    mark('preparation');
     await expect(button(page, 'Depart')).toBeDisabled();
     await button(page, 'Issue starter supplies').click();
     for (const label of ['prepared food', 'prepared food', 'prepared food', 'water skin', 'reed mat', 'delivery clay']) {
@@ -54,6 +57,7 @@ test.describe('desktop workshop expedition', () => {
     await expect(page.getByRole('list', { name: 'Travelling party' })).toContainText(recruited);
     await button(page, 'Continue journey').click();
     await expect(page.getByTestId('expedition-progress')).toContainText('checkpoint 1 /');
+    mark('departure');
     await button(page, 'Halt').click();
     await expect(page.getByTestId('cart-state')).toHaveText('Halted');
     await capture(page, info, 'gorur-gari-gameplay');
@@ -100,6 +104,7 @@ test.describe('desktop workshop expedition', () => {
     // The click only requests the scene. Use the same readiness barrier as first departure.
     await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15_000 });
     await expect(page.getByTestId('expedition-progress')).toContainText(`checkpoint ${checkpoint} /`);
+    mark('resumed');
     await expect(page.getByTestId('camp-status')).toContainText('Camp established');
     await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed');
     await expect(button(page, 'Communal meal')).toHaveCount(0);
@@ -117,7 +122,9 @@ test.describe('desktop workshop expedition', () => {
     await page.screenshot({ path: workshop });
     await info.attach('earthen-workshop', { path: workshop, contentType: 'image/png' });
     await button(page, 'Return').click();
+    mark('return');
     await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 55_000 });
+    mark('safe-return');
     await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
     expect(await saved(page)).toMatchObject({
       characterId: 'mithra', flags: expect.arrayContaining(flags),
@@ -146,9 +153,25 @@ test.describe('portrait workshop expedition', () => {
     page.on('pageerror', error => errors.push(error.message));
     await enter(page, {
       expeditionParty: { duties: { varuna: 'leadership', mithra: 'scouting' }, recruits: [] },
-      satchel: { item_prepared_food: 2, item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 }
+      satchel: { item_prepared_food: 2, item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 },
+      activeExpedition: {
+        id: 'unavailable-definition', vehicle: 'unavailable-transport', origin: 'missing-origin',
+        destination: 'missing-destination', phase: 'preparing', route: [], checkpoint: 0,
+        cargo: { material_reed_fibre: 2 }, issued: true, delivered: false
+      }
+    }, async () => {
+      await button(page, 'Map').tap();
+      await button(page, 'Recover expedition cargo').tap();
+      await expect(button(page, 'Recover expedition cargo')).toHaveCount(0);
+      expect(await saved(page)).toMatchObject({
+        activeExpedition: { phase: 'returned', issued: true, cargo: {} },
+        satchel: { material_reed_fibre: 2 }, diaryEvents: []
+      });
+      await page.getByRole('dialog', { name: 'Map and journey' }).getByRole('button', { name: 'Close', exact: true }).tap();
     });
     await button(page, 'Prepare expedition').tap();
+    await expect(page.getByRole('region', { name: 'Expedition preparation' })).toContainText('Gorur Gari');
+    await expect(button(page, 'Issue starter supplies')).toHaveCount(0);
     for (const label of ['prepared food', 'prepared food', 'water skin', 'reed mat', 'delivery clay']) {
       await button(page, `Load ${label}`).tap();
     }

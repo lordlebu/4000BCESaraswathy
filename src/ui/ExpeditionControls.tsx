@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import {
-  DELIVERY, EXPEDITION_GOODS, FIRST_EXPEDITION, provisioned, requiredCargo, underway
+  partyFitsTransport, provisioned, requiredCargo, underway, type ActiveExpedition
 } from '../content/expedition';
 import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import { mealShortfall } from '../content/expeditionCamp';
@@ -12,35 +12,41 @@ import { characterFor } from '../game/characters';
 import type { ExpeditionRecipient } from '../world/encounterMovement';
 import type { GroundPoint } from '../world/archeryLayout';
 import type { TravelCommand, TravelView } from '../world/expeditionTravel';
-import type { useFirstExpedition } from './useFirstExpedition';
+import type { useExpedition } from './useExpedition';
+import { resolveExpedition } from '../content/expeditionDefinitions';
 import { Artwork } from './Artwork';
 import { strangerFaceBinding } from './StrangerFace';
 import { bindingCandidates } from './visualBinding';
 import './archery.css';
 import './expedition.css';
 
-const DESTINATION = 'The Earthen Workshop';
 const send = (command: TravelCommand) => EventBus.emitEvent('expedition-command', command);
 
 export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
-  expedition: ReturnType<typeof useFirstExpedition>; satchel: Satchel; party?: ExpeditionParty; seed: string;
+  expedition: ReturnType<typeof useExpedition>; satchel: Satchel; party?: ExpeditionParty; seed: string;
 }) {
   const trip = expedition.trip!;
   const members = 2 + (party?.recruits.length ?? 0);
-  const supplies = requiredCargo(members);
   const trainees = useMemo(() => rangePeople(seed), [seed]);
-  const ready = Boolean(party && expedition.routeUsable && provisioned(trip.cargo, members));
+  const resolved = resolveExpedition(trip);
+  if (!resolved) return null;
+  const { definition, transport } = resolved;
+  const supplies = requiredCargo(definition, members);
+  const fits = partyFitsTransport(members, transport);
+  const ready = Boolean(party && expedition.routeUsable && fits && provisioned(definition, trip.cargo, members));
   return (
     <section className="archery-controls expedition-controls" aria-label="Expedition preparation">
       <header className="archery-header"><h1>Prepare expedition</h1></header>
       <div className="archery-dock expedition-prep">
-        <h2>Harappa to {DESTINATION}</h2>
+        <h2>{definition.origin.name} to {definition.destination.name}</h2>
         {underway(trip) ? <>
-          <p>The saved expedition cannot resume on this road. Bring the party and remaining cargo back to the Harappa gate.</p>
-          <button type="button" onClick={expedition.recover}>Recover at Harappa</button>
+          <p>The saved expedition cannot resume. Bring the party and remaining cargo back to {definition.origin.name}.</p>
+          <button type="button" onClick={expedition.recover}>Recover at {definition.origin.name}</button>
         </> : <>
-          <p>{FIRST_EXPEDITION.name}{expedition.routeUsable &&
+          <p>{transport.name}{expedition.routeUsable &&
             ` · ${((trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${expedition.hours.toFixed(1)} hours`}</p>
+          <p>{definition.objective.instruction}</p>
+          {!fits && <p role="status">This transport cannot serve the current party.</p>}
           {party && <ul aria-label="Expedition members">
             {EXPEDITION_WALKERS.map(id => <li key={id}>{characterFor(id).name} · {EXPEDITION_DUTIES[party.duties[id]]}</li>)}
             {party.recruits.map(recruit => <li key={recruit.id}>
@@ -51,7 +57,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
             <table className="expedition-cargo">
               <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Loaded / needed</th>
                 <th scope="col">Transfer</th></tr></thead>
-              <tbody>{EXPEDITION_GOODS.map(([id, label]) => (
+              <tbody>{definition.supplies.map(({ id, label }) => (
                 <tr key={id}><th scope="row">{label}</th><td>{count(satchel, id)}</td>
                   <td data-testid={id}>{count(trip.cargo, id)} / {supplies[id]}</td>
                   <td><div className="archery-actions">
@@ -63,8 +69,8 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
                 </tr>
               ))}</tbody>
             </table>
-            {party && !trip.issued && <button type="button" onClick={expedition.issue}>Issue starter supplies</button>}
-          </> : <p role="status">There is no continuous cart road to the workshop. The cart needs dry ground and must stay off the railway.</p>}
+            {party && fits && !trip.issued && <button type="button" onClick={expedition.issue}>Issue starter supplies</button>}
+          </> : <p role="status">There is no clear road to {definition.destination.name} for this transport.</p>}
           <div className="archery-actions">
             <button type="button" disabled={!ready} onClick={expedition.depart}>Depart</button>
             <button type="button" onClick={expedition.cancel}>Cancel preparation</button>
@@ -84,7 +90,7 @@ const walkKeys: Record<string, GroundPoint> = {
   KeyS: directions[2][2], ArrowDown: directions[2][2], KeyD: directions[3][2], ArrowRight: directions[3][2]
 };
 
-export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView | null; onRecover: () => void }) {
+export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }: { trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
   const dock = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
   const held = useRef(new Map<string | number, GroundPoint>());
@@ -141,7 +147,9 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
   const end = (event: PointerEvent<HTMLButtonElement>) => {
     if (held.current.delete(event.pointerId)) publishMovement();
   };
-  const trip = view?.trip;
+  const trip = view?.trip ?? openingTrip;
+  const resolved = trip && resolveExpedition(trip);
+  const definition = resolved?.definition;
   const arrived = trip?.phase === 'arrived';
   const camp = trip?.camp;
   const blocked = view?.state === 'Route blocked';
@@ -158,7 +166,7 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
   const mealAvailable = inCamp && camp.stage === 'established' && !camp.activity && !camp.ate;
   return (
     <section className="archery-controls expedition-controls" aria-label="Expedition travel">
-      <header ref={header} className="archery-header"><h1>{trip?.phase === 'returning' ? 'Returning to Harappa' : DESTINATION}</h1></header>
+      <header ref={header} className="archery-header"><h1>{definition && (trip?.phase === 'returning' ? `Returning to ${definition.origin.name}` : definition.destination.name)}</h1></header>
       {view?.controlled && <div className="archery-movement" role="group" aria-label="Expedition movement">
         {directions.map(([direction, arrow, vector]) => <button type="button" key={direction} data-direction={direction}
           aria-label={`Move ${direction}`} onPointerDown={event => begin(event, vector)} onPointerUp={end}
@@ -166,11 +174,11 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
       </div>}
       <div ref={dock} className="archery-dock expedition-dock">
         <p className="archery-result" role="status">
-          <strong>Gorur Gari</strong> <span data-testid="cart-state">{view?.state ?? 'Opening the road…'}</span>
+          <strong>{resolved?.transport.name}</strong> <span data-testid="cart-state">{view?.state === 'At destination' ? definition?.arrivalLabel ?? view.state : view?.state ?? 'Opening the road…'}</span>
           {trip && <span data-testid="expedition-progress">Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
         </p>
-        {trip && <p className="archery-result" aria-label="Expedition cargo">
-          {EXPEDITION_GOODS.map(([id, label]) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
+        {trip && definition && <p className="archery-result" aria-label="Expedition cargo">
+          {definition.supplies.map(({ id, label }) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
         </p>}
         <p className="archery-result" role="status" data-testid="camp-status">
           {blocked ? 'Bring the party home to recover the remaining cargo.' : campStatus}
@@ -178,7 +186,7 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
           {inCamp && camp.ate && <span>Communal meal completed</span>}
           {campStatus && view?.clock && <time>{view.clock}</time>}
           {!campStatus && campsite?.guiding && <span>Halting at campsite {campsite.checkpoint}</span>}
-          {!campStatus && view && !campsite && <span>No suitable roadside campsite on this trip.</span>}
+          {!campStatus && view && definition?.camping && !campsite && <span>No suitable roadside campsite on this trip.</span>}
         </p>
         {mealAvailable && shortfall > 0 &&
           <p className="archery-result">The party needs {shortfall} more prepared {shortfall === 1 ? 'meal' : 'meals'}.</p>}
@@ -212,12 +220,13 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
                 onClick={() => send({ type: 'halt-at-campsite' })}>Halt at campsite</button>)}
             {trip?.phase !== 'returning' && <button type="button" disabled={!view || blocked || Boolean(camp && !view.formedUp)}
               onClick={() => send({ type: 'return' })}>Return</button>}
-            {arrived && (trip.delivered ? <span role="status">Clay delivered</span> :
-              <button type="button" disabled={!count(trip.cargo, DELIVERY)} onClick={() => send({ type: 'deliver' })}>
-                Deliver clay
+            {arrived && definition && (trip.delivered ? <span role="status">{definition.objective.completed}</span> :
+              <button type="button" disabled={count(trip.cargo, definition.objective.cargo) < definition.objective.quantity}
+                onClick={() => send({ type: 'deliver' })}>
+                {definition.objective.action}
               </button>)}
           </>}
-          {blocked && <button type="button" onClick={onRecover}>Recover at Harappa</button>}
+          {blocked && definition && <button type="button" onClick={onRecover}>Recover at {definition.origin.name}</button>}
           <button type="button" aria-expanded={roster} onClick={() => showRoster(value => !value)}>Party and orders</button>
         </div>
         {roster && view && <div className="expedition-order-panel">

@@ -1,6 +1,7 @@
+import type { RoadTransport } from './expeditionTransport';
 import { campable } from '../content/encampments';
 import type { GroundPoint } from './archeryLayout';
-import { PARTY_SPACING, WALKER_CLEARANCE, cartGroundUnder, footprintsOverlap, overlapsFootprint,
+import { PARTY_SPACING, WALKER_CLEARANCE, roadGroundUnder, footprintsOverlap, overlapsFootprint,
   vehicleFootprints, type TravelFacing, type TravelFootprint } from './expeditionLayout';
 import { pointKey, routeDistances } from './pathfind';
 import type { Tile, World } from './types';
@@ -30,7 +31,7 @@ export const CAMP_PROP_SIZE: Record<CampPropKind, readonly [number, number]> = {
 const nav = (p: GroundPoint) => ({ x: Math.floor(p.x * 2), y: Math.floor(p.d * 2) });
 
 export function fitExpeditionCamp(terrain: World, checkpoint: number, parked: GroundPoint, area: TravelFootprint,
-  facings: TravelFacing[]): CampSite | undefined {
+  facings: TravelFacing[], transport: RoadTransport): CampSite | undefined {
   const point = (x: number, d: number) => ({ x: area.x + x, d: area.d + d });
   const prop = (kind: CampPropKind, x: number, d: number): CampProp => {
     const [halfX, halfD] = CAMP_PROP_SIZE[kind];
@@ -43,7 +44,7 @@ export function fitExpeditionCamp(terrain: World, checkpoint: number, parked: Gr
   const work = { shelter: point(-.72, -.19), cargo: point(-.38, .39), hearth: point(.44, .29) };
   const seats = props.filter(item => item.kind === 'mat').map(({ x, d }) => ({ x, d }));
   const watch = point(1.35, -.21);
-  const rigs = facings.flatMap(facing => vehicleFootprints(parked, facing));
+  const rigs = facings.flatMap(facing => vehicleFootprints(transport, parked, facing));
   const pitchable = (box: TravelFootprint) => {
     for (let y = Math.floor(box.d - box.halfD); y < Math.ceil(box.d + box.halfD); y++) {
       for (let x = Math.floor(box.x - box.halfX); x < Math.ceil(box.x + box.halfX); x++) {
@@ -54,7 +55,7 @@ export function fitExpeditionCamp(terrain: World, checkpoint: number, parked: Gr
   };
   if (props.some((piece, i) => !pitchable(piece) || rigs.some(part => footprintsOverlap(piece, part, WALKER_CLEARANCE)) ||
     props.slice(i + 1).some(other => footprintsOverlap(piece, other)))) return;
-  const clear = (at: GroundPoint) => cartGroundUnder(terrain.tiles, {
+  const clear = (at: GroundPoint) => roadGroundUnder(transport, terrain.tiles, {
     ...at, halfX: WALKER_CLEARANCE, halfD: WALKER_CLEARANCE
   }) && !rigs.some(part => overlapsFootprint(at, part, WALKER_CLEARANCE)) &&
     !props.some(piece => piece.solid && overlapsFootprint(at, piece, WALKER_CLEARANCE));

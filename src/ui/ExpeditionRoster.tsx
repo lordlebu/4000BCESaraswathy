@@ -19,7 +19,7 @@ export interface ExpeditionRosterProps {
   party: ExpeditionParty | undefined;
   updateParty: (change: ExpeditionChange, look?: NpcLook) => boolean;
   onClose: () => void;
-  prepareExpedition: () => void;
+  prepareExpedition?: () => void;
 }
 
 const positionOrders = [
@@ -162,7 +162,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
               {positionOrders.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </div>
-          <button type="button" onClick={prepareExpedition}>Prepare expedition</button>
+          {prepareExpedition && <button type="button" onClick={prepareExpedition}>Prepare expedition</button>}
           {trainees.some(({ duty }) => !duty) && (
             <div className="archery-actions" role="group" aria-label="Available to invite">
               <span>Available to invite</span>

@@ -17,6 +17,7 @@ import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
 import { hasLeftArrival } from '../src/content/encounterState';
 import { eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
 import { prepareExpedition } from '../src/content/expedition';
+import { HARAPPA_WORKSHOP } from '../src/content/expeditionDefinitions';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
 import { rangePeople } from '../src/content/archeryPeople';
 import { ENKIDU_FOLLOWS, ENKIDU_JOINED } from '../src/content/enkidu';
@@ -72,7 +73,7 @@ describe('current journeys', () => {
       satchel: { material_reed_fibre: 3 }, flags: [ENKIDU_JOINED, ENKIDU_FOLLOWS] };
     expect(before.activeExpedition).toBeUndefined();
     const activeExpedition = {
-      ...prepareExpedition([{ x: 19, y: 17 }, { x: 19, y: 18 }]),
+      ...prepareExpedition(HARAPPA_WORKSHOP, HARAPPA_WORKSHOP.vehicles[0], [{ x: 19, y: 17 }, { x: 19, y: 18 }]),
       phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1 }
     };
     saveJourney(SEED, { ...before, activeExpedition });

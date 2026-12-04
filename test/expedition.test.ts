@@ -1,25 +1,41 @@
 import { fitCampFrame } from '../src/game/expeditionFraming';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  DELIVERY, EXPEDITION_GOODS, cartGround, deliverCargo, expeditionRoute, issueExpeditionSupplies, prepareExpedition,
-  provisioned, readActiveExpedition, settleExpedition, transferCargo, validExpeditionRoute
+  deliverCargo, issueExpeditionSupplies, prepareExpedition, provisioned, readActiveExpedition, settleExpedition,
+  transferCargo, partyFitsTransport, expeditionLocksParty, type ActiveExpedition
 } from '../src/content/expedition';
+import { expeditionAt, expeditionDefinitions, HARAPPA_WORKSHOP as definition, resolveExpedition } from '../src/content/expeditionDefinitions';
+import { finishExpeditionJourney } from '../src/content/expeditionDiary';
+import { expeditionRoute, routeFitsVehicle, validExpeditionRoute } from '../src/world/expeditionRoute';
+import { roadExpedition, roadGround, type RoadTransport } from '../src/world/expeditionTransport';
+import { vehicles } from '../src/content/making';
+import type { Point } from '../src/world/types';
 import { acceptsExpeditionCommit, finishCampActivity } from '../src/content/expeditionCamp';
 import { fitExpeditionCamp } from '../src/world/expeditionCampLayout';
 import { fieldMap } from '../src/content/places';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { ExpeditionTravel, type TravelMember } from '../src/world/expeditionTravel';
 import * as layoutModule from '../src/world/expeditionLayout';
-import { buildExpeditionLayout, cartGroundUnder, footprintsOverlap, offsetTravel, overlapsFootprint, PARTY_SPACING, ROAD_SCALE,
+import { buildExpeditionLayout, roadGroundUnder, footprintsOverlap, offsetTravel, overlapsFootprint, PARTY_SPACING, ROAD_SCALE,
   vehicleFootprints, WALKER_CLEARANCE } from '../src/world/expeditionLayout';
 import { separation } from '../src/world/encounterMovement';
 import { findPath } from '../src/world/pathfind';
 import { rangePeople } from '../src/content/archeryPeople';
 
+const map = definition.origin.map;
+const vehicle = definition.vehicles[0];
+const DELIVERY = definition.objective.cargo;
+
+function prepare(route: readonly Point[], previous?: ActiveExpedition) {
+  return prepareExpedition(definition, vehicle, route, previous);
+}
+
+const { transport } = roadExpedition(prepare([]))!;
+
 function fixture(seed = 'expedition-travel') {
-  const { world, placed } = buildFieldMap(fieldMap('field_map_twins')!, { seed });
+  const { world, placed } = buildFieldMap(fieldMap(map)!, { seed });
   const places = placed.map(({ poi, at }) => ({ poiId: poi.id, at }));
-  return { world, places, route: expeditionRoute(world, places) };
+  return { world, places, route: expeditionRoute(definition, transport, map, world, places) };
 }
 
 function partyFor(seed: string): TravelMember[] {
@@ -32,6 +48,56 @@ function partyFor(seed: string): TravelMember[] {
 }
 
 describe('Harappa workshop expedition', () => {
+  it('resolves registered origins and only offers the supported canonical transport', () => {
+    const { world, places, route } = fixture();
+    const trip = prepare(route);
+    expect(new Set(expeditionDefinitions.map(candidate => candidate.id)).size).toBe(expeditionDefinitions.length);
+    expect(expeditionAt(map, definition.origin.poi)).toBe(definition);
+    expect(expeditionAt('field_map_lothal', definition.origin.poi)).toBeUndefined();
+    expect(resolveExpedition(trip)?.transport.vehicle).toBe(vehicles.find(candidate => candidate.id === vehicle));
+    expect(partyFitsTransport(4, transport)).toBe(true);
+    expect(partyFitsTransport(5, transport)).toBe(false);
+    expect(resolveExpedition({ ...trip, vehicle: 'vehicle_ostrich_tram' })).toBeUndefined();
+    expect(validExpeditionRoute(trip, 'field_map_lothal', world, places)).toBe(false);
+    expect(validExpeditionRoute({ ...trip, phase: 'arrived', checkpoint: 0 }, map, world, places)).toBe(false);
+  });
+
+  it('checks the selected terrain permissions and sweeps its footprint away from the road centres', () => {
+    const { world, route } = fixture();
+    const layout = buildExpeditionLayout(world, route, definition, transport);
+    expect(routeFitsVehicle(layout, transport)).toBe(true);
+    const first = layout.checkpoints[0]!;
+    const next = layout.checkpoints[1]!;
+    const facing = first.x < next.x ? 'right' : first.x > next.x ? 'left' : first.d < next.d ? 'down' : 'up';
+    const verge = offsetTravel(first, facing, 1, .8);
+    const tile = layout.terrain.tiles[Math.floor(verge.d)]![Math.floor(verge.x)]!;
+    expect(tile.road).toBe(false);
+    tile.biome = 'coast';
+    const coastal: RoadTransport = { ...transport, vehicle: vehicles.find(v => v.id === 'vehicle_elephantbird_cart')! };
+    expect(roadGround(transport, tile)).toBe(false);
+    expect(roadGround(coastal, tile)).toBe(true);
+    expect(routeFitsVehicle(layout, transport)).toBe(false);
+    expect(routeFitsVehicle(layout, coastal)).toBe(true);
+    expect(routeFitsVehicle(layout, { ...coastal, parts: { ...coastal.parts,
+      cart: { ...coastal.parts.cart!, halfWidth: .8, halfLength: 10 } } })).toBe(false);
+  });
+
+  it('recovers incompatible expeditions once and keeps the journey-wide starter entitlement', () => {
+    const saved = { ...prepare(fixture().route), id: 'missing-definition', vehicle: 'vehicle_ostrich_tram',
+      phase: 'returning', issued: true, delivered: true, cargo: { material_reed_fibre: 2, item_prepared_food: 0 } };
+    const current = readActiveExpedition(saved)!;
+    expect(current).toMatchObject({ phase: 'recovery', route: [], cargo: { material_reed_fibre: 2 } });
+    expect(expeditionLocksParty(current)).toBe(true);
+    expect(resolveExpedition(current)).toBeUndefined();
+    const finished = finishExpeditionJourney(current, current, { material_reed_fibre: 1 }, [], 2, map, ['Varuna', 'Mithra'], true)!;
+    expect(finished.satchel).toEqual({ material_reed_fibre: 3 });
+    expect(finished.entries).toEqual([expect.objectContaining({ eventId: 'expedition-recovery', choiceId: 'recovered' })]);
+    const reloaded = readActiveExpedition(JSON.parse(JSON.stringify(finished.trip)))!;
+    expect(reloaded).toMatchObject({ phase: 'returned', issued: true, cargo: {} });
+    expect(finishExpeditionJourney(reloaded, current, finished.satchel, finished.entries!, 2, map, [], true)).toBeNull();
+    expect(issueExpeditionSupplies(prepare(fixture().route, reloaded), finished.satchel, 2)).toBeNull();
+  });
+
   it('takes a short cart-compatible road to the workshop across seeded layouts', () => {
     for (const seed of ['expedition-party-playtest', 'expedition-travel', 'a', 'b', 'c', 'd', 'e', 'f']) {
       const { world, places, route } = fixture(seed);
@@ -39,8 +105,8 @@ describe('Harappa workshop expedition', () => {
       expect(route.at(-1)).toEqual({ x: 15, y: 19 });
       expect(route.length).toBeGreaterThan(3);
       expect(route.length).toBeLessThanOrEqual(13);
-      expect(validExpeditionRoute(world, places, route)).toBe(true);
-      const layout = buildExpeditionLayout(world, route);
+      expect(validExpeditionRoute(prepare(route), map, world, places)).toBe(true);
+      const layout = buildExpeditionLayout(world, route, definition, transport);
       expect(layout.checkpoints).toHaveLength(route.length);
       for (let index = 1; index < route.length; index++) {
         const from = layout.checkpoints[index - 1]!;
@@ -64,7 +130,7 @@ describe('Harappa workshop expedition', () => {
       const sidePath = findPath(terrain.tiles, terrain.width, terrain.height,
         { x: Math.floor(road.x), y: Math.floor(road.d) },
         { x: Math.floor(stop.area.x), y: Math.floor(stop.area.d) },
-        tile => cartGround(tile) && !layout.scenery.some(prop => prop.solid &&
+        tile => roadGround(transport, tile) && !layout.scenery.some(prop => prop.solid &&
           overlapsFootprint({ x: tile.x + .5, d: tile.y + .5 }, prop, WALKER_CLEARANCE)));
       expect(sidePath.length).toBeGreaterThanOrEqual(3);
       expect(sidePath.length).toBeLessThanOrEqual(6);
@@ -76,34 +142,34 @@ describe('Harappa workshop expedition', () => {
     const target = route.at(-1)!;
     const end = world.tiles[target.y]![target.x]!;
     for (const tile of [{ ...end, track: true }, { ...end, biome: 'mountains' as const }, { ...end, biome: 'river' as const }]) {
-      expect(cartGround(tile)).toBe(false);
+      expect(roadGround(transport, tile)).toBe(false);
       world.tiles[target.y]![target.x] = tile;
-      expect(expeditionRoute(world, places)).toEqual([]);
-      expect(validExpeditionRoute(world, places, route)).toBe(false);
+      expect(expeditionRoute(definition, transport, map, world, places)).toEqual([]);
+      expect(validExpeditionRoute(prepare(route), map, world, places)).toBe(false);
     }
   });
 
   it('issues supplies once and conserves quantities on loading, cancellation, delivery and refund', () => {
     const { route } = fixture();
-    const issued = issueExpeditionSupplies(prepareExpedition(route), { keep: 3 }, 3)!;
+    const issued = issueExpeditionSupplies(prepare(route), { keep: 3 }, 3)!;
     expect(issueExpeditionSupplies(issued.trip, issued.satchel, 3)).toBeNull();
     let { trip, satchel } = issued;
     expect(transferCargo(trip, satchel, DELIVERY, 2)).toBeNull();
     expect(transferCargo(trip, satchel, DELIVERY, -1)).toBeNull();
     expect(transferCargo(trip, satchel, DELIVERY, .5)).toBeNull();
-    for (const [id] of EXPEDITION_GOODS) {
+    for (const { id } of definition.supplies) {
       ({ trip, satchel } = transferCargo(trip, satchel, id, issued.satchel[id]!)!);
     }
-    expect(provisioned(trip.cargo, 3)).toBe(true);
+    expect(provisioned(definition, trip.cargo, 3)).toBe(true);
     expect(satchel).toEqual({ keep: 3 });
-    const cancelled = settleExpedition(trip, satchel);
+    const cancelled = settleExpedition(trip, satchel)!;
     expect(cancelled.satchel).toEqual(issued.satchel);
-    expect(issueExpeditionSupplies(prepareExpedition(route, cancelled.trip), cancelled.satchel, 3)).toBeNull();
+    expect(issueExpeditionSupplies(prepare(route, cancelled.trip), cancelled.satchel, 3)).toBeNull();
 
     trip = deliverCargo({ ...trip, phase: 'arrived' });
     expect(trip.delivered).toBe(true);
     expect(deliverCargo(trip)).toBe(trip);
-    const returned = settleExpedition(trip, satchel);
+    const returned = settleExpedition(trip, satchel)!;
     expect(returned.satchel[DELIVERY]).toBeUndefined();
     expect(returned.satchel.item_prepared_food).toBe(3);
     expect(settleExpedition(returned.trip, returned.satchel)).toEqual(returned);
@@ -111,8 +177,8 @@ describe('Harappa workshop expedition', () => {
 
   it('rotates separate cart, yoke and ox footprints around the wagon anchor', () => {
     const at = { x: 4, d: 4 };
-    const right = vehicleFootprints(at, 'right');
-    const down = vehicleFootprints(at, 'down');
+    const right = vehicleFootprints(transport, at, 'right');
+    const down = vehicleFootprints(transport, at, 'down');
     expect(right).toHaveLength(3);
     for (const [index, part] of right.entries()) {
       const turned = down[index]!;
@@ -128,11 +194,11 @@ describe('Harappa workshop expedition', () => {
   it('blocks direct movement into wagon parts and solid workshop scenery', () => {
     const { world, route } = fixture();
     const party: TravelMember[] = [{ id: 'varuna', name: 'Varuna', art: 'varuna', duty: 'leadership' }];
-    const trip = { ...prepareExpedition(route), phase: 'arrived' as const, checkpoint: route.length - 1 };
+    const trip = { ...prepare(route), phase: 'arrived' as const, checkpoint: route.length - 1 };
     const travel = new ExpeditionTravel(trip, world, party, () => {});
     const walker = travel.walkers[0]!;
     travel.command({ type: 'control', id: 'varuna' });
-    const parts = vehicleFootprints(travel.cart, travel.cartFacing);
+    const parts = vehicleFootprints(transport, travel.cart, travel.cartFacing);
     for (const part of parts) {
       const sideways = offsetTravel(part, travel.cartFacing, 0, .82);
       Object.assign(walker, sideways);
@@ -153,27 +219,27 @@ describe('Harappa workshop expedition', () => {
 
   it.each(['river', 'mountains', 'railway'] as const)('halts before an outer footprint reaches %s off the waypoints', hazard => {
     const { world, route } = fixture();
-    const travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'outbound' }, world, [], () => {});
+    const travel = new ExpeditionTravel({ ...prepare(route), phase: 'outbound' }, world, [], () => {});
     const next = travel.layout.checkpoints[1]!;
     const at = offsetTravel(next, travel.cartFacing, -.9, .7);
     const tile = travel.layout.terrain.tiles[Math.floor(at.d)]![Math.floor(at.x)]!;
     if (hazard === 'railway') tile.track = true;
     else tile.biome = hazard;
-    expect(cartGround(world.tiles[route[1]!.y]?.[route[1]!.x])).toBe(true);
-    expect(vehicleFootprints(travel.cart, travel.cartFacing)
-      .every(part => cartGroundUnder(travel.layout.terrain.tiles, part))).toBe(true);
+    expect(roadGround(transport, world.tiles[route[1]!.y]?.[route[1]!.x])).toBe(true);
+    expect(vehicleFootprints(transport, travel.cart, travel.cartFacing)
+      .every(part => roadGroundUnder(transport, travel.layout.terrain.tiles, part))).toBe(true);
     travel.command({ type: 'continue' });
     for (let frame = 0; frame < 180; frame++) travel.step();
     expect(travel.state).toBe('Route blocked');
     expect(travel.trip.checkpoint).toBe(0);
-    expect(vehicleFootprints(travel.cart, travel.cartFacing)
-      .every(part => cartGroundUnder(travel.layout.terrain.tiles, part))).toBe(true);
+    expect(vehicleFootprints(transport, travel.cart, travel.cartFacing)
+      .every(part => roadGroundUnder(transport, travel.layout.terrain.tiles, part))).toBe(true);
   });
 
   it('reserves safe positions on reload when the preferred formation is obstructed', () => {
     const seed = 'expedition-travel';
     const { world, route } = fixture(seed);
-    const layout = buildExpeditionLayout(world, route);
+    const layout = buildExpeditionLayout(world, route, definition, transport);
     const parked = layout.checkpoints[0]!;
     const next = layout.checkpoints[1]!;
     const facing = parked.x < next.x ? 'right' : parked.x > next.x ? 'left' : parked.d < next.d ? 'down' : 'up';
@@ -186,10 +252,10 @@ describe('Harappa workshop expedition', () => {
     const mock = vi.spyOn(layoutModule, 'buildExpeditionLayout').mockReturnValue({ ...layout, scenery: obstacles });
     try {
       const members = partyFor(seed);
-      const travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'outbound' }, world, members, () => {});
+      const travel = new ExpeditionTravel({ ...prepare(route), phase: 'outbound' }, world, members, () => {});
       expect(travel.state).toBe('Halted');
       expect(travel.walkers.map(walker => walker.id)).toEqual(members.map(member => member.id));
-      const solids = [...vehicleFootprints(travel.cart, travel.cartFacing), ...obstacles];
+      const solids = [...vehicleFootprints(transport, travel.cart, travel.cartFacing), ...obstacles];
       for (const [index, walker] of travel.walkers.entries()) {
         expect(solids.some(part => overlapsFootprint(walker, part, WALKER_CLEARANCE))).toBe(false);
         expect(travel.walkers.slice(index + 1).every(other => separation(walker, other) >= PARTY_SPACING)).toBe(true);
@@ -201,19 +267,19 @@ describe('Harappa workshop expedition', () => {
 
   it('rejects a camp when railway cuts through the planned hearth', () => {
     const { world, route } = fixture();
-    const layout = buildExpeditionLayout(world, route);
+    const layout = buildExpeditionLayout(world, route, definition, transport);
     const site = layout.campSite!;
     const hearth = site.props.find(prop => prop.kind === 'hearth')!;
     layout.terrain.tiles[Math.floor(hearth.d)]![Math.floor(hearth.x)]!.track = true;
     expect(fitExpeditionCamp(layout.terrain, site.checkpoint, layout.checkpoints[site.checkpoint]!, site.area,
-      ['up', 'down', 'left', 'right'])).toBeUndefined();
+      ['up', 'down', 'left', 'right'], transport)).toBeUndefined();
   });
 
   it('guides a halted convoy back to the campsite without deciding its travel direction', () => {
     const { world, route } = fixture();
-    const site = buildExpeditionLayout(world, route).campSite!;
+    const site = buildExpeditionLayout(world, route, definition, transport).campSite!;
     const checkpoint = site.checkpoint + 1;
-    const travel = new ExpeditionTravel({ ...prepareExpedition(route), checkpoint, phase: 'outbound' },
+    const travel = new ExpeditionTravel({ ...prepare(route), checkpoint, phase: 'outbound' },
       world, partyFor('expedition-travel'), () => {});
     travel.command({ type: 'continue' });
     for (let frame = 0; frame < 30; frame++) travel.step();
@@ -228,8 +294,8 @@ describe('Harappa workshop expedition', () => {
 
   it('revalidates a saved camp without replacing its route or restoring consumed food', () => {
     const { world, route } = fixture();
-    const site = buildExpeditionLayout(world, route).campSite!;
-    const before = { ...prepareExpedition(route), phase: 'returning' as const,
+    const site = buildExpeditionLayout(world, route, definition, transport).campSite!;
+    const before = { ...prepare(route), phase: 'returning' as const,
       checkpoint: site.checkpoint, cargo: { item_reed_mat: 1 }, issued: true,
       camp: { siteId: 'previous-clearing', checkpoint: site.checkpoint, facing: 'up' as const,
         stage: 'established' as const, ate: true } };
@@ -239,7 +305,7 @@ describe('Harappa workshop expedition', () => {
     const travel = new ExpeditionTravel(loaded, world, partyFor('expedition-travel'), () => {});
     expect(travel.state).toBe('Route blocked');
     expect(travel.campRoutine).toBeUndefined();
-    const settled = settleExpedition(travel.trip, {});
+    const settled = settleExpedition(travel.trip, {})!;
     expect(settled.satchel).toEqual({ item_reed_mat: 1 });
     expect(settled.trip.issued).toBe(true);
     expect(settled.trip.camp).toBeUndefined();
@@ -248,11 +314,11 @@ describe('Harappa workshop expedition', () => {
 
   it('cancels held setup and recovers packing with an occupied work station', () => {
     const { world, route } = fixture();
-    const site = buildExpeditionLayout(world, route).campSite!;
+    const site = buildExpeditionLayout(world, route, definition, transport).campSite!;
     const times: (number | 'overnight')[] = [];
     const party = partyFor('expedition-travel').slice(0, 2);
     const cargo = { item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 };
-    const travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'returning', checkpoint: site.checkpoint,
+    const travel = new ExpeditionTravel({ ...prepare(route), phase: 'returning', checkpoint: site.checkpoint,
       cargo, campHistory: { ate: true } }, world, party, (_trip, _tile, time) => {
       if (time !== undefined) times.push(time);
     });
@@ -316,8 +382,8 @@ describe('Harappa workshop expedition', () => {
     const commits: { revision: number | undefined; time: number | 'overnight' | undefined }[] = [];
     const commit = (trip: ReturnType<typeof prepareExpedition>, _crossed: unknown, time?: number | 'overnight') =>
       commits.push({ revision: trip.revision, time });
-    const camp = buildExpeditionLayout(world, route).campSite!;
-    let travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'outbound', checkpoint: camp.checkpoint,
+    const camp = buildExpeditionLayout(world, route, definition, transport).campSite!;
+    let travel = new ExpeditionTravel({ ...prepare(route), phase: 'outbound', checkpoint: camp.checkpoint,
       cargo: { item_prepared_food: members, item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 } },
       world, roster, commit);
     const step = (until: () => boolean, limit = 1600) => {
@@ -349,6 +415,7 @@ describe('Harappa workshop expedition', () => {
     expect(finishCampActivity(fed, 'meal', members)).toBeUndefined();
     expect(acceptsExpeditionCommit(queued, fed, 75_000)).toBe(true);
     expect(acceptsExpeditionCommit(fed, fed, 75_000)).toBe(false);
+    expect(acceptsExpeditionCommit(queued, { ...fed, vehicle: 'vehicle_ostrich_tram' }, 75_000)).toBe(false);
     travel.command({ type: 'camp-activity', activity: 'meal' });
     expect(travel.trip).toBe(fed);
     travel.command({ type: 'camp-activity', activity: 'overnight' });
@@ -376,7 +443,7 @@ describe('Harappa workshop expedition', () => {
     step(() => travel.view().formedUp);
     travel.command({ type: 'return' });
     step(() => travel.trip.phase === 'returned', 3400);
-    const settled = settleExpedition(travel.trip, {});
+    const settled = settleExpedition(travel.trip, {})!;
     expect(settled.satchel).toEqual({ item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 });
     expect(settled.trip.camp).toBeUndefined();
   });
@@ -386,7 +453,7 @@ describe('Harappa workshop expedition', () => {
     const { world, route } = fixture(seed);
     const members = partyFor(seed);
     const seen: number[] = [];
-    let travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'outbound' }, world, members,
+    let travel = new ExpeditionTravel({ ...prepare(route), phase: 'outbound' }, world, members,
       trip => seen.push(trip.checkpoint));
     const facings = new Set<string>();
     const run = (frames: number) => {
@@ -394,8 +461,8 @@ describe('Harappa workshop expedition', () => {
       for (let i = 0; i < frames; i++) {
         travel.step();
         facings.add(travel.cartFacing);
-        const footprints = vehicleFootprints(travel.cart, travel.cartFacing);
-        if (footprints.some(part => !cartGroundUnder(travel.layout.terrain.tiles, part) ||
+        const footprints = vehicleFootprints(transport, travel.cart, travel.cartFacing);
+        if (footprints.some(part => !roadGroundUnder(transport, travel.layout.terrain.tiles, part) ||
           solids.some(prop => footprintsOverlap(prop, part)))) {
           throw new Error(`Left cart-compatible road at checkpoint ${travel.trip.checkpoint}`);
         }
