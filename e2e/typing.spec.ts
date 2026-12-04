@@ -9,11 +9,13 @@
 // so this is a rule about focus rather than about one panel.
 
 import { expect, test, type Page } from '@playwright/test';
-import { step } from './walk';
+import { openGround, step } from './walk';
 
-async function boot(page: Page) {
+const SEED = 'poi-1621';
+
+async function boot(page: Page, at = '10,8') {
   await page.setViewportSize({ width: 1000, height: 820 });
-  await page.goto('/?seed=poi-1621&hour=12&at=10,8');
+  await page.goto(`/?seed=${SEED}&map=field_map_lothal&hour=12&at=${at}`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1200);
@@ -52,8 +54,11 @@ test('typing a word with WASD in it does not walk the traveller', async ({ page 
 });
 
 test('the keys still walk once the field is left', async ({ page }) => {
+  // Keyboard routing only needs an ordinary step. The old wetland crossing exceeded the
+  // shared arrival budget in CI even though the traveller reached the next tile.
+  const at = await openGround(page, SEED);
   // The tween can finish before React writes the arrival to the notes.
-  await boot(page);
+  await boot(page, at);
   const before = await where(page);
   await step(page, 'KeyD');
   await expect(page.locator('.journal h2'), 'walking stopped working').not.toHaveText(before);
