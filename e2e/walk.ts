@@ -1,101 +1,70 @@
-// Walking, in a way that survives a loaded machine.
-//
-// Every spec that moves the traveller used to press a key and wait a fixed number of
-// milliseconds. That is the same mistake the zoom spec made: a step is a tween whose length
-// depends on the terrain — wetland is deliberately slower than plains — and the scene ignores
-// input while one is in flight, so a press during a slow step is simply swallowed. It looks
-// like "the panel never opened" and is really "the second key never counted".
-//
-// Waiting for the journal to report a new tile waits for the actual arrival.
-
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { walkerIdle, type WalkerState, type WalkingWindow, type WalkTile } from './walkerIdle';
 
-/**
- * How long to wait for a step to land before assuming it went nowhere.
- *
- * **Twelve seconds, and the number is about the renderer rather than the tween.** A step is
- * `STEP_MS * cost * pace` -- 425ms on ordinary ground -- so four seconds was nearly ten times the
- * work and still failed: `travellers.spec.ts` reported "guyuk would not walk" on CI and again on
- * its retry, and reproduced in the CI container at 6 of 7 failing with two workers.
- *
- * The same spec passes 6 of 7 with `--workers=1` in the same container. That is the whole
- * diagnosis: the tween is not slow, the *frame* is, because a software renderer sharing four
- * cores with a second worker can stall past any bound tuned against tween length.
- *
- * Raising it costs nothing on a green run -- the wait ends the moment the journal changes -- and
- * the timeout was never a failure anyway: it is swallowed, because a step onto identical ground
- * genuinely reads the same. It only ever needed to outlast a stall.
- */
+// Keep the existing budget for slow terrain rendered in software.
 const ARRIVAL_TIMEOUT = 12_000;
+const STEP_OFFSETS = new Map<string, [number, number]>([
+  ['ArrowUp', [0, -1]], ['KeyW', [0, -1]],
+  ['ArrowDown', [0, 1]], ['KeyS', [0, 1]],
+  ['ArrowLeft', [-1, 0]], ['KeyA', [-1, 0]],
+  ['ArrowRight', [1, 0]], ['KeyD', [1, 0]]
+]);
 
-/** Take one step, and return when the traveller has actually arrived somewhere new. */
+/** Require one successful step. Tests of blocked movement should press the key directly. */
 export async function step(page: Page, key: string): Promise<void> {
-  const before = await readJournal(page, 'before the step');
-
-  // `page.keyboard`, not `locator('.map-surface canvas').press`.
-  //
-  // Phaser listens on the window, so the key arrives either way -- but a locator press first waits
-  // for that element to be *actionable*, and part of actionability is being **stable**: the same
-  // bounding box for two consecutive animation frames. The canvas is in a RESIZE-mode scale
-  // manager sitting next to a journal panel that reflows as the day turns, so there are moments
-  // when its box is never still for two frames together. The wait then runs to the test timeout.
-  //
-  // That is what failed CI on the fatigue walk: ninety seconds spent "waiting for
-  // locator('.map-surface canvas')" before a key was ever sent, on both the run and its retry,
-  // while the spec passes in 24 seconds locally. Every other spec in this suite already presses
-  // through `page.keyboard`; this helper was the one place that did not.
-  await page.keyboard.press(key);
-
-  // Poll **inside the browser**, not across the wire.
-  //
-  // This was a loop of `waitForTimeout(100)` then `textContent()`, and the round-trip was not
-  // free: a step that finished in 1100ms was detected after 7 polls, so each iteration cost about
-  // 157ms rather than the 100 intended. A third of the wait was Playwright talking to Chromium,
-  // paid fifteen times a spec, on the slowest job in CI.
-  //
-  // `waitForFunction` ships the comparison to the page and polls there, so arrival is noticed
-  // within the polling interval instead of an interval plus a round-trip.
-  //
-  // The timeout is not a failure. A step onto identical ground genuinely reads the same, so this
-  // can never demand a change -- it can only wait longer than any tween before giving up, which is
-  // the useful part.
-  await page
-    .waitForFunction(
-      (previous) => (document.querySelector('.journal')?.textContent ?? '') !== previous,
-      before,
-      { timeout: ARRIVAL_TIMEOUT, polling: 50 }
-    )
-    .catch(() => undefined);
+  const offset = STEP_OFFSETS.get(key);
+  if (!offset) throw new Error(`Unsupported walking key ${key}.`);
+  const [dx, dy] = offset;
+  const wait = { timeout: ARRIVAL_TIMEOUT, polling: 100 };
+  let start: WalkerState | undefined;
+  let target: WalkTile | undefined;
+  try {
+    start = await readWalker(page);
+    await requireFieldNotes(page);
+    await page.waitForFunction(walkerIdle, undefined, wait);
+    start = await readWalker(page);
+    if (!start) throw new Error('The walking scene lost its state before input.');
+    target = { x: start.x + dx, y: start.y + dy };
+    // Phaser listens on the window. The inspector reports the destination before the tween ends.
+    await page.keyboard.press(key);
+    await page.waitForFunction(walkerIdle, target, wait);
+  } catch (error) {
+    const final = await readWalker(page).catch(() => undefined);
+    throw new Error(
+      `Walk ${key} ${target ? `did not arrive and settle at (${target.x}, ${target.y})` : 'was not ready for input'}. ` +
+      `Start ${describeWalker(start)}. Final ${describeWalker(final)}.`,
+      { cause: error }
+    );
+  }
 }
 
-/**
- * The field notes' text, or a failure that says what went wrong.
- *
- * `locator.textContent()` waits for the element to exist and then, if it never does, runs to the
- * *test's* timeout — ninety seconds, reported as `waiting for locator('.journal')` with no hint of
- * why. That has now cost several CI investigations, and the message is the reason: it reads as
- * slowness, when what it actually means is that the panel is **gone from the DOM**.
- *
- * `.journal` only renders while the surface is `here` (see `src/ui/surface.ts`), so it vanishing
- * mid-walk means something closed or replaced that surface — an interrupt, a travel, a scene
- * restart. Waiting longer can never fix that.
- *
- * So the wait is bounded to a few seconds and the failure names the state it found. A spec that
- * dies in five seconds pointing at the surface is worth many that die in ninety pointing at
- * nothing.
- */
-async function readJournal(page: Page, when: string): Promise<string> {
-  const journal = page.locator('.journal');
+function readWalker(page: Page): Promise<WalkerState | undefined> {
+  return page.evaluate(() => {
+    const walker = (window as WalkingWindow).__walker?.();
+    if (walker) {
+      const { x, y, biome, moving, pending, queued } = walker;
+      return { x, y, biome, moving, pending, queued };
+    }
+  });
+}
+
+function describeWalker(walker?: WalkerState): string {
+  if (!walker) return 'unavailable';
+  const { x, y, biome, moving, pending, queued } = walker;
+  return `(${x}, ${y}), biome=${biome}, moving=${moving}, pending=${pending}, queued=${queued}`;
+}
+
+/** Keep a missing journal distinct from an unfinished step. */
+async function requireFieldNotes(page: Page): Promise<void> {
   try {
-    await journal.first().waitFor({ state: 'attached', timeout: 5_000 });
+    await page.locator('.journal').first().waitFor({ state: 'attached', timeout: 5_000 });
   } catch {
     throw new Error(
-      `The field notes are not on the page ${when}. \`.journal\` renders only while the surface ` +
+      `The field notes are not on the page before the step. \`.journal\` renders only while the surface ` +
         `is \`here\`, so something closed or replaced it. Visible instead: ${await surfaces(page)}.`
     );
   }
-  return (await journal.first().textContent()) ?? '';
 }
 
 /**
@@ -135,6 +104,34 @@ const BIOME_CODES = [...readFileSync('src/world/bake.ts', 'utf8')
   .split('export const BIOME_CODES')[1]!
   .split('];')[0]!
   .matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
+
+/** Verify that a fixed walking fixture still follows a road without crossing a point of interest. */
+export async function requireRoadRoute(
+  page: Page, seed: string, map: string, start: WalkTile, keys: string[]
+): Promise<void> {
+  const baked = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as {
+    biomes: string[];
+    flags: string[];
+    placed: [string, number, number][];
+  } | null, `south-of-tethys-v20:world:${seed}:${map}`);
+  if (!baked) throw new Error(`${map}/${seed}: no stored world to verify the road fixture`);
+  let { x, y } = start;
+  for (const key of [undefined, ...keys]) {
+    if (key) {
+      const offset = STEP_OFFSETS.get(key);
+      if (!offset) throw new Error(`Unsupported walking key ${key}.`);
+      x += offset[0];
+      y += offset[1];
+    }
+    const biome = BIOME_CODES[Number.parseInt(baked.biomes[y]?.[x] ?? '', 36)];
+    // The first bit of each baked tile's flags is the road flag (src/world/bake.ts).
+    const road = Boolean(Number.parseInt(baked.flags[y]?.[x] ?? '', 36) & 1);
+    const place = baked.placed.find(([, px, py]) => px === x && py === y);
+    if (!road || !biome || !APPROACHABLE.has(biome) || place) {
+      throw new Error(`${map}/${seed}: road fixture invalid at (${x}, ${y}), biome=${biome}, road=${road}, place=${place?.[0]}`);
+    }
+  }
+}
 
 /** Ground a walk up to a place may start on and cross: dry land, not water and not air. */
 const APPROACHABLE = new Set(['plains', 'coast', 'forest', 'hills', 'settlement', 'desert', 'wetland', 'mountains', 'snow']);

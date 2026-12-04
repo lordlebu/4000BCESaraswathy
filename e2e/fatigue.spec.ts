@@ -11,7 +11,14 @@
 // where forty steps is free.
 
 import { expect, test, type Page } from '@playwright/test';
-import { step } from './walk';
+import { requireRoadRoute, step } from './walk';
+
+const ROAD_SEED = 'poi-252';
+const ROAD_MAP = 'field_map_lothal';
+const ROAD_START = { x: 12, y: 14 };
+// Keep the walk identical with the flag on and off. The road crosses the biome boundary
+// at a consistent step cost and ends clear of the conversation that displaces the rest row.
+const ROAD_WALK = [...Array<string>(6).fill('ArrowUp'), 'ArrowLeft', 'ArrowLeft'];
 
 /**
  * The rest action, wherever the night can be spent.
@@ -49,14 +56,21 @@ async function boot(page: Page, query: string) {
   await expect(page.locator('.journal')).toBeVisible();
 }
 
+async function bootRoad(page: Page, fatigue: boolean) {
+  const { x, y } = ROAD_START;
+  await boot(page, `/?seed=${ROAD_SEED}&map=${ROAD_MAP}&hour=12&at=${x},${y}${fatigue ? '&fatigue=1' : ''}`);
+  await requireRoadRoute(page, ROAD_SEED, ROAD_MAP, ROAD_START, ROAD_WALK);
+  await expect(page.locator('.journal h2')).toContainText('Plains at 12, 14');
+}
+
 test('tiredness stays inert when the flag is off', async ({ page }) => {
   // Narrowed deliberately. This used to assert no camp button either, which was right while
   // stopping for the night was part of the fatigue experiment. Shelter is unconditional now --
   // it is how a night is spent, not an optional system -- so the button appears after dark for
   // everyone. What the flag still gates is the *tiredness*: the mood line and the slower pace.
-  await boot(page, '/?seed=poi-252&hour=12');
-
-  for (let i = 0; i < 6; i += 1) await step(page, 'ArrowRight');
+  await bootRoad(page, false);
+  for (const key of ROAD_WALK) await step(page, key);
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 10, 8');
 
   await expect(page.locator('.status-tired')).toHaveCount(0);
   // Midday, so nothing to stop for either way. The row is still listed -- that is the point of
@@ -72,35 +86,14 @@ test('shelter is offered after dark whether or not the flag is on', async ({ pag
 });
 
 test('walking with the flag on leaves the page and the journal working', async ({ page }) => {
-  // **This used to claim it walked far enough to get tired, and it did not.** The name said so,
-  // a comment said the traveller "started tired", and neither was true: there is no query
-  // parameter that starts anyone tired -- the app reads `seed`, `hour` and `fatigue` and nothing
-  // else -- and the walk was nowhere near long enough to earn it. `FRESH_BELOW` is 0.35 of
-  // `DAY_OF_WALKING_MS`, which is four days, so a note needs about a day and a half of travel:
-  // roughly forty tiles of easy ground. The spec walked fifteen.
-  //
-  // So `expect(tired).toBeLessThanOrEqual(1)` was passing vacuously. It would have passed with no
-  // walk at all, and it passes just as well now, because it never depended on the distance.
-  //
-  // That mattered, because the walk was not free. Fifteen steps is the most expensive thing in
-  // this suite -- the traveller crosses into wetland at step four and wetland steps are
-  // deliberately slow, about 1.05s each measured. At 27s locally against a 90s budget it was the
-  // first spec to run out of time on CI, where the software renderer costs roughly 3.7x.
-  //
-  // Eight steps still crosses the plains-to-wetland boundary, which is the only part of the route
-  // that was ever doing anything: it proves a step lands, the terrain changes under it, and the
-  // journal keeps writing through the change. `test/fatigue.test.ts` owns the curve, as it always
-  // did.
-  await boot(page, '/?seed=poi-252&fatigue=1&hour=12');
+  await bootRoad(page, true);
+  const [first, ...restOfWalk] = ROAD_WALK;
+  await step(page, first);
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 12, 13');
+  for (const key of restOfWalk) await step(page, key);
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 10, 8');
 
-  for (let i = 0; i < 8; i += 1) await step(page, i % 2 ? 'ArrowDown' : 'ArrowRight');
-
-  // The page must not have broken and the journal must still be writing.
-  await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
-
-  // Not tired, and stated as the real assertion it always could have been rather than the
-  // `<= 1` that could not fail. Eight steps is far short of the threshold, so a note appearing
-  // here would mean the curve had moved by more than an order of magnitude.
+  // A handful of steps should leave the walker fresh. The unit suite covers the fatigue curve.
   await expect(page.locator('.status-tired')).toHaveCount(0);
   // Midday, so no bed on offer either.
   await expect(rest(page)).toBeDisabled();

@@ -56,7 +56,7 @@ test('a camp stands on its day, and walking up to it opens its scene', async ({ 
     { key: journeyStorageKey(SEED), defaults: JSON.stringify(journeyFixture()), travelled: day * DAY_MS + DAY_MS / 4 }
   );
   const card = page.locator('.activity-card');
-  let opened = false;
+  let approached = false;
   // Two tiles off, then one step in: walking up to it, the way a player does. The first tile the
   // scene reports arrives before the page has the world, so starting beside it would prove nothing.
   const approaches = [
@@ -72,15 +72,19 @@ test('a camp stands on its day, and walking up to it opens its scene', async ({ 
     await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
     const stood = await page.evaluate(() => (window as unknown as { __walker?: () => { x: number; y: number } }).__walker?.());
     if (!stood || stood.x !== at.x || stood.y !== at.y) continue;
+    const ground = await page.evaluate(({ x, y }) =>
+      (window as Window & { __tile?: (x: number, y: number) => string | null }).__tile?.(x, y),
+      { x: camp!.at.x + off.x / 2, y: camp!.at.y + off.y / 2 }
+    );
+    // Rule out unsuitable approaches before asking the walking helper to require a successful step.
+    if (!ground || ['sea', 'river', 'open_sky', 'sky_underside'].includes(ground)) continue;
     await step(page, key);
-    if (await card.isVisible({ timeout: 8_000 }).catch(() => false)) {
-      opened = true;
-      break;
-    }
+    approached = true;
+    break;
   }
-  expect(opened, 'walking up to the camp opened nothing').toBe(true);
+  expect(approached, 'no walkable approach to the camp').toBe(true);
 
-  // The camp's own card, in the words for its kind, and drawn on the map beside the traveller.
+  // The encounter queue opens the card after the walk settles. Wait for the actual camp title.
   await expect(card.locator('h2')).toHaveText(TITLES[camp!.kind]!);
   // **The kind's own painting, not the shared fallback** -- the owner painted one per kind.
   await expect(card.locator('img').first()).toHaveAttribute('src', new RegExp(`woven-camp-${camp!.kind}`));

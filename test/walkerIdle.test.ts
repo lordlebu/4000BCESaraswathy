@@ -19,3 +19,14 @@ it('waits for the scene to expose its state', () => {
   vi.stubGlobal('window', {});
   expect(walkerIdle()).toBe(false);
 });
+it('requires the requested tile and a completed step when a target is supplied', () => {
+  const walker = { x: 4, y: 5, moving: false, queued: 0, pending: false };
+  vi.stubGlobal('window', { __walker: () => walker });
+  const target = { x: 4, y: 6 };
+  expect(walkerIdle(target)).toBe(false);
+  walker.y = 6;
+  walker.moving = true;
+  expect(walkerIdle(target)).toBe(false);
+  walker.moving = false;
+  expect(walkerIdle(target)).toBe(true);
+});

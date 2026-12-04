@@ -9,11 +9,13 @@
 // so this is a rule about focus rather than about one panel.
 
 import { expect, test, type Page } from '@playwright/test';
-import { step } from './walk';
+import { openGround, step } from './walk';
 
-async function boot(page: Page) {
+const SEED = 'poi-1621';
+
+async function boot(page: Page, at = '10,8') {
   await page.setViewportSize({ width: 1000, height: 820 });
-  await page.goto('/?seed=poi-1621&hour=12&at=10,8');
+  await page.goto(`/?seed=${SEED}&map=field_map_lothal&hour=12&at=${at}`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1200);
@@ -52,15 +54,22 @@ test('typing a word with WASD in it does not walk the traveller', async ({ page 
 });
 
 test('the keys still walk once the field is left', async ({ page }) => {
-  // The other half: refusing keys while typing must not leave them refused afterwards.
-  //
-  // **Waits for the arrival rather than for 700ms.** A step is a tween of `STEP_MS` times the
-  // terrain's cost, and 700ms covers that on a machine with a GPU and does not on a CI runner
-  // rendering in software -- where it failed on both the run and its retry while walking was
-  // working perfectly well. `step()` exists for this and says so in its own header: every spec
-  // that pressed a key and slept was making the same mistake. This one had not adopted it.
-  await boot(page);
+  // Keyboard routing only needs an ordinary step. The old wetland crossing exceeded the
+  // shared arrival budget in CI even though the traveller reached the next tile.
+  const at = await openGround(page, SEED);
+  await boot(page, at);
+  const map = page.getByRole('button', { name: 'Map', exact: true });
+  await map.click();
+  const dialog = page.getByRole('dialog', { name: 'Map and journey' });
+  const seed = dialog.locator('#seed');
+  await seed.click();
+  await expect(seed).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(map).toBeFocused();
+
   const before = await where(page);
   await step(page, 'KeyD');
-  expect(await where(page), 'walking stopped working').not.toBe(before);
+  // The tween can finish before React writes the arrival to the notes.
+  await expect(page.locator('.journal h2'), 'walking stopped working').not.toHaveText(before);
 });
