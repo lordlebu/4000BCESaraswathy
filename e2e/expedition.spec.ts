@@ -67,14 +67,22 @@ test.describe('desktop workshop expedition', () => {
     mark('camp-established');
     await capture(page, info, 'expedition-camp-daylight');
     await button(page, 'Party and orders').click();
-    await expect(page.getByRole('list', { name: 'Travelling party' })).toContainText('Keeping watch');
-    await button(page, 'Party and orders').click();
+    const members = page.getByRole('list', { name: 'Travelling party' });
+    await expect(members).toContainText('Keeping watch');
+    // The meal's seated pose is brief. Observe the open roster before starting it and keep
+    // evidence of the live status even if the browser has finished the meal by the next assertion.
+    await members.evaluate(list => {
+      const observer = new MutationObserver(() => {
+        if (!Array.from(list.querySelectorAll('li p')).some(row => /· Sharing a meal$/.test(row.textContent ?? ''))) return;
+        list.dataset.mealObserved = 'true';
+        observer.disconnect();
+      });
+      observer.observe(list, { childList: true, characterData: true, subtree: true });
+    });
     const beforeMeal = (await saved(page)).travelled;
     await button(page, 'Communal meal').click();
     mark('meal');
-    await expect(page.getByTestId('camp-status')).toContainText('Communal meal');
-    await button(page, 'Party and orders').click();
-    await expect(page.getByRole('list', { name: 'Travelling party' }).getByText(/· Sharing a meal$/, { exact: false }).first()).toBeVisible();
+    await expect(members).toHaveAttribute('data-meal-observed', 'true', { timeout: 25_000 });
     await capture(page, info, 'expedition-camp-meal');
     await button(page, 'Party and orders').click();
     await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed', { timeout: 25_000 });
@@ -89,6 +97,8 @@ test.describe('desktop workshop expedition', () => {
 
     await page.reload();
     await button(page, 'Resume expedition').click({ timeout: 45_000 });
+    // The click only requests the scene. Use the same readiness barrier as first departure.
+    await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15_000 });
     await expect(page.getByTestId('expedition-progress')).toContainText(`checkpoint ${checkpoint} /`);
     await expect(page.getByTestId('camp-status')).toContainText('Camp established');
     await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed');
