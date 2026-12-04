@@ -11,6 +11,7 @@ import { EventBus } from '../EventBus';
 import { DAY_MS, phaseAt, skyAt, travelTimeMs } from '../dayNight';
 import { restUntilMorning } from '../fatigue';
 import { ExpeditionCampView, EXPEDITION_SKY_DEPTH } from '../expeditionCampView';
+import { fitCampFrame } from '../expeditionFraming';
 import { depthFor, ROW_SLOT, runSides } from '../frames';
 import { animFor, createCharacterAnimations, dyeSheet, figureScale, forgetSheet, frameOf } from '../player';
 import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
@@ -46,7 +47,7 @@ export class ExpeditionScene extends Phaser.Scene {
   private accumulator = 0;
   private report = '';
   private nextReport = 0;
-  private inset = 140;
+  private inset = { top: 48, bottom: 140 };
   private camp?: ExpeditionCampView;
   private sky!: Phaser.GameObjects.Rectangle;
   private travelled = 0;
@@ -69,7 +70,7 @@ export class ExpeditionScene extends Phaser.Scene {
     this.phaseOrigin = phaseOrigin;
     this.report = '';
     this.nextReport = 0;
-    this.inset = 140;
+    this.inset = { top: 48, bottom: 140 };
     this.cullKey = '';
     this.strideTime = 0;
     const owned = new Set<string>();
@@ -113,7 +114,7 @@ export class ExpeditionScene extends Phaser.Scene {
       this.figures.set(actor.id, { sprite, shadow });
     }
     const onCommand = (command: TravelCommand) => this.travel.command(command);
-    const onLayout = (inset: number) => { this.inset = inset; };
+    const onLayout = (inset: { top: number; bottom: number }) => { this.inset = inset; };
     EventBus.onEvent('expedition-command', onCommand);
     EventBus.onEvent('expedition-inset', onLayout);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -219,15 +220,24 @@ export class ExpeditionScene extends Phaser.Scene {
       sprite.setFlipX(motion.flipX).play(motion.key, true);
     }
     const camera = this.cameras.main;
-    const zoom = Math.min(.85, Math.max(.56, camera.width / (TILE_SIZE * 12)));
-    const site = travel.trip.camp && travel.trip.camp.stage !== 'ready' ? travel.campRoutine?.site : undefined;
-    const campFocus = site && { x: (site.area.x + travel.cart.x) / 2, d: (site.area.d + travel.cart.d) / 2 };
-    const followed = travel.walkers.find(actor => actor.id === travel.controlled) ?? campFocus ?? travel.cart;
+    const baseZoom = Math.min(.85, Math.max(.56, camera.width / (TILE_SIZE * 12)));
     const { width, height } = travel.layout.terrain;
     const centre = (p: number, high: number, half: number) =>
       high < half * 2 ? high / 2 : Math.max(half, Math.min(high - half, p));
-    const cx = centre(followed.x * TILE_SIZE, width * TILE_SIZE, camera.width / zoom / 2);
-    const cy = centre(followed.d * TILE_SIZE + this.inset / zoom / 2, height * TILE_SIZE, camera.height / zoom / 2);
+    const campBounds = travel.trip.camp && travel.trip.camp.stage !== 'ready' ? this.camp?.framingBounds() : undefined;
+    let cx: number;
+    let cy: number;
+    let zoom = baseZoom;
+    if (campBounds) {
+      // Include the complete rig and the party even when direct control or a companion order moves them.
+      for (const image of this.rig.values()) Phaser.Geom.Rectangle.MergeRect(campBounds, image.getBounds());
+      for (const { sprite } of this.figures.values()) Phaser.Geom.Rectangle.MergeRect(campBounds, sprite.getBounds());
+      ({ x: cx, y: cy, zoom } = fitCampFrame(campBounds, { width: camera.width, height: camera.height, ...this.inset }, baseZoom));
+    } else {
+      const followed = travel.walkers.find(actor => actor.id === travel.controlled) ?? travel.cart;
+      cx = centre(followed.x * TILE_SIZE, width * TILE_SIZE, camera.width / zoom / 2);
+      cy = centre(followed.d * TILE_SIZE + this.inset.bottom / zoom / 2, height * TILE_SIZE, camera.height / zoom / 2);
+    }
     camera.setZoom(zoom).centerOn(cx, cy);
     const left = Math.floor((cx - camera.width / zoom / 2) / TILE_SIZE) - 1;
     const right = Math.ceil((cx + camera.width / zoom / 2) / TILE_SIZE) + 1;

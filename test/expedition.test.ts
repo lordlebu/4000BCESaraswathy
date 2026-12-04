@@ -1,3 +1,4 @@
+import { fitCampFrame } from '../src/game/expeditionFraming';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DELIVERY, EXPEDITION_GOODS, cartGround, deliverCargo, expeditionRoute, issueExpeditionSupplies, prepareExpedition,
@@ -243,6 +244,69 @@ describe('Harappa workshop expedition', () => {
     expect(settled.trip.issued).toBe(true);
     expect(settled.trip.camp).toBeUndefined();
     expect(readActiveExpedition({ ...before, camp: { ...before.camp, checkpoint: 0 } })?.route).toEqual([]);
+  });
+
+  it('cancels held setup and recovers packing with an occupied work station', () => {
+    const { world, route } = fixture();
+    const site = buildExpeditionLayout(world, route).campSite!;
+    const times: (number | 'overnight')[] = [];
+    const party = partyFor('expedition-travel').slice(0, 2);
+    const cargo = { item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 };
+    const travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'returning', checkpoint: site.checkpoint,
+      cargo, campHistory: { ate: true } }, world, party, (_trip, _tile, time) => {
+      if (time !== undefined) times.push(time);
+    });
+    const frames = (count: number) => { for (let i = 0; i < count; i++) travel.step(); };
+    travel.command({ type: 'make-camp' });
+    travel.command({ type: 'order', order: 'hold', recipient: { type: 'all' } });
+    frames(180);
+    expect(travel.trip.camp?.stage).toBe('establishing');
+    travel.command({ type: 'cancel-camp-setup' });
+    expect(travel.trip.camp?.stage).toBe('ready');
+    expect(travel.walkers.every(walker => !walker.order)).toBe(true);
+    expect(times).toEqual([]);
+    expect(travel.trip.campHistory).toEqual({ ate: true });
+    expect(travel.trip.cargo).toBe(cargo);
+
+    travel.command({ type: 'make-camp' });
+    frames(900);
+    expect(travel.trip.camp?.stage).toBe('established');
+    travel.command({ type: 'control', id: 'varuna' });
+    Object.assign(travel.walkers[0]!, site.work.hearth);
+    travel.command({ type: 'pack-camp' });
+    frames(180);
+    expect(travel.trip.camp?.stage).toBe('packing');
+    expect(travel.walkers[1]?.activity).toBe('Waiting for a clear path');
+    const stopped = travel.walkers.map(({ x, d }) => ({ x, d }));
+    travel.command({ type: 'pack-and-regroup' });
+    travel.command({ type: 'pack-and-regroup' });
+    expect(travel.trip.camp?.stage).toBe('ready');
+    expect(travel.controlled).toBeNull();
+    expect(travel.walkers.map(({ x, d }) => ({ x, d }))).toEqual(stopped);
+    expect(travel.trip.phase).toBe('returning');
+    expect(travel.trip.cargo).toBe(cargo);
+    expect(times).toEqual([30, 30]);
+    frames(900);
+    expect(travel.view().formedUp).toBe(true);
+    travel.command({ type: 'continue' });
+    frames(2600);
+    expect(travel.trip.phase).toBe('returned');
+  });
+
+  it.each([
+    { width: 1280, height: 720, top: 46, bottom: 170 },
+    { width: 390, height: 844, top: 38, bottom: 360 }
+  ])('fits the camp above the dock on a $width-pixel viewport', viewport => {
+    const bounds = { x: 912, y: 1040, width: 678, height: 608 };
+    const frame = fitCampFrame(bounds, viewport, .85);
+    const screenX = (x: number) => (x - frame.x) * frame.zoom + viewport.width / 2;
+    const screenY = (y: number) => (y - frame.y) * frame.zoom + viewport.height / 2;
+    expect(frame.zoom).toBeLessThanOrEqual(.85);
+    expect(screenX(bounds.x)).toBeGreaterThan(11.9);
+    expect(screenX(bounds.x + bounds.width)).toBeLessThan(viewport.width - 11.9);
+    expect(screenY(bounds.y)).toBeGreaterThan(viewport.top + 11.9);
+    expect(screenY(bounds.y + bounds.height)).toBeLessThan(viewport.height - viewport.bottom - 11.9);
+    expect(fitCampFrame(bounds, { ...viewport, bottom: viewport.bottom - 60 }, .85).zoom).toBeGreaterThanOrEqual(frame.zoom);
   });
 
   it.each([2, 3, 4])('pitches, meals, rests and packs with %i companions sharing the same duty', members => {

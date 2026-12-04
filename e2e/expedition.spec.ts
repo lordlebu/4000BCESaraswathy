@@ -77,7 +77,8 @@ test.describe('desktop workshop expedition', () => {
     await expect(page.getByRole('list', { name: 'Travelling party' }).getByText(/· Sharing a meal$/, { exact: false }).first()).toBeVisible();
     await capture(page, info, 'expedition-camp-meal');
     await button(page, 'Party and orders').click();
-    await expect(button(page, 'Communal meal')).toBeDisabled({ timeout: 25_000 });
+    await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed', { timeout: 25_000 });
+    await expect(page.getByText(/more prepared meals?/)).toHaveCount(0);
     expect((await saved(page)).travelled - beforeMeal).toBe(75_000);
     expect((await saved(page)).activeExpedition.cargo.item_prepared_food).toBeUndefined();
     const beforeRest = (await saved(page)).travelled;
@@ -90,7 +91,8 @@ test.describe('desktop workshop expedition', () => {
     await button(page, 'Resume expedition').click({ timeout: 45_000 });
     await expect(page.getByTestId('expedition-progress')).toContainText(`checkpoint ${checkpoint} /`);
     await expect(page.getByTestId('camp-status')).toContainText('Camp established');
-    await expect(button(page, 'Communal meal')).toBeDisabled();
+    await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed');
+    await expect(button(page, 'Communal meal')).toHaveCount(0);
     await expect(page.getByLabel('Expedition cargo')).toContainText('Delivery clay 1');
     expect((await saved(page)).travelled - beforeRest).toBe(150_000);
     await button(page, 'Pack camp').click();
@@ -154,6 +156,10 @@ test.describe('portrait workshop expedition', () => {
     await button(page, 'Halt at campsite').tap();
     await expect(page.getByTestId('camp-status')).toContainText('Halted at campsite', { timeout: 40_000 });
     await button(page, 'Make camp').tap();
+    await expect(button(page, 'Cancel camp setup')).toBeInViewport();
+    await button(page, 'Cancel camp setup').tap();
+    await expect(page.getByTestId('camp-status')).toContainText('Ready to depart');
+    await button(page, 'Make camp').tap();
     await expect(page.getByTestId('camp-status')).toContainText('Camp established', { timeout: 30_000 });
     await expect(button(page, 'Communal meal')).toBeInViewport();
     await expect(button(page, 'Pack camp')).toBeInViewport();
@@ -163,6 +169,13 @@ test.describe('portrait workshop expedition', () => {
     await page.getByRole('combobox', { name: 'Travel order', exact: true }).selectOption('hold');
     await page.getByRole('combobox', { name: 'Travel order', exact: true }).selectOption('resume-duties');
     await expect(page.getByRole('list', { name: 'Travelling party' })).toContainText('Keeping watch');
+    await capture(page, info, 'expedition-camp-portrait-orders');
+    await page.getByRole('combobox', { name: 'Travel order', exact: true }).selectOption('hold');
+    await button(page, 'Pack camp').tap();
+    await expect(page.getByTestId('camp-status')).toContainText('Waiting for an available companion');
+    await button(page, 'Pack and regroup').tap();
+    await expect(page.getByTestId('camp-status')).toContainText('Ready to depart');
+    await expect(button(page, 'Continue journey')).toBeEnabled();
     expect(errors).toEqual([]);
   });
 });

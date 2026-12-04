@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import type { ActiveExpedition } from '../content/expedition';
 import type { ExpeditionCampRoutine } from '../world/expeditionCampRoutine';
 import type { CampPropKind } from '../world/expeditionCampLayout';
@@ -43,6 +43,13 @@ export class ExpeditionCampView {
       .setScale(1.15).setDepth(EXPEDITION_SKY_DEPTH + 1).setAlpha(0);
     this.smoke = campSmoke(scene, hearth.x * TILE_SIZE, hearth.d * TILE_SIZE - 12, EXPEDITION_SKY_DEPTH + 2);
     this.smoke.stop(true);
+  }
+
+  framingBounds(): Phaser.Geom.Rectangle {
+    // Use all camp pieces for stable framing as shelter and equipment appear or are packed.
+    const bounds = this.pieces[0]!.images.at(-1)!.getBounds();
+    for (const { images } of this.pieces.slice(1)) Phaser.Geom.Rectangle.MergeRect(bounds, images.at(-1)!.getBounds());
+    return bounds;
   }
 
   draw(trip: ActiveExpedition, skyAlpha: number) {

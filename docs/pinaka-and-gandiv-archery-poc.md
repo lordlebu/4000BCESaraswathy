@@ -58,6 +58,10 @@ An established camp offers a communal meal, a short rest, and rest until dawn. A
 
 The expedition saves the validated campsite, parked facing, durable camp stage, activity and outcomes through the existing journey. Preparing, resting and packing rebuild their unfinished visual work when resumed. Each completed activity commits its provisions and time together. If the saved site no longer fits the route, **Recover at Harappa** returns only the cargo still on board. A single diary entry records the return, the delivery and the camp activities that completed.
 
+During setup, **Cancel camp setup** clears the partial camp and regroups the party without advancing time. If camp packing stalls, **Pack and regroup** secures the equipment and advances the usual packing time once. In both cases companions resume convoy movement. The camp dock shows when the communal meal has completed. The camera adjusts to fit the camp and convoy in the space above the dock.
+
+Incremental artwork follow-ups include more detailed reed mats, clearer road surfaces, and richer roadside and campsite compositions.
+
 ## Review
 
 The tracked four-direction Gorur Gari atlas rebuilds from the owner-approved transparent component sheet in `assets/source/expedition/`. Verify it with `python tools/build-expedition-vehicle.py --check`. The runtime layers keep the cart, ox, yoke, shafts, cargo and shadows independent. Side-view wheels use two pixel-snapped frames while the cart moves. The front and back views show the wheels edge-on.

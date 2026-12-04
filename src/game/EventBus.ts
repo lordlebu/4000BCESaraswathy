@@ -262,7 +262,7 @@ export interface UiToGame {
   'enter-expedition': { seed: string; trip: ActiveExpedition; party: ExpeditionParty; session: number; travelled: number };
   'exit-expedition': { travelled: number };
   'expedition-command': TravelCommand;
-  'expedition-inset': number;
+  'expedition-inset': { top: number; bottom: number };
   'enter-archery': { seed: string; party?: ExpeditionParty };
   'exit-archery': undefined;
   'archery-command': RangeCommand;

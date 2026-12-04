@@ -9,7 +9,7 @@ import {
   type ExpeditionLayout, type TravelFacing, type TravelFootprint
 } from './expeditionLayout';
 import { findPath } from './pathfind';
-import { mealShortfall, type CampActivity, type CampTime } from '../content/expeditionCamp';
+import { CAMP_MINUTES, mealShortfall, type CampActivity, type CampTime } from '../content/expeditionCamp';
 import { ExpeditionCampRoutine } from './expeditionCampRoutine';
 
 export interface TravelMember {
@@ -31,6 +31,7 @@ export interface TravelWalker extends TravelMember, GroundPoint {
 
 export type TravelCommand =
   | { type: 'continue' | 'halt' | 'return' | 'deliver' | 'halt-at-campsite' | 'make-camp' | 'pack-camp' | 'cancel-activity' }
+  | { type: 'cancel-camp-setup' | 'pack-and-regroup' }
   | { type: 'camp-activity'; activity: CampActivity }
   | { type: 'control'; id: 'varuna' | 'mithra' | null }
   | { type: 'move'; vector: GroundPoint }
@@ -223,6 +224,18 @@ export class ExpeditionTravel {
         if (this.state !== 'Route blocked' && camp?.stage === 'established' && !camp.activity)
           this.publish({ ...this.trip, camp: { ...camp, stage: 'packing' } });
         break;
+      case 'cancel-camp-setup':
+      case 'pack-and-regroup': {
+        const packing = command.type === 'pack-and-regroup';
+        if (this.state === 'Route blocked' || !camp || camp.stage !== (packing ? 'packing' : 'establishing')) break;
+        // Give the whole party back to convoy movement so held or manually controlled walkers can rejoin.
+        this.controlled = null;
+        this.motion = { x: 0, d: 0 };
+        for (const walker of this.walkers) walker.order = null;
+        this.publish({ ...this.trip, camp: { ...camp, stage: 'ready' } }, null,
+          packing ? CAMP_MINUTES.packing : undefined);
+        break;
+      }
       case 'camp-activity':
         if (this.state !== 'Route blocked' && camp?.stage === 'established' && !camp.activity &&
           (command.activity !== 'meal' || !camp.ate && !mealShortfall(this.trip, this.walkers.length)))
