@@ -10,6 +10,7 @@
 // in three, so two camps of one kind do not look alike. When a camp strikes, its ring is left cold
 // on the ground for a few days. The owner's direction, 2 October 2026: keep the generic camp art.
 
+import type Phaser from 'phaser';
 import type { CampKind } from '../content/encampments';
 
 const urls = import.meta.glob<string>('../../assets/camps/*.png', { eager: true, query: '?url', import: 'default' });
@@ -130,4 +131,29 @@ export function troddenColour(ground: string | number, printed: boolean): number
   const grey = (r + g + b) / 3;
   const shade = (c: number) => Math.round((c * 0.85 + grey * 0.15) * keep);
   return (shade(r) << 16) | (shade(g) << 8) | shade(b);
+}
+
+/** A soft grey puff, made once, and a slow column of them over the fire. */
+export function campSmoke(scene: Phaser.Scene, x: number, y: number, depth: number) {
+  if (!scene.textures.exists('camp-smoke')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    for (let r = 16; r > 0; r -= 2) {
+      g.fillStyle(0x8f8a84, 0.12);
+      g.fillCircle(16, 16, r);
+    }
+    g.generateTexture('camp-smoke', 32, 32);
+    g.destroy();
+  }
+  return scene.add
+    .particles(x, y, 'camp-smoke', {
+      speedY: { min: -60, max: -42 },
+      speedX: { min: -5, max: 9 },
+      lifespan: 7600,
+      scale: { start: 1.2, end: 4.2 },
+      alpha: { start: 0.9, end: 0.05 },
+      frequency: 260,
+      quantity: 1
+    })
+    .setDepth(depth)
+    .setName('camp-smoke');
 }

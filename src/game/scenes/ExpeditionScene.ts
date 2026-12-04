@@ -8,7 +8,10 @@ import type { BiomeId, World } from '../../world/types';
 import { ENCOUNTER_TICK } from '../../world/encounterMovement';
 import { ExpeditionTravel, type TravelCommand, type TravelMember } from '../../world/expeditionTravel';
 import { EventBus } from '../EventBus';
-import { travelTimeMs } from '../dayNight';
+import { DAY_MS, phaseAt, skyAt, travelTimeMs } from '../dayNight';
+import { restUntilMorning } from '../fatigue';
+import { ExpeditionCampView, EXPEDITION_SKY_DEPTH } from '../expeditionCampView';
+import { fitCampFrame } from '../expeditionFraming';
 import { depthFor, ROW_SLOT, runSides } from '../frames';
 import { animFor, createCharacterAnimations, dyeSheet, figureScale, forgetSheet, frameOf } from '../player';
 import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
@@ -24,7 +27,7 @@ const TERRAIN = 'expedition-terrain';
 const VERGE_TONES = 'expedition-verge-tones';
 const ROAD = 'expedition-road-surface';
 const directionFrame = { down: 0, up: 1, right: 2, left: 3 };
-const componentRows = { cart: 0, ox: 1, yoke: 4, cargo: 5 } as const;
+const componentRows = { cart: 0, ox: 1, yoke: 4, cargo: 5, shafts: 6 } as const;
 type VehicleComponent = keyof typeof componentRows;
 const components = Object.keys(componentRows) as VehicleComponent[];
 const vehicleOrigin = { x: .5, y: 40 / 64 };
@@ -44,7 +47,11 @@ export class ExpeditionScene extends Phaser.Scene {
   private accumulator = 0;
   private report = '';
   private nextReport = 0;
-  private inset = 140;
+  private inset = { top: 48, bottom: 140 };
+  private camp?: ExpeditionCampView;
+  private sky!: Phaser.GameObjects.Rectangle;
+  private travelled = 0;
+  private phaseOrigin = 0;
 
   constructor() {
     super('FirstExpedition');
@@ -54,13 +61,16 @@ export class ExpeditionScene extends Phaser.Scene {
     if (!this.textures.exists(VEHICLE)) this.load.spritesheet(VEHICLE, vehicleUrl, { frameWidth: 80, frameHeight: 64 });
   }
 
-  create({ seed, world, trip, party }: {
+  create({ seed, world, trip, party, session, travelled, phaseOrigin }: {
     seed: string; world: World; trip: ActiveExpedition; party: ExpeditionParty;
+    session: number; travelled: number; phaseOrigin: number;
   }) {
     this.accumulator = 0;
+    this.travelled = travelled;
+    this.phaseOrigin = phaseOrigin;
     this.report = '';
     this.nextReport = 0;
-    this.inset = 140;
+    this.inset = { top: 48, bottom: 140 };
     this.cullKey = '';
     this.strideTime = 0;
     const owned = new Set<string>();
@@ -75,12 +85,20 @@ export class ExpeditionScene extends Phaser.Scene {
       if (key === art) owned.add(key);
       members.push({ id: recruit.id, name: actor.name, art, portraitId: actor.portraitId, duty: recruit.duty });
     }
-    this.travel = new ExpeditionTravel(trip, world, members, (next, crossed) =>
+    this.travel = new ExpeditionTravel(trip, world, members, (next, crossed, time) => {
+      const dawn = () => restUntilMorning(this.travelled, this.phaseOrigin).travelledMs - this.travelled || DAY_MS;
+      const elapsed = time === 'overnight' ? dawn() : time !== undefined ? time * DAY_MS / 1440
+        : crossed ? travelTimeMs(stepCostOn(world.tiles[crossed.y]![crossed.x]!)) : 0;
+      this.travelled += elapsed;
       EventBus.emitEvent('expedition-checkpoint', {
-        trip: next, elapsed: crossed ? travelTimeMs(stepCostOn(world.tiles[crossed.y]![crossed.x]!)) : 0
-      }));
+        trip: next, elapsed, session, members: next.phase === 'returned' ? members.map(actor => actor.name) : undefined
+      });
+    });
 
     this.drawLocalMap(this.travel.layout);
+    const { width, height } = this.travel.layout.terrain;
+    this.sky = this.add.rectangle(0, 0, width * TILE_SIZE, height * TILE_SIZE).setOrigin(0).setDepth(EXPEDITION_SKY_DEPTH);
+    this.camp = this.travel.campRoutine ? new ExpeditionCampView(this, this.travel.campRoutine) : undefined;
     this.cameras.main.setBackgroundColor('#9b9561');
     this.cartShadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .96, TILE_SIZE * .34);
     this.oxShadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .76, TILE_SIZE * .29);
@@ -96,7 +114,7 @@ export class ExpeditionScene extends Phaser.Scene {
       this.figures.set(actor.id, { sprite, shadow });
     }
     const onCommand = (command: TravelCommand) => this.travel.command(command);
-    const onLayout = (inset: number) => { this.inset = inset; };
+    const onLayout = (inset: { top: number; bottom: number }) => { this.inset = inset; };
     EventBus.onEvent('expedition-command', onCommand);
     EventBus.onEvent('expedition-inset', onLayout);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -158,12 +176,16 @@ export class ExpeditionScene extends Phaser.Scene {
     const oxDepth = footDepth(ox.d + .25);
     for (const part of components) {
       const image = this.rig.get(part)!;
-      const at = offsetTravel(cart, cartFacing, part === 'cargo' ? 0 : VEHICLE_PARTS[part].along);
-      const stride = part === 'ox' && state === 'Travelling' ? 1 + Math.floor(this.strideTime / 145) % 2 : 0;
-      const depth = part === 'ox' ? oxDepth : part === 'yoke' ? Math.min(cartDepth, oxDepth) - .04
+      const hitch = part === 'yoke' || part === 'shafts';
+      const along = hitch ? VEHICLE_PARTS.yoke.along : part === 'cargo' ? 0 : VEHICLE_PARTS[part].along;
+      const at = offsetTravel(cart, cartFacing, along);
+      const moving = state === 'Travelling';
+      const step = Math.floor(this.strideTime / 145) % 2;
+      const row = part === 'ox' && moving ? 2 + step : part === 'cart' && moving && step ? 7 : componentRows[part];
+      const depth = part === 'ox' ? oxDepth : hitch ? Math.min(cartDepth, oxDepth) - (part === 'yoke' ? .04 : .05)
         : cartDepth + (part === 'cargo' ? .02 : 0);
       image.setPosition(Math.round(at.x * TILE_SIZE), Math.round(at.d * TILE_SIZE))
-        .setFrame((componentRows[part] + stride) * 4 + directionFrame[cartFacing]).setDepth(depth)
+        .setFrame(row * 4 + directionFrame[cartFacing]).setDepth(depth)
         .setVisible(part !== 'cargo' || Object.values(trip.cargo).some(quantity => quantity > 0));
     }
     this.cartShadow.setPosition(cart.x * TILE_SIZE, cart.d * TILE_SIZE).setDepth(cartDepth - .08);
@@ -185,22 +207,37 @@ export class ExpeditionScene extends Phaser.Scene {
   private draw(time: number) {
     const travel = this.travel;
     this.drawVehicle();
+    const phase = phaseAt(this.travelled, this.phaseOrigin);
+    const sky = skyAt(phase);
+    this.sky.setFillStyle(sky.colour, sky.alpha);
+    this.camp?.draw(travel.trip, sky.alpha);
     for (const actor of travel.walkers) {
       const { sprite, shadow } = this.figures.get(actor.id)!;
       const depth = footDepth(actor.d);
       sprite.setPosition(Math.round(actor.x * TILE_SIZE), Math.round(actor.d * TILE_SIZE)).setDepth(depth);
       shadow.setPosition(sprite.x, sprite.y).setDepth(depth - .1);
-      const motion = animFor(actor.art, actor.facing, actor.moving ? 'walk' : 'idle');
+      const motion = animFor(actor.art, actor.facing, actor.moving ? 'walk' : actor.sitting ? 'sit' : 'idle');
       sprite.setFlipX(motion.flipX).play(motion.key, true);
     }
     const camera = this.cameras.main;
-    const zoom = Math.min(.85, Math.max(.56, camera.width / (TILE_SIZE * 12)));
-    const followed = travel.walkers.find(actor => actor.id === travel.controlled) ?? travel.cart;
+    const baseZoom = Math.min(.85, Math.max(.56, camera.width / (TILE_SIZE * 12)));
     const { width, height } = travel.layout.terrain;
     const centre = (p: number, high: number, half: number) =>
       high < half * 2 ? high / 2 : Math.max(half, Math.min(high - half, p));
-    const cx = centre(followed.x * TILE_SIZE, width * TILE_SIZE, camera.width / zoom / 2);
-    const cy = centre(followed.d * TILE_SIZE + this.inset / zoom / 2, height * TILE_SIZE, camera.height / zoom / 2);
+    const campBounds = travel.trip.camp && travel.trip.camp.stage !== 'ready' ? this.camp?.framingBounds() : undefined;
+    let cx: number;
+    let cy: number;
+    let zoom = baseZoom;
+    if (campBounds) {
+      // Include the complete rig and the party even when direct control or a companion order moves them.
+      for (const image of this.rig.values()) Phaser.Geom.Rectangle.MergeRect(campBounds, image.getBounds());
+      for (const { sprite } of this.figures.values()) Phaser.Geom.Rectangle.MergeRect(campBounds, sprite.getBounds());
+      ({ x: cx, y: cy, zoom } = fitCampFrame(campBounds, { width: camera.width, height: camera.height, ...this.inset }, baseZoom));
+    } else {
+      const followed = travel.walkers.find(actor => actor.id === travel.controlled) ?? travel.cart;
+      cx = centre(followed.x * TILE_SIZE, width * TILE_SIZE, camera.width / zoom / 2);
+      cy = centre(followed.d * TILE_SIZE + this.inset.bottom / zoom / 2, height * TILE_SIZE, camera.height / zoom / 2);
+    }
     camera.setZoom(zoom).centerOn(cx, cy);
     const left = Math.floor((cx - camera.width / zoom / 2) / TILE_SIZE) - 1;
     const right = Math.ceil((cx + camera.width / zoom / 2) / TILE_SIZE) + 1;
@@ -217,8 +254,10 @@ export class ExpeditionScene extends Phaser.Scene {
     if (time < this.nextReport) return;
     this.nextReport = time + 110;
     const view = travel.view();
-    const report = JSON.stringify([view.trip.phase, view.trip.checkpoint, view.trip.delivered, view.state, view.controlled,
-      ...view.walkers.map(actor => [actor.id, actor.moving, actor.order])]);
+    const minutes = Math.floor((phase * 1440 + 360) % 1440);
+    view.clock = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const report = JSON.stringify([view.trip.revision, view.state, view.controlled, view.campsite, view.formedUp,
+      ...view.walkers.map(actor => [actor.id, actor.moving, actor.order, actor.activity])]);
     if (report !== this.report) {
       this.report = report;
       EventBus.emitEvent('expedition-status', { ...view, walkers: view.walkers.map(actor => ({ ...actor })) });
@@ -287,7 +326,7 @@ function bakeRoadSurface(scene: Phaser.Scene) {
         }
       }
       const variation = (Math.floor(x / 2) * 7 + Math.floor(y / 2) * 11) % 5;
-      const alpha = Math.round(196 * Math.min(1, Math.max(0, (14.2 + variation * .28 - distance) / 5)));
+      const alpha = Math.round(210 * Math.min(1, Math.max(0, (14.2 + variation * .28 - distance) / 5)));
       pixels.data.set([185 + variation * 2, 150 + variation * 2, 111 + variation, alpha], (y * size + x) * 4);
     }
     ctx.putImageData(pixels, mask * size, 0);

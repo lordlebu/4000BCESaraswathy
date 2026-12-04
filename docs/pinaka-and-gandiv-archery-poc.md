@@ -50,8 +50,22 @@ The local scene expands each canonical road step to three cells. Each checkpoint
 
 The save keeps the route, phase, last reached waypoint and cargo in the ordinary journey. Reload at Harappa and choose **Resume expedition** to restart at the saved waypoint with the cart halted. A saved route that no longer fits the map can be recovered at the gate with its cargo. Gate B will check for a suitable intermediate camp stop and extend the cart road if needed.
 
+## Living expedition camp
+
+Choose **Halt at campsite** to guide the convoy to the reserved roadside clearing, then **Make camp** once the party is together. The cart stays at the checkpoint while the shelter, hearth, equipment and mats occupy the adjacent clearing. Companions prepare the site in duty order and take up watch, hearth and rest stations. **Party and orders** keeps individual and group orders available. **Resume duties** hands an ordered companion back to the camp routine.
+
+An established camp offers a communal meal, a short rest, and rest until dawn. A completed meal uses one prepared food per party member. Cancel an unfinished meal or rest to keep the provisions and time. **Pack camp** clears the equipment and lets the party form up to continue to the workshop or return. Setting up again uses the same reusable gear. It does not issue more supplies.
+
+The expedition saves the validated campsite, parked facing, durable camp stage, activity and outcomes through the existing journey. Preparing, resting and packing rebuild their unfinished visual work when resumed. Each completed activity commits its provisions and time together. If the saved site no longer fits the route, **Recover at Harappa** returns only the cargo still on board. A single diary entry records the return, the delivery and the camp activities that completed.
+
+During setup, **Cancel camp setup** clears the partial camp and regroups the party without advancing time. If camp packing stalls, **Pack and regroup** secures the equipment and advances the usual packing time once. In both cases companions resume convoy movement. The camp dock shows when the communal meal has completed. The camera adjusts to fit the camp and convoy in the space above the dock.
+
+Incremental artwork follow-ups include more detailed reed mats, clearer road surfaces, and richer roadside and campsite compositions.
+
 ## Review
 
-The current cart, ox, yoke and cargo sprites are still the test rig. The proposed four-direction Gorur Gari and roadside composition are awaiting owner review. Production integration, ox stride and wheel animation, and the replacement vehicle recording follow that approval. Use `python tools/build-expedition-vehicle.py --check` to verify the tracked test rig. `test/expedition.test.ts` exercises clearance, blocked formation placement and complete journeys across eight seeds. `e2e/expedition.spec.ts` covers travel, checkpoint reload and return on desktop and portrait touch.
+The tracked four-direction Gorur Gari atlas rebuilds from the owner-approved transparent component sheet in `assets/source/expedition/`. Verify it with `python tools/build-expedition-vehicle.py --check`. The runtime layers keep the cart, ox, yoke, shafts, cargo and shadows independent. Side-view wheels use two pixel-snapped frames while the cart moves. The front and back views show the wheels edge-on.
+
+`test/expedition.test.ts` checks eight seeded routes and camp clearance, convoy and returning behaviour, activities and reload. `e2e/expedition.spec.ts` exercises the workshop round trip and camp on desktop and portrait touch. Set `PINAKA_RECORD_VIDEO=1` for gameplay recordings.
 
 The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify the outputs with `python tools/build-archery-art.py --check`. Run `npm run typecheck` and `npx vitest run test/archery.test.ts` to check canon entrances, roster compatibility, target IDs and station access for all five layouts. Run `npm run test:e2e -- e2e/archery.spec.ts` for Harappa desktop, Lothal touch, and the three regional entrance, shot and return scenarios. Set `PINAKA_RECORD_VIDEO=1` to keep gameplay recordings for review.

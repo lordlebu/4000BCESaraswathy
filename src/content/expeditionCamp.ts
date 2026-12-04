@@ -1,0 +1,58 @@
+import type { TravelFacing } from '../world/expeditionLayout';
+import type { ActiveExpedition } from './expedition';
+import { count, remove } from './satchel';
+
+const stages = ['establishing', 'established', 'packing', 'ready'] as const;
+export const campActivities = ['meal', 'short-rest', 'overnight'] as const;
+export type CampActivity = typeof campActivities[number];
+export type CampTime = number | 'overnight';
+export const CAMP_MINUTES = { establishing: 30, packing: 30, meal: 30, 'short-rest': 60, overnight: 'overnight' } as const;
+
+export interface ExpeditionCamp {
+  siteId: string;
+  checkpoint: number;
+  facing: TravelFacing;
+  stage: typeof stages[number];
+  activity?: CampActivity;
+  ate?: boolean;
+}
+
+export interface CampHistory {
+  pitched?: boolean;
+  ate?: boolean;
+  rested?: boolean;
+}
+
+export function readExpeditionCamp(value: unknown): ExpeditionCamp | undefined {
+  if (!value || typeof value !== 'object') return;
+  const camp = value as Partial<ExpeditionCamp>;
+  if (typeof camp.siteId !== 'string' || !camp.siteId || !Number.isSafeInteger(camp.checkpoint) ||
+    !camp.stage || !stages.includes(camp.stage) || !camp.facing || !['up', 'down', 'left', 'right'].includes(camp.facing)) return;
+  return {
+    siteId: camp.siteId, checkpoint: camp.checkpoint!, facing: camp.facing, stage: camp.stage,
+    activity: camp.stage === 'established' && camp.activity && campActivities.includes(camp.activity) ? camp.activity : undefined,
+    ate: camp.ate === true
+  };
+}
+
+export function mealShortfall(trip: ActiveExpedition, members: number) {
+  return Math.max(0, members - count(trip.cargo, 'item_prepared_food'));
+}
+
+export function finishCampActivity(trip: ActiveExpedition, activity: CampActivity, members: number): ActiveExpedition | undefined {
+  const camp = trip.camp;
+  if (camp?.stage !== 'established' || camp.activity !== activity) return;
+  if (activity === 'meal') {
+    if (camp.ate || mealShortfall(trip, members)) return;
+    return { ...trip, camp: { ...camp, activity: undefined, ate: true },
+      cargo: remove(trip.cargo, 'item_prepared_food', members),
+      campHistory: { ...trip.campHistory, ate: true } };
+  }
+  return { ...trip, camp: { ...camp, activity: undefined }, campHistory: { ...trip.campHistory, rested: true } };
+}
+
+/** The scene may be shutting down or an older command may report twice. */
+export function acceptsExpeditionCommit(current: ActiveExpedition | undefined, next: ActiveExpedition, elapsed: number) {
+  return !!current && (current.phase === 'outbound' || current.phase === 'arrived' || current.phase === 'returning') &&
+    next.revision === (current.revision ?? 0) + 1 && Number.isFinite(elapsed) && elapsed >= 0;
+}

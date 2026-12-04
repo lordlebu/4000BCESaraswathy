@@ -890,6 +890,10 @@ export class WorldScene extends Phaser.Scene {
     return this.world;
   }
 
+  expeditionPhaseOrigin(): number {
+    return phaseAt(this.time.now, this.startPhase);
+  }
+
   finishExpedition(travelled: number) {
     this.travelled = travelled;
     this.clearArcheryInput();

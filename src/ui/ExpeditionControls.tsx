@@ -4,6 +4,7 @@ import {
   DELIVERY, EXPEDITION_GOODS, FIRST_EXPEDITION, provisioned, requiredCargo, underway
 } from '../content/expedition';
 import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
+import { mealShortfall } from '../content/expeditionCamp';
 import { count, type Satchel } from '../content/satchel';
 import { KM_PER_TILE } from '../game/dayNight';
 import { EventBus } from '../game/EventBus';
@@ -85,6 +86,7 @@ const walkKeys: Record<string, GroundPoint> = {
 
 export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView | null; onRecover: () => void }) {
   const dock = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
   const held = useRef(new Map<string | number, GroundPoint>());
   const [roster, showRoster] = useState(false);
   const [recipient, setRecipient] = useState<ExpeditionRecipient | null>(null);
@@ -97,10 +99,13 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
   };
 
   useLayoutEffect(() => {
-    const report = () => EventBus.emitEvent('expedition-inset',
-      dock.current ? window.innerHeight - dock.current.getBoundingClientRect().top : 140);
+    const report = () => EventBus.emitEvent('expedition-inset', {
+      top: header.current?.getBoundingClientRect().bottom ?? 48,
+      bottom: dock.current ? window.innerHeight - dock.current.getBoundingClientRect().top : 140
+    });
     const observer = new ResizeObserver(report);
     if (dock.current) observer.observe(dock.current);
+    if (header.current) observer.observe(header.current);
     window.addEventListener('resize', report);
     report();
     return () => { observer.disconnect(); window.removeEventListener('resize', report); };
@@ -138,9 +143,22 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
   };
   const trip = view?.trip;
   const arrived = trip?.phase === 'arrived';
+  const camp = trip?.camp;
+  const blocked = view?.state === 'Route blocked';
+  const inCamp = camp && camp.stage !== 'ready' && !blocked;
+  const shortfall = trip && view ? mealShortfall(trip, view.walkers.length) : 0;
+  const campsite = view?.campsite;
+  const campStatus = camp?.activity === 'meal' ? 'Communal meal' : camp?.activity ? 'Resting together'
+    : camp?.stage === 'establishing' ? 'Establishing camp' : camp?.stage === 'packing' ? 'Packing camp'
+      : camp?.stage === 'ready' ? 'Ready to depart' : camp ? 'Camp established'
+        : campsite?.atStop ? 'Halted at campsite' : '';
+  const transitionTask = camp?.stage === 'establishing' || camp?.stage === 'packing'
+    ? view?.walkers.find(actor => actor.activity && actor.activity !== 'Resting' && !actor.order)?.activity ??
+      'Waiting for an available companion' : undefined;
+  const mealAvailable = inCamp && camp.stage === 'established' && !camp.activity && !camp.ate;
   return (
     <section className="archery-controls expedition-controls" aria-label="Expedition travel">
-      <header className="archery-header"><h1>{trip?.phase === 'returning' ? 'Returning to Harappa' : DESTINATION}</h1></header>
+      <header ref={header} className="archery-header"><h1>{trip?.phase === 'returning' ? 'Returning to Harappa' : DESTINATION}</h1></header>
       {view?.controlled && <div className="archery-movement" role="group" aria-label="Expedition movement">
         {directions.map(([direction, arrow, vector]) => <button type="button" key={direction} data-direction={direction}
           aria-label={`Move ${direction}`} onPointerDown={event => begin(event, vector)} onPointerUp={end}
@@ -154,20 +172,52 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
         {trip && <p className="archery-result" aria-label="Expedition cargo">
           {EXPEDITION_GOODS.map(([id, label]) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
         </p>}
+        <p className="archery-result" role="status" data-testid="camp-status">
+          {blocked ? 'Bring the party home to recover the remaining cargo.' : campStatus}
+          {!blocked && transitionTask && <span>{transitionTask}</span>}
+          {inCamp && camp.ate && <span>Communal meal completed</span>}
+          {campStatus && view?.clock && <time>{view.clock}</time>}
+          {!campStatus && campsite?.guiding && <span>Halting at campsite {campsite.checkpoint}</span>}
+          {!campStatus && view && !campsite && <span>No suitable roadside campsite on this trip.</span>}
+        </p>
+        {mealAvailable && shortfall > 0 &&
+          <p className="archery-result">The party needs {shortfall} more prepared {shortfall === 1 ? 'meal' : 'meals'}.</p>}
+        {campsite?.atStop && !campsite.canPitch && !inCamp && !blocked &&
+          <p className="archery-result">Regroup near the cart and keep the clearing open.</p>}
         <div className="archery-actions">
-          <button type="button" disabled={!view || arrived || view.state === 'Travelling' || view.state === 'Route blocked'}
-            onClick={() => send({ type: 'continue' })}>Continue journey</button>
-          <button type="button" disabled={!view || !['Travelling', 'Waiting for the party'].includes(view.state)}
-            onClick={() => send({ type: 'halt' })}>Halt</button>
-          <button type="button" disabled={!view} onClick={() => send({ type: 'order', order: 'regroup', recipient: { type: 'all' } })}>
-            Regroup party
-          </button>
-          {trip?.phase !== 'returning' && <button type="button" disabled={!view} onClick={() => send({ type: 'return' })}>Return</button>}
-          {arrived && (trip.delivered ? <span role="status">Clay delivered</span> :
-            <button type="button" disabled={!count(trip.cargo, DELIVERY)} onClick={() => send({ type: 'deliver' })}>
-              Deliver clay
-            </button>)}
-          {view?.state === 'Route blocked' && <button type="button" onClick={onRecover}>Recover at Harappa</button>}
+          {inCamp ? <>
+            {camp.stage === 'establishing' && <button type="button"
+              onClick={() => send({ type: 'cancel-camp-setup' })}>Cancel camp setup</button>}
+            {camp.stage === 'packing' && <button type="button"
+              onClick={() => send({ type: 'pack-and-regroup' })}>Pack and regroup</button>}
+            {camp.stage === 'established' && (camp.activity ?
+              <button type="button" onClick={() => send({ type: 'cancel-activity' })}>Cancel activity</button> : <>
+                {mealAvailable && <button type="button" disabled={shortfall > 0}
+                  onClick={() => send({ type: 'camp-activity', activity: 'meal' })}>Communal meal</button>}
+                <button type="button" onClick={() => send({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
+                <button type="button" onClick={() => send({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
+                <button type="button" onClick={() => send({ type: 'pack-camp' })}>Pack camp</button>
+              </>)}
+          </> : <>
+            <button type="button" disabled={!view || arrived || view.state === 'Travelling' || blocked || Boolean(camp && !view.formedUp)}
+              onClick={() => send({ type: 'continue' })}>Continue journey</button>
+            <button type="button" disabled={!view || !['Travelling', 'Waiting for the party'].includes(view.state)}
+              onClick={() => send({ type: 'halt' })}>Halt</button>
+            <button type="button" disabled={!view || blocked} onClick={() => send({ type: 'order', order: 'regroup', recipient: { type: 'all' } })}>
+              Regroup party
+            </button>
+            {!blocked && !arrived && campsite && (campsite.atStop ?
+              <button type="button" disabled={!campsite.canPitch} onClick={() => send({ type: 'make-camp' })}>Make camp</button> :
+              <button type="button" disabled={campsite.guiding || Boolean(camp && !view?.formedUp)}
+                onClick={() => send({ type: 'halt-at-campsite' })}>Halt at campsite</button>)}
+            {trip?.phase !== 'returning' && <button type="button" disabled={!view || blocked || Boolean(camp && !view.formedUp)}
+              onClick={() => send({ type: 'return' })}>Return</button>}
+            {arrived && (trip.delivered ? <span role="status">Clay delivered</span> :
+              <button type="button" disabled={!count(trip.cargo, DELIVERY)} onClick={() => send({ type: 'deliver' })}>
+                Deliver clay
+              </button>)}
+          </>}
+          {blocked && <button type="button" onClick={onRecover}>Recover at Harappa</button>}
           <button type="button" aria-expanded={roster} onClick={() => showRoster(value => !value)}>Party and orders</button>
         </div>
         {roster && view && <div className="expedition-order-panel">
@@ -176,7 +226,7 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
               {actor.portraitId && <Artwork sources={bindingCandidates(strangerFaceBinding(actor.portraitId))}
                 width={28} height={28} alt="" />}
               <div><strong>{actor.name}</strong><p>{EXPEDITION_DUTIES[actor.duty]} · {
-                actor.id === view.controlled ? 'In control' : actor.order ?? (actor.moving ? 'Walking' : 'Waiting')}</p></div>
+                actor.id === view.controlled ? 'In control' : actor.order ?? actor.activity ?? (actor.moving ? 'Walking' : 'Waiting')}</p></div>
             </li>)}
           </ul>
           <div className="archery-actions">
@@ -197,10 +247,11 @@ export function ExpeditionTravelControls({ view, onRecover }: { view: TravelView
             </select>
             <select aria-label="Travel order" value="" disabled={!recipient} onChange={event => {
               const order = event.currentTarget.value;
-              if (recipient && (order === 'follow' || order === 'hold' || order === 'regroup')) send({ type: 'order', order, recipient });
+              if (recipient && (order === 'follow' || order === 'hold' || order === 'regroup' || order === 'resume-duties')) send({ type: 'order', order, recipient });
             }}>
               <option value="">Order</option><option value="follow">Follow cart</option><option value="hold">Hold</option>
               <option value="regroup">Regroup</option>
+              {inCamp && <option value="resume-duties">Resume duties</option>}
             </select>
           </div>
         </div>}

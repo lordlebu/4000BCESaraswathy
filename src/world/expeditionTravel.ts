@@ -9,6 +9,8 @@ import {
   type ExpeditionLayout, type TravelFacing, type TravelFootprint
 } from './expeditionLayout';
 import { findPath } from './pathfind';
+import { CAMP_MINUTES, mealShortfall, type CampActivity, type CampTime } from '../content/expeditionCamp';
+import { ExpeditionCampRoutine } from './expeditionCampRoutine';
 
 export interface TravelMember {
   id: string;
@@ -23,13 +25,17 @@ export interface TravelWalker extends TravelMember, GroundPoint {
   facing: Facing;
   moving: boolean;
   order: 'hold' | 'follow' | 'regroup' | null;
+  activity?: string;
+  sitting?: boolean;
 }
 
 export type TravelCommand =
-  | { type: 'continue' | 'halt' | 'return' | 'deliver' }
+  | { type: 'continue' | 'halt' | 'return' | 'deliver' | 'halt-at-campsite' | 'make-camp' | 'pack-camp' | 'cancel-activity' }
+  | { type: 'cancel-camp-setup' | 'pack-and-regroup' }
+  | { type: 'camp-activity'; activity: CampActivity }
   | { type: 'control'; id: 'varuna' | 'mithra' | null }
   | { type: 'move'; vector: GroundPoint }
-  | { type: 'order'; order: NonNullable<TravelWalker['order']>; recipient: ExpeditionRecipient };
+  | { type: 'order'; order: NonNullable<TravelWalker['order']> | 'resume-duties'; recipient: ExpeditionRecipient };
 
 export interface TravelView {
   trip: ActiveExpedition;
@@ -38,6 +44,9 @@ export interface TravelView {
   state: 'Halted' | 'Travelling' | 'Waiting for the party' | 'Route blocked' | 'At the workshop';
   controlled: string | null;
   walkers: readonly TravelWalker[];
+  campsite?: { checkpoint: number; atStop: boolean; canPitch: boolean; guiding: boolean };
+  formedUp: boolean;
+  clock?: string;
 }
 
 const delta = (from: GroundPoint, to: GroundPoint) => ({ x: to.x - from.x, d: to.d - from.d });
@@ -64,7 +73,8 @@ export class ExpeditionTravel {
   state: TravelView['state'];
   private running = false;
   private motion = { x: 0, d: 0 };
-  private returnTarget: number | null = null;
+  private segmentEnd: number | null = null;
+  private guidingToCamp = false;
   private readonly solids: readonly TravelFootprint[];
   private readonly placementBlocked: boolean;
   private vehicle: readonly TravelFootprint[];
@@ -72,18 +82,25 @@ export class ExpeditionTravel {
   private formationFacing: Facing;
   private navigation: Tile[][] | undefined;
   private readonly detours = new Map<string, GroundPoint>();
+  private campNavigation: Tile[][] | undefined;
+  private readonly campPaths = new Map<string, { goal: GroundPoint; way: GroundPoint[]; retry: number }>();
+  readonly campRoutine?: ExpeditionCampRoutine;
 
   constructor(public trip: ActiveExpedition, private readonly world: World, members: readonly TravelMember[],
-    private readonly commit: (trip: ActiveExpedition, crossed: Point | null) => void) {
+    private readonly commit: (trip: ActiveExpedition, crossed: Point | null, time?: CampTime) => void) {
     this.layout = buildExpeditionLayout(world, trip.route);
     this.cart = { ...this.layout.checkpoints[trip.checkpoint]! };
     const direction = trip.phase === 'returning' ? -1 : 1;
     const next = this.layout.checkpoints[trip.checkpoint + direction];
     const previous = this.layout.checkpoints[trip.checkpoint - direction];
-    this.cartFacing = next ? facing(delta(this.cart, next)) : previous ? facing(delta(previous, this.cart)) : 'down';
+    this.cartFacing = trip.camp?.facing ?? (next ? facing(delta(this.cart, next)) : previous ? facing(delta(previous, this.cart)) : 'down');
     this.formationFacing = this.cartFacing;
     this.vehicle = vehicleFootprints(this.cart, this.cartFacing);
     this.solids = this.layout.scenery.filter(prop => prop.solid);
+    const site = this.layout.campSite;
+    const validCamp = !trip.camp || site?.id === trip.camp.siteId && site.checkpoint === trip.checkpoint &&
+      !site.props.some(prop => this.solids.some(solid => footprintsOverlap(prop, solid, WALKER_CLEARANCE)));
+    if (site && validCamp) this.campRoutine = new ExpeditionCampRoutine(site);
     this.state = trip.phase === 'arrived' ? 'At the workshop' : 'Halted';
     this.walkers = [];
     for (const [i, member] of members.entries()) {
@@ -91,7 +108,7 @@ export class ExpeditionTravel {
       const start = this.spot(walker, i, this.walkers);
       if (start) this.walkers.push({ ...walker, ...start });
     }
-    this.placementBlocked = this.walkers.length !== members.length;
+    this.placementBlocked = this.walkers.length !== members.length || !validCamp;
     if (this.placementBlocked || !this.vehicleClear(this.vehicle)) this.blockRoute();
   }
 
@@ -109,7 +126,30 @@ export class ExpeditionTravel {
   private standable(pos: GroundPoint) {
     const tile = this.layout.terrain.tiles[Math.floor(pos.d)]?.[Math.floor(pos.x)];
     return cartGround(tile) && !this.solids.some(prop => overlapsFootprint(pos, prop, WALKER_CLEARANCE)) &&
-      !this.vehicle.some(part => overlapsFootprint(pos, part, WALKER_CLEARANCE));
+      !this.vehicle.some(part => overlapsFootprint(pos, part, WALKER_CLEARANCE)) &&
+      !this.campProps.some(prop => prop.solid && overlapsFootprint(pos, prop, WALKER_CLEARANCE));
+  }
+
+  private get campProps() {
+    return this.trip.camp && this.trip.camp.stage !== 'ready' ? this.campRoutine?.site.props ?? [] : [];
+  }
+
+  private get formedUp() {
+    return this.walkers.every(walker => separation(walker, this.cart) <= 3.4);
+  }
+
+  private get campsite(): TravelView['campsite'] {
+    const site = this.campRoutine?.site;
+    if (!site) return;
+    const atStop = !this.running && this.state !== 'Route blocked' && this.trip.checkpoint === site.checkpoint &&
+      separation(this.cart, this.layout.checkpoints[site.checkpoint]!) < .001;
+    return { checkpoint: site.checkpoint, atStop, guiding: this.guidingToCamp, canPitch: atStop && this.formedUp &&
+      this.walkers.every(walker => !site.props.some(prop => prop.solid && overlapsFootprint(walker, prop, WALKER_CLEARANCE))) };
+  }
+
+  private publish(next: ActiveExpedition, crossed: Point | null = null, time?: CampTime) {
+    this.trip = { ...next, revision: (this.trip.revision ?? 0) + 1 };
+    this.commit(this.trip, crossed, time);
   }
 
   private spot(walker: TravelWalker, i: number, occupied: readonly GroundPoint[]) {
@@ -135,28 +175,75 @@ export class ExpeditionTravel {
   }
 
   command(command: TravelCommand) {
-    if (command.type !== 'move') this.detours.clear();
+    if (command.type !== 'move') {
+      this.detours.clear();
+      this.campPaths.clear();
+    }
+    const camp = this.trip.camp;
+    const ready = !camp || camp.stage === 'ready' && this.formedUp;
     switch (command.type) {
       case 'continue':
-        if (this.trip.phase === 'arrived' || this.trip.phase === 'returned') break;
+        if (!ready || this.state === 'Route blocked' || this.trip.phase === 'arrived' || this.trip.phase === 'returned') break;
         for (const walker of this.walkers) walker.order = null;
+        if (camp) this.publish({ ...this.trip, camp: undefined });
+        this.guidingToCamp = false;
         this.running = true;
         break;
       case 'halt':
+        this.guidingToCamp = false;
         this.running = false;
         break;
       case 'return':
-        if (this.trip.phase === 'returned' || this.trip.phase === 'returning') break;
-        this.trip = { ...this.trip, phase: 'returning' };
+        if (!ready || this.state === 'Route blocked' || this.trip.phase === 'returned' || this.trip.phase === 'returning') break;
         for (const walker of this.walkers) walker.order = null;
+        this.guidingToCamp = false;
         this.running = true;
-        this.commit(this.trip, null);
+        this.publish({ ...this.trip, phase: 'returning', camp: undefined });
         break;
       case 'deliver': {
         const next = deliverCargo(this.trip);
-        if (next !== this.trip) this.commit(this.trip = next, null);
+        if (next !== this.trip) this.publish(next);
         break;
       }
+      case 'halt-at-campsite':
+        if (ready && this.campsite && this.state !== 'Route blocked' && !this.campsite.atStop &&
+          this.trip.phase !== 'returned' && this.trip.phase !== 'arrived') {
+          if (camp) this.publish({ ...this.trip, camp: undefined });
+          for (const walker of this.walkers) walker.order = null;
+          this.guidingToCamp = true;
+          this.running = true;
+        }
+        break;
+      case 'make-camp':
+        if ((!camp || camp.stage === 'ready') && this.campsite?.canPitch && this.campRoutine) {
+          const { id, checkpoint } = this.campRoutine.site;
+          this.publish({ ...this.trip, camp: { siteId: id, checkpoint, facing: this.cartFacing, stage: 'establishing' } });
+        }
+        break;
+      case 'pack-camp':
+        if (this.state !== 'Route blocked' && camp?.stage === 'established' && !camp.activity)
+          this.publish({ ...this.trip, camp: { ...camp, stage: 'packing' } });
+        break;
+      case 'cancel-camp-setup':
+      case 'pack-and-regroup': {
+        const packing = command.type === 'pack-and-regroup';
+        if (this.state === 'Route blocked' || !camp || camp.stage !== (packing ? 'packing' : 'establishing')) break;
+        // Give the whole party back to convoy movement so held or manually controlled walkers can rejoin.
+        this.controlled = null;
+        this.motion = { x: 0, d: 0 };
+        for (const walker of this.walkers) walker.order = null;
+        this.publish({ ...this.trip, camp: { ...camp, stage: 'ready' } }, null,
+          packing ? CAMP_MINUTES.packing : undefined);
+        break;
+      }
+      case 'camp-activity':
+        if (this.state !== 'Route blocked' && camp?.stage === 'established' && !camp.activity &&
+          (command.activity !== 'meal' || !camp.ate && !mealShortfall(this.trip, this.walkers.length)))
+          this.publish({ ...this.trip, camp: { ...camp, activity: command.activity } });
+        break;
+      case 'cancel-activity':
+        if (camp?.activity) this.publish({ ...this.trip, camp: { ...camp, activity: undefined } });
+        break;
       case 'control':
         if (command.id && !this.walkers.some(walker => walker.id === command.id)) break;
         this.controlled = command.id;
@@ -168,8 +255,11 @@ export class ExpeditionTravel {
         break;
       case 'order': {
         const members = this.walkers.filter(walker => acceptsRecipient(command.recipient, walker.id, this.controlled));
-        for (const walker of members) walker.order = command.order;
-        if (command.order === 'regroup' && members.length) this.running = false;
+        for (const walker of members) walker.order = command.order === 'resume-duties' ? null : command.order;
+        if (command.order === 'regroup' && members.length) {
+          this.guidingToCamp = false;
+          this.running = false;
+        }
         break;
       }
     }
@@ -202,9 +292,10 @@ export class ExpeditionTravel {
     }
     const { checkpoint, route, phase } = this.trip;
     const returning = phase === 'returning';
+    const goal = this.guidingToCamp ? this.campRoutine!.site.checkpoint : returning ? 0 : route.length - 1;
     const atCheckpoint = separation(this.cart, this.layout.checkpoints[checkpoint]!) < .001;
-    if (returning && this.returnTarget === null) this.returnTarget = Math.max(0, atCheckpoint ? checkpoint - 1 : checkpoint);
-    const next = returning ? this.returnTarget! : checkpoint + 1;
+    const wanted = checkpoint + Math.sign(goal - checkpoint);
+    const next = !atCheckpoint && this.segmentEnd !== wanted ? checkpoint : wanted;
     const tile = route[next];
     const ground = tile && this.world.tiles[tile.y]?.[tile.x];
     if (!cartGround(ground) || (!ground?.road && next !== 0 && next !== route.length - 1)) {
@@ -232,24 +323,41 @@ export class ExpeditionTravel {
     this.cartFacing = direction;
     this.vehicle = parts;
     this.turning = [];
+    if (atCheckpoint && next !== checkpoint) this.segmentEnd = next;
     Object.assign(this.cart, position);
     if (separation(this.cart, destination) > .001) return;
     Object.assign(this.cart, destination);
-    const after = returning && next === 0 ? 'returned' : !returning && next === route.length - 1 ? 'arrived' : phase;
-    if (after === 'arrived' || after === 'returned') this.running = false;
-    this.returnTarget = null;
-    this.trip = { ...this.trip, checkpoint: next, phase: after };
-    this.commit(this.trip, next === checkpoint ? null : tile);
+    const after = this.guidingToCamp ? phase : returning && next === 0 ? 'returned'
+      : !returning && next === route.length - 1 ? 'arrived' : phase;
+    if (next === goal) {
+      this.running = false;
+      this.guidingToCamp = false;
+    }
+    this.segmentEnd = null;
+    if (next !== checkpoint || after !== phase) this.publish({ ...this.trip, checkpoint: next, phase: after, visited: after === 'arrived' || this.trip.visited },
+      next === checkpoint ? null : tile);
   }
 
   step() {
     this.advanceCart();
+    const routine = this.state === 'Route blocked' ? undefined : this.campRoutine;
+    const change = routine?.step(this.trip, this.walkers, this.controlled);
+    if (change) {
+      this.detours.clear();
+      this.campPaths.clear();
+      this.publish(change.next, null, change.time);
+    }
     const reserved: GroundPoint[] = this.walkers.filter(walker => walker.id === this.controlled || walker.order === 'hold');
     for (const [index, walker] of this.walkers.entries()) {
+      const task = routine?.assignments.get(walker.id);
+      walker.activity = task?.doing;
+      walker.sitting = task?.sitting;
       if (walker.id === this.controlled) {
         this.walk(walker, this.motion, true);
       } else if (walker.order === 'hold') {
         walker.moving = false;
+      } else if (task) {
+        this.walkCampPath(walker, task.at);
       } else {
         const destination = this.spot(walker, index, reserved);
         if (!destination) {
@@ -278,6 +386,43 @@ export class ExpeditionTravel {
     }
   }
 
+  private walkCampPath(walker: TravelWalker, goal: GroundPoint) {
+    if (separation(walker, goal) < .045) {
+      walker.moving = false;
+      return;
+    }
+    const scale = 4;
+    const cell = (at: GroundPoint) => ({ x: Math.floor(at.x * scale), y: Math.floor(at.d * scale) });
+    const centre = ({ x, y }: Point) => ({ x: (x + .5) / scale, d: (y + .5) / scale });
+    let path = this.campPaths.get(walker.id);
+    if (!path || path.goal !== goal || path.retry >= 20) {
+      const { terrain } = this.layout;
+      this.campNavigation ??= Array.from({ length: terrain.height * scale }, (_, y) =>
+        Array.from({ length: terrain.width * scale }, (_, x) =>
+          ({ ...terrain.tiles[Math.floor(y / scale)]![Math.floor(x / scale)]!, x, y })));
+      const end = cell(goal);
+      const route = findPath(this.campNavigation, terrain.width * scale, terrain.height * scale, cell(walker), end,
+        tile => {
+          const at = tile.x === end.x && tile.y === end.y ? goal : centre(tile);
+          return this.standable(at) && this.walkers.every(other => other === walker || separation(at, other) >= PARTY_SPACING);
+        });
+      const way = route.map(centre);
+      if (way.length) way[way.length - 1] = goal;
+      path = { goal, way, retry: 0 };
+      this.campPaths.set(walker.id, path);
+    }
+    if (path.way[0] && separation(walker, path.way[0]) < .034) path.way.shift();
+    const waypoint = path.way[0];
+    if (!waypoint && separation(walker, goal) > .36) {
+      walker.activity = 'Waiting for a clear path';
+      walker.moving = false;
+      path.retry++;
+      return;
+    }
+    this.walk(walker, delta(walker, waypoint ?? goal), false);
+    path.retry = walker.moving ? 0 : path.retry + 1;
+  }
+
   private detour(walker: TravelWalker, destination: GroundPoint) {
     const { terrain } = this.layout;
     this.navigation ??= Array.from({ length: terrain.height * NAV_SCALE }, (_, y) =>
@@ -291,6 +436,6 @@ export class ExpeditionTravel {
 
   view(): TravelView {
     return { trip: this.trip, cart: this.cart, cartFacing: this.cartFacing,
-      state: this.state, controlled: this.controlled, walkers: this.walkers };
+      state: this.state, controlled: this.controlled, walkers: this.walkers, campsite: this.campsite, formedUp: this.formedUp };
   }
 }

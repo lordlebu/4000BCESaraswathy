@@ -1,0 +1,111 @@
+import { CAMP_MINUTES, finishCampActivity, type CampTime } from '../content/expeditionCamp';
+import type { ActiveExpedition } from '../content/expedition';
+import type { ExpeditionDuty } from '../content/expeditionParty';
+import type { GroundPoint } from './archeryLayout';
+import { ENCOUNTER_TICK, separation } from './encounterMovement';
+import type { CampSite, CampWork } from './expeditionCampLayout';
+import type { TravelWalker } from './expeditionTravel';
+
+const setup: readonly CampWork[] = ['shelter', 'cargo', 'hearth'];
+const pack: readonly CampWork[] = ['hearth', 'cargo', 'shelter'];
+const preferences: Record<CampWork, ExpeditionDuty> = { shelter: 'leadership', cargo: 'supplies', hearth: 'supplies' };
+const workLabels = { shelter: 'Preparing shelter', cargo: 'Unloading equipment', hearth: 'Tending the hearth' };
+const packLabels = { shelter: 'Packing shelter', cargo: 'Loading equipment', hearth: 'Clearing the hearth' };
+const WORK_SECONDS = 1.35;
+
+interface Assignment {
+  at: GroundPoint;
+  doing: string;
+  sitting?: boolean;
+}
+
+export class ExpeditionCampRoutine {
+  assignments = new Map<string, Assignment>();
+  private key = '';
+  private workIndex = 0;
+  private workTime = 0;
+  private routineTime = 0;
+  private worker: string | undefined;
+
+  constructor(readonly site: CampSite) {}
+
+  visible(kind: CampWork | 'mat', trip: ActiveExpedition): boolean {
+    const stage = trip.camp?.stage;
+    const piece = kind === 'mat' ? 'cargo' : kind;
+    if (stage === 'establishing') return setup.indexOf(piece) < this.workIndex;
+    if (stage === 'packing') return pack.indexOf(piece) >= this.workIndex;
+    return stage === 'established';
+  }
+
+  step(trip: ActiveExpedition, walkers: readonly TravelWalker[], controlled: string | null):
+    { next: ActiveExpedition; time: CampTime } | undefined {
+    this.assignments.clear();
+    const camp = trip.camp;
+    if (!camp || camp.stage === 'ready') return;
+    const key = `${camp.stage}:${camp.activity ?? ''}:${trip.revision ?? 0}`;
+    if (this.key !== key) {
+      this.key = key;
+      this.workIndex = 0;
+      this.workTime = 0;
+      this.worker = undefined;
+    }
+    this.routineTime += ENCOUNTER_TICK;
+    const available = walkers.filter(actor => actor.id !== controlled && !actor.order);
+    const work = camp.stage === 'establishing' ? setup : camp.stage === 'packing' ? pack : undefined;
+    const task = work?.[this.workIndex];
+    const set = (actor: TravelWalker, at: GroundPoint, doing: string, sitting = false) => {
+      const arrived = separation(actor, at) < .13;
+      this.assignments.set(actor.id, { at, doing: arrived ? doing : `Walking · ${doing.toLowerCase()}`, sitting: sitting && arrived });
+      return arrived;
+    };
+
+    if (task) {
+      const eligible = available.find(actor => actor.id === this.worker) ??
+        available.find(actor => actor.duty === preferences[task]) ?? available[0];
+      if (eligible?.id !== this.worker) this.workTime = 0;
+      this.worker = eligible?.id;
+      const target = this.site.work[task];
+      const label = camp.stage === 'packing' ? packLabels[task] : workLabels[task];
+      if (eligible && set(eligible, target, label)) this.workTime += ENCOUNTER_TICK;
+      if (this.workTime >= WORK_SECONDS) {
+        this.workTime = 0;
+        this.workIndex++;
+        this.worker = undefined;
+        if (this.workIndex === work?.length) {
+          if (camp.stage === 'establishing') return {
+            next: { ...trip, camp: { ...camp, stage: 'established' }, campHistory: { ...trip.campHistory, pitched: true } },
+            time: CAMP_MINUTES.establishing
+          };
+          return { next: { ...trip, camp: { ...camp, stage: 'ready' } }, time: CAMP_MINUTES.packing };
+        }
+      }
+    }
+
+    if (camp.activity) {
+      const label = camp.activity === 'meal' ? 'Sharing a meal' : 'Resting';
+      let ready = true;
+      for (const [i, actor] of walkers.entries()) {
+        if (actor.id === controlled || actor.order) {
+          if (separation(actor, this.site.area) > 1.75) ready = false;
+        } else if (!set(actor, this.site.seats[i]!, label, true)) ready = false;
+      }
+      if (ready) this.workTime += ENCOUNTER_TICK;
+      if (this.workTime >= WORK_SECONDS + .8) {
+        const next = finishCampActivity(trip, camp.activity, walkers.length);
+        if (next) return { next, time: CAMP_MINUTES[camp.activity] };
+      }
+      return;
+    }
+
+    const watching = !work ? available.find(actor => actor.duty === 'archery' || actor.duty === 'scouting') ?? available[0] : undefined;
+    const hearth = !work ? available.find(actor => actor !== watching && actor.duty === 'supplies') ??
+      available.find(actor => actor !== watching) : undefined;
+    for (const [i, actor] of walkers.entries()) {
+      if (!available.includes(actor) || this.assignments.has(actor.id)) continue;
+      if (actor === watching) set(actor, this.site.watch, 'Keeping watch');
+      else if (actor === hearth && Math.floor(this.routineTime / 7) % 2 === 0) set(actor, this.site.work.hearth, 'Tending the hearth');
+      else set(actor, this.site.seats[i]!, 'Resting', camp.stage === 'established');
+    }
+    return;
+  }
+}

@@ -1,8 +1,11 @@
+import { fitCampFrame } from '../src/game/expeditionFraming';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DELIVERY, EXPEDITION_GOODS, cartGround, deliverCargo, expeditionRoute, issueExpeditionSupplies, prepareExpedition,
   provisioned, readActiveExpedition, settleExpedition, transferCargo, validExpeditionRoute
 } from '../src/content/expedition';
+import { acceptsExpeditionCommit, finishCampActivity } from '../src/content/expeditionCamp';
+import { fitExpeditionCamp } from '../src/world/expeditionCampLayout';
 import { fieldMap } from '../src/content/places';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { ExpeditionTravel, type TravelMember } from '../src/world/expeditionTravel';
@@ -45,6 +48,7 @@ describe('Harappa workshop expedition', () => {
         expect(to.x - from.x).toBe((route[index]!.x - route[index - 1]!.x) * ROAD_SCALE);
         expect(to.d - from.d).toBe((route[index]!.y - route[index - 1]!.y) * ROAD_SCALE);
       }
+      expect(layout.campSite, `camp on seed ${seed}`).toBeDefined();
       const stop = layout.layBy!;
       expect(stop).toBeDefined();
       expect(stop.checkpoint).toBeGreaterThan(0);
@@ -193,6 +197,188 @@ describe('Harappa workshop expedition', () => {
     } finally {
       mock.mockRestore();
     }
+  });
+
+  it('rejects a camp when railway cuts through the planned hearth', () => {
+    const { world, route } = fixture();
+    const layout = buildExpeditionLayout(world, route);
+    const site = layout.campSite!;
+    const hearth = site.props.find(prop => prop.kind === 'hearth')!;
+    layout.terrain.tiles[Math.floor(hearth.d)]![Math.floor(hearth.x)]!.track = true;
+    expect(fitExpeditionCamp(layout.terrain, site.checkpoint, layout.checkpoints[site.checkpoint]!, site.area,
+      ['up', 'down', 'left', 'right'])).toBeUndefined();
+  });
+
+  it('guides a halted convoy back to the campsite without deciding its travel direction', () => {
+    const { world, route } = fixture();
+    const site = buildExpeditionLayout(world, route).campSite!;
+    const checkpoint = site.checkpoint + 1;
+    const travel = new ExpeditionTravel({ ...prepareExpedition(route), checkpoint, phase: 'outbound' },
+      world, partyFor('expedition-travel'), () => {});
+    travel.command({ type: 'continue' });
+    for (let frame = 0; frame < 30; frame++) travel.step();
+    travel.command({ type: 'halt' });
+    expect(travel.view().campsite?.atStop).toBe(false);
+    travel.command({ type: 'halt-at-campsite' });
+    for (let frame = 0; frame < 1200 && !travel.view().campsite?.atStop; frame++) travel.step();
+    expect(travel.view().campsite?.atStop).toBe(true);
+    expect(travel.trip.checkpoint).toBe(site.checkpoint);
+    expect(travel.trip.phase).toBe('outbound');
+  });
+
+  it('revalidates a saved camp without replacing its route or restoring consumed food', () => {
+    const { world, route } = fixture();
+    const site = buildExpeditionLayout(world, route).campSite!;
+    const before = { ...prepareExpedition(route), phase: 'returning' as const,
+      checkpoint: site.checkpoint, cargo: { item_reed_mat: 1 }, issued: true,
+      camp: { siteId: 'previous-clearing', checkpoint: site.checkpoint, facing: 'up' as const,
+        stage: 'established' as const, ate: true } };
+    const loaded = readActiveExpedition(JSON.parse(JSON.stringify(before)))!;
+    expect(loaded.route).toEqual(route);
+    expect(loaded.camp).toMatchObject({ ate: true });
+    const travel = new ExpeditionTravel(loaded, world, partyFor('expedition-travel'), () => {});
+    expect(travel.state).toBe('Route blocked');
+    expect(travel.campRoutine).toBeUndefined();
+    const settled = settleExpedition(travel.trip, {});
+    expect(settled.satchel).toEqual({ item_reed_mat: 1 });
+    expect(settled.trip.issued).toBe(true);
+    expect(settled.trip.camp).toBeUndefined();
+    expect(readActiveExpedition({ ...before, camp: { ...before.camp, checkpoint: 0 } })?.route).toEqual([]);
+  });
+
+  it('cancels held setup and recovers packing with an occupied work station', () => {
+    const { world, route } = fixture();
+    const site = buildExpeditionLayout(world, route).campSite!;
+    const times: (number | 'overnight')[] = [];
+    const party = partyFor('expedition-travel').slice(0, 2);
+    const cargo = { item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 };
+    const travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'returning', checkpoint: site.checkpoint,
+      cargo, campHistory: { ate: true } }, world, party, (_trip, _tile, time) => {
+      if (time !== undefined) times.push(time);
+    });
+    const frames = (count: number) => { for (let i = 0; i < count; i++) travel.step(); };
+    travel.command({ type: 'make-camp' });
+    travel.command({ type: 'order', order: 'hold', recipient: { type: 'all' } });
+    frames(180);
+    expect(travel.trip.camp?.stage).toBe('establishing');
+    travel.command({ type: 'cancel-camp-setup' });
+    expect(travel.trip.camp?.stage).toBe('ready');
+    expect(travel.walkers.every(walker => !walker.order)).toBe(true);
+    expect(times).toEqual([]);
+    expect(travel.trip.campHistory).toEqual({ ate: true });
+    expect(travel.trip.cargo).toBe(cargo);
+
+    travel.command({ type: 'make-camp' });
+    frames(900);
+    expect(travel.trip.camp?.stage).toBe('established');
+    travel.command({ type: 'control', id: 'varuna' });
+    Object.assign(travel.walkers[0]!, site.work.hearth);
+    travel.command({ type: 'pack-camp' });
+    frames(180);
+    expect(travel.trip.camp?.stage).toBe('packing');
+    expect(travel.walkers[1]?.activity).toBe('Waiting for a clear path');
+    const stopped = travel.walkers.map(({ x, d }) => ({ x, d }));
+    travel.command({ type: 'pack-and-regroup' });
+    travel.command({ type: 'pack-and-regroup' });
+    expect(travel.trip.camp?.stage).toBe('ready');
+    expect(travel.controlled).toBeNull();
+    expect(travel.walkers.map(({ x, d }) => ({ x, d }))).toEqual(stopped);
+    expect(travel.trip.phase).toBe('returning');
+    expect(travel.trip.cargo).toBe(cargo);
+    expect(times).toEqual([30, 30]);
+    frames(900);
+    expect(travel.view().formedUp).toBe(true);
+    travel.command({ type: 'continue' });
+    frames(2600);
+    expect(travel.trip.phase).toBe('returned');
+  });
+
+  it.each([
+    { width: 1280, height: 720, top: 46, bottom: 170 },
+    { width: 390, height: 844, top: 38, bottom: 360 }
+  ])('fits the camp above the dock on a $width-pixel viewport', viewport => {
+    const bounds = { x: 912, y: 1040, width: 678, height: 608 };
+    const frame = fitCampFrame(bounds, viewport, .85);
+    const screenX = (x: number) => (x - frame.x) * frame.zoom + viewport.width / 2;
+    const screenY = (y: number) => (y - frame.y) * frame.zoom + viewport.height / 2;
+    expect(frame.zoom).toBeLessThanOrEqual(.85);
+    expect(screenX(bounds.x)).toBeGreaterThan(11.9);
+    expect(screenX(bounds.x + bounds.width)).toBeLessThan(viewport.width - 11.9);
+    expect(screenY(bounds.y)).toBeGreaterThan(viewport.top + 11.9);
+    expect(screenY(bounds.y + bounds.height)).toBeLessThan(viewport.height - viewport.bottom - 11.9);
+    expect(fitCampFrame(bounds, { ...viewport, bottom: viewport.bottom - 60 }, .85).zoom).toBeGreaterThanOrEqual(frame.zoom);
+  });
+
+  it.each([2, 3, 4])('pitches, meals, rests and packs with %i companions sharing the same duty', members => {
+    const seed = 'expedition-travel';
+    const { world, route } = fixture(seed);
+    const roster = partyFor(seed).slice(0, members).map(actor => ({ ...actor, duty: 'leadership' as const }));
+    const commits: { revision: number | undefined; time: number | 'overnight' | undefined }[] = [];
+    const commit = (trip: ReturnType<typeof prepareExpedition>, _crossed: unknown, time?: number | 'overnight') =>
+      commits.push({ revision: trip.revision, time });
+    const camp = buildExpeditionLayout(world, route).campSite!;
+    let travel = new ExpeditionTravel({ ...prepareExpedition(route), phase: 'outbound', checkpoint: camp.checkpoint,
+      cargo: { item_prepared_food: members, item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 } },
+      world, roster, commit);
+    const step = (until: () => boolean, limit = 1600) => {
+      for (let frame = 0; !until() && frame < limit; frame++) {
+        travel.step();
+        if (travel.trip.camp && travel.trip.camp.stage !== 'ready') for (const walker of travel.walkers) {
+          if (camp.props.some(prop => prop.solid && overlapsFootprint(walker, prop, WALKER_CLEARANCE - .001)))
+            throw new Error(`Walker inside camp equipment: ${walker.id}`);
+        }
+      }
+      expect(until(), JSON.stringify(travel.view())).toBe(true);
+    };
+    expect(travel.view().campsite?.canPitch).toBe(true);
+    travel.command({ type: 'make-camp' });
+    travel.command({ type: 'control', id: 'varuna' });
+    travel.command({ type: 'order', order: 'hold', recipient: { type: 'all' } });
+    expect(travel.walkers[0]!.order).toBeNull();
+    expect(travel.walkers.slice(1).every(walker => walker.order === 'hold')).toBe(true);
+    travel.command({ type: 'order', order: 'resume-duties', recipient: { type: 'all' } });
+    travel.command({ type: 'control', id: null });
+    step(() => travel.trip.camp?.stage === 'established');
+    travel.command({ type: 'camp-activity', activity: 'meal' });
+    travel.command({ type: 'camp-activity', activity: 'meal' });
+    const queued = travel.trip;
+    travel = new ExpeditionTravel(readActiveExpedition(JSON.parse(JSON.stringify(queued)))!, world, roster, commit);
+    step(() => travel.trip.camp?.ate === true);
+    const fed = travel.trip;
+    expect(fed.cargo.item_prepared_food).toBeUndefined();
+    expect(finishCampActivity(fed, 'meal', members)).toBeUndefined();
+    expect(acceptsExpeditionCommit(queued, fed, 75_000)).toBe(true);
+    expect(acceptsExpeditionCommit(fed, fed, 75_000)).toBe(false);
+    travel.command({ type: 'camp-activity', activity: 'meal' });
+    expect(travel.trip).toBe(fed);
+    travel.command({ type: 'camp-activity', activity: 'overnight' });
+    travel.command({ type: 'cancel-activity' });
+    expect(commits.some(commit => commit.time === 'overnight')).toBe(false);
+    travel.command({ type: 'camp-activity', activity: 'short-rest' });
+    step(() => travel.trip.campHistory?.rested === true);
+    travel.command({ type: 'pack-camp' });
+    step(() => travel.trip.camp?.stage === 'ready');
+    expect(travel.campRoutine!.site.props.every(prop => !travel.campRoutine!.visible(prop.kind, travel.trip))).toBe(true);
+    expect(commits.flatMap(commit => commit.time === undefined ? [] : [commit.time])).toEqual([30, 30, 60, 30]);
+    expect(travel.trip.cargo).toEqual({ item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 });
+    step(() => travel.view().campsite?.canPitch === true);
+    travel.command({ type: 'make-camp' });
+    step(() => travel.trip.camp?.stage === 'established');
+    travel.command({ type: 'camp-activity', activity: 'meal' });
+    expect(travel.trip.camp?.activity).toBeUndefined();
+    if (members === 2) {
+      travel.command({ type: 'camp-activity', activity: 'overnight' });
+      step(() => commits.some(commit => commit.time === 'overnight'));
+      expect(commits.filter(commit => commit.time === 'overnight')).toHaveLength(1);
+    }
+    travel.command({ type: 'pack-camp' });
+    step(() => travel.trip.camp?.stage === 'ready');
+    step(() => travel.view().formedUp);
+    travel.command({ type: 'return' });
+    step(() => travel.trip.phase === 'returned', 3400);
+    const settled = settleExpedition(travel.trip, {});
+    expect(settled.satchel).toEqual({ item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 });
+    expect(settled.trip.camp).toBeUndefined();
   });
 
   const convoySeeds = ['expedition-travel', 'expedition-party-playtest', 'a', 'b', 'c', 'd', 'e', 'f'];

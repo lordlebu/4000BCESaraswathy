@@ -22,7 +22,7 @@ import type { TravellerState } from '../content/travellers';
 export interface GameToUi {
   'expedition-status': TravelView;
   'expedition-visibility': { open: boolean; failed?: boolean };
-  'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number };
+  'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number; session: number; members?: string[] };
   'archery-visibility': { open: boolean; failed?: boolean };
   'archery-status': RangeView;
   'archery-point-picked': undefined;
@@ -259,10 +259,10 @@ export interface GameToUi {
  * sketch recorded an otter.
  */
 export interface UiToGame {
-  'enter-expedition': { seed: string; trip: ActiveExpedition; party: ExpeditionParty };
+  'enter-expedition': { seed: string; trip: ActiveExpedition; party: ExpeditionParty; session: number; travelled: number };
   'exit-expedition': { travelled: number };
   'expedition-command': TravelCommand;
-  'expedition-inset': number;
+  'expedition-inset': { top: number; bottom: number };
   'enter-archery': { seed: string; party?: ExpeditionParty };
   'exit-archery': undefined;
   'archery-command': RangeCommand;
