@@ -16,6 +16,9 @@ import { requireRoadRoute, step } from './walk';
 const ROAD_SEED = 'poi-252';
 const ROAD_MAP = 'field_map_lothal';
 const ROAD_START = { x: 12, y: 14 };
+// Keep the walk identical with the flag on and off. The road crosses the biome boundary
+// at a consistent step cost and ends clear of the conversation that displaces the rest row.
+const ROAD_WALK = [...Array<string>(6).fill('ArrowUp'), 'ArrowLeft', 'ArrowLeft'];
 
 /**
  * The rest action, wherever the night can be spent.
@@ -53,10 +56,10 @@ async function boot(page: Page, query: string) {
   await expect(page.locator('.journal')).toBeVisible();
 }
 
-async function bootRoad(page: Page, keys: string[], fatigue: boolean) {
+async function bootRoad(page: Page, fatigue: boolean) {
   const { x, y } = ROAD_START;
   await boot(page, `/?seed=${ROAD_SEED}&map=${ROAD_MAP}&hour=12&at=${x},${y}${fatigue ? '&fatigue=1' : ''}`);
-  await requireRoadRoute(page, ROAD_SEED, ROAD_MAP, ROAD_START, keys);
+  await requireRoadRoute(page, ROAD_SEED, ROAD_MAP, ROAD_START, ROAD_WALK);
   await expect(page.locator('.journal h2')).toContainText('Plains at 12, 14');
 }
 
@@ -65,11 +68,9 @@ test('tiredness stays inert when the flag is off', async ({ page }) => {
   // stopping for the night was part of the fatigue experiment. Shelter is unconditional now --
   // it is how a night is spent, not an optional system -- so the button appears after dark for
   // everyone. What the flag still gates is the *tiredness*: the mood line and the slower pace.
-  // Finish away from the nearby conversation, whose action takes the daylight rest row's place.
-  const keys = ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp'];
-  await bootRoad(page, keys, false);
-  for (const key of keys) await step(page, key);
-  await expect(page.locator('.journal h2')).toContainText('Plains at 12, 14');
+  await bootRoad(page, false);
+  for (const key of ROAD_WALK) await step(page, key);
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 10, 8');
 
   await expect(page.locator('.status-tired')).toHaveCount(0);
   // Midday, so nothing to stop for either way. The row is still listed -- that is the point of
@@ -85,13 +86,11 @@ test('shelter is offered after dark whether or not the flag is on', async ({ pag
 });
 
 test('walking with the flag on leaves the page and the journal working', async ({ page }) => {
-  // A road crosses the biome boundary at the same movement cost. Bare river and hill steps
-  // timed out under software rendering before the assertions could exercise this transition.
-  const keys = [...Array<string>(6).fill('ArrowUp'), 'ArrowLeft', 'ArrowLeft'];
-  await bootRoad(page, keys, true);
-  await step(page, 'ArrowUp');
+  await bootRoad(page, true);
+  const [first, ...restOfWalk] = ROAD_WALK;
+  await step(page, first);
   await expect(page.locator('.journal h2')).toContainText('Wetland at 12, 13');
-  for (const key of keys.slice(1)) await step(page, key);
+  for (const key of restOfWalk) await step(page, key);
   await expect(page.locator('.journal h2')).toContainText('Wetland at 10, 8');
 
   // A handful of steps should leave the walker fresh. The unit suite covers the fatigue curve.
