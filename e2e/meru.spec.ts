@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+import { worldStorageKey } from '../src/storageKeys';
+import { journeyStorageKey, seedJourney } from './journey-fixture';
+import { examineFirst } from './context-event';
+import { step } from './walk';
+
+const seed = 'foothills-review';
+const map = 'field_map_meru_foothills';
+const reviewSeed = `meru-review:${seed}`;
+const setup = `/?meru=review&seed=${seed}&door=open&title=skip&events=off&firsts=off`;
+const ordinaryKey = journeyStorageKey(seed);
+const reviewKey = journeyStorageKey(reviewSeed);
+const bakeKey = worldStorageKey(reviewSeed, map);
+
+const place = (page: Page) => page.locator('.place h2');
+const read = (page: Page, key: string) => page.evaluate(k => localStorage.getItem(k), key);
+
+async function approachHabitat(page: Page, habitat: string, name: string) {
+  const raw = await read(page, bakeKey);
+  const baked = JSON.parse(raw!) as { placed: [string, number, number][]; flags: string[] };
+  const [, x, y] = baked.placed.find(([id]) => id === habitat)!;
+  const approach = [
+    { from: [x, y + 1], key: 'ArrowUp' },
+    { from: [x + 1, y], key: 'ArrowLeft' },
+    { from: [x - 1, y], key: 'ArrowRight' },
+    { from: [x, y - 1], key: 'ArrowDown' }
+  ].find(({ from: [sx, sy] }) => Number.parseInt(baked.flags[sy]?.[sx] ?? '', 36) & 1);
+  expect(approach, `no path approaches ${name}`).toBeTruthy();
+  await page.goto(`${setup}&hour=10&at=${approach!.from.join(',')}`);
+  await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
+  await step(page, approach!.key);
+  await expect(place(page)).toHaveText(name, { timeout: 15_000 });
+}
+
+test('Meru review keeps the headquarters, habitat notes and ordinary journey separate', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (/has no frame|texture .*not found/i.test(message.text())) errors.push(message.text());
+  });
+  await seedJourney(page, seed, { characterId: 'mithra', satchel: { item_reed_mat: 2 } });
+  await page.goto(`${setup}&hour=10`);
+  await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
+  await page.screenshot({ path: info.outputPath('base-camp.png') });
+  const ordinarySave = await read(page, ordinaryKey);
+  const originalBake = await read(page, bakeKey);
+  expect(originalBake).not.toBeNull();
+
+  await approachHabitat(page, 'poi_meru_west_habitat', 'Western Foothill Habitat');
+  await page.screenshot({ path: info.outputPath('western-habitat.png') });
+  await examineFirst(page);
+  await approachHabitat(page, 'poi_meru_east_habitat', 'Eastern Foothill Habitat');
+  await examineFirst(page);
+
+  await expect.poll(async () => {
+    const raw = await read(page, reviewKey);
+    return JSON.parse(raw ?? '{}').progress?.rungs;
+  }).toMatchObject({ discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0 });
+  await page.goto(`${setup}&hour=10`);
+  await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
+  expect(await read(page, bakeKey)).toBe(originalBake);
+  expect(JSON.parse((await read(page, reviewKey))!).progress.rungs).toMatchObject({
+    discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0
+  });
+  expect(await read(page, ordinaryKey)).toBe(ordinarySave);
+  expect(errors).toEqual([]);
+
+  await page.goto(`/?map=${map}&seed=${seed}&door=open&title=skip`);
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra', { timeout: 25_000 });
+  await expect(page.locator('.journal h2, .place h2').first()).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Where to go' }).click();
+  await expect(page.getByRole('heading', { name: 'The country' })).toBeVisible();
+  await expect(page.getByText('Meru Foothills', { exact: true })).toHaveCount(0);
+});
+
+test.describe('portrait Meru review', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('an off-path clearing is reachable and offers ordinary overnight shelter', async ({ page }, info) => {
+    await page.goto(`${setup}&hour=10&at=poi_meru_east_clearing`);
+    await expect(place(page)).toHaveText('East Path Clearing', { timeout: 25_000 });
+    await page.screenshot({ path: info.outputPath('east-clearing-portrait.png') });
+    await page.goto(`${setup}&hour=22&at=poi_meru_east_clearing`);
+    await expect(place(page)).toHaveText('East Path Clearing', { timeout: 25_000 });
+    await page.getByRole('button', { name: 'Leave', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Make camp for the night' })).toBeEnabled();
+  });
+});

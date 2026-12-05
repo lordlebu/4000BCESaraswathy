@@ -1,3 +1,4 @@
+import { isMeruReview, meruReviewSeed } from '../content/meru';
 import { TWIN_MAP } from '../world/twinGeneration';
 import { journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../storageKeys';
 
@@ -42,8 +43,13 @@ export function chooseSeed(given: {
   return given.last?.trim() || randomSeed(given.random);
 }
 
+export function meruReviewEnabled(): boolean {
+  return import.meta.env.DEV && isMeruReview(window.location.search);
+}
+
 /** Remember the seed being walked, for the next visit that comes without a link. */
 export function rememberSeed(seed: string): void {
+  if (meruReviewEnabled()) return;
   try {
     localStorage.setItem(LAST_SEED_KEY, seed);
   } catch {
@@ -66,6 +72,7 @@ let chosen: string | null = null;
  */
 export function seedFromUrl(): string {
   const query = new URLSearchParams(window.location.search).get('seed');
+  if (meruReviewEnabled()) return meruReviewSeed(query?.trim() || 'foothills');
   if (query?.trim()) return query.trim();
   if (chosen) return chosen;
   let last: string | null = null;
@@ -90,7 +97,8 @@ export function seedFromUrl(): string {
 
 /** A fresh seed from the browser's own chance: what "Start a new walk" sets out on. */
 export function freshSeed(): string {
-  return unusedSeed(randomSeed(cryptoRandom), seedExists);
+  const seed = randomSeed(cryptoRandom);
+  return unusedSeed(meruReviewEnabled() ? meruReviewSeed(seed) : seed, seedExists);
 }
 
 function seedExists(seed: string): boolean {

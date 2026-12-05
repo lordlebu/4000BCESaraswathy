@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.12.0",
+  "canon_version": "3.13.0",
   "regions": [
     {
       "id": "region_aravali",
@@ -130,6 +130,19 @@
           0,
           19
         ]
+      ]
+    },
+    {
+      "id": "region_meru_foothills",
+      "type": "region",
+      "name": "Meru Foothills",
+      "continent": "jambhudweepa",
+      "bestiary_region": "narmada-vindhya",
+      "biomes": [
+        "hills",
+        "mountains",
+        "plains",
+        "forest"
       ]
     },
     {
@@ -648,6 +661,31 @@
           "not_yet": "A boat? Not yet. You have not seen the channels move. Walk the delta a few days, wet to the knee, and then ask me again."
         }
       ]
+    },
+    {
+      "id": "field_map_meru_foothills",
+      "type": "field_map",
+      "name": "Meru Foothills",
+      "region": "region_meru_foothills",
+      "seed_biomes": [
+        "hills",
+        "mountains",
+        "plains",
+        "forest"
+      ],
+      "scale": "small",
+      "relief": "plateau",
+      "points_of_interest": [
+        "poi_meru_base_camp",
+        "poi_meru_west_habitat",
+        "poi_meru_east_habitat",
+        "poi_meru_north_lookout",
+        "poi_meru_west_clearing",
+        "poi_meru_east_clearing"
+      ],
+      "neighbours": [],
+      "arrives_at": "poi_meru_base_camp",
+      "arrival": "The shelters below Meru face a shared hearth. One track goes west into pale stone. Another runs east under the hill."
     },
     {
       "id": "field_map_narmada",
@@ -1473,6 +1511,93 @@
       "arrival": "The Kia did not build the shrine so much as agree about it. A ring of ghost mangrove, a stone with a hollow worn into the top, and a great deal of water that is shallower than it looks if you know where to put your feet.",
       "npcs": [
         "npc_kunch"
+      ]
+    },
+    {
+      "id": "poi_meru_base_camp",
+      "type": "point_of_interest",
+      "name": "Mount Meru Base Camp",
+      "field_map": "field_map_meru_foothills",
+      "kind": "settlement",
+      "stands": "low",
+      "terrain": [
+        "plains"
+      ],
+      "description": "Felt shelters and a shared hearth stand at the foot of two paths.",
+      "arrival": "Stones weigh down the shelter ropes. The path west climbs over pale scree, and the one east follows the shade. Both come back to this hearth."
+    },
+    {
+      "id": "poi_meru_east_clearing",
+      "type": "point_of_interest",
+      "name": "East Path Clearing",
+      "field_map": "field_map_meru_foothills",
+      "kind": "travel_node",
+      "stands": "low",
+      "terrain": [
+        "plains"
+      ],
+      "description": "Short grass opens out on a level bench off the east path.",
+      "arrival": "The path stays above the clearing. There is space to stop together and get out of the wind."
+    },
+    {
+      "id": "poi_meru_east_habitat",
+      "type": "point_of_interest",
+      "name": "Eastern Foothill Habitat",
+      "field_map": "field_map_meru_foothills",
+      "kind": "eco_site",
+      "stands": "high",
+      "terrain": [
+        "hills",
+        "mountains"
+      ],
+      "description": "Shaded cracks open between stones on the eastern slope.",
+      "arrival": "The stones on this side keep their shade longer. Green joints show in a narrow crack where a little grit has collected.",
+      "discoveries": [
+        "discovery_meru_eastern_stalks"
+      ]
+    },
+    {
+      "id": "poi_meru_north_lookout",
+      "type": "point_of_interest",
+      "name": "North Scar Lookout",
+      "field_map": "field_map_meru_foothills",
+      "kind": "wilderness",
+      "stands": "high",
+      "terrain": [
+        "hills",
+        "mountains"
+      ],
+      "description": "A foothill shelf overlooks the breaks in Meru’s upper north face.",
+      "arrival": "Both foothill paths reach this shelf. Beyond it the rock breaks away. From here you can see where the old slope ended."
+    },
+    {
+      "id": "poi_meru_west_clearing",
+      "type": "point_of_interest",
+      "name": "West Path Clearing",
+      "field_map": "field_map_meru_foothills",
+      "kind": "travel_node",
+      "stands": "low",
+      "terrain": [
+        "plains"
+      ],
+      "description": "A level patch of grass lies beyond the edge of the west path.",
+      "arrival": "There is room here to set down bags and leave the path clear. A low run of stones cuts the wind."
+    },
+    {
+      "id": "poi_meru_west_habitat",
+      "type": "point_of_interest",
+      "name": "Western Foothill Habitat",
+      "field_map": "field_map_meru_foothills",
+      "kind": "eco_site",
+      "stands": "high",
+      "terrain": [
+        "hills",
+        "mountains"
+      ],
+      "description": "Pale shelves of broken stone hold a few pockets of soil.",
+      "arrival": "The west path rises onto an open shelf. A few green stalks are visible between the rocks, close to the ground.",
+      "discoveries": [
+        "discovery_meru_western_stalks"
       ]
     },
     {
