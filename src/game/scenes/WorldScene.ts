@@ -1,4 +1,8 @@
 import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
+import { meruEdgeAllowed } from '../../world/meruTraversal';
+import { createMeruFog } from '../meruFog';
+import { MERU_PROP_FRAMES } from '../meruScenery';
+import { bakeMeruTerrain, loadMeruArt, MERU_ATLAS } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -8,7 +12,7 @@ import { EnkiduView } from '../systems/EnkiduView';
 import { caravanCarriesEnkidu, caravanEnkiduPosition, ENKIDU_FOLLOWS, ENKIDU_ID, ENKIDU_JOINED } from '../../content/enkidu';
 import { loadJourney } from '../../save';
 import { TwinAmbienceView } from '../systems/TwinAmbienceView';
-import { bakeTerrainProfile, bakeTwinTerrain } from '../twinTerrainTextures';
+import { bakeTwinTerrain } from '../twinTerrainTextures';
 import {TWIN_TURF,type TwinTurf} from '../twinTerrain';
 import {railSpanWidth} from '../twinWalkway';
 import { addCourtyardShadow, addTwinStaticShadow, COURTYARD_SHADOW } from '../twinCourtyardShadow';
@@ -137,6 +141,8 @@ const SHEET_KEY: Record<
   twinRailDetail: TWIN_RAIL_DETAILS,
   twinHousesDetail: TWIN_KEYS.housesDetail, twinDetails: TWIN_KEYS.details, twinRims: TWIN_KEYS.rims,
   twinCourtyard: TWIN_KEYS.courtyard,
+  twinNesLandmarks: 'twins-nes-landmarks',
+  meruArt: MERU_ATLAS,
   twinSurfaces: 'twins-surfaces',
   twinEnvironment: 'twins-environment',
   twinHomesPainted: 'twins-homes-painted',
@@ -465,6 +471,7 @@ export class WorldScene extends Phaser.Scene {
   /** The depth the crop was last set to, so a step's sixty updates set it once. */
   private cutDepth = 0;
   private fogSprites: Phaser.GameObjects.Image[][] = [];
+  private meruFog: ReturnType<typeof createMeruFog> | null = null;
   /**
    * Every static thing that belongs to a tile, so it can be hidden when the camera cannot see it.
    *
@@ -529,6 +536,10 @@ export class WorldScene extends Phaser.Scene {
   /** Whether he may step onto a tile, by `canStepOnto`. The step and every route he walks ask this. */
   private passable = (tile: Tile): boolean => canStepOnto(tile, this.boat, this.shallows.has(tile));
   /** What a route prices a tile at, by `routeCost`, knowing where the shallows are. */
+  private get walkEdge() {
+    return this.fieldMapId === MERU_MAP ? meruEdgeAllowed : undefined;
+  }
+
   private routePrice = (tile: Tile): number => routeCost(tile, this.boat, this.afloat, this.shallows.has(tile));
   /** The dugout, as two layers: the hollow behind him, and the hull's side in front of him. */
   private hullBack!: Phaser.GameObjects.Image;
@@ -651,6 +662,7 @@ export class WorldScene extends Phaser.Scene {
     this.beaten = new Set();
     this.tileSprites = [];
     this.fogSprites = [];
+    this.meruFog = null;
     this.twinAmbience?.destroy();this.twinAmbience=null;this.twinShrubs=[];this.twinTerrainInfo=null;
     this.tileOwned = [];
     this.residentSprites = [];
@@ -798,6 +810,7 @@ export class WorldScene extends Phaser.Scene {
 
   preload(): void {
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
+    if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
     // Every sheet, not just the one being walked. They are 9-12 KB each and 55 KB for the set, so
     // loading them all costs less than the machinery to load one lazily and swap textures later --
     // and it means a character can be changed without a scene restart.
@@ -919,6 +932,7 @@ export class WorldScene extends Phaser.Scene {
   private openField(data: WorldSceneData): void {
     createTileTextures(this);
     if (this.fieldMapId === TWIN_MAP) for (const key of Object.values(TWIN_KEYS)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (this.fieldMapId === MERU_MAP) this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
 
     // Canon names the ground. A seed still varies it, so a journey stays shareable in a link;
     // leave the seed alone and every player walks the same documented Lothal.
@@ -956,18 +970,12 @@ export class WorldScene extends Phaser.Scene {
     const requestedTurf=import.meta.env.DEV?new URLSearchParams(window.location.search).get('turf'):null;
     const turf:TwinTurf=requestedTurf&&Object.hasOwn(TWIN_TURF,requestedTurf)?requestedTurf as TwinTurf:'sage';
     const twinTerrain=this.world.twinRegion?bakeTwinTerrain(this,this.world,turf,this.twinScenery.relief):null;
-    const meruTerrain = this.fieldMapId === MERU_MAP ? bakeTerrainProfile(this, this.world, {
-      palette: TWIN_TURF.sage,
-      art: (_world, tile, variant) => {
-        const { key, frame } = this.groundArt(tile.biome, variant);
-        return { key, frame: frame ?? 0 };
-      },
-      highland: tile => tile.biome === 'plains' || tile.biome === 'hills' || tile.biome === 'mountains'
-    }, 'meru-foothill-terrain') : null;
+    const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) : null;
     const terrain = twinTerrain ?? meruTerrain;
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
+    if (this.fieldMapId === MERU_MAP) this.meruFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG);
 
     for (let y = 0; y < height; y += 1) {
       const tileRow: Phaser.GameObjects.Image[] = [];
@@ -989,6 +997,8 @@ export class WorldScene extends Phaser.Scene {
           .setDepth(DEPTH_TILE);
         tileRow.push(tileSprite);
         this.tileOwned.push({ sprite: tileSprite, x, y });
+        if (terrain) tileSprite.setVertexRoundMode('full');
+        if (this.meruFog) continue;
         const fogSprite = this.add
           .image(cx, cy, FOG_TEXTURE)
           // Exactly its own cell. Anything wider bleeds onto neighbouring tiles.
@@ -997,13 +1007,10 @@ export class WorldScene extends Phaser.Scene {
           .setAlpha(FOG_UNKNOWN)
           .setDepth(DEPTH_FOG);
         // Adjacent ground and fog quads need the same screen-pixel edges at fractional zoom.
-        if (terrain) {
-          tileSprite.setVertexRoundMode('full');
-          fogSprite.setVertexRoundMode('full');
-        }
+        if (terrain) fogSprite.setVertexRoundMode('full');
         fogRow.push(fogSprite);
+        this.tileOwned.push({ sprite: fogSprite, x, y });
       }
-      for (let x = 0; x < width; x += 1) this.tileOwned.push({ sprite: fogRow[x]!, x, y });
       this.tileSprites.push(tileRow);
       this.fogSprites.push(fogRow);
     }
@@ -1209,7 +1216,7 @@ export class WorldScene extends Phaser.Scene {
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
       const anchored =
-        item.sheet === 'twinHomesPainted' ||
+        item.sheet === 'meruArt' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
         item.sheet === 'twinCaveProps' ||
         item.sheet === 'twinDryProps' ||
@@ -1234,9 +1241,17 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'trees' ||
         item.sheet === 'lamp';
       const sprite = this.add
-        .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet], item.frame)
+        .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
+          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.frame)
         .setDepth(item.depth);
       if (anchored) sprite.setOrigin(0.5, 1);
+      if (item.sheet === 'meruArt') {
+        const width = (item.spanTiles ?? 1) * TILE_SIZE;
+        sprite.setPosition(Math.round(cx),
+          Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
+        sprite.setDisplaySize(width, item.heightTiles === undefined ? width * sprite.frame.height / sprite.frame.width
+          : item.heightTiles * TILE_SIZE).setVertexRoundMode('full');
+      }
       if (item.sheet === 'twinRelief' || item.sheet === 'twinSite') {
         sprite.setDisplaySize(TILE_SIZE, TILE_SIZE * sprite.frame.height / 32).setVertexRoundMode('full');
       }
@@ -1274,7 +1289,7 @@ export class WorldScene extends Phaser.Scene {
       }
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
-      if (!item.name||/^(cave|highland|road|rail|twin-site):/.test(item.name)) this.tileOwned.push({ sprite, x: item.x, y: item.y });
+      if (!item.name||/^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) this.tileOwned.push({ sprite, x: item.x, y: item.y });
     }
     // Quiet workplace figures use the same loaded character sheets and scale as walkers.
     // No additional animation loop, hit targets, conversation logic or shadow layers.
@@ -1754,7 +1769,7 @@ export class WorldScene extends Phaser.Scene {
       // route did not, so tap-to-walk reliably chose the slowest line available to it.
       // By the road as well as the ground, so a click across country walks the path where one runs.
       const { tiles, width, height } = this.world;
-      this.queuedPath = findPath(tiles, width, height, this.at, target, this.passable, this.routePrice);
+      this.queuedPath = findPath(tiles, width, height, this.at, target, this.passable, this.routePrice, this.walkEdge);
 
       // **A click is never ignored.** An empty path used to mean "stand still", with nothing to
       // say the click was heard -- so a tile across the water or over the edge of an island read
@@ -1763,8 +1778,8 @@ export class WorldScene extends Phaser.Scene {
       const inside = target.x >= 0 && target.y >= 0 && target.x < width && target.y < height;
       const already = target.x === this.at.x && target.y === this.at.y;
       if (this.queuedPath.length === 0 && inside && !already) {
-        const near = nearestReachable(tiles, width, height, this.at, target, this.passable);
-        if (near) this.queuedPath = findPath(tiles, width, height, this.at, near, this.passable, this.routePrice);
+        const near = nearestReachable(tiles, width, height, this.at, target, this.passable, this.walkEdge);
+        if (near) this.queuedPath = findPath(tiles, width, height, this.at, near, this.passable, this.routePrice, this.walkEdge);
         this.markNoWayThrough(target);
       }
     });
@@ -2514,6 +2529,14 @@ export class WorldScene extends Phaser.Scene {
         terrainRounding:this.tileSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
         fogRounding:this.fogSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
         filter:this.tileSprites[this.at.y]?.[this.at.x]?.texture.source[0]?.scaleMode}:null,
+      meru: this.meruFog ? {
+        terrain: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
+        cameraSettled: !this.cameras.main.fadeEffect.isRunning,
+        fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
+        headquarters: this.children.list.find(sprite => sprite.name === 'meru:headquarters')?.name ?? null,
+        art: this.children.list.some(sprite => sprite.name === 'meru:headquarters' &&
+          (sprite as Phaser.GameObjects.Image).texture?.key === MERU_ATLAS) ? MERU_ATLAS : null
+      } : null,
       twinShrubs: {count:this.twinShrubs.length,scales:[...new Set(this.twinShrubs.map(s=>s.scaleX))],widths:[...new Set(this.twinShrubs.map(s=>s.displayWidth))],textures:[...new Set(this.twinShrubs.map(s=>s.texture.key))]},
       roadLights:{posts:this.tileOwned.filter(p=>(p.sprite as Phaser.GameObjects.Image).texture?.key==='twins-covered-lamp').length,
         visiblePosts:this.tileOwned.filter(p=>(p.sprite as Phaser.GameObjects.Image).texture?.key==='twins-covered-lamp'&&p.sprite.visible).length,
@@ -2634,13 +2657,13 @@ export class WorldScene extends Phaser.Scene {
     if (!called || called.steps <= 1) return;
     const { at } = called;
     const { tiles, width, height } = this.world;
-    const walked = findPath(tiles, width, height, this.at, at, this.passable, this.routePrice);
+    const walked = findPath(tiles, width, height, this.at, at, this.passable, this.routePrice, this.walkEdge);
     // `findPath` ends on the goal; stop beside it rather than on them. No path at all -- they are
     // across water -- walks as near as the ground allows, as a tap would.
     if (walked.length > 0) this.queuedPath = walked.slice(0, -1);
     else {
-      const near = nearestReachable(tiles, width, height, this.at, at, this.passable);
-      if (near) this.queuedPath = findPath(tiles, width, height, this.at, near, this.passable, this.routePrice);
+      const near = nearestReachable(tiles, width, height, this.at, at, this.passable, this.walkEdge);
+      if (near) this.queuedPath = findPath(tiles, width, height, this.at, near, this.passable, this.routePrice, this.walkEdge);
     }
   };
 
@@ -2841,7 +2864,7 @@ export class WorldScene extends Phaser.Scene {
     const { width, height } = this.world;
     if (target.x < 0 || target.y < 0 || target.x >= width || target.y >= height) return;
     const tile = this.world.tiles[target.y]![target.x]!;
-    if (!this.passable(tile)) return;
+    if (!this.passable(tile) || this.walkEdge && !this.walkEdge(this.world.tiles[this.at.y]![this.at.x]!, tile)) return;
 
     this.faceTowards(target.x - this.at.x, target.y - this.at.y);
 
@@ -2936,6 +2959,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setFog(x: number, y: number, alpha: number, tween = false): void {
+    if (this.meruFog) {
+      this.meruFog.set(x, y, alpha);
+      return;
+    }
     const fog = this.fogSprites[y]?.[x];
     if (!fog || fog.alpha === alpha) return;
     this.tweens.killTweensOf(fog);
@@ -3010,6 +3037,7 @@ export class WorldScene extends Phaser.Scene {
       this.setFog(x!, y!, FOG_REMEMBERED, true);
     }
     this.visible = nowVisible;
+    this.meruFog?.flush(at);
 
     // A camp is drawn for the day it is, and shown once its tile is known.
     this.drawCamp();

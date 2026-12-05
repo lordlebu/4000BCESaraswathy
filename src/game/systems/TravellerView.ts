@@ -365,8 +365,8 @@ export class TravellerView {
       const hours = hoursFor(traveller.id);
       const delay = this.delays.get(traveller.id) ?? 0;
       const own = phaseAfterMeeting(errand, traveller.id, this.phaseLess(delay));
-      const where = whereabouts(this.host.world, stops, day, own, hours);
-      if (delay > 0 && where?.resting && whereabouts(this.host.world, stops, day, phase, hours)?.resting) {
+      const where = whereabouts(this.host.world, stops, day, own, hours, this.host.fieldMapId);
+      if (delay > 0 && where?.resting && whereabouts(this.host.world, stops, day, phase, hours, this.host.fieldMapId)?.resting) {
         this.delays.delete(traveller.id);
       }
       // Stopped at the turn-off to trade with the camp's runner, turned to them.
@@ -470,7 +470,7 @@ export class TravellerView {
       .map(({ traveller, circuit, stops }) => ({
         id: traveller.id,
         npcId: traveller.npcId,
-        state: travellerState(circuit, whereabouts(this.host.world, stops, day, phase, hoursFor(traveller.id)))
+        state: travellerState(circuit, whereabouts(this.host.world, stops, day, phase, hoursFor(traveller.id), this.host.fieldMapId))
       }))
       .filter((t): t is { id: string; npcId: string | null; state: TravellerState } =>
         t.state !== null

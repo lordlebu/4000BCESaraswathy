@@ -1,4 +1,5 @@
 import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
+import { MERU_MAP } from '../content/meru';
 // The world, resolved once and kept.
 //
 // The game used to rebuild its world from the seed on every single load, which meant
@@ -28,6 +29,7 @@ import { poisOn, type FieldMap, type PointOfInterest } from '../content/places';
 import { worldStorageKey as key } from '../storageKeys';
 import { THRESHOLDS, band } from './classify';
 import { buildFieldMap, type FieldMapWorld, type PlacedPoi } from './fieldMap';
+import { reserveMeruStation } from './meruFoothills';
 import type { BiomeId, LandmarkTerrain, Point, River, Tile, World } from './types';
 import { TWIN_MAP, twinWorldSeed } from './twinGeneration';
 
@@ -344,6 +346,13 @@ export function worldFor(fieldMap: FieldMap, seed: string): FieldMapWorld {
       const baked = JSON.parse(raw) as BakedWorld;
       const restored = restoreWorld(baked, fieldMap);
       if (restored && restored.world.seed === (fieldMap.id === TWIN_MAP ? twinWorldSeed(seed) : seed)) {
+        if (fieldMap.id === MERU_MAP && reserveMeruStation(restored.world)) {
+          try {
+            localStorage.setItem(key(seed, fieldMap.id), JSON.stringify(bakeWorld(restored)));
+          } catch {
+            // The reserve remains clear if storage is unavailable.
+          }
+        }
         if (restored.placed.length > baked.placed.length) {
           const range = restored.placed.find(({ poi }) => poi.id === ARCHERY_POI)!;
           try {

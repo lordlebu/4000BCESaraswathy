@@ -15,6 +15,8 @@ import { Heap } from './heap';
 import { orthogonalNeighbours } from './rivers';
 import type { Point, Tile } from './types';
 
+export type WalkEdge = (from: Tile, to: Tile) => boolean;
+
 /**
  * The cheapest walkable path from `from` to `to`, excluding `from` itself.
  *
@@ -32,10 +34,11 @@ export function findPath(
   from: Point,
   to: Point,
   isWalkable: (tile: Tile) => boolean,
-  costOf: (tile: Tile) => number = () => 1
+  costOf: (tile: Tile) => number = () => 1,
+  edgeAllowed?: WalkEdge
 ): Point[] {
   if (from.x === to.x && from.y === to.y) return [];
-  const result = searchRoutes(tiles, width, height, from, isWalkable, costOf, to);
+  const result = searchRoutes(tiles, width, height, from, isWalkable, costOf, edgeAllowed, to);
   if (!result.has(pointKey(to))) return [];
   const path: Point[] = [];
   let step: Point | null = { x: to.x, y: to.y };
@@ -53,14 +56,15 @@ export type DistanceMap = ReadonlyMap<string, RouteDistance>;
 /** One search shared by all guidance candidates. Callers restrict passability to known ground. */
 export function routeDistances(
   tiles: Tile[][], width: number, height: number, from: Point,
-  passable: (tile: Tile) => boolean, costOf: (tile: Tile) => number = () => 1
+  passable: (tile: Tile) => boolean, costOf: (tile: Tile) => number = () => 1,
+  edgeAllowed?: WalkEdge
 ): DistanceMap {
-  return searchRoutes(tiles, width, height, from, passable, costOf);
+  return searchRoutes(tiles, width, height, from, passable, costOf, edgeAllowed);
 }
 
 function searchRoutes(
   tiles: Tile[][], width: number, height: number, from: Point,
-  passable: (tile: Tile) => boolean, costOf: (tile: Tile) => number, to?: Point
+  passable: (tile: Tile) => boolean, costOf: (tile: Tile) => number, edgeAllowed?: WalkEdge, to?: Point
 ): Map<string, RouteDistance> {
   const result = new Map<string, RouteDistance>();
   if (!tiles[from.y]?.[from.x]) return result;
@@ -79,7 +83,7 @@ function searchRoutes(
     if (to && pointKey(current.at) === pointKey(to)) break;
     for (const at of orthogonalNeighbours(current.at, width, height)) {
       const tile = tiles[at.y]![at.x]!;
-      if (!passable(tile)) continue;
+      if (!passable(tile) || edgeAllowed && !edgeAllowed(tiles[current.at.y]![current.at.x]!, tile)) continue;
       const raw = costOf(tile);
       const cost = current.cost + (raw > 0 ? raw : 1);
       const steps = current.steps + 1;
@@ -112,7 +116,8 @@ export function nearestReachable(
   height: number,
   from: Point,
   to: Point,
-  isWalkable: (tile: Tile) => boolean
+  isWalkable: (tile: Tile) => boolean,
+  edgeAllowed?: WalkEdge
 ): Point | null {
   const seen = new Set<string>([`${from.x},${from.y}`]);
   const queue: { at: Point; steps: number }[] = [{ at: from, steps: 0 }];
@@ -135,7 +140,8 @@ export function nearestReachable(
     }
     for (const next of orthogonalNeighbours(at, width, height)) {
       const key = `${next.x},${next.y}`;
-      if (seen.has(key) || !isWalkable(tiles[next.y]![next.x]!)) continue;
+      const tile = tiles[next.y]![next.x]!;
+      if (seen.has(key) || !isWalkable(tile) || edgeAllowed && !edgeAllowed(tiles[at.y]![at.x]!, tile)) continue;
       seen.add(key);
       queue.push({ at: next, steps: steps + 1 });
     }

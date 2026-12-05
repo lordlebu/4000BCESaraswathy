@@ -1,13 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { encampmentOn, campable } from '../src/content/encampments';
 import { MERU_BASE_CAMP, MERU_MAP, meruReviewSeed } from '../src/content/meru';
 import { fieldMap, fieldMaps, poisOn } from '../src/content/places';
 import { flora } from '../src/content/species';
-import { travellersOn } from '../src/content/travellers';
-import { bakeWorld, restoreWorld } from '../src/world/bake';
+import { travellersOn, wayBetween } from '../src/content/travellers';
+import { planMeruRelief } from '../src/game/meruScenery';
+import { planScene } from '../src/game/scenePlan';
+import { worldStorageKey } from '../src/storageKeys';
+import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
+import { band } from '../src/world/classify';
 import { buildFieldMap } from '../src/world/fieldMap';
-import { clearingGround, MERU_CLEARINGS, MERU_PROFILE } from '../src/world/meruFoothills';
-import { pointKey, routeDistances } from '../src/world/pathfind';
+import { isWalkable } from '../src/world/generate';
+import { clearingGround, inMeruStationReserve, MERU_CLEARINGS, MERU_PROFILE, MERU_STATION_RESERVE } from '../src/world/meruFoothills';
+import { meruEdgeAllowed, meruGrade } from '../src/world/meruTraversal';
+import { findPath, pointKey, routeDistances } from '../src/world/pathfind';
+import type { Point, World } from '../src/world/types';
 
 const map = fieldMap(MERU_MAP)!;
 const base = MERU_PROFILE.anchors[MERU_BASE_CAMP];
@@ -34,9 +41,9 @@ describe('Meru foothills review', () => {
       .not.toContain(visitor!.givenName);
   });
 
-  it('keeps two distinct trails, two protected camp clearings and the headquarters across seeds', () => {
+  it('keeps both trails, camp clearings and the southern station reserve across seeds', () => {
     const fingerprints = new Set<string>();
-    for (const seed of ['foothills', 'first-light', 'high-sage', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']) {
+    for (const seed of ['meru-review:foothills-review', 'meru-review:first-light', 'meru-review:high-sage', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']) {
       const built = buildFieldMap(map, { seed });
       const { world, placed, unplaced } = built;
       expect([world.width, world.height]).toEqual([48, 36]);
@@ -61,6 +68,15 @@ describe('Meru foothills review', () => {
         expect(footprint.every(tile => campable(world, tile))).toBe(true);
       }
       const tiles = world.tiles.flat();
+      const reserve = tiles.filter(inMeruStationReserve);
+      expect(reserve).toHaveLength(61);
+      expect(reserve.every(tile => tile.biome === 'plains' && band(tile.elevation) === 0 && !tile.road && !tile.track)).toBe(true);
+      expect(placed.every(({ at }) => !inMeruStationReserve(at))).toBe(true);
+      const approach = routeDistances(world.tiles, world.width, world.height, base, tile => inMeruStationReserve(tile));
+      expect(reserve.every(tile => approach.has(pointKey(tile)))).toBe(true);
+      const scenery = planScene(built);
+      expect(scenery.filter(p => inMeruStationReserve(p) && p.sheet !== 'terrain')).toEqual([]);
+      expect(scenery.map(p => p.name)).toEqual(expect.arrayContaining(['meru:headquarters', 'meru:store', 'meru:workbench', 'meru:hearth']));
       expect(tiles.some(tile => tile.track || tile.biome === 'sea')).toBe(false);
       expect(tiles.filter(tile => tile.biome === 'hills').length / tiles.length).toBeGreaterThan(.38);
       expect(tiles.filter(tile => tile.biome === 'mountains').length / tiles.length).toBeGreaterThan(.27);
@@ -68,9 +84,73 @@ describe('Meru foothills review', () => {
       expect(encampmentOn(world, MERU_MAP, [], 6)).toBeNull();
       const baked = bakeWorld(built);
       fingerprints.add(JSON.stringify(baked.biomes));
-      expect(bakeWorld(restoreWorld(JSON.parse(JSON.stringify(baked)), map)!)).toEqual(baked);
+      const restored = restoreWorld(JSON.parse(JSON.stringify(baked)), map)!;
+      expect(bakeWorld(restored)).toEqual(baked);
+      expect(planScene(restored)).toEqual(scenery);
+      for (const candidate of [world, restored.world]) {
+        for (const { at } of placed) {
+          if (pointKey(at) === pointKey(base)) continue;
+          expect(path(candidate, base, at).length, `${seed} ${pointKey(at)} outbound`).toBeGreaterThan(0);
+          expect(path(candidate, at, base).length, `${seed} ${pointKey(at)} return`).toBeGreaterThan(0);
+        }
+      }
       expect(bakeWorld(buildFieldMap(map, { seed }))).toEqual(baked);
     }
     expect(fingerprints.size).toBeGreaterThan(1);
   });
+
+  it('lines up the dedicated relief with playable grades after bake restoration', () => {
+    const built = buildFieldMap(map, { seed: 'meru-review:foothills-review' });
+    const restored = restoreWorld(bakeWorld(built), map)!;
+    const relief = planMeruRelief(restored.world);
+    expect(relief).toEqual(planMeruRelief(built.world));
+    expect(relief.map(item => item.name)).toEqual(expect.arrayContaining(['meru:scar-ledge', 'meru:moss-ledge', 'meru:steps']));
+    expect(relief).toContainEqual(expect.objectContaining({ name: 'meru:steps', x: 22, y: 26, sheet: 'meruArt' }));
+    const from = restored.world.tiles[26]![22]!;
+    const to = restored.world.tiles[25]![22]!;
+    expect(meruGrade(from, to)).toBe('ascent');
+    expect(path(restored.world, from, to)).toEqual([{ x: to.x, y: to.y }]);
+    expect(path(restored.world, to, from)).toEqual([{ x: from.x, y: from.y }]);
+
+    const walls = restored.world.tiles.flat().flatMap(tile => {
+      const neighbour = restored.world.tiles[tile.y - 1]?.[tile.x];
+      return neighbour && meruGrade(tile, neighbour) === 'cliff' ? [[tile, neighbour] as const] : [];
+    });
+    expect(walls.length).toBeGreaterThan(0);
+    for (const [low, high] of walls) {
+      expect(meruEdgeAllowed(low, high)).toBe(false);
+      expect(meruEdgeAllowed(high, low)).toBe(false);
+    }
+
+    const westClearing = MERU_CLEARINGS[0];
+    const pilgrimage = wayBetween(restored.world, base, westClearing, map.id);
+    expect(pilgrimage.at(-1)).toEqual(westClearing);
+    for (const [index, step] of pilgrimage.slice(1).entries()) {
+      const previous = pilgrimage[index]!;
+      const tiles = restored.world.tiles;
+      expect(meruEdgeAllowed(tiles[previous.y]![previous.x]!, tiles[step.y]![step.x]!)).toBe(true);
+    }
+  });
+
+  it('clears the old approach tile in place and writes the corrected Meru bake once', () => {
+    const seed = 'meru-review:old-reserve';
+    const original = buildFieldMap(map, { seed });
+    const { x, y } = MERU_STATION_RESERVE.approach;
+    const corrected = bakeWorld(original);
+    original.world.tiles[y]![x]!.biome = 'settlement';
+    const stored = new Map([[worldStorageKey(seed, map.id), JSON.stringify(bakeWorld(original))]]);
+    const setItem = vi.fn((key: string, value: string) => stored.set(key, value));
+    vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem });
+    try {
+      expect(bakeWorld(worldFor(map, seed))).toEqual(corrected);
+      expect(bakeWorld(worldFor(map, seed))).toEqual(corrected);
+      expect(setItem).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
+
+function path(world: World, from: Point, to: Point) {
+  return findPath(world.tiles, world.width, world.height, from, to, isWalkable, undefined, meruEdgeAllowed);
+}

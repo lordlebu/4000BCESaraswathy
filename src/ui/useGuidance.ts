@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type Dispatch, type MutableRefObject, typ
 import { EventBus } from '../game/EventBus';
 import { canStepOnto, routeCost, shallowsOf } from '../game/afloat';
 import { routeDistances, pointKey } from '../world/pathfind';
+import { MERU_MAP } from '../content/meru';
+import { meruEdgeAllowed } from '../world/meruTraversal';
 import { hasSomethingNew, type Progress } from '../journey';
 import type { Bench, Knows } from '../content/crafting';
 import type { CoachStep } from '../content/coach';
@@ -83,8 +85,9 @@ export function useGuidance({
   const routes = useMemo(() => world && x !== undefined && y !== undefined
     ? routeDistances(world.tiles, world.width, world.height, { x, y },
       (tile) => seen.has(pointKey(tile)) && canStepOnto(tile, navigation.boat, shallow.has(tile)),
-      (tile) => routeCost(tile, navigation.boat, navigation.afloat, shallow.has(tile))) : new Map(),
-    [world, x, y, seen, shallow, navigation.boat, navigation.afloat]);
+      (tile) => routeCost(tile, navigation.boat, navigation.afloat, shallow.has(tile)),
+      fieldMapId === MERU_MAP ? meruEdgeAllowed : undefined) : new Map(),
+    [world, x, y, seen, shallow, navigation.boat, navigation.afloat, fieldMapId]);
   const facts: GuidanceFacts | null = world && arrival ? {
     world, mapId: fieldMapId, from: arrival.at, day: arrival.day, seen, routes,
     places: fieldPlaced.current, satchel, bench, nodes, flags: journeyFlags.current,

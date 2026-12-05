@@ -43,7 +43,7 @@ import { railMask, usesRailDetailFrame } from './twinRail';
 
 export const TWIN_KEYS = { highlandGround:'twins-highland-ground', ground:'twins-ground', houses:'twins-houses', objects:'twins-objects', routes:'twins-routes', tram:'twins-tram',
   housesDetail:'twins-houses-detail', details:'twins-details', rims:'twins-rims', tramWalk:'twins-tram-walk', courtyard:'twins-courtyard' };
-export function loadTwinArt(scene: Phaser.Scene): void {
+export function loadTwinArt(scene: Phaser.Scene, keys?: ReadonlySet<string>): void {
   for (const [key,url,w,h] of [[TWIN_KEYS.ground,ground,128,128],[TWIN_KEYS.highlandGround,highlandGround,128,128],
     ['twins-nes-landmarks',landmarks,48,48],['twins-highland-forms',highlandForms,128,160],[TWIN_KEYS.houses,houses,80,88],[TWIN_KEYS.objects,objects,128,160],
     [TWIN_KEYS.routes,routes,128,128],[TWIN_KEYS.tram,tram,192,160],
@@ -54,7 +54,7 @@ export function loadTwinArt(scene: Phaser.Scene): void {
     ['twins-environment',environment,128,128],['twins-stories',stories,128,160],
     ['twins-highland-life',highlandLife,192,192],['twins-roads',masonryRoads,128,128],
     ['twins-rail-jrpg',railBridge,384,160],['twins-covered-lamp',clayLamp,64,128],['twins-shrubs',shrubs,128,128],['twins-dry-props',dryProps,64,64],['twins-cave-props',caveProps,128,128],['twins-beedu',beedu,96,64]] as const) {
-    if (!scene.textures.exists(key)) scene.load.spritesheet(key,url,{frameWidth:w,frameHeight:h});
+    if ((!keys || keys.has(key)) && !scene.textures.exists(key)) scene.load.spritesheet(key,url,{frameWidth:w,frameHeight:h});
   }
 }
 export function twinGroundArt(world:World,tile:Tile,variant:number):{key:string;frame:number} {

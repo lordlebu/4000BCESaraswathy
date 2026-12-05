@@ -74,9 +74,17 @@ For elephantbird review, Lothal’s Camp in the Kilns to Kavik’s Tower is the 
 
 The revised milestone starts at Meru before any new transport. Start Vite and visit `/?meru=review&seed=foothills-review` to open the 48×36 field map at Mount Meru Base Camp. Review journeys use a separate seed namespace. The map has no ordinary travel link or published map coordinates. The elephantbird expedition and any expansion of the existing local railways are deferred.
 
-The protected east and west trails leave Base Camp, pass off-path clearings and meet at the lookout below the northern scar. The clearings use the existing overnight camp rules. One generated pilgrim walks between the camp stops using the existing NPC Factory and appearance journal. The foothills use the approved sage palette, terrain, felt shelters and camp markers. The place panels and west and east Field Diary observations use prose while new illustrations await artwork review. The living plant stays in lore while the placement, collection, party provisioning and ceremony are reviewed for Stage S3.
+The protected east and west trails leave Base Camp, pass off-path clearings and meet at the lookout below the northern scar. The clearings use the existing overnight camp rules. One generated pilgrim walks between the camp stops using the existing NPC Factory and appearance journal. The place panels and west and east Field Diary observations use prose while new illustrations await artwork review. The living plant stays in lore while the placement, collection, party provisioning and ceremony are reviewed for Stage S3.
 
 The flora record describes a day and a night of effects. Ila relays three days from Guyuk. The historical Meru records also leave questions about the destruction of the north slope and the cause of the Shattering. These accounts remain available as written. The southern Aravali Rail-Head is the recommended connection for S4, after an accepted Soma round trip and separate canon approval for the inter-regional route and vehicle.
+
+The future Meru station has a level 12×5 footprint south of Base Camp at x=13–24, y=30–34, with a one-tile approach at (24,29). Generation and older Meru review bakes keep those tiles clear without moving any site or trail.
+
+The owner-approved S2C atlas in `assets/meru/foothills.png` supplies the stone-and-timber headquarters, storeroom, covered bench, campsites, vegetation and rock forms. Its frame map accompanies the original approved pixel art. The Meru scene alone requests this atlas. At load it composes continuous seeded ground from the palette patches and joins trails from the bake’s road grid. Pale shale opens up the western shelf, darker moss and clustered trees enclose the eastern habitat, and dark strata and talus break up the northern scar.
+
+The surface retains the Windward Cave approach of seeded ground variation, blended terrain boundaries and separate relief layers. Drawn ledges and stone treads follow the same edge grades used by keyboard, tap, guidance and the pilgrim. The playable grades and mature saves keep their original geography. The trails are dry throughout Meru, so the map uses no bridge or water crossing.
+
+Meru’s small shade mask uses a terrain-shaped contour within the original visible, remembered and undiscovered cells. It preserves the existing visibility radius, road reveal, discovery and saved exploration. The short portrait dock scrolls standing readouts to make room for pinned 44px actions.
 
 ## Review
 

@@ -21,6 +21,7 @@ export type TerrainEdge={side:number;from:Surface;to:Surface;rise:number};
 export interface TwinTerrainCell {
   art:{key:string;frame:number};highland:boolean;surface:Surface|null;variant:number;edges:TerrainEdge[];key:string;
   relief?: ReliefCell;
+  tones?: readonly [number, number, number, number];
 }
 
 export interface TerrainRenderProfile {
@@ -28,6 +29,8 @@ export interface TerrainRenderProfile {
   art: (world: World, tile: Tile, variant: number) => TwinTerrainCell['art'];
   highland: (tile: Tile) => boolean;
   surface?: (tile: Tile) => Surface | null;
+  toneAt?: (world: World, x: number, y: number) => number;
+  softenRise?: (tile: Tile, neighbour: Tile) => boolean;
   relief?: ReliefStyle;
 }
 
@@ -58,12 +61,15 @@ export function profileTerrainCell(world:World,tile:Tile,profile:TerrainRenderPr
   if(from)for(const [side,[dx,dy]] of TERRAIN_STEP.entries()){
     const next=world.tiles[tile.y+dy]?.[tile.x+dx],to=next&&surfaceOf(next);
     if(!next||!to)continue;
-    const rise=from==='water'||to==='water'?0:Math.sign(height(next)-height(tile));
+    const rise=from==='water'||to==='water'||profile.softenRise?.(tile,next)?0:Math.sign(height(next)-height(tile));
     if(from!==to||rise)edges.push({side,from,to,rise});
   }
   const relief = profile.relief && reliefCell(world,tile,profile.relief) || undefined;
-  const key=[art.key,art.frame,Number(highland),variant,...edges.map(e=>`${e.side}${e.to}${e.rise}`),reliefKey(relief)].join(':');
-  return {art,highland,surface:from,variant,edges,key,relief};
+  const tone = profile.toneAt;
+  const { x, y } = tile;
+  const tones = tone ? [tone(world,x,y), tone(world,x+1,y), tone(world,x,y+1), tone(world,x+1,y+1)] as const : undefined;
+  const key=[art.key,art.frame,Number(highland),variant,...edges.map(e=>`${e.side}${e.to}${e.rise}`),reliefKey(relief),tones?.join(',')].join(':');
+  return {art,highland,surface:from,variant,edges,key,relief,tones};
 }
 
 export function terrainAtlasLayout(world: World, profile: TerrainRenderProfile) {
@@ -78,7 +84,7 @@ export function terrainAtlasLayout(world: World, profile: TerrainRenderProfile) 
     cells = cells.map(row => row.map(cell => {
       const edges = cell.edges.slice(0, limit);
       const edge = edges[0];
-      const key = [cell.art.key, cell.art.frame, cell.highland, cell.surface, edge?.side, edge?.to, edge?.rise, reliefKey(cell.relief)].join(':');
+      const key = [cell.art.key, cell.art.frame, cell.highland, cell.surface, edge?.side, edge?.to, edge?.rise, reliefKey(cell.relief), cell.tones?.join(',')].join(':');
       return {...cell, key, variant: 0, edges};
     }));
     index();
