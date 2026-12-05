@@ -1,3 +1,5 @@
+import { resolveExpedition } from '../../content/expeditionDefinitions';
+import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
 import { campPeople } from '../../content/campLife';
 import { loadCaravanArt } from '../systems/CaravanRig';
@@ -884,6 +886,12 @@ export class WorldScene extends Phaser.Scene {
   canEnterArchery() {
     return this.built && !this.moving && !this.ride
       ? rangeAtGate(this.built.fieldMap.id, poiAt(this.built, this.at)?.poi.id) : undefined;
+  }
+
+  canEnterExpedition(trip: ActiveExpedition) {
+    const definition = resolveExpedition(trip)?.definition;
+    return !!definition && this.built?.fieldMap.id === definition.origin.map && !this.moving && !this.ride &&
+      poiAt(this.built, this.at)?.poi.id === definition.origin.poi;
   }
 
   expeditionWorld(): World {

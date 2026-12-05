@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import vehicleUrl from '../../../assets/expedition-vehicle.png?no-inline';
+import { expeditionVehicleArt, type ExpeditionVehicleArt } from '../expeditionVehicleArt';
 import { rangePeople } from '../../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
 import type { ActiveExpedition } from '../../content/expedition';
@@ -20,26 +20,19 @@ import { characterFor } from '../characters';
 import { bakeTerrainProfile } from '../twinTerrainTextures';
 import { expeditionTerrainProfile, TERRAIN_STEP } from '../twinTerrain';
 import { TWIN_KEYS } from '../twinArt';
-import { offsetTravel, VEHICLE_PARTS, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
+import { offsetTravel, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
 
-const VEHICLE = 'expedition-vehicle';
 const TERRAIN = 'expedition-terrain';
 const VERGE_TONES = 'expedition-verge-tones';
 const ROAD = 'expedition-road-surface';
-const directionFrame = { down: 0, up: 1, right: 2, left: 3 };
-const componentRows = { cart: 0, ox: 1, yoke: 4, cargo: 5, shafts: 6 } as const;
-type VehicleComponent = keyof typeof componentRows;
-const components = Object.keys(componentRows) as VehicleComponent[];
-const vehicleOrigin = { x: .5, y: 40 / 64 };
-
 const WALKER_SCALE = Math.max(1, figureScale(TILE_SIZE) - 1);
 const footDepth = (d: number) => depthFor(Math.floor(d), ROW_SLOT.walker) + (d % 1) * 2;
 
 export class ExpeditionScene extends Phaser.Scene {
   private travel!: ExpeditionTravel;
-  private rig = new Map<VehicleComponent, Phaser.GameObjects.Image>();
-  private cartShadow!: Phaser.GameObjects.Image;
-  private oxShadow!: Phaser.GameObjects.Image;
+  private rigArt!: ExpeditionVehicleArt;
+  private rig: Phaser.GameObjects.Image[] = [];
+  private rigShadows = new Map<string, Phaser.GameObjects.Image>();
   private terrainTiles: { x: number; y: number; images: Phaser.GameObjects.Image[] }[] = [];
   private cullKey = '';
   private strideTime = 0;
@@ -54,11 +47,16 @@ export class ExpeditionScene extends Phaser.Scene {
   private phaseOrigin = 0;
 
   constructor() {
-    super('FirstExpedition');
+    super('ExpeditionTravel');
+  }
+
+  init({ trip }: { trip: ActiveExpedition }) {
+    this.rigArt = expeditionVehicleArt(trip.vehicle);
   }
 
   preload() {
-    if (!this.textures.exists(VEHICLE)) this.load.spritesheet(VEHICLE, vehicleUrl, { frameWidth: 80, frameHeight: 64 });
+    const { texture, url, frameWidth, frameHeight } = this.rigArt;
+    if (!this.textures.exists(texture)) this.load.spritesheet(texture, url, { frameWidth, frameHeight });
   }
 
   create({ seed, world, trip, party, session, travelled, phaseOrigin }: {
@@ -100,12 +98,13 @@ export class ExpeditionScene extends Phaser.Scene {
     this.sky = this.add.rectangle(0, 0, width * TILE_SIZE, height * TILE_SIZE).setOrigin(0).setDepth(EXPEDITION_SKY_DEPTH);
     this.camp = this.travel.campRoutine ? new ExpeditionCampView(this, this.travel.campRoutine) : undefined;
     this.cameras.main.setBackgroundColor('#9b9561');
-    this.cartShadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .96, TILE_SIZE * .34);
-    this.oxShadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .76, TILE_SIZE * .29);
-    this.rig.clear();
-    for (const part of components) this.rig.set(part, this.add.image(0, 0, VEHICLE)
-      .setOrigin(vehicleOrigin.x, vehicleOrigin.y).setScale(WALKER_SCALE));
-    this.textures.get(VEHICLE).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const { texture, origin, anchors, parts } = this.rigArt;
+    for (const [name, { shadow }] of Object.entries(anchors)) {
+      if (shadow) this.rigShadows.set(name, this.add.image(0, 0, SHADOW_TEXTURE)
+        .setDisplaySize(TILE_SIZE * shadow[0], TILE_SIZE * shadow[1]));
+    }
+    this.rig = parts.map(() => this.add.image(0, 0, texture).setOrigin(origin.x, origin.y).setScale(WALKER_SCALE));
+    this.textures.get(texture).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.figures.clear();
     for (const actor of this.travel.walkers) {
       createCharacterAnimations(this, actor.art);
@@ -122,7 +121,8 @@ export class ExpeditionScene extends Phaser.Scene {
       EventBus.offEvent('expedition-inset', onLayout);
       for (const key of owned) forgetSheet(this, key);
       this.figures.clear();
-      this.rig.clear();
+      this.rig = [];
+      this.rigShadows.clear();
       this.terrainTiles = [];
       this.textures.remove(TERRAIN);
       this.textures.remove(VERGE_TONES);
@@ -170,26 +170,26 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   private drawVehicle() {
-    const { cart, cartFacing, state, trip } = this.travel;
-    const ox = offsetTravel(cart, cartFacing, VEHICLE_PARTS.ox.along);
-    const cartDepth = footDepth(cart.d + .34);
-    const oxDepth = footDepth(ox.d + .25);
-    for (const part of components) {
-      const image = this.rig.get(part)!;
-      const hitch = part === 'yoke' || part === 'shafts';
-      const along = hitch ? VEHICLE_PARTS.yoke.along : part === 'cargo' ? 0 : VEHICLE_PARTS[part].along;
-      const at = offsetTravel(cart, cartFacing, along);
-      const moving = state === 'Travelling';
-      const step = Math.floor(this.strideTime / 145) % 2;
-      const row = part === 'ox' && moving ? 2 + step : part === 'cart' && moving && step ? 7 : componentRows[part];
-      const depth = part === 'ox' ? oxDepth : hitch ? Math.min(cartDepth, oxDepth) - (part === 'yoke' ? .04 : .05)
-        : cartDepth + (part === 'cargo' ? .02 : 0);
-      image.setPosition(Math.round(at.x * TILE_SIZE), Math.round(at.d * TILE_SIZE))
-        .setFrame(row * 4 + directionFrame[cartFacing]).setDepth(depth)
-        .setVisible(part !== 'cargo' || Object.values(trip.cargo).some(quantity => quantity > 0));
+    const { cart, cartFacing, state, trip, transport } = this.travel;
+    const anchorAt = (name: string) => offsetTravel(cart, cartFacing, transport.parts[name]!.along);
+    const depths: Record<string, number> = {};
+    for (const [name, anchor] of Object.entries(this.rigArt.anchors)) {
+      const at = anchorAt(name);
+      const depth = footDepth(at.d + anchor.depth);
+      depths[name] = depth;
+      this.rigShadows.get(name)?.setPosition(at.x * TILE_SIZE, at.d * TILE_SIZE).setDepth(depth - .08);
     }
-    this.cartShadow.setPosition(cart.x * TILE_SIZE, cart.d * TILE_SIZE).setDepth(cartDepth - .08);
-    this.oxShadow.setPosition(ox.x * TILE_SIZE, ox.d * TILE_SIZE).setDepth(oxDepth - .08);
+    const lowDepth = Math.min(...Object.values(depths));
+    const stride = Math.floor(this.strideTime / this.rigArt.strideMs) % 2;
+    const facing = this.rigArt.directions[cartFacing];
+    const hasCargo = Object.values(trip.cargo).some(quantity => quantity > 0);
+    for (const [index, part] of this.rigArt.parts.entries()) {
+      const at = anchorAt(part.anchor);
+      const row = state === 'Travelling' ? part.movingRows?.[stride] ?? part.row : part.row;
+      const depth = (part.betweenAnchors ? lowDepth : depths[part.anchor]!) + part.depth;
+      this.rig[index]!.setPosition(Math.round(at.x * TILE_SIZE), Math.round(at.d * TILE_SIZE))
+        .setFrame(row * 4 + facing).setDepth(depth).setVisible(!part.cargo || hasCargo);
+    }
   }
 
   update(time: number, elapsed: number) {

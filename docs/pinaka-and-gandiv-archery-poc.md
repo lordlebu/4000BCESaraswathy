@@ -62,6 +62,14 @@ During setup, **Cancel camp setup** clears the partial camp and regroups the par
 
 Incremental artwork follow-ups include more detailed reed mats, clearer road surfaces, and richer roadside and campsite compositions.
 
+## Regional expedition foundation
+
+The expedition registry defines the departure and destination POIs, eligible transport, supplies, delivery and campsite availability. Harappa to the Earthen Workshop is the only offered trip. The Gorur Gari profile uses the existing vehicle adapter for capacity and terrain permissions. The road layout checks the whole rig along each leg in both directions, and the convoy uses the same footprints for movement and camp clearance. Route planning, the scene and vehicle artwork load on demand.
+
+The existing journey version and `harappa-workshop` save keys are unchanged. A saved route is checked against the loaded map, never replaced on resume. An unavailable definition or transport exposes **Recover expedition cargo** in the Map sheet. Recovery settles the remaining cargo and any diary entry together. The returned record retains the one-time starter issue, including when the next expedition uses a different definition or transport.
+
+For elephantbird review, Lothal’s Camp in the Kilns to Kavik’s Tower is the leading candidate. Seven of the eight sampled seeds had a road of four to eight steps on permitted terrain. One had no continuous route. Vehicle clearance and campsite placement still need testing with the future rig. The game’s vehicle record describes a four-person, two-wheeled cart drawn by the coast-road Steppe-Plumed Elephantbird. Roadside and camp rendering currently use Twin Cities artwork. The existing Twin Cities Ostrich tram has six places and runs between Harappa Tram Yard and the Raised Brick Quarter. A future expedition can use the ordinary railway’s station, path and ride-cost rules. The road convoy does not board vehicles.
+
 ## Review
 
 The tracked four-direction Gorur Gari atlas rebuilds from the owner-approved transparent component sheet in `assets/source/expedition/`. Verify it with `python tools/build-expedition-vehicle.py --check`. The runtime layers keep the cart, ox, yoke, shafts, cargo and shadows independent. Side-view wheels use two pixel-snapped frames while the cart moves. The front and back views show the wheels edge-on.

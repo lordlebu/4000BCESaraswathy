@@ -1,10 +1,11 @@
-import { cartGround, deliverCargo, type ActiveExpedition } from '../content/expedition';
+import { roadExpedition, roadGround, roadWaypoint, type RoadTransport } from './expeditionTransport';
+import { deliverCargo, type ActiveExpedition } from '../content/expedition';
 import type { ExpeditionDuty } from '../content/expeditionParty';
 import { acceptsRecipient, ENCOUNTER_TICK, limitedGroundStep, separation, type ExpeditionRecipient } from './encounterMovement';
 import type { GroundPoint } from './archeryLayout';
 import type { Point, Tile, World } from './types';
 import {
-  buildExpeditionLayout, cartGroundUnder, footprintsOverlap, offsetTravel, overlapsFootprint, PARTY_SPACING,
+  buildExpeditionLayout, facingBetween, vehicleAreaClear, footprintsOverlap, offsetTravel, overlapsFootprint, PARTY_SPACING,
   vehicleFootprints, WALKER_CLEARANCE,
   type ExpeditionLayout, type TravelFacing, type TravelFootprint
 } from './expeditionLayout';
@@ -41,7 +42,7 @@ export interface TravelView {
   trip: ActiveExpedition;
   cart: GroundPoint;
   cartFacing: Facing;
-  state: 'Halted' | 'Travelling' | 'Waiting for the party' | 'Route blocked' | 'At the workshop';
+  state: 'Halted' | 'Travelling' | 'Waiting for the party' | 'Route blocked' | 'At destination';
   controlled: string | null;
   walkers: readonly TravelWalker[];
   campsite?: { checkpoint: number; atStop: boolean; canPitch: boolean; guiding: boolean };
@@ -50,9 +51,6 @@ export interface TravelView {
 }
 
 const delta = (from: GroundPoint, to: GroundPoint) => ({ x: to.x - from.x, d: to.d - from.d });
-const facing = (by: GroundPoint): Facing => Math.abs(by.x) >= Math.abs(by.d)
-  ? by.x >= 0 ? 'right' : 'left' : by.d >= 0 ? 'down' : 'up';
-
 const formations: Record<ExpeditionDuty, number> = {
   scouting: 1.8, leadership: .05, archery: -1.3, supplies: -.74
 };
@@ -68,6 +66,7 @@ export class ExpeditionTravel {
   readonly walkers: TravelWalker[];
   readonly cart: GroundPoint;
   readonly layout: ExpeditionLayout;
+  readonly transport: RoadTransport;
   cartFacing: Facing = 'down';
   controlled: string | null = null;
   state: TravelView['state'];
@@ -88,20 +87,23 @@ export class ExpeditionTravel {
 
   constructor(public trip: ActiveExpedition, private readonly world: World, members: readonly TravelMember[],
     private readonly commit: (trip: ActiveExpedition, crossed: Point | null, time?: CampTime) => void) {
-    this.layout = buildExpeditionLayout(world, trip.route);
+    const plan = roadExpedition(trip);
+    if (!plan) throw new Error('No road transport for this expedition.');
+    this.transport = plan.transport;
+    this.layout = buildExpeditionLayout(world, trip.route, plan.definition, this.transport);
     this.cart = { ...this.layout.checkpoints[trip.checkpoint]! };
     const direction = trip.phase === 'returning' ? -1 : 1;
     const next = this.layout.checkpoints[trip.checkpoint + direction];
     const previous = this.layout.checkpoints[trip.checkpoint - direction];
-    this.cartFacing = trip.camp?.facing ?? (next ? facing(delta(this.cart, next)) : previous ? facing(delta(previous, this.cart)) : 'down');
+    this.cartFacing = trip.camp?.facing ?? (next ? facingBetween(this.cart, next) : previous ? facingBetween(previous, this.cart) : 'down');
     this.formationFacing = this.cartFacing;
-    this.vehicle = vehicleFootprints(this.cart, this.cartFacing);
+    this.vehicle = vehicleFootprints(this.transport, this.cart, this.cartFacing);
     this.solids = this.layout.scenery.filter(prop => prop.solid);
     const site = this.layout.campSite;
     const validCamp = !trip.camp || site?.id === trip.camp.siteId && site.checkpoint === trip.checkpoint &&
       !site.props.some(prop => this.solids.some(solid => footprintsOverlap(prop, solid, WALKER_CLEARANCE)));
     if (site && validCamp) this.campRoutine = new ExpeditionCampRoutine(site);
-    this.state = trip.phase === 'arrived' ? 'At the workshop' : 'Halted';
+    this.state = trip.phase === 'arrived' ? 'At destination' : 'Halted';
     this.walkers = [];
     for (const [i, member] of members.entries()) {
       const walker: TravelWalker = { ...member, ...this.cart, facing: 'down', moving: false, order: null };
@@ -113,8 +115,7 @@ export class ExpeditionTravel {
   }
 
   private vehicleClear(parts: readonly TravelFootprint[]) {
-    return parts.every(part => cartGroundUnder(this.layout.terrain.tiles, part) &&
-      !this.solids.some(prop => footprintsOverlap(prop, part)));
+    return parts.every(part => vehicleAreaClear(this.layout, this.transport, part));
   }
 
   private blockRoute() {
@@ -125,7 +126,7 @@ export class ExpeditionTravel {
 
   private standable(pos: GroundPoint) {
     const tile = this.layout.terrain.tiles[Math.floor(pos.d)]?.[Math.floor(pos.x)];
-    return cartGround(tile) && !this.solids.some(prop => overlapsFootprint(pos, prop, WALKER_CLEARANCE)) &&
+    return roadGround(this.transport, tile) && !this.solids.some(prop => overlapsFootprint(pos, prop, WALKER_CLEARANCE)) &&
       !this.vehicle.some(part => overlapsFootprint(pos, part, WALKER_CLEARANCE)) &&
       !this.campProps.some(prop => prop.solid && overlapsFootprint(pos, prop, WALKER_CLEARANCE));
   }
@@ -276,7 +277,7 @@ export class ExpeditionTravel {
     const along = { x, d: walker.d + step.d };
     const d = clear(along) ? along.d : walker.d;
     walker.moving = x !== walker.x || d !== walker.d;
-    if (walker.moving) walker.facing = facing(delta(walker, { x, d }));
+    if (walker.moving) walker.facing = facingBetween(walker, { x, d });
     Object.assign(walker, { x, d });
   }
 
@@ -287,7 +288,7 @@ export class ExpeditionTravel {
       return;
     }
     if (!this.running) {
-      if (this.state !== 'Route blocked') this.state = this.trip.phase === 'arrived' ? 'At the workshop' : 'Halted';
+      if (this.state !== 'Route blocked') this.state = this.trip.phase === 'arrived' ? 'At destination' : 'Halted';
       return;
     }
     const { checkpoint, route, phase } = this.trip;
@@ -298,16 +299,16 @@ export class ExpeditionTravel {
     const next = !atCheckpoint && this.segmentEnd !== wanted ? checkpoint : wanted;
     const tile = route[next];
     const ground = tile && this.world.tiles[tile.y]?.[tile.x];
-    if (!cartGround(ground) || (!ground?.road && next !== 0 && next !== route.length - 1)) {
+    if (!roadWaypoint(this.transport, ground, next === 0 || next === route.length - 1)) {
       this.blockRoute();
       return;
     }
     const destination = this.layout.checkpoints[next]!;
     const vector = delta(this.cart, destination);
-    const direction = vector.x || vector.d ? facing(vector) : this.cartFacing;
-    const step = limitedGroundStep(vector, 1.55 * ENCOUNTER_TICK);
+    const direction = vector.x || vector.d ? facingBetween(this.cart, destination) : this.cartFacing;
+    const step = limitedGroundStep(vector, this.transport.speed * ENCOUNTER_TICK);
     const position = { x: this.cart.x + step.x, d: this.cart.d + step.d };
-    const parts = vehicleFootprints(position, direction);
+    const parts = vehicleFootprints(this.transport, position, direction);
     if (!this.vehicleClear(parts)) {
       this.blockRoute();
       return;

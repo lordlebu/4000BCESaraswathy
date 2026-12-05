@@ -54,5 +54,6 @@ export function finishCampActivity(trip: ActiveExpedition, activity: CampActivit
 /** The scene may be shutting down or an older command may report twice. */
 export function acceptsExpeditionCommit(current: ActiveExpedition | undefined, next: ActiveExpedition, elapsed: number) {
   return !!current && (current.phase === 'outbound' || current.phase === 'arrived' || current.phase === 'returning') &&
-    next.revision === (current.revision ?? 0) + 1 && Number.isFinite(elapsed) && elapsed >= 0;
+    next.id === current.id && next.vehicle === current.vehicle && next.origin === current.origin &&
+    next.destination === current.destination && next.revision === (current.revision ?? 0) + 1 && Number.isFinite(elapsed) && elapsed >= 0;
 }

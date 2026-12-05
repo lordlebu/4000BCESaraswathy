@@ -55,6 +55,7 @@ export interface ControlsProps {
   placeName: string | null;
   placeOpen: boolean;
   onTogglePlace: () => void;
+  onRecoverExpedition?: () => void;
 }
 
 export function Controls({
@@ -81,7 +82,8 @@ export function Controls({
   roster,
   placeName,
   placeOpen,
-  onTogglePlace
+  onTogglePlace,
+  onRecoverExpedition
 }: ControlsProps) {
   const [sheet, setSheet] = useState(false);
 
@@ -240,6 +242,9 @@ export function Controls({
           </button>
 
           <h2>South of Tethys</h2>
+          {onRecoverExpedition && <p>
+            The saved expedition cannot continue. <button type="button" onClick={onRecoverExpedition}>Recover expedition cargo</button>
+          </p>}
           <p className="muted">
             Walk with <kbd>WASD</kbd> or the arrow keys, or tap where you want to go.
           </p>

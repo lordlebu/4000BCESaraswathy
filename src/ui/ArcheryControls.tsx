@@ -27,6 +27,7 @@ const orders = [['ready', 'Ready bow'], ['fire', 'Fire'], ['practise', 'Practise
 
 export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterProps, 'view' | 'onClose'> & { view: RangeView | null }) {
   const layout = ARCHERY_RANGES[view?.rangeId ?? 'harappa'];
+  const offersParty = view && (view.rangeId === 'harappa' || Boolean(expedition.prepareExpedition));
   const drills = trainingDrills(layout);
   const header = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -203,7 +204,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
         <div className="archery-actions" role="group" aria-label="Range commands">
           <button type="button" aria-pressed={archers.length > 0 && archers.length === selected.length}
             onClick={() => { selectPoint(false); setTalking(false); send({ type: 'select-group' }); }}>Select group</button>
-          {view?.rangeId === 'harappa' && (
+          {offersParty && (
             <button ref={partyButton} type="button" aria-expanded={showParty} onClick={() => {
               if (showParty) closeParty();
               else {
@@ -281,7 +282,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
           </div>
         )}
       </div>
-      {showParty && view?.rangeId === 'harappa' && (
+      {showParty && offersParty && view && (
         <ExpeditionRoster {...expedition} view={view} onClose={closeParty} />
       )}
     </section>

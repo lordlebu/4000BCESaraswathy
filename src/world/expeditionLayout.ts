@@ -1,4 +1,5 @@
-import { cartGround } from '../content/expedition';
+import type { ExpeditionDefinition } from '../content/expeditionDefinitions';
+import { roadGround, type RoadTransport } from './expeditionTransport';
 import type { GroundPoint } from './archeryLayout';
 import { tileHash } from './rng';
 import type { Point, Tile, World } from './types';
@@ -16,13 +17,6 @@ export interface TravelFootprint {
 export const WALKER_CLEARANCE = .15;
 export const PARTY_SPACING = .36;
 
-// Offsets and ground footprints share the anchors used by the vehicle renderer.
-export const VEHICLE_PARTS = {
-  cart: { along: 0, halfLength: .54, halfWidth: .51 },
-  yoke: { along: .61, halfLength: .23, halfWidth: .24 },
-  ox: { along: 1.12, halfLength: .48, halfWidth: .34 }
-} as const;
-
 export const travelAxis: Record<TravelFacing, GroundPoint> = {
   up: { x: 0, d: -1 }, down: { x: 0, d: 1 }, left: { x: -1, d: 0 }, right: { x: 1, d: 0 }
 };
@@ -32,10 +26,16 @@ export function offsetTravel(at: GroundPoint, facing: TravelFacing, along: numbe
   return { x: at.x + axis.x * along - axis.d * across, d: at.d + axis.d * along + axis.x * across };
 }
 
-export function vehicleFootprints(at: GroundPoint, facing: TravelFacing): TravelFootprint[] {
+export function vehicleFootprints(transport: RoadTransport, at: GroundPoint, facing: TravelFacing): TravelFootprint[] {
   const lateral = travelAxis[facing].x !== 0;
-  return Object.values(VEHICLE_PARTS).map(({ along, halfLength, halfWidth }) =>
+  return Object.values(transport.parts).map(({ along, halfLength, halfWidth }) =>
     ({ ...offsetTravel(at, facing, along), halfX: lateral ? halfLength : halfWidth, halfD: lateral ? halfWidth : halfLength }));
+}
+
+export function facingBetween(from: GroundPoint, to: GroundPoint): TravelFacing {
+  const x = to.x - from.x;
+  const d = to.d - from.d;
+  return Math.abs(x) >= Math.abs(d) ? x >= 0 ? 'right' : 'left' : d >= 0 ? 'down' : 'up';
 }
 
 export function overlapsFootprint(at: GroundPoint, footprint: TravelFootprint, radius = 0): boolean {
@@ -65,18 +65,24 @@ const tileId = (x: number, y: number) => `${x},${y}`;
 export const footprintsOverlap = (a: TravelFootprint, b: TravelFootprint, gap = 0) =>
   Math.abs(a.x - b.x) < a.halfX + b.halfX + gap && Math.abs(a.d - b.d) < a.halfD + b.halfD + gap;
 
-export function cartGroundUnder(tiles: World['tiles'], area: TravelFootprint): boolean {
+export function roadGroundUnder(transport: RoadTransport, tiles: World['tiles'], area: TravelFootprint): boolean {
   const east = Math.ceil(area.x + area.halfX);
   const south = Math.ceil(area.d + area.halfD);
   for (let y = Math.floor(area.d - area.halfD); y < south; y++) {
     for (let x = Math.floor(area.x - area.halfX); x < east; x++) {
-      if (!cartGround(tiles[y]?.[x])) return false;
+      if (!roadGround(transport, tiles[y]?.[x])) return false;
     }
   }
   return true;
 }
 
-export function buildExpeditionLayout(world: World, route: readonly Point[]): ExpeditionLayout {
+export function vehicleAreaClear(layout: ExpeditionLayout, transport: RoadTransport, area: TravelFootprint) {
+  return roadGroundUnder(transport, layout.terrain.tiles, area) &&
+    !layout.scenery.some(prop => prop.solid && footprintsOverlap(prop, area));
+}
+
+export function buildExpeditionLayout(world: World, route: readonly Point[], definition: ExpeditionDefinition,
+  transport: RoadTransport): ExpeditionLayout {
   const minX = Math.min(...route.map(p => p.x));
   const minY = Math.min(...route.map(p => p.y));
   const maxX = Math.max(...route.map(p => p.x));
@@ -111,7 +117,7 @@ export function buildExpeditionLayout(world: World, route: readonly Point[]): Ex
   });
   let layBy: ExpeditionLayout['layBy'];
   let campSite: CampSite | undefined;
-  const stops = checkpoints.map((_, i) => i).slice(1, -1)
+  const stops = (definition.camping ? checkpoints.map((_, i) => i).slice(1, -1) : [])
     .sort((a, b) => Math.abs(a - checkpoints.length / 2) - Math.abs(b - checkpoints.length / 2));
   for (const across of [3.4, 3.75, 4.1]) {
     for (const checkpoint of stops) {
@@ -120,9 +126,9 @@ export function buildExpeditionLayout(world: World, route: readonly Point[]): Ex
       const facing = before.x === at.x ? 'down' : 'right';
       for (const side of [-1, 1]) {
         const area = { ...offsetTravel(at, facing, 0, side * across), halfX: 1.65, halfD: 1.35 };
-        if (!cartGroundUnder(tiles, area) || roadPoints.some(road => footprintsOverlap(area, road, .38))) continue;
+        if (!roadGroundUnder(transport, tiles, area) || roadPoints.some(road => footprintsOverlap(area, road, .38))) continue;
         layBy ??= { checkpoint, area };
-        const candidate = fitExpeditionCamp(terrain, checkpoint, at, area, ['up', 'down', 'left', 'right']);
+        const candidate = fitExpeditionCamp(terrain, checkpoint, at, area, ['up', 'down', 'left', 'right'], transport);
         if (!candidate) continue;
         layBy = { checkpoint, area };
         campSite = candidate;
@@ -135,16 +141,16 @@ export function buildExpeditionLayout(world: World, route: readonly Point[]): Ex
 
   const scenery: TravelScenery[] = [];
   const add = (prop: TravelScenery) => {
-    if (!cartGroundUnder(tiles, prop) || roadPoints.some(road => footprintsOverlap(prop, road, prop.solid ? 1.28 : .24)) ||
+    if (!roadGroundUnder(transport, tiles, prop) || roadPoints.some(road => footprintsOverlap(prop, road, prop.solid ? 1.28 : .24)) ||
         (layBy && footprintsOverlap(prop, layBy.area, .45)) ||
         scenery.some(other => footprintsOverlap(prop, other, prop.solid && other.solid ? .25 : .08))) return false;
     scenery.push(prop);
     return true;
   };
-  const workshop = checkpoints.at(-1)!;
+  const destination = checkpoints.at(-1)!;
   const sites = [[-2.65, -.35], [.2, -2.65], [-.2, 2.65], [2.65, .35]];
-  for (const [x, d] of sites) {
-    const yard = { x: workshop.x + x!, d: workshop.d + d! };
+  for (const [x, d] of definition.destinationScenery === 'workshop' ? sites : []) {
+    const yard = { x: destination.x + x!, d: destination.d + d! };
     if (!add({ ...yard, kind: 'workshop', halfX: .58, halfD: .37, variant: 0, solid: true })) continue;
     // Leave the workshop forecourt clear and dress the sides with existing market props.
     const outside = Math.sign(Math.abs(x!) > Math.abs(d!) ? x! : d!);
@@ -165,7 +171,7 @@ export function buildExpeditionLayout(world: World, route: readonly Point[]): Ex
     const village = tile.biome === 'settlement';
     const grove = tileHash(world.seed, Math.floor(x / 3), Math.floor(y / 3), 'expedition:groves') % 3 === 0;
     if (hash % (village || grove ? 3 : 9) !== 0) continue;
-    const nearWorkshop = Math.hypot(x + .5 - workshop.x, y + .5 - workshop.d) < 4.5;
+    const nearWorkshop = definition.destinationScenery === 'workshop' && Math.hypot(x + .5 - destination.x, y + .5 - destination.d) < 4.5;
     const choices = village ? nearWorkshop ? ['vessels', 'garden', 'tree', 'home'] as const
       : ['home', 'garden', 'tree'] as const : ['tree', 'grasses', 'grasses'] as const;
     const kind = choices[(hash >>> 8) % choices.length]!;
