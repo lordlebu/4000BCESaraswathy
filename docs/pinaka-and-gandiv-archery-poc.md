@@ -133,5 +133,5 @@ Homestead art is requested at its construction stage, and the opening art is beh
 panel. The focused pass cut cold, portrait-sized Aravali response bodies from 5,237.38 KiB
 to 5,086.65 KiB on localhost Chromium Canvas, with nine homestead requests deferred. Both warm
 starts served 0.61 KiB after the service worker had cached the assets.
-The 180 KiB startup cap and approved Meru atlas were retained. The new botanical sprite,
+The startup application target is 180 KiB gzipped, with a warning above 200 KiB and a hard ceiling of 220 KiB. The canon ceiling stays at 350 KiB. The approved Meru atlas was retained. The new botanical sprite,
 plate and icon are at artwork review before runtime integration.

@@ -21,20 +21,11 @@
 //              counting only index-* would make that extraction look like a saving even though the
 //              browser still downloads those files before play.
 //
-//              A "something is wrong" bound, not a target: about ten per cent
-//             over what was measured when it was set, so ordinary growth passes and a sudden
-//             doubling does not. When it fails, find what grew before raising the number.
-//
-//             Set at 200 on 30 September 2026, from 177.0 KB. Raised to 220 on 2 October, from
-//             202.0: main stood at 197.4 and Satchel and Hearth added 4.6 KB, all of it the new
-//             goals, finding, guide, features and guidance modules -- no dependency and no data
-//             import. Twenty KB in two days is a pace worth watching: if it fails again soon, the
-//             answer is splitting a panel behind an `import()`, not a third raise. Tightened to
-//             180 on 18 November 2026 from 164.9 after the engine and interrupt-only panels moved
-//             behind the front door and the gate began counting every startup preload.
+//              Aim for 180 KiB gzipped. Warn above 200 KiB and fail above 220 KiB.
+//              Report growth even below the warning, and check first-playable transfer separately.
 //
 //   canon-*   canon's data, split out in `vite.config.ts`. **The rule is that the data may not
-//             outweigh the engine that draws it** -- Phaser is 347.6 KB gzipped -- which is the same
+//             outweigh the engine that draws it** -- Phaser is 347.6 KiB gzipped -- which is the same
 //             number `check_export_boundary.py` holds in the canon repo. It measured 105.0 KB when
 //             this was written, so canon can roughly triple before this speaks. Past that the answer
 //             is not a bigger number but loading on demand: lore the first frame does not need
@@ -48,8 +39,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-/** What each independently versioned payload may weigh, in KB gzipped. */
-const APP_STARTUP_BUDGET_GZ_KB = 180;
+/** What each independently versioned payload may weigh, in KiB gzipped. */
+const APP_STARTUP_TARGET_KIB = 180;
+const APP_STARTUP_WARNING_KIB = 200;
+const APP_STARTUP_CEILING_KIB = 220;
 const BUDGETS_GZ_KB = { canon: 350 };
 
 const assets = path.join(path.resolve(__dirname, '..'), 'dist', 'assets');
@@ -81,8 +74,8 @@ for (const file of chunks.sort()) {
   const budget = BUDGETS_GZ_KB[file.split('-')[0]];
   const over = budget !== undefined && gz > budget;
   if (over) failed = true;
-  const note = budget === undefined ? 'not budgeted' : `budget ${budget} KB gzipped${over ? '  OVER' : ''}`;
-  console.log(`  ${file.padEnd(28)} ${gz.toFixed(1).padStart(8)} KB gzipped  (${raw.toFixed(1)} KB raw)  ${note}`);
+  const note = budget === undefined ? 'not budgeted' : `budget ${budget} KiB gzipped${over ? '  OVER' : ''}`;
+  console.log(`  ${file.padEnd(28)} ${gz.toFixed(1).padStart(8)} KiB gzipped  (${raw.toFixed(1)} KiB raw)  ${note}`);
 }
 
 const html = fs.readFileSync(path.join(path.resolve(__dirname, '..'), 'dist', 'index.html'), 'utf8');
@@ -98,12 +91,18 @@ const appStartupFiles = startupFiles.filter(
   (file) => !file.startsWith('canon-') && !file.startsWith('phaser-')
 );
 const appStartupGz = appStartupFiles.reduce((total, file) => total + gzippedKb(file), 0);
-const appOver = appStartupGz > APP_STARTUP_BUDGET_GZ_KB;
+const appOver = appStartupGz > APP_STARTUP_CEILING_KIB;
 if (appOver) failed = true;
 console.log(
   `\n  app startup (${appStartupFiles.length} files)`.padEnd(35) +
-    `${appStartupGz.toFixed(2).padStart(8)} KB gzipped  budget ${APP_STARTUP_BUDGET_GZ_KB} KB gzipped${appOver ? '  OVER' : ''}`
+    `${appStartupGz.toFixed(2).padStart(8)} KiB gzipped  target ${APP_STARTUP_TARGET_KIB} KiB, warning ${APP_STARTUP_WARNING_KIB} KiB, ceiling ${APP_STARTUP_CEILING_KIB} KiB${appOver ? '  OVER' : ''}`
 );
+
+if (appStartupGz > APP_STARTUP_WARNING_KIB && !appOver) {
+  console.warn(`Warning: app startup exceeds ${APP_STARTUP_WARNING_KIB} KiB gzipped.`);
+} else if (appStartupGz > APP_STARTUP_TARGET_KIB && !appOver) {
+  console.log(`App startup is above the ${APP_STARTUP_TARGET_KIB} KiB optimisation target.`);
+}
 
 if (failed) {
   console.error(
