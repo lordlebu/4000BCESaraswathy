@@ -2,7 +2,7 @@
   "canon_version": "3.13.0",
   "counts": {
     "fauna": 235,
-    "flora": 113,
+    "flora": 114,
     "regions": 9,
     "field_maps": 6,
     "points_of_interest": 60,
@@ -15,8 +15,8 @@
     "vocabulary": 10
   },
   "sha256": {
-    "species.json": "fbdf6866a7cc8d28d6827089270bc1f90bb9af1bf29dbba11e2a920b3d522cd2",
-    "places.json": "a23fe9c6a775188aacd0e6fcc02b3c9ffe215497de8628b30723705ed5433613",
+    "species.json": "c1739d84842d4599b4cebe7f441a09142a0bdb5ace3613c0ab03f0a1af45fce8",
+    "places.json": "897cb25690b085637555a1774420f0be902107a9144d1155867bd0c31bf95a07",
     "knowledge.json": "14069a83cf1f2599e2677e5357ddbeaf6d7ed6359ffecd65b12d854079c0c0cd"
   }
 }

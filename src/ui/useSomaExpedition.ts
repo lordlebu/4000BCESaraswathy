@@ -1,3 +1,5 @@
+import { collectSomaSample, protectedSomaHabitat, somaFieldwork, SOMA_PERMISSION } from '../content/somaFieldwork';
+import type { Progress } from '../journey';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
   cancelSomaLeg, confirmSomaLeg, finishSomaLeg, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaPreparation, transferSomaSupplies
@@ -6,6 +8,8 @@ import {
   regionalExpedition, somaController, SOMA_ACCEPTED, SOMA_INCOMPLETE,
   type ExpeditionRecord, type RegionalExpedition, type SomaFog
 } from '../content/somaExpedition';
+import { changeSomaCamp, settleSomaCamp, type SomaCampAction } from '../content/somaCamp';
+import type { SomaFootView } from '../content/somaFoot';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import type { ExpeditionParty } from '../content/expeditionParty';
 import { npc } from '../content/places';
@@ -20,7 +24,7 @@ export type SomaScope = {
   party: Ref<ExpeditionParty | undefined>;
   flags: Ref<string[]>;
   fog: Ref<SomaFog | undefined>;
-  latest: Ref<{ fieldMapId: string; poiId: string | null; satchel: Satchel }>;
+  latest: Ref<{ fieldMapId: string; poiId: string | null; satchel: Satchel; progress: Progress }>;
   discovered: Ref<string[]>;
   travelled: Ref<number>;
   flush: Ref<() => void>;
@@ -34,7 +38,7 @@ export type SomaScope = {
   onFailure: (message: string) => void;
 };
 
-export function useSomaExpedition(scope: SomaScope) {
+export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
   const { record, party, flags, fog, latest, discovered, travelled, flush, crossing } = scope;
   const [trip, setTrip] = useState(() => regionalExpedition(record.current) ? record.current : undefined);
   const [accepted, setAccepted] = useState(() => flags.current.includes(SOMA_ACCEPTED));
@@ -46,6 +50,7 @@ export function useSomaExpedition(scope: SomaScope) {
   live.current = scope;
   const text = npc('npc_ila')?.somaExpedition;
   const leg = somaLeg(trip);
+  const fieldwork = somaFieldwork(latest.current.progress, flags.current);
   const at = (place: typeof origin | typeof destination) =>
     latest.current.fieldMapId === place.map && latest.current.poiId === place.poi;
   const members = () => party.current ? 2 + party.current.recruits.length : 0;
@@ -81,7 +86,12 @@ export function useSomaExpedition(scope: SomaScope) {
       fog.current = { ...fog.current, [from]: sourceFog, [to]: message.discovered };
       discovered.current = message.discovered;
       travelled.current = pending.travelled;
-      if (result.incomplete && !flags.current.includes(SOMA_INCOMPLETE)) flags.current = [...flags.current, SOMA_INCOMPLETE];
+      const notes = somaFieldwork(latest.current.progress, flags.current);
+      const broughtSample = notes.west && notes.east && notes.collected;
+      if (result.incomplete) {
+        const outcome = broughtSample ? 'soma:fieldwork-returned' : SOMA_INCOMPLETE;
+        if (!flags.current.includes(outcome)) flags.current = [...flags.current, outcome];
+      }
       live.current.onRegion(to);
       const url = new URL(window.location.href);
       url.searchParams.delete('map');
@@ -94,11 +104,41 @@ export function useSomaExpedition(scope: SomaScope) {
       flush.current();
       crossing.current = false;
       setOpen(!result.incomplete);
-      if (result.incomplete) live.current.onFailure('Back at The Rail-Head. The foothill fieldwork remains incomplete.');
+      if (result.incomplete) live.current.onFailure(broughtSample
+        ? 'Back at The Rail-Head with the field notes and sample. The ceremony remains ahead.'
+        : 'Back at The Rail-Head. The foothill fieldwork remains incomplete.');
     };
     EventBus.onEvent('regional-arrival', arrived);
     return () => { EventBus.offEvent('regional-arrival', arrived); };
   }, [record, latest, flags, fog, travelled, discovered, crossing, flush, inFlight]);
+
+  useEffect(() => {
+    const campComplete = ({ revision, elapsed }: GameToUi['soma-camp-complete']) => {
+      const current = record.current;
+      if (!regionalExpedition(current) || !Number.isFinite(elapsed) || elapsed <= 0) return;
+      const result = settleSomaCamp(current, revision, party.current ? 2 + party.current.recruits.length : 0);
+      if (!result) return;
+      travelled.current += elapsed;
+      record.current = result.trip;
+      setTrip(result.trip);
+      flush.current();
+      EventBus.emitEvent('soma-foot-time', { elapsed });
+    };
+    EventBus.onEvent('soma-camp-complete', campComplete);
+    return () => { EventBus.offEvent('soma-camp-complete', campComplete); };
+  }, [record, party, latest, travelled, flush]);
+
+  const campAction = (action: SomaCampAction) => {
+    const current = record.current;
+    if (!regionalExpedition(current) || latest.current.fieldMapId !== destination.map ||
+        action !== 'cancel' && (!foot?.regrouped || !foot.campSite)) return;
+    const next = changeSomaCamp(current, foot?.campSite, action, members());
+    if (!next) return;
+    if (action === 'pitch' || action === 'pack') EventBus.emitEvent('soma-foot-command',
+      { type: 'order', order: 'follow', recipient: { type: 'all' } });
+    setError('');
+    commit(next);
+  };
 
   const leftOrigin = useCallback(({ fieldMapId, walked }: GameToUi['tile-entered']) => {
     const current = record.current;
@@ -111,6 +151,14 @@ export function useSomaExpedition(scope: SomaScope) {
   const confirmation = () => {
     const current = record.current;
     if (!regionalExpedition(current)) return;
+    if (current.phase === 'arrived' && current.camp) {
+      setError('Pack the foothill camp before returning.');
+      return;
+    }
+    if (current.phase === 'arrived' && !foot?.regrouped) {
+      setError('Bring the party together at Base Camp before returning.');
+      return;
+    }
     const next = confirmSomaLeg(current, latest.current.fieldMapId, latest.current.poiId, members(),
       DAY_MS * somaPreparation.transfer.hours / 24);
     if (!next) return;
@@ -153,6 +201,23 @@ export function useSomaExpedition(scope: SomaScope) {
   }
 
   return {
+    campAction, fieldwork,
+    acknowledgePermission() {
+      const current = record.current;
+      if (!text?.permission || !at(destination) || !regionalExpedition(current) || current.phase !== 'arrived' ||
+          flags.current.includes(SOMA_PERMISSION)) return;
+      addFlag(SOMA_PERMISSION);
+      commit({ ...current, revision: current.revision + 1 });
+    },
+    collectSpecimen() {
+      const current = record.current;
+      const { fieldMapId, poiId, progress, satchel } = latest.current;
+      if (!regionalExpedition(current) || current.phase !== 'arrived' || current.camp || !protectedSomaHabitat(fieldMapId, poiId)) return;
+      const result = collectSomaSample(fieldMapId, poiId, progress, flags.current, satchel);
+      if (!result) return;
+      flags.current = result.flags;
+      commit({ ...current, revision: current.revision + 1 }, result.satchel);
+    },
     accepted, trip: regionalExpedition(record.current) ? trip : undefined, open, loading, error, leg, text,
     inFlight, leftOrigin,
     accept(poi: string | null) {
@@ -174,7 +239,7 @@ export function useSomaExpedition(scope: SomaScope) {
       setError('');
       setOpen(true);
     },
-    headquarters() { if (at(destination)) setOpen(true); },
+    headquarters() { if (latest.current.fieldMapId === destination.map) setOpen(true); },
     postpone() { setOpen(false); },
     confirm: confirmation, travel,
     cancelLeg() {
@@ -187,7 +252,7 @@ export function useSomaExpedition(scope: SomaScope) {
     },
     cargo(id: string, amount: number) {
       const current = record.current;
-      if (!regionalExpedition(current) || !at(origin)) return;
+      if (!regionalExpedition(current) || (current.phase === 'preparing' ? !at(origin) : !at(destination)) || current.camp) return;
       const result = transferSomaSupplies(current, latest.current.satchel, id, amount);
       if (result) commit(result.trip, result.satchel);
     },

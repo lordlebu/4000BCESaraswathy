@@ -1,5 +1,4 @@
-import { CAMP_MINUTES, finishCampActivity, type CampTime } from '../content/expeditionCamp';
-import type { ActiveExpedition } from '../content/expedition';
+import { CAMP_MINUTES, finishCampActivity, type CampTime, type CampTrip } from '../content/expeditionCamp';
 import type { ExpeditionDuty } from '../content/expeditionParty';
 import type { GroundPoint } from './archeryLayout';
 import { ENCOUNTER_TICK, separation } from './encounterMovement';
@@ -27,9 +26,9 @@ export class ExpeditionCampRoutine {
   private routineTime = 0;
   private worker: string | undefined;
 
-  constructor(readonly site: CampSite) {}
+  constructor(readonly site: CampSite, private onFoot = false) {}
 
-  visible(kind: CampWork | 'mat', trip: ActiveExpedition): boolean {
+  visible(kind: CampWork | 'mat', trip: CampTrip): boolean {
     const stage = trip.camp?.stage;
     const piece = kind === 'mat' ? 'cargo' : kind;
     if (stage === 'establishing') return setup.indexOf(piece) < this.workIndex;
@@ -37,8 +36,8 @@ export class ExpeditionCampRoutine {
     return stage === 'established';
   }
 
-  step(trip: ActiveExpedition, walkers: readonly TravelWalker[], controlled: string | null):
-    { next: ActiveExpedition; time: CampTime } | undefined {
+  step<T extends CampTrip>(trip: T, walkers: readonly Pick<TravelWalker, 'id' | 'duty' | 'order' | 'x' | 'd'>[],
+    controlled: string | null, elapsed = ENCOUNTER_TICK): { next: T; time: CampTime } | undefined {
     this.assignments.clear();
     const camp = trip.camp;
     if (!camp || camp.stage === 'ready') return;
@@ -49,11 +48,11 @@ export class ExpeditionCampRoutine {
       this.workTime = 0;
       this.worker = undefined;
     }
-    this.routineTime += ENCOUNTER_TICK;
+    this.routineTime += elapsed;
     const available = walkers.filter(actor => actor.id !== controlled && !actor.order);
     const work = camp.stage === 'establishing' ? setup : camp.stage === 'packing' ? pack : undefined;
     const task = work?.[this.workIndex];
-    const set = (actor: TravelWalker, at: GroundPoint, doing: string, sitting = false) => {
+    const set = (actor: Pick<TravelWalker, 'id' | 'x' | 'd'>, at: GroundPoint, doing: string, sitting = false) => {
       const arrived = separation(actor, at) < .13;
       this.assignments.set(actor.id, { at, doing: arrived ? doing : `Walking · ${doing.toLowerCase()}`, sitting: sitting && arrived });
       return arrived;
@@ -65,8 +64,9 @@ export class ExpeditionCampRoutine {
       if (eligible?.id !== this.worker) this.workTime = 0;
       this.worker = eligible?.id;
       const target = this.site.work[task];
-      const label = camp.stage === 'packing' ? packLabels[task] : workLabels[task];
-      if (eligible && set(eligible, target, label)) this.workTime += ENCOUNTER_TICK;
+      const label = this.onFoot && task === 'cargo' ? (camp.stage === 'packing' ? 'Packing supplies' : 'Setting out supplies') :
+        camp.stage === 'packing' ? packLabels[task] : workLabels[task];
+      if (eligible && set(eligible, target, label)) this.workTime += elapsed;
       if (this.workTime >= WORK_SECONDS) {
         this.workTime = 0;
         this.workIndex++;
@@ -89,7 +89,7 @@ export class ExpeditionCampRoutine {
           if (separation(actor, this.site.area) > 1.75) ready = false;
         } else if (!set(actor, this.site.seats[i]!, label, true)) ready = false;
       }
-      if (ready) this.workTime += ENCOUNTER_TICK;
+      if (ready) this.workTime += elapsed;
       if (this.workTime >= WORK_SECONDS + .8) {
         const next = finishCampActivity(trip, camp.activity, walkers.length);
         if (next) return { next, time: CAMP_MINUTES[camp.activity] };

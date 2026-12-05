@@ -40,6 +40,7 @@ interface CanonSpecies {
   habitats?: string[];
   source_index?: number;
   landmasses?: string[];
+  encounter_sites?: { field_map: string; points_of_interest: string[] };
 }
 
 interface CanonBiome {
@@ -125,7 +126,9 @@ function toSpecies(entity: CanonSpecies, kind: 'fauna' | 'flora'): Creature | Fl
   // whole point of reading canon is that the game stops deciding what a species is.
   return kind === 'fauna'
     ? { ...base, mood: entity.mood ?? 'watchful', clade: entity.clade as Clade }
-    : { ...base, growthForm: entity.growth_form as GrowthForm };
+    : { ...base, growthForm: entity.growth_form as GrowthForm,
+      ...(entity.encounter_sites && { encounterSites: { fieldMap: entity.encounter_sites.field_map,
+        pointsOfInterest: entity.encounter_sites.points_of_interest } }) };
 }
 
 const bundle = speciesBundle as { fauna: CanonSpecies[]; flora: CanonSpecies[] };

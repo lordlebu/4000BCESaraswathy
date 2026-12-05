@@ -219,6 +219,7 @@ export interface Line {
 }
 
 export interface SomaDialogue {
+  permission?: string;
   invitation: string;
   meru: string;
   preparation: string;

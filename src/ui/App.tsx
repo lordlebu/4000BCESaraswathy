@@ -57,7 +57,7 @@ import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
 import { type Collection, emptyCollection, metOnTile, size } from '../content/collection';
 import { clearJourney, hasBegun, loadJourney, saveJourney } from '../save';
-import { Opening } from './Opening';
+const Opening = lazy(() => import('./Opening').then(module => ({ default: module.Opening })));
 import { bearingTo } from '../content/journal';
 const Journey = lazy(() => import('./Journey').then(module => ({ default: module.Journey })));
 import { coachLine, MORNING_GOAL } from '../content/coach';
@@ -1836,10 +1836,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       )}
 
       {opening && fieldMap(fieldMapId)?.prologue && (
-        <Opening prologue={fieldMap(fieldMapId)!.prologue!} onDone={() => setOpening(false)} />
+        <Suspense fallback={null}>
+          <Opening prologue={fieldMap(fieldMapId)!.prologue!} onDone={() => setOpening(false)} />
+        </Suspense>
       )}
 
       {titleUp && OPENING_PROLOGUE && (
+        <Suspense fallback={null}>
         <Opening
           prologue={titleUp === 'first' ? (fieldMap(bootFieldMap.current)?.prologue ?? OPENING_PROLOGUE) : OPENING_PROLOGUE}
           title={titleUp}
@@ -1848,6 +1851,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             setTitleUp(null);
           }}
         />
+        </Suspense>
       )}
 
       <FrontDoor

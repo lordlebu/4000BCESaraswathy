@@ -109,3 +109,29 @@ The tracked four-direction Gorur Gari atlas rebuilds from the owner-approved tra
 `test/expedition.test.ts` checks eight seeded routes and camp clearance, convoy and returning behaviour, activities and reload. `e2e/expedition.spec.ts` exercises the workshop round trip and camp on desktop and portrait touch. Set `PINAKA_RECORD_VIDEO=1` for gameplay recordings.
 
 The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify the outputs with `python tools/build-archery-art.py --check`. Run `npm run typecheck` and `npx vitest run test/archery.test.ts` to check canon entrances, roster compatibility, target IDs and station access for all five layouts. Run `npm run test:e2e -- e2e/archery.spec.ts` for Harappa desktop, Lothal touch, and the three regional entrance, shot and return scenarios. Set `PINAKA_RECORD_VIDEO=1` to keep gameplay recordings for review.
+
+### Stage S3B — Living foothill party
+
+The Meru field party follows the same walkable slopes and blocked cliff edges as the protagonist.
+Use the party panel to issue a command to one companion or the explicit All companions selection.
+Varuna and Mithra can exchange control in Meru. The journey still returns to the saved overworld
+protagonist. Settled positions and orders resume on reload. Invalid positions ask the player to
+regroup at Base Camp before the new positions are saved.
+
+The two Path Clearings reuse the expedition camp routines and clock. Camp setup, packing, meals
+and rest commit by revision. Cancel an unfinished activity before leaving, and pack before
+departing Meru. Base Camp allows provision transfers against the same satchel ledger and offers
+its existing land-based facilities.
+
+Soma is limited to its two authored habitats and excluded from ordinary flora and gathering
+pools. Existing notebook entries count. Once both habitats are recorded and Ila's permission has
+been acknowledged at Base Camp, a single collection adds a specimen and records the spent
+entitlement in the same journey save. An early return remains possible. With the notes and
+specimen, the return marks fieldwork finished and leaves the ceremony pending.
+
+Homestead art is requested at its construction stage, and the opening art is behind the opening
+panel. The focused pass cut cold, portrait-sized Aravali response bodies from 5,237.38 KiB
+to 5,086.65 KiB on localhost Chromium Canvas, with nine homestead requests deferred. Both warm
+starts served 0.61 KiB after the service worker had cached the assets.
+The 180 KiB startup cap and approved Meru atlas were retained. The new botanical sprite,
+plate and icon are at artwork review before runtime integration.

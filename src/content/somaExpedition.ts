@@ -1,3 +1,6 @@
+import type { CampHistory, CampState } from './expeditionCamp';
+import { readSomaCamp } from './somaCamp';
+import { readSomaFoot, type SomaFootState } from './somaFoot';
 import { readActiveExpedition, readExpeditionCargo, type ActiveExpedition } from './expedition';
 import { SOMA_EXPEDITION } from './expeditionDefinitions';
 import type { Satchel } from './satchel';
@@ -14,6 +17,9 @@ export interface RegionalExpedition {
   cargo: Satchel;
   issued: boolean;
   elapsed?: number;
+  foot?: SomaFootState;
+  camp?: CampState;
+  campHistory?: CampHistory;
   anchor?: 'origin' | 'destination';
 }
 
@@ -38,6 +44,10 @@ export function readExpeditionRecord(value: unknown): ExpeditionRecord | undefin
   const anchor = saved.anchor === 'origin' && phase === 'returned' ? 'origin' : undefined;
   return {
     kind: 'regional', id, phase, anchor,
+    foot: phase === 'arrived' || phase === 'returning' ? readSomaFoot(saved.foot) : undefined,
+    camp: phase === 'arrived' ? readSomaCamp(saved.camp) : undefined,
+    campHistory: saved.campHistory && { pitched: saved.campHistory.pitched === true, ate: saved.campHistory.ate === true,
+      rested: saved.campHistory.rested === true },
     revision: Number.isSafeInteger(saved.revision) && saved.revision! >= 0 ? saved.revision! : 0,
     issued: saved.issued === true, cargo: phase === 'returned' ? {} : readExpeditionCargo(saved.cargo),
     elapsed: pending && phase !== 'recovery' ? elapsed : undefined

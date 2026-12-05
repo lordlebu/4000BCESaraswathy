@@ -1,5 +1,8 @@
-import { useEffect, useImperativeHandle, useRef, type RefObject } from 'react';
+import { protectedSomaHabitat } from '../content/somaFieldwork';
+import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react';
 import type { ExpeditionParty } from '../content/expeditionParty';
+import { regionalExpedition } from '../content/somaExpedition';
+import type { SomaFootView } from '../content/somaFoot';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import type { Satchel } from '../content/satchel';
 import { EventBus, type GameToUi } from '../game/EventBus';
@@ -30,7 +33,9 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
   map: string;
   poi: string | null;
 }) {
-  const soma = useSomaExpedition(scope);
+  const [foot, setFoot] = useState<SomaFootView>();
+  const { record, flush } = scope;
+  const soma = useSomaExpedition(scope, foot);
   const live = useRef(soma);
   live.current = soma;
   const { accepted, text } = soma;
@@ -43,8 +48,8 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     const action = atOrigin && accepted && text && phase !== 'recovery' ? {
       id: 'soma-expedition', label: phase === 'preparing' ? 'Resume Soma preparation' : 'Prepare the Soma expedition',
       mark: '🧺', blocked: null, onDo: () => live.current.prepare()
-    } : atCamp && phase === 'arrived' ? {
-      id: 'soma-expedition', label: 'Soma expedition headquarters',
+    } : map === destination.map && phase === 'arrived' ? {
+      id: 'soma-expedition', label: atCamp ? 'Soma expedition headquarters' : protectedSomaHabitat(map, poi) ? 'Soma fieldwork' : 'Soma expedition party',
       mark: '🧺', blocked: null, onDo: () => live.current.headquarters()
     } : undefined;
     report({
@@ -56,11 +61,33 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     return () => report({});
   }, [accepted, text, phase, report, map, poi]);
   useEffect(() => {
+    const update = (view: SomaFootView) => {
+      const current = record.current;
+      if (!regionalExpedition(current) || current.phase !== 'arrived') return;
+      setFoot(view);
+      if (view.recovery) return;
+      record.current = { ...current, foot: view.state };
+      flush.current();
+    };
+    EventBus.onEvent('soma-foot-status', update);
+    return () => { EventBus.offEvent('soma-foot-status', update); };
+  }, [record, flush]);
+  useEffect(() => {
     const gathering = phase === 'preparing' && map === origin.map ? origin.poi :
       phase === 'arrived' && map === destination.map ? destination.poi : undefined;
-    EventBus.emitEvent('soma-gathering', party && gathering ? { party, poi: gathering } : null);
+    const current = record.current;
+    EventBus.emitEvent('soma-gathering', party && gathering ? { party, poi: gathering,
+      foot: regionalExpedition(current) ? current.foot : undefined } : null);
     return () => { EventBus.emitEvent('soma-gathering', null); };
-  }, [world, party, phase, map, character]);
-  return ready && (soma.open || soma.leg) ?
-    <SomaExpeditionPanel soma={soma} satchel={satchel} party={party} seed={scope.seed} character={character} /> : null;
+  }, [world, party, phase, map, character, record]);
+  const camp = soma.trip?.camp;
+  const revision = soma.trip?.revision;
+  const cargo = soma.trip?.cargo;
+  const campHistory = soma.trip?.campHistory;
+  useEffect(() => {
+    if (map !== destination.map || phase !== 'arrived') return;
+    EventBus.emitEvent('soma-foot-camp', camp && cargo ? { camp, revision, cargo, campHistory } : undefined);
+  }, [world, map, phase, camp, revision, cargo, campHistory]);
+  return ready && (soma.open || soma.leg || foot?.recovery) ?
+    <SomaExpeditionPanel soma={soma} satchel={satchel} party={party} seed={scope.seed} character={character} foot={foot} atCamp={poi === destination.poi} habitat={protectedSomaHabitat(map, poi)} /> : null;
 }

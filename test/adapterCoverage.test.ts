@@ -67,14 +67,11 @@ const COVERAGE: Record<string, Coverage> = {
     adapted: ['id', 'name', 'scientific', 'region', 'biomes', 'placement', 'rarity',
       'journal_prompt', 'habitats', 'source_index',
       // As `clade` on fauna. The derived version was wrong on 13 of 90.
-      'growth_form',
+      'growth_form', 'encounter_sites', 'landmasses',
       // The other names a plant is known by, which canon gained so a reader looking for
       // nux-vomica could find the page filed under Kuchla. It was skipped because that was a
       // problem the book had and the game did not -- see the note on fauna above. The album's
       // search box is what changed that.
-      // `landmasses` is read for plants as for animals, but no plant carries one yet, so it is
-      // not listed: this test refuses a claim on a field canon does not export. Add it here the
-      // day the first plant is given a landmass.
       'aliases'],
     skipped: [...EDITORIAL, 'uses', 'placement_note', 'crosses_at']
   },

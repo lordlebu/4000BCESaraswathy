@@ -42,3 +42,15 @@
 .soma-preparation .archery-actions {
   flex-wrap: wrap;
 }
+
+.soma-foot-orders label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.soma-foot-orders select {
+  min-height: 44px;
+  max-width: 100%;
+  font: inherit;
+}

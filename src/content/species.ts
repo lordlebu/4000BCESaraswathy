@@ -70,7 +70,7 @@ const creaturesByBiome = indexByBiome(creatures, ['encounter']);
 // ashwagandha, guggul and the rest of the spice and medicine plants, with 13 materials and 10
 // recipes that no seed could ever offer. Rendezvous hashing means adding them takes only the
 // tiles they win; nothing already growing moves anywhere else.
-const floraByBiome = indexByBiome(flora, ['flavour', 'encounter']);
+const floraByBiome = indexByBiome(flora.filter(plant => !plant.encounterSites), ['flavour', 'encounter']);
 // Picking weights by rarity as it goes; `creaturesIn`/`floraIn` return the plain per-biome
 // lists, which is what callers asking "what lives here?" mean.
 

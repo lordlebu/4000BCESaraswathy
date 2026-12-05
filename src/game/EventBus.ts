@@ -1,3 +1,5 @@
+import type { CampTrip } from '../content/expeditionCamp';
+import type { SomaFootCommand, SomaFootState, SomaFootView } from '../content/somaFoot';
 import type { ActiveExpedition } from '../content/expedition';
 import type { TravelCommand, TravelView } from '../world/expeditionTravel';
 import type { RangeCommand, RangeView } from '../world/archery';
@@ -30,6 +32,8 @@ export type RegionalCrossing = RegionalArrival & { revision: number; from: Regio
 
 /** Scene → React. */
 export interface GameToUi {
+  'soma-foot-status': SomaFootView;
+  'soma-camp-complete': { revision: number; elapsed: number };
   'regional-arrival': { revision: number; map: string; poi: string; discovered: string[]; travelled: number } |
     { revision: number; failed: true };
   'expedition-status': TravelView;
@@ -296,7 +300,10 @@ export interface UiToGame {
   'camp': { hospitality?: string };
   /** Lay down a different field map. The overworld sends this. */
   'travel-to': { fieldMapId: string; seed: string; ride?: number; regional?: RegionalCrossing };
-  'soma-gathering': { poi: string; party: ExpeditionParty } | null;
+  'soma-gathering': { poi: string; party: ExpeditionParty; foot?: SomaFootState } | null;
+  'soma-foot-command': SomaFootCommand;
+  'soma-foot-camp': CampTrip | undefined;
+  'soma-foot-time': { elapsed: number };
   'resume-journey': { seed: string; discovered: string[] };
   /**
    * How much of the canvas the overlays are covering, in CSS pixels.
