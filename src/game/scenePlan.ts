@@ -4,6 +4,9 @@ import {planTwinLamps} from './twinWalkway';
 import {planTwinScenery} from './twinPlaceScenes';
 import type {TwinSceneryReview} from './twinSceneryReview';
 import { planRiverBridges } from './riverBridges';
+import { MERU_BASE_CAMP, MERU_MAP } from '../content/meru';
+import { inMeruStationReserve } from '../world/meruFoothills';
+import { planMeruRelief, planMeruScenery } from './meruScenery';
 export { planRiverBridges } from './riverBridges';
 // What goes where on the map, decided without an engine.
 //
@@ -78,6 +81,7 @@ import type { CliffTurn, Edge } from './frames';
 /** Which sheet a placement draws from. `marker` is the fallback glyph, which has no sheet. */
 export type PlacementSheet =
   | 'twinObjects' | 'twinRoutes'
+  | 'meruArt' | 'twinNesLandmarks'
   | 'terrain'
   | 'huts'
   | 'twinHouses'
@@ -173,8 +177,10 @@ export interface Placement {
   offset?: { x: number; y: number };
   /** Whole/half-size landscape props; omitted on all accepted baseline placements. */
   scale?: number;
-  /** Whole-span rail art and its small original-track connection strips. */
+  /** Width in tiles for whole-span rail art and Meru scenery. */
   spanTiles?:number;
+  /** Native relief pieces whose height should follow the facing edge, in tiles. */
+  heightTiles?: number;
   crop?:{x:number;y:number;width:number;height:number};
   /**
    * Which side of its own cell a band is pinned to. Present only on the shore band, which is the
@@ -1273,28 +1279,29 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}):
   }
   // **A forecourt round every place**: the tile it stands on and the eight around it, kept clear of
   // huts, scrub and props, so a place has ground in front of it and the road arrives somewhere.
+  const meru = built.fieldMap.id === MERU_MAP;
   const forecourt = forecourtsOf(built);
-  const huts = planHuts(built.world, forecourt);
-  const builtOn = new Set([...huts.map((h) => `${h.x},${h.y}`), ...forecourt]);
+  const structures = meru ? planMeruScenery(built.world, forecourt) : planHuts(built.world, forecourt);
+  const builtOn = new Set([...structures.map((h) => `${h.x},${h.y}`), ...forecourt]);
   // Edges first: they are ground. Then cliffs, which are where that ground ends. Then decor, which
   // lies on it, then the huts and the overdraw that stand in it, and the markers above everything.
   return [
-    ...planEdges(built.world),
+    ...(meru ? [] : planEdges(built.world)),
     // The bank is an edge blend and sits with them; the shadow it casts goes just above, because
     // it lies on water that may itself be a blend of river into sea.
     ...planBank(built.world),
     ...planShore(built.world),
     ...planUndersideShade(built.world),
-    ...planCliffs(built.world),
+    ...(meru ? planMeruRelief(built.world) : planCliffs(built.world)),
     // After the faces, so a stone covers the end of the band it is tidying rather than sitting
     // behind it.
-    ...planCliffJoints(built.world),
-    ...planCliffTalus(built.world, builtOn),
-    ...planTreeline(built.world),
+    ...(meru ? [] : planCliffJoints(built.world)),
+    ...(meru ? [] : planCliffTalus(built.world, builtOn)),
+    ...(meru ? [] : planTreeline(built.world)),
     // After the treeline, before the decor: growth over an island's lip is a rim like those two,
     // and it hangs in front of the rock face it grew on.
     ...planOverhang(built.world),
-    ...planDecor(built.world, builtOn),
+    ...(meru ? [] : planDecor(built.world, builtOn)),
     ...planShoreProps(built.world, builtOn),
     // After decor, before the huts: the line is laid *on* the ground and things stand beside it,
     // so a rail draws over a scattered stone and under a building.
@@ -1305,7 +1312,7 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}):
     // under the rules layer, and `test/road.test.ts` is the guard that it stays drawn.
     //
     // Before the rail, because where the two ever meet the iron is laid over the earth.
-    ...planRoad(built.world),
+    ...(meru ? [] : planRoad(built.world)),
     ...planRiverBridges(built.world),
     ...planTrack(built.world),
     ...planPlanks(built.world),
@@ -1315,10 +1322,10 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}):
     // After the cloud, because a fall is in front of the weather rather than behind it, and after
     // the cliffs it runs down: water before a rock face is what a waterfall is.
     ...planWaterfall(built.world),
-    ...huts,
-    ...planOverdraw(built.world, builtOn),
+    ...structures,
+    ...(meru ? [] : planOverdraw(built.world, builtOn)),
     ...planLamps(built),
-    ...planMarkers(built)
+    ...planMarkers(built).filter(item => !meru || item.name !== `poi:${MERU_BASE_CAMP}`)
   ];
 }
 
@@ -1731,6 +1738,11 @@ export function forecourtsOf(built: FieldMapWorld): Set<string> {
     if (CAMPS.has(poi.id)) continue;
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) out.add(`${at.x + dx},${at.y + dy}`);
+    }
+  }
+  if (built.fieldMap.id === MERU_MAP) {
+    for (const row of built.world.tiles) {
+      for (const tile of row) if (inMeruStationReserve(tile)) out.add(`${tile.x},${tile.y}`);
     }
   }
   return out;

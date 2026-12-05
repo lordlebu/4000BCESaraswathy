@@ -1,4 +1,5 @@
 import { MERU_BASE_CAMP, MERU_MAP } from './meru';
+import { meruEdgeAllowed } from '../world/meruTraversal';
 import { ARCHERY_POI } from './archeryGround';
 // Who else is on the road, and where they have got to.
 //
@@ -496,7 +497,7 @@ export function walkedRoad(
     const stops = stopsOf(traveller, asPlaced);
     if (stops.length < 2) continue;
     for (let i = 0; i < stops.length; i++) {
-      for (const p of wayBetween(world, stops[i]!, stops[(i + 1) % stops.length]!)) {
+      for (const p of wayBetween(world, stops[i]!, stops[(i + 1) % stops.length]!, fieldMapId)) {
         if (world.tiles[p.y]?.[p.x]?.road) out.add(`${p.x},${p.y}`);
       }
     }
@@ -535,13 +536,13 @@ export interface Whereabouts {
  */
 const paths = new WeakMap<World, Map<string, Point[]>>();
 
-export function wayBetween(world: World, from: Point, to: Point): Point[] {
+export function wayBetween(world: World, from: Point, to: Point, fieldMapId?: string): Point[] {
   let known = paths.get(world);
   if (!known) {
     known = new Map();
     paths.set(world, known);
   }
-  const key = `${from.x},${from.y}>${to.x},${to.y}`;
+  const key = `${fieldMapId === MERU_MAP ? "meru:" : ""}${from.x},${from.y}>${to.x},${to.y}`;
   const had = known.get(key);
   if (had) return had;
 
@@ -555,7 +556,8 @@ export function wayBetween(world: World, from: Point, to: Point): Point[] {
     // A road is a road because people walk it, so a traveller walking it is the reason it is there.
     // Eight against one is enough to pull a route onto a path that runs roughly the right way and
     // not enough to send somebody a long way round to find one.
-    (tile: Tile) => (tile.road ? 1 : 8)
+    (tile: Tile) => (tile.road ? 1 : 8),
+    fieldMapId === MERU_MAP ? meruEdgeAllowed : undefined
   );
   const full = [from, ...walked];
   known.set(key, full);
@@ -634,7 +636,8 @@ export function whereabouts(
   stops: readonly Point[],
   day: number,
   phase: number,
-  hours: Hours = COMMON_HOURS
+  hours: Hours = COMMON_HOURS,
+  fieldMapId?: string
 ): Whereabouts | null {
   if (stops.length < 2) return null;
 
@@ -642,7 +645,7 @@ export function whereabouts(
   const from = stops[leg]!;
   const to = stops[(leg + 1) % stops.length]!;
 
-  const way = wayBetween(world, from, to);
+  const way = wayBetween(world, from, to, fieldMapId);
   // Nowhere to walk: the two stops are the same tile, or nothing joins them. Standing at the first
   // is the honest answer -- better a person in a place than a person nowhere.
   if (way.length < 2) return { at: from, heading: null, resting: true, from, to };

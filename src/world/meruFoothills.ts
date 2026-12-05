@@ -1,13 +1,14 @@
 import { MERU_BASE_CAMP, MERU_MAP } from '../content/meru';
 import type { FieldMap, PointOfInterest } from '../content/places';
 import { campable } from '../content/encampments';
-import { THRESHOLDS } from './classify';
+import { band, THRESHOLDS } from './classify';
 import type { FieldMapWorld } from './fieldMap';
 import { generateWorld, isWalkable } from './generate';
 import { generateFromProfile, type MapProfile } from './mapProfile';
 import { findPath, pointKey, routeDistances } from './pathfind';
 import { crossingCost } from './routes';
 import { stampCamp } from './tableland';
+import { meruEdgeAllowed } from './meruTraversal';
 import type { BiomeId, Point, World } from './types';
 
 const base = { x: 24, y: 28 };
@@ -18,6 +19,30 @@ const westClearing = { x: 13, y: 24 };
 const eastClearing = { x: 35, y: 24 };
 
 export const MERU_CLEARINGS = [westClearing, eastClearing] as const;
+export const MERU_STATION_RESERVE = {
+  west: 13, east: 24, north: 30, south: 34,
+  approach: { x: 24, y: 29 }
+} as const;
+
+export function inMeruStationReserve({ x, y }: Point): boolean {
+  const { west, east, north, south, approach } = MERU_STATION_RESERVE;
+  return (x >= west && x <= east && y >= north && y <= south) || (x === approach.x && y === approach.y);
+}
+
+/** Keep an open, level site for a future station, including on existing review bakes. */
+export function reserveMeruStation(world: World): boolean {
+  let changed = false;
+  for (const row of world.tiles) {
+    for (const tile of row) {
+      if (!inMeruStationReserve(tile) || (tile.biome === 'plains' && band(tile.elevation) === 0)) continue;
+      tile.biome = 'plains';
+      tile.elevation = THRESHOLDS.HILLS - .07;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export const MERU_PROFILE = {
   id: MERU_MAP, generation: 1, width: 48, height: 36, palette: 'sage',
   anchors: {
@@ -92,14 +117,19 @@ function linkFoothills({ world }: FieldMapWorld): boolean {
       for (const point of [from, ...path]) atTile(world, point).road = true;
     }
   }
-  stampCamp(world, base, tile => tile.biome === 'plains' && !tile.road);
+  stampCamp(world, base, tile => tile.biome === 'plains' && !tile.road && !inMeruStationReserve(tile));
+  reserveMeruStation(world);
   return true;
 }
 
 function validateFoothills({ world, placed, unplaced }: FieldMapWorld): boolean {
-  const roadReach = routeDistances(world.tiles, world.width, world.height, base, tile => tile.road === true);
+  const roadReach = routeDistances(world.tiles, world.width, world.height, base,
+    tile => tile.road === true, undefined, meruEdgeAllowed);
   return !unplaced.length &&
     placed.every(({ poi, at }) => poi.terrain.includes(atTile(world, at).biome)) &&
+    !inMeruStationReserve(world.landmark) &&
+    placed.every(({ at }) => !inMeruStationReserve(at)) &&
+    world.tiles.every(row => row.every(tile => !inMeruStationReserve(tile) || (!tile.road && !tile.track))) &&
     [westHabitat, eastHabitat, lookout].every(p => roadReach.has(pointKey(p))) &&
     MERU_CLEARINGS.every((centre, index) =>
       roadReach.has(pointKey({ x: centre.x + (index === 0 ? 3 : -3), y: centre.y })) &&

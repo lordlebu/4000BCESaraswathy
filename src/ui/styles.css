@@ -832,6 +832,25 @@ button.ghost:hover:not(:disabled) {
   }
 }
 
+/* Short portrait screens need room for the wrapped action rail. Let the standing readouts
+   scroll when they grow, so the heading and the 44px action buttons stay on screen. */
+@media (orientation: portrait) and (max-width: 34rem) and (max-height: 680px) {
+  .dock[data-height='peek'][data-occupant='notes'] {
+    height: max(31dvh, 15rem);
+  }
+
+  .dock[data-height='peek'][data-occupant='notes'] .dock-body {
+    min-height: 1.5rem;
+  }
+
+  .dock[data-height='peek'][data-occupant='notes'] .standing-row {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 /* --- The standing row ------------------------------------------------------
  *
  * What is on this tile, as chips, at the height the walk is spent in. See `StandingRow.tsx` for why

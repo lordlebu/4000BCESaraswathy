@@ -3,6 +3,7 @@ import { worldStorageKey } from '../src/storageKeys';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
 import { examineFirst } from './context-event';
 import { step } from './walk';
+import { walkerIdle, type WalkerState } from './walkerIdle';
 
 const seed = 'foothills-review';
 const map = 'field_map_meru_foothills';
@@ -14,6 +15,9 @@ const bakeKey = worldStorageKey(reviewSeed, map);
 
 const place = (page: Page) => page.locator('.place h2');
 const read = (page: Page, key: string) => page.evaluate(k => localStorage.getItem(k), key);
+type Inspect = WalkerState & { screen: { x: number; y: number }; cell: number; travelled: number;
+  meru: { terrain: string; fogImages: number; headquarters: string; art: string } | null };
+const walker = (page: Page) => page.evaluate(() => (window as Window & { __walker?: () => Inspect }).__walker?.());
 
 async function approachHabitat(page: Page, habitat: string, name: string) {
   const raw = await read(page, bakeKey);
@@ -41,6 +45,8 @@ test('Meru review keeps the headquarters, habitat notes and ordinary journey sep
   await seedJourney(page, seed, { characterId: 'mithra', satchel: { item_reed_mat: 2 } });
   await page.goto(`${setup}&hour=10`);
   await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
+  await expect.poll(() => walker(page)).toMatchObject({ meru: { terrain: 'meru-foothill-terrain', fogImages: 1,
+    headquarters: 'meru:headquarters', art: 'meru:foothills-art' } });
   await page.screenshot({ path: info.outputPath('base-camp.png') });
   const ordinarySave = await read(page, ordinaryKey);
   const originalBake = await read(page, bakeKey);
@@ -73,16 +79,61 @@ test('Meru review keeps the headquarters, habitat notes and ordinary journey sep
   await expect(page.getByText('Meru Foothills', { exact: true })).toHaveCount(0);
 });
 
+test('Meru trail grades work by keyboard and tap after reload and the scar blocks a direct step', async ({ page }) => {
+  const foot = { x: 22, y: 26 };
+  const shelf = { x: 22, y: 25 };
+  await page.goto(`${setup}&hour=12&at=${foot.x},${foot.y}`);
+  await expect(page.locator('.journal h2')).toBeVisible({ timeout: 25_000 });
+  await step(page, 'ArrowUp');
+  await step(page, 'ArrowDown');
+  const originalBake = await read(page, bakeKey);
+  await page.reload();
+  await expect(page.locator('.journal h2')).toBeVisible({ timeout: 25_000 });
+  await page.waitForFunction(walkerIdle, foot, { timeout: 15_000 });
+
+  async function tapTile(target: typeof foot) {
+    const before = (await walker(page))!;
+    const box = (await page.locator('.map-surface canvas').boundingBox())!;
+    await page.mouse.click(box.x + before.screen.x + (target.x - before.x) * before.cell,
+      box.y + before.screen.y + (target.y - before.y - .5) * before.cell);
+    await page.waitForFunction(walkerIdle, target, { timeout: 15_000 });
+  }
+  await tapTile(shelf);
+  await tapTile(foot);
+  expect(await read(page, bakeKey)).toBe(originalBake);
+
+  const baked = JSON.parse(originalBake!) as { bands: string[]; flags: string[] };
+  // Find an actual north-facing cliff off the trail near the scar on this stored map.
+  const rim = [23, 24, 25, 22, 26].flatMap(x => [9, 8, 10, 7].map(y => ({ x, y })))
+    .find(({ x, y }) => baked.bands[y - 1]?.[x] === '2' && baked.bands[y]?.[x] === '1' &&
+      !(Number.parseInt(baked.flags[y]?.[x] ?? '0', 36) & 1));
+  expect(rim, 'the northern scar needs a real blocking edge').toBeTruthy();
+  await page.goto(`${setup}&hour=12&at=${rim!.x},${rim!.y}`);
+  await expect(page.locator('.journal h2')).toBeVisible({ timeout: 25_000 });
+  await page.waitForFunction(walkerIdle, rim!, { timeout: 15_000 });
+  const before = (await walker(page))!;
+  await page.keyboard.press('ArrowUp');
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await walker(page)).toMatchObject({ ...rim, travelled: before.travelled, moving: false, pending: false });
+});
+
 test.describe('portrait Meru review', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
 
   test('an off-path clearing is reachable and offers ordinary overnight shelter', async ({ page }, info) => {
+    await page.addInitScript(() => window.localStorage.setItem('varuna:showing', JSON.stringify({
+      readingSize: 'large', satchelRibbon: false
+    })));
     await page.goto(`${setup}&hour=10&at=poi_meru_east_clearing`);
     await expect(place(page)).toHaveText('East Path Clearing', { timeout: 25_000 });
     await page.screenshot({ path: info.outputPath('east-clearing-portrait.png') });
     await page.goto(`${setup}&hour=22&at=poi_meru_east_clearing`);
     await expect(place(page)).toHaveText('East Path Clearing', { timeout: 25_000 });
     await page.getByRole('button', { name: 'Leave', exact: true }).tap();
-    await expect(page.getByRole('button', { name: 'Make camp for the night' })).toBeEnabled();
+    const camp = page.getByRole('button', { name: 'Make camp for the night' });
+    await expect(camp).toBeEnabled();
+    await expect(camp).toBeInViewport({ ratio: 1 });
+    await camp.tap();
+    await expect(page.getByRole('button', { name: 'Sleep now', exact: true })).toBeVisible();
   });
 });

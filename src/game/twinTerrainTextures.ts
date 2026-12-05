@@ -70,6 +70,22 @@ function paintTerrainCell(ctx:CanvasRenderingContext2D,cell:TwinTerrainCell,p:Te
     }
     ctx.globalAlpha=1;
   }
+  if (cell.tones) paintTerrainTone(ctx, cell.tones);
+}
+
+function paintTerrainTone(ctx: CanvasRenderingContext2D, [nw, ne, sw, se]: NonNullable<TwinTerrainCell['tones']>) {
+  // Neighbouring cells sample the same corners. Broad palette shifts pass across cell borders.
+  for (let y = 0; y < PIXELS; y += 2) {
+    const v = y / (PIXELS - 2);
+    for (let x = 0; x < PIXELS; x += 2) {
+      const u = x / (PIXELS - 2);
+      const tone = (nw * (1 - u) + ne * u) * (1 - v) + (sw * (1 - u) + se * u) * v;
+      ctx.fillStyle = tone > 0 ? '#dfcc9e' : '#52684d';
+      ctx.globalAlpha = Math.abs(tone) * .057;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 const RELIEF_RAMP = {
