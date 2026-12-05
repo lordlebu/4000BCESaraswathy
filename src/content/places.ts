@@ -1,3 +1,4 @@
+import { MERU_MAP } from './meru';
 // Places, adapted out of the canon bundle.
 //
 // The sibling to `canon.ts`, which does the same job for species. Canon owns what places
@@ -294,7 +295,7 @@ export const givenNames: Readonly<Record<string, readonly string[]>> = Object.fr
 /** Region id to the landmass it is on. */
 const continentOf = new Map(raw.regions.map((r) => [r.id, r.continent ?? 'jambhudweepa']));
 
-export const fieldMaps: FieldMap[] = raw.field_maps.map((m) => ({
+const maps: FieldMap[] = raw.field_maps.map((m) => ({
   id: m.id,
   name: m.name,
   region: m.region,
@@ -371,7 +372,9 @@ export const npcs: Npc[] = raw.npcs.map((n) => ({
   drives: n.drives ?? null
 }));
 
-const mapsById = new Map(fieldMaps.map((m) => [m.id, m]));
+// Meru can be resolved by a development entry without appearing in the travel atlas.
+export const fieldMaps = maps.filter(map => map.id !== MERU_MAP);
+const mapsById = new Map(maps.map(m => [m.id, m]));
 const poisById = new Map(pointsOfInterest.map((p) => [p.id, p]));
 const npcsById = new Map(npcs.map((n) => [n.id, n]));
 

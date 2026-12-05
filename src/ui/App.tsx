@@ -1,3 +1,4 @@
+import { MERU_MAP, meruReviewSeed } from '../content/meru';
 import { expeditionLocksParty, underway, type ActiveExpedition } from '../content/expedition';
 import { expeditionAt } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -36,7 +37,7 @@ const RecordTabs = lazy(() => import('./Records'));
 const GoalsPanel = lazy(() => import('./GoalsPanel').then(module => ({ default: module.GoalsPanel })));
 
 import { met } from '../content/people';
-import { freshSeed, rememberSeed, seedFromUrl } from './seed';
+import { freshSeed, meruReviewEnabled, rememberSeed, seedFromUrl } from './seed';
 import { JourneySeed } from './journeySeed';
 import { settlingRoad } from '../content/settlingRoad';
 import { distinct, emptySatchel } from '../content/satchel';
@@ -129,11 +130,12 @@ import { Modal } from './Modal';
 const OPENING_PROLOGUE = fieldMaps.find((m) => m.prologue)?.prologue ?? null;
 
 function fieldMapFromUrl(saved?: string): string {
+  if (meruReviewEnabled() && fieldMap(MERU_MAP)) return MERU_MAP;
   const asked = new URLSearchParams(window.location.search).get('map')?.trim();
-  if (asked && fieldMap(asked)) return asked;
+  if (asked && asked !== MERU_MAP && fieldMap(asked)) return asked;
   // **Then the map the save was on**, so a reload without `?map=` no longer puts a traveller who
   // crossed to the Narmada back on Lothal. The address still wins: a link is a deliberate ask.
-  return saved && fieldMap(saved) ? saved : DEFAULT_FIELD_MAP;
+  return saved && saved !== MERU_MAP && fieldMap(saved) ? saved : DEFAULT_FIELD_MAP;
 }
 
 /**
@@ -764,7 +766,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     };
   }, [world, arrival]);
 
-  const generate = useCallback((next: string) => {
+  const generate = useCallback((requested: string) => {
+    const next = meruReviewEnabled() ? meruReviewSeed(requested) : requested;
     // A new map is a deliberate fresh start, so it must not inherit fog the player already lifted.
     discovered.current = [];
     // The collection is trip-scoped: a new world is a new walk, not a continuing album.

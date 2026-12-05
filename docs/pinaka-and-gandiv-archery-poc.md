@@ -70,6 +70,14 @@ The existing journey version and `harappa-workshop` save keys are unchanged. A s
 
 For elephantbird review, Lothal’s Camp in the Kilns to Kavik’s Tower is the leading candidate. Seven of the eight sampled seeds had a road of four to eight steps on permitted terrain. One had no continuous route. Vehicle clearance and campsite placement still need testing with the future rig. The game’s vehicle record describes a four-person, two-wheeled cart drawn by the coast-road Steppe-Plumed Elephantbird. Roadside and camp rendering currently use Twin Cities artwork. The existing Twin Cities Ostrich tram has six places and runs between Harappa Tram Yard and the Raised Brick Quarter. A future expedition can use the ordinary railway’s station, path and ride-cost rules. The road convoy does not board vehicles.
 
+## Soma expedition — Meru foothills review
+
+The revised milestone starts at Meru before any new transport. Start Vite and visit `/?meru=review&seed=foothills-review` to open the 48×36 field map at Mount Meru Base Camp. Review journeys use a separate seed namespace. The map has no ordinary travel link or published map coordinates. The elephantbird expedition and any expansion of the existing local railways are deferred.
+
+The protected east and west trails leave Base Camp, pass off-path clearings and meet at the lookout below the northern scar. The clearings use the existing overnight camp rules. One generated pilgrim walks between the camp stops using the existing NPC Factory and appearance journal. The foothills use the approved sage palette, terrain, felt shelters and camp markers. The place panels and west and east Field Diary observations use prose while new illustrations await artwork review. The living plant stays in lore while the placement, collection, party provisioning and ceremony are reviewed for Stage S3.
+
+The flora record describes a day and a night of effects. Ila relays three days from Guyuk. The historical Meru records also leave questions about the destruction of the north slope and the cause of the Shattering. These accounts remain available as written. The southern Aravali Rail-Head is the recommended connection for S4, after an accepted Soma round trip and separate canon approval for the inter-regional route and vehicle.
+
 ## Review
 
 The tracked four-direction Gorur Gari atlas rebuilds from the owner-approved transparent component sheet in `assets/source/expedition/`. Verify it with `python tools/build-expedition-vehicle.py --check`. The runtime layers keep the cart, ox, yoke, shafts, cargo and shadows independent. Side-view wheels use two pixel-snapped frames while the cart moves. The front and back views show the wheels edge-on.

@@ -1,4 +1,5 @@
 import { ARCHERY_POI } from '../src/content/archeryGround';
+import { MERU_MAP } from '../src/content/meru';
 import { discoveryEvent, subLocationEvent } from '../src/content/contextEvents';
 import { discoveries, offeredAt } from '../src/content/knowledge';
 import { emptyProgress } from '../src/journey';
@@ -18,7 +19,7 @@ import { homesteads } from '../src/content/homestead';
 import { gestureForProcess } from '../src/content/making-gestures';
 import { items, materials, recipes } from '../src/content/making';
 import { PAINTED_APPEARANCE } from '../src/content/npcAppearance';
-import { allNpcs, fieldMaps, poi, pointsOfInterest } from '../src/content/places';
+import { allNpcs, fieldMap, fieldMaps, poi, pointsOfInterest } from '../src/content/places';
 import { creatures, flora } from '../src/content/species';
 import { beatEvent, storylines } from '../src/content/storylines';
 import { atHour, isGeneratedTraveller, travellersOn } from '../src/content/travellers';
@@ -218,10 +219,16 @@ export function artworkCoverage(): VisualRequest[] {
   }
 
   const placeMaps = new Map(fieldMaps.flatMap(map => map.pointsOfInterest.map(id => [id, map.id] as const)));
+  // The development review has written place descriptions and field notes while its plates await review.
+  for (const place of fieldMap(MERU_MAP)?.pointsOfInterest ?? []) {
+    placeMaps.set(place, MERU_MAP);
+    add(`place:${place}`, placeBinding(place), { map: MERU_MAP });
+  }
   for (const row of diaryContentRequests()) {
     if (!row.event) continue;
     const subject = `${row.kind}:${row.place}:${row.id}${'rung' in row ? `:${row.rung}` : ''}`;
-    addEvent(row.event, subject, placeMaps.get(row.place), true);
+    const map = placeMaps.get(row.place);
+    addEvent(row.event, subject, map, map !== MERU_MAP);
   }
   for (const { id } of allNpcs()) {
     const name = portraitName(id);

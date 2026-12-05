@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.12.0",
+  "canon_version": "3.13.0",
   "discoveries": [
     {
       "id": "discovery_archive_baseline",
@@ -635,6 +635,42 @@
           "requires": [
             "word_kia_thal"
           ]
+        }
+      ]
+    },
+    {
+      "id": "discovery_meru_eastern_stalks",
+      "type": "discovery",
+      "name": "Stalks in the Eastern Shade",
+      "discipline": "botany",
+      "found_at": [
+        "poi_meru_east_habitat"
+      ],
+      "levels": [
+        {
+          "prompt": "Look along the shaded side of the break in the rock.",
+          "entry": "The same green joints show in a shaded crack. Here the stems lean out over the little soil the rock has held."
+        },
+        {
+          "entry": "Shade changes where the stems can be seen. The useful comparison is how little ground both sides have left for them."
+        }
+      ]
+    },
+    {
+      "id": "discovery_meru_western_stalks",
+      "type": "discovery",
+      "name": "Stalks on the Western Shelf",
+      "discipline": "botany",
+      "found_at": [
+        "poi_meru_west_habitat"
+      ],
+      "levels": [
+        {
+          "prompt": "Look into the shallow cracks where the loose stone comes to rest.",
+          "entry": "A few low green stalks rise from a crack in the open shelf. The sections meet at dark joints, and the plant has almost no leaves."
+        },
+        {
+          "entry": "There is more bare shelf than soil here. The shrubs are scattered where the stone has caught a little grit."
         }
       ]
     },

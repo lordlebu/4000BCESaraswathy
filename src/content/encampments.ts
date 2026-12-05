@@ -1,3 +1,4 @@
+import { MERU_MAP } from './meru';
 // Camps that come and go, where the roads do not reach.
 //
 // **The Settling In plan's Phase 3.** The owner: "for sections which do not have roads we will need
@@ -216,7 +217,7 @@ export function encampmentOn(
   places: readonly { poiId: string; at: Point }[],
   day: number
 ): Encampment | null {
-  if (day < FIRST_DAY) return null;
+  if (day < FIRST_DAY || fieldMapId === MERU_MAP) return null;
   const cycle = Math.floor(day / CYCLE_DAYS);
   const hash = (salt: string) => tileHash(world.seed, cycle, 0, `camp:${fieldMapId}:${salt}`);
   const from = cycle * CYCLE_DAYS + (hash('start') % (CYCLE_DAYS - STAY_DAYS + 1));

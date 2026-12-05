@@ -1,3 +1,4 @@
+import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -7,7 +8,7 @@ import { EnkiduView } from '../systems/EnkiduView';
 import { caravanCarriesEnkidu, caravanEnkiduPosition, ENKIDU_FOLLOWS, ENKIDU_ID, ENKIDU_JOINED } from '../../content/enkidu';
 import { loadJourney } from '../../save';
 import { TwinAmbienceView } from '../systems/TwinAmbienceView';
-import {bakeTwinTerrain} from '../twinTerrainTextures';
+import { bakeTerrainProfile, bakeTwinTerrain } from '../twinTerrainTextures';
 import {TWIN_TURF,type TwinTurf} from '../twinTerrain';
 import {railSpanWidth} from '../twinWalkway';
 import { addCourtyardShadow, addTwinStaticShadow, COURTYARD_SHADOW } from '../twinCourtyardShadow';
@@ -955,7 +956,17 @@ export class WorldScene extends Phaser.Scene {
     const requestedTurf=import.meta.env.DEV?new URLSearchParams(window.location.search).get('turf'):null;
     const turf:TwinTurf=requestedTurf&&Object.hasOwn(TWIN_TURF,requestedTurf)?requestedTurf as TwinTurf:'sage';
     const twinTerrain=this.world.twinRegion?bakeTwinTerrain(this,this.world,turf,this.twinScenery.relief):null;
-    if (twinTerrain) this.textures.get(twinTerrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const meruTerrain = this.fieldMapId === MERU_MAP ? bakeTerrainProfile(this, this.world, {
+      palette: TWIN_TURF.sage,
+      art: (_world, tile, variant) => {
+        const { key, frame } = this.groundArt(tile.biome, variant);
+        return { key, frame: frame ?? 0 };
+      },
+      highland: tile => tile.biome === 'plains' || tile.biome === 'hills' || tile.biome === 'mountains'
+    }, 'meru-foothill-terrain') : null;
+    const terrain = twinTerrain ?? meruTerrain;
+    if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
 
     for (let y = 0; y < height; y += 1) {
@@ -973,7 +984,7 @@ export class WorldScene extends Phaser.Scene {
         // about what the traveller is standing on -- see `placeholderTileKey`.
         const art = this.world.twinRegion ? twinGroundArt(this.world,tile,variant) : this.groundArt(tile.biome, variant);
         const tileSprite = this.add
-          .image(cx, cy, twinTerrain?.key??art.key, twinTerrain?.frames[y]![x]??art.frame)
+          .image(cx, cy, terrain?.key??art.key, terrain?.frames[y]![x]??art.frame)
           .setDisplaySize(TILE_SIZE,TILE_SIZE)
           .setDepth(DEPTH_TILE);
         tileRow.push(tileSprite);
@@ -986,7 +997,7 @@ export class WorldScene extends Phaser.Scene {
           .setAlpha(FOG_UNKNOWN)
           .setDepth(DEPTH_FOG);
         // Adjacent ground and fog quads need the same screen-pixel edges at fractional zoom.
-        if (twinTerrain) {
+        if (terrain) {
           tileSprite.setVertexRoundMode('full');
           fogSprite.setVertexRoundMode('full');
         }
@@ -2284,7 +2295,7 @@ export class WorldScene extends Phaser.Scene {
       // ring and nobody, which is why `isCamp` is not enough on its own any more: it covers both
       // and they are now two different nights.
       inPalace: here !== null && isGrand(here.poi),
-      inSettlement: here?.poi.kind === 'settlement',
+      inSettlement: here?.poi.kind === 'settlement' && here.poi.id !== MERU_BASE_CAMP,
       underRoof: (here?.poi.subLocations ?? []).length > 0,
       // Or beside a camp that is standing today: somebody else's fire, shared. Better than the
       // bedroll and below a roof -- the plan's Q11, and the camp rung `night.ts` already has.

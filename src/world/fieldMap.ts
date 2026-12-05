@@ -1,3 +1,5 @@
+import { MERU_MAP } from '../content/meru';
+import { buildMeruFoothills } from './meruFoothills';
 import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
 import { TWIN_MAP } from './twinCities';
 import { buildHybridTwinCities } from './twinHybrid';
@@ -619,6 +621,9 @@ export interface BuildOptions {
  * sees has to pass the seed a player has.**
  */
 export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): FieldMapWorld {
+  if (fieldMap.id === MERU_MAP) {
+    return buildMeruFoothills(fieldMap, options.seed ?? fieldMap.id, poisOn(fieldMap.id));
+  }
   if (fieldMap.id === TWIN_MAP) {
     const places = poisOn(fieldMap.id);
     const built = buildHybridTwinCities(fieldMap, options.seed ?? fieldMap.id, places.filter(poi => poi.id !== ARCHERY_POI));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { events } from '../src/content/events';
+import { MERU_MAP } from '../src/content/meru';
 import { fieldMaps } from '../src/content/places';
 import { artNames } from '../src/ui/art';
 import { campRules, eventArtBinding, eventArtCandidates } from '../src/ui/eventArt';
@@ -11,11 +12,15 @@ import { artworkBacklog, artworkErrors, artworkReport } from '../tools/artwork-i
 import { artworkCoverage } from '../tools/diary-art-inventory';
 
 describe('artwork coverage through production resolvers', () => {
-  it('validates all five maps and every authored happening, including global ones', () => {
+  it('validates the public maps, the Meru review and every authored happening', () => {
     const requests = artworkCoverage();
     expect(artworkErrors(requests)).toEqual([]);
     const report = artworkReport(requests);
     for (const map of fieldMaps) expect(report.some(row => row.map === map.id), map.id).toBe(true);
+    const meru = report.filter(row => row.map === MERU_MAP && !row.subject.includes(':outcome:'));
+    expect(meru.filter(row => row.subject.startsWith('place:'))).toHaveLength(6);
+    expect(meru.filter(row => row.subject.startsWith('discovery:'))).toHaveLength(4);
+    expect(meru.every(row => row.state === 'text-only')).toBe(true);
     for (const event of events) expect(report.some(row => row.subject === `event:${event.id}`), event.id).toBe(true);
     expect(report.filter(row => row.state === 'pending').map(row => row.subject)).toEqual(Object.keys(artworkBacklog));
     expect(report.filter(row => row.subject.startsWith('discovery:')).length).toBeGreaterThan(0);

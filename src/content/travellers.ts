@@ -1,3 +1,4 @@
+import { MERU_BASE_CAMP, MERU_MAP } from './meru';
 import { ARCHERY_POI } from './archeryGround';
 // Who else is on the road, and where they have got to.
 //
@@ -295,10 +296,10 @@ function dealtNames(seed: string): Map<string, string> {
   const cached = dealt.get(seed);
   if (cached) return cached;
   const byCulture = new Map<string, string[]>();
-  for (const map of fieldMaps) {
-    for (const who of companyOn(map.id)) {
+  for (const mapId of [...fieldMaps.map(map => map.id), MERU_MAP]) {
+    for (const who of companyOn(mapId)) {
       const list = byCulture.get(who.culture) ?? [];
-      list.push(`${map.id}:${who.id}`);
+      list.push(`${mapId}:${who.id}`);
       byCulture.set(who.culture, list);
     }
   }
@@ -307,7 +308,10 @@ function dealtNames(seed: string): Map<string, string> {
     const names = givenNames[culture];
     if (!names || names.length < strangers.length) throw new Error(`Not enough names for ${culture} road company`);
     const taken = new Set<string>();
-    for (const key of [...strangers].sort()) {
+    const isMeru = (key: string) => key.startsWith(`${MERU_MAP}:`);
+    // Reserve the existing road names first, before dealing the foothill visitor.
+    const order = [...strangers.filter(key => !isMeru(key)).sort(), ...strangers.filter(isMeru)];
+    for (const key of order) {
       const free = names.filter((n) => !taken.has(n));
       const name = weightedPickFor(free, 'given-name', { x: 0, y: 0 }, seed ? `${seed}|${key}` : key, (n) => n, () => 1);
       if (!name) throw new Error(`No name dealt to ${key}`);
@@ -335,6 +339,7 @@ const CULTURE_OF_LANGUAGE: Record<string, StrangerCulture> = { kia: 'kia', maru:
  * placed by whom it travels with -- which is also what canon says of it.
  */
 function companyOn(fieldMapId: string): typeof COMPANY {
+  if (fieldMapId === MERU_MAP) return COMPANY.filter(member => member.id === 'company_pilgrim');
   const here = new Set(fieldMap(fieldMapId)?.pointsOfInterest ?? []);
   const counts: Partial<Record<StrangerCulture, number>> = {};
   for (const person of allNpcs()) {
@@ -429,7 +434,9 @@ export function travellersOn(fieldMapId: string, seed = ''): Traveller[] {
       ? places.filter(id => ![
         'poi_dune_windbreak', 'poi_reedwright_bank', 'poi_nesting_cove', 'poi_northwest_cave_camp', ARCHERY_POI
       ].includes(id))
-      : places;
+      : fieldMapId === MERU_MAP
+        ? places.filter(id => id === MERU_BASE_CAMP || poi(id)?.kind === 'travel_node')
+        : places;
     const company = companyOn(fieldMapId);
     const neighbours = (fieldMap(fieldMapId)?.neighbours ?? [])
       .flatMap((map) => COMPANY.map(({ id }) => `${map}:${id}`));
@@ -455,7 +462,7 @@ export function travellersOn(fieldMapId: string, seed = ''): Traveller[] {
         name: who.name,
         npcId: null,
         circuit,
-        conveyance: conveyanceFor(grounds),
+        conveyance: fieldMapId === MERU_MAP ? null : conveyanceFor(grounds),
         ...roster[index]!
       });
     }

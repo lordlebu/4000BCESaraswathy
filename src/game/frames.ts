@@ -1,3 +1,4 @@
+import { MERU_BASE_CAMP } from '../content/meru';
 // Which frame of which sheet each thing is drawn with.
 //
 // Free of Phaser on purpose. `tileTextures.ts` cannot be imported under Node -- it pulls in the
@@ -630,7 +631,7 @@ export function placeFrame(poiId: string, kind?: string): number | null {
   // Drawing nothing was the first answer and `adapterCoverage` refused it, correctly: every place
   // has to be findable on the map, and "the yurts are its drawing" is true of the tiles and not of
   // the tile the traveller is walking towards.
-  if (poiId === 'poi_high_camp') return KIND_FRAMES.travel_node ?? null;
+  if (poiId === 'poi_high_camp' || poiId === MERU_BASE_CAMP) return KIND_FRAMES.travel_node ?? null;
 
   const index = PLACE_ORDER.indexOf(poiId);
   if (index >= 0) return index;

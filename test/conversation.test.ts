@@ -25,6 +25,7 @@ import {
 } from '../src/journey';
 import { fieldMap, fieldMaps, npc, npcsAt, poisOn } from '../src/content/places';
 import { discoveries, vocabulary } from '../src/content/knowledge';
+import { MERU_MAP } from '../src/content/meru';
 import { emptySatchel } from '../src/content/satchel';
 import { make, makeableNow, openGround } from '../src/content/crafting';
 import { gather } from '../src/content/gathering';
@@ -146,7 +147,7 @@ const SEEDS = ['lothal', 'narmada', 'dwarka', 'saraswati', 'varuna', 'tethys'];
  * identical things. Doing that per journey took this file from four seconds to over two
  * minutes, which is a long time to spend proving the same thing six times.
  */
-const MAPS = fieldMaps.map((m) => {
+const MAPS = [...fieldMaps, fieldMap(MERU_MAP)!].map((m) => {
   const here = new Set(poisOn(m.id).map((x) => x.id));
   return {
     climate: m.climate,
@@ -298,7 +299,7 @@ describe('the whole thing, without cheating', () => {
     }
   });
 
-  it('finishes every ladder in both slices', () => {
+  it('finishes every ladder across the public maps and the Meru review', () => {
     for (const seed of SEEDS) {
       const p = liveIt(seed, 3);
       for (const d of discoveries) {
