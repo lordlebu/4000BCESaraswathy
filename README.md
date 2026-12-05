@@ -89,11 +89,11 @@ The browser suite needs `npx playwright install chromium` once.
 ## World content
 
 The flora and fauna canon lives in the **SouthOfTethys** repository, not here — 235 fauna and 113
-flora among 603 entities, alongside the field maps, discoveries, questions, people, happenings, sayings, storylines and vocabulary
+flora among 613 entities, alongside the field maps, discoveries, questions, people, happenings, sayings, storylines and vocabulary
 the game is made of. **Making is the game's own**: materials, items, recipes, vehicles and the
 homesteads live in `data/making/`, edited here, since the owner moved them out of canon on
 2 October 2026 so the lore gives the world its context and the game does its own arithmetic. [docs/bestiary.md](docs/bestiary.md) is the prose document those species were
-originally extracted from, kept for provenance; it is no longer upstream of anything. 348 species across eight
+originally extracted from, kept for provenance; it is no longer upstream of anything. 348 species across nine
 regions, from the Saraswati deltas to the Asura-tainted horrors.
 
 `data/canon/` is **generated** by `utils/export_canon_bundle.py` in the canon repository and must
