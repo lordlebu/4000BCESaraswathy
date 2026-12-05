@@ -152,6 +152,19 @@ had merged. Commits were orphaned twice by pushing to a branch whose pull reques
 merged, and this week a merged branch name was reused for a second pull request (#218 then #219).
 Canon now has a push gate that refuses the broken case; the game still does not.
 
+### Meru implementation handoff
+
+On 5 December 2026, [PR #298](https://github.com/lordlebu/4000BCESaraswathy/pull/298) merged the
+original Stage S2 tree. The approved S2B and S2C code and artwork still existed only in the local
+working directory. Comparing the merged tree with the PR head exposed the gap.
+[PR #299](https://github.com/lordlebu/4000BCESaraswathy/pull/299) recovered all 21 files from that
+working tree on a fresh branch from main, with their bytes verified against the originals.
+
+Both repositories now require a handoff to reconcile the approved work with the published PR
+diff, verify push and PR CI on the exact head, and confirm the approved changes in main after
+merge. Artwork previews, local integration and published production integration are reported as
+distinct states. The checklist lives in [AGENTS.md](../AGENTS.md#implementation-handoff-integrity).
+
 **The two big files kept growing.** Every plan since August promised new work would go into its own
 modules rather than `App.tsx` and `WorldScene.ts`. During Settling In, `App.tsx` still grew from
 1,654 lines to 2,168, and `WorldScene.ts` from 2,680 to 2,995. The rules themselves did go into
