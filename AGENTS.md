@@ -61,6 +61,28 @@ URL and verified state (open, merged, closed unmerged, or unknown). A compare li
 only when PR creation is unavailable, and only after the branch exists remotely. Do not merge
 merely because work was pushed or checks passed. At the next session, verify the status again.
 
+## Implementation handoff integrity
+
+Before recommending a merge for any milestone, inspect modified, staged, untracked and relevant
+ignored production files. Confirm the intended commit includes every approved implementation
+change and tracks every required production asset. Check for milestone-critical work that exists
+only locally. Preserve unpublished work and reuse approved art. Commit and push the complete
+approved implementation, then open or update the PR using the branch workflow above.
+
+Verify that local HEAD, the remote branch HEAD and the PR head SHA match. Inspect the actual PR
+diff for the approved code and assets. Verify that both required CI runs (push and pull request)
+passed on that exact head. Report **NOT READY TO MERGE** when CI is pending, any approved work
+remains unpublished or any check is unverified or failed. For artwork, distinguish standalone
+previews, local integration and published production integration. Local-only work is never
+merge-ready.
+
+Every final implementation handoff includes the PR URL, exact local HEAD and remote PR head SHA,
+working-tree status, confirmation that all approved production assets are tracked, CI status on
+that head, any outstanding local or unpublished changes, and an explicit merge recommendation.
+After the owner merges, verify the approved changes in the resulting `main` tree, including after
+a squash merge. Confirm main CI and deployment where applicable before beginning the next
+milestone. See [the Meru incident](docs/retrospective.md#meru-implementation-handoff).
+
 ## Preserve the game's decisions
 
 - Mixed art forms are deliberate. Inspect the actual element and its approved references before
