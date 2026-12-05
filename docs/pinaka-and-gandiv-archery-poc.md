@@ -86,6 +86,22 @@ The surface retains the Windward Cave approach of seeded ground variation, blend
 
 Meru’s small shade mask uses a terrain-shaped contour within the original visible, remembered and undiscovered cells. It preserves the existing visibility radius, road reveal, discovery and saved exploration. The short portrait dock scrolls standing readouts to make room for pinned 44px actions.
 
+### Stage S3A — Invitation, preparation and departure
+
+Speak to Ila at The Quiet Atelier or The Rail-Head, then assemble the persistent expedition party
+at The Rail-Head. Commit one prepared food per member and one water skin. A reed mat is optional.
+The shared starter issue remains available once per journey. The narrated foot profile advances
+the journey clock by five in-game days per leg. This is compressed gameplay time. The owner
+placed Aravali in northern Jambhudweep, Narmada in the central region and Meru south of the
+midpoint. The twelve-hour rail target remains provisional for separate S4 approval.
+
+The saved trip keeps a pending leg until the destination scene confirms the intended arrival POI.
+Skip and Continue settle the same transaction. Reload can resume narration or restore the
+committed location. Production uses the ordinary journey seed and preserves fog for both maps.
+The party stays at Base Camp while the player explores. A safe return refunds committed supplies
+and records an incomplete visit. Expedition camping, specimen collection, the Three Pressings
+and the railway are later gates.
+
 ## Review
 
 The tracked four-direction Gorur Gari atlas rebuilds from the owner-approved transparent component sheet in `assets/source/expedition/`. Verify it with `python tools/build-expedition-vehicle.py --check`. The runtime layers keep the cart, ox, yoke, shafts, cargo and shadows independent. Side-view wheels use two pixel-snapped frames while the cart moves. The front and back views show the wheels edge-on.

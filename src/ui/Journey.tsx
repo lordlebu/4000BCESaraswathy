@@ -110,18 +110,22 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
           </>
         )}
 
-        <footer className="opening-foot">
-          <button type="button" className="opening-skip" onClick={onDone}>
-            Skip
-          </button>
-          <span className="opening-count" aria-hidden="true">
-            {cards.length > 1 && cards.map((c, i) => <i key={c} data-on={i <= at} />)}
-          </span>
-          <button type="button" ref={next} className="opening-next" onClick={onward}>
-            {last ? 'Step down' : 'Continue'}
-          </button>
-        </footer>
+        <JourneyCardControls at={at} count={cards.length} onSkip={onDone}
+          onNext={onward} nextLabel={last ? 'Step down' : 'Continue'} nextRef={next} />
       </section>
     </Modal>
   );
+}
+
+export function JourneyCardControls({ at, count, onSkip, onNext, nextLabel, nextRef }: {
+  at: number; count: number; onSkip: () => void; onNext: () => void;
+  nextLabel: string; nextRef?: React.Ref<HTMLButtonElement>;
+}) {
+  return <footer className="opening-foot">
+    <button type="button" className="opening-skip" onClick={onSkip}>Skip</button>
+    <span className="opening-count" aria-hidden="true">
+      {count > 1 && Array.from({ length: count }, (_, index) => <i key={index} data-on={index <= at} />)}
+    </span>
+    <button type="button" ref={nextRef} className="opening-next" onClick={onNext}>{nextLabel}</button>
+  </footer>;
 }

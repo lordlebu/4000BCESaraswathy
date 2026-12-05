@@ -8,6 +8,7 @@ const phases = ['preparing', 'outbound', 'arrived', 'returning', 'returned', 're
 export const MAX_EXPEDITION_ROUTE = 64;
 
 export interface ActiveExpedition {
+  kind?: 'vehicle';
   id: string;
   origin: string;
   destination: string;
@@ -34,16 +35,16 @@ export const expeditionLocksParty = (trip?: ActiveExpedition) => underway(trip) 
 export const partyFitsTransport = (members: number, transport: ExpeditionTransport) =>
   members >= 2 && members <= 4 && members <= (transport.vehicle.capacity ?? 0);
 
-export function requiredCargo(definition: ExpeditionDefinition, members: number): Satchel {
+export function requiredCargo(definition: Pick<ExpeditionDefinition, 'supplies'>, members: number): Satchel {
   return Object.fromEntries(definition.supplies.map(({ id, quantity }) => [id, quantity === 'party' ? members : quantity]));
 }
 
-export function provisioned(definition: ExpeditionDefinition, cargo: Satchel, members: number) {
+export function provisioned(definition: Pick<ExpeditionDefinition, 'supplies'>, cargo: Satchel, members: number) {
   return Object.entries(requiredCargo(definition, members)).every(([id, quantity]) => count(cargo, id) >= quantity);
 }
 
 export function prepareExpedition(definition: ExpeditionDefinition, vehicle: string, route: readonly Point[],
-  previous?: ActiveExpedition): ActiveExpedition {
+  previous?: Pick<ActiveExpedition, 'issued'>): ActiveExpedition {
   return { id: definition.id, origin: definition.origin.poi, destination: definition.destination.poi,
     vehicle, phase: 'preparing', route, checkpoint: 0, cargo: {},
     issued: previous?.issued ?? false, delivered: false };
@@ -52,7 +53,12 @@ export function prepareExpedition(definition: ExpeditionDefinition, vehicle: str
 export function issueExpeditionSupplies(trip: ActiveExpedition, satchel: Satchel, members: number) {
   const resolved = resolveExpedition(trip);
   if (trip.phase !== 'preparing' || trip.issued || !resolved || !partyFitsTransport(members, resolved.transport)) return null;
-  for (const [id, quantity] of Object.entries(requiredCargo(resolved.definition, members))) {
+  return grantExpeditionSupplies(trip, satchel, requiredCargo(resolved.definition, members));
+}
+
+export function grantExpeditionSupplies<T extends { issued: boolean }>(trip: T, satchel: Satchel, supplies: Satchel) {
+  if (trip.issued) return null;
+  for (const [id, quantity] of Object.entries(supplies)) {
     if (!Number.isSafeInteger(count(satchel, id) + quantity)) return null;
     satchel = add(satchel, id, quantity);
   }
@@ -60,8 +66,12 @@ export function issueExpeditionSupplies(trip: ActiveExpedition, satchel: Satchel
 }
 
 export function transferCargo(trip: ActiveExpedition, satchel: Satchel, id: string, amount: number) {
-  if (trip.phase !== 'preparing' || !resolveExpedition(trip)?.definition.supplies.some(row => row.id === id) ||
-      !Number.isSafeInteger(amount) || amount === 0) return null;
+  if (trip.phase !== 'preparing' || !resolveExpedition(trip)?.definition.supplies.some(row => row.id === id)) return null;
+  return moveExpeditionSupplies(trip, satchel, id, amount);
+}
+
+export function moveExpeditionSupplies<T extends { cargo: Satchel }>(trip: T, satchel: Satchel, id: string, amount: number) {
+  if (!Number.isSafeInteger(amount) || amount === 0) return null;
   const from = amount > 0 ? satchel : trip.cargo;
   const to = amount > 0 ? trip.cargo : satchel;
   const quantity = Math.abs(amount);
@@ -78,12 +88,27 @@ export function deliverCargo(trip: ActiveExpedition): ActiveExpedition {
 }
 
 export function settleExpedition(trip: ActiveExpedition, satchel: Satchel) {
-  for (const [id, quantity] of Object.entries(trip.cargo)) {
+  const refunded = refundExpeditionSupplies(trip.cargo, satchel);
+  if (!refunded) return null;
+  return { trip: { ...trip, phase: 'returned' as const, checkpoint: 0, route: [], cargo: {}, camp: undefined,
+    recoveryAfterDeparture: undefined }, satchel: refunded };
+}
+
+export function refundExpeditionSupplies(cargo: Satchel, satchel: Satchel) {
+  for (const [id, quantity] of Object.entries(cargo)) {
     if (!Number.isSafeInteger(count(satchel, id) + quantity)) return null;
     satchel = add(satchel, id, quantity);
   }
-  return { trip: { ...trip, phase: 'returned' as const, checkpoint: 0, route: [], cargo: {}, camp: undefined,
-    recoveryAfterDeparture: undefined }, satchel };
+  return satchel;
+}
+
+export function readExpeditionCargo(value: unknown): Satchel {
+  const cargo: Satchel = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return cargo;
+  for (const [key, quantity] of Object.entries(value)) {
+    if (Number.isSafeInteger(quantity) && quantity > 0 && (item(key) || material(key))) cargo[key] = quantity;
+  }
+  return cargo;
 }
 
 export function readActiveExpedition(value: unknown): ActiveExpedition | undefined {
@@ -97,10 +122,7 @@ export function readActiveExpedition(value: unknown): ActiveExpedition | undefin
   const resolved = resolveExpedition(identity);
   const phase = saved.phase === 'returned' ? 'returned'
     : resolved && saved.phase && phases.includes(saved.phase) ? saved.phase : 'recovery';
-  const cargo: Satchel = {};
-  if (phase !== 'returned') for (const [key, quantity] of Object.entries(saved.cargo ?? {})) {
-    if (Number.isSafeInteger(quantity) && quantity > 0 && (item(key) || material(key))) cargo[key] = quantity;
-  }
+  const cargo = phase === 'returned' ? {} : readExpeditionCargo(saved.cargo);
   const issued = saved.issued === true;
   if (phase === 'recovery' && !Object.values(identity).some(Boolean) && !Object.keys(cargo).length && !issued) return;
 

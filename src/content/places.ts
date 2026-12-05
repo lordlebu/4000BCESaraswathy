@@ -218,6 +218,14 @@ export interface Line {
   costs: string | null;
 }
 
+export interface SomaDialogue {
+  invitation: string;
+  meru: string;
+  preparation: string;
+  outbound: readonly string[];
+  inbound: readonly string[];
+}
+
 export interface Npc {
   culture?: string;
   tradeLanguages?: string[];
@@ -243,6 +251,7 @@ export interface Npc {
   knows: string[];
   /** In canon order. This is the only route by which a word can be learned. */
   lines: Line[];
+  somaExpedition?: SomaDialogue;
   /**
    * The craft they drive on its round, a vehicle id, or null. Canon's `drives`: Sudama drives the
    * Sinauli wagon for Jarro, and is met on it rather than standing anywhere (`foundAt` is empty).
@@ -268,6 +277,7 @@ interface RawNpc {
   trade_languages?: string[];
   id: string; name: string; role?: string; sex?: string; found_at?: string[]; would_settle?: boolean;
   language?: string; knows?: string[]; drives?: string;
+  soma_expedition?: SomaDialogue;
   lines?: { text: string; requires?: string[]; gives?: string[]; costs?: string; requires_flags?: string[]; excludes_flags?: string[] }[];
 }
 
@@ -369,6 +379,7 @@ export const npcs: Npc[] = raw.npcs.map((n) => ({
     ...(l.requires_flags ? {requiresFlags:l.requires_flags} : {}),
     ...(l.excludes_flags ? {excludesFlags:l.excludes_flags} : {})
   })),
+  ...(n.soma_expedition ? { somaExpedition: n.soma_expedition } : {}),
   drives: n.drives ?? null
 }));
 

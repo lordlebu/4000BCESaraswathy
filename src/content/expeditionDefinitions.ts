@@ -1,4 +1,5 @@
 import { ARCHERY_POI } from './archeryGround';
+import { MERU_BASE_CAMP, MERU_MAP } from './meru';
 import { vehicles } from './making';
 
 export interface ExpeditionPlace {
@@ -43,7 +44,16 @@ export const HARAPPA_WORKSHOP = {
   destinationScenery: 'workshop'
 } as const satisfies ExpeditionDefinition;
 
-export const expeditionDefinitions: readonly ExpeditionDefinition[] = [HARAPPA_WORKSHOP];
+export const SOMA_EXPEDITION = {
+  id: 'meru-soma',
+  name: 'The Soma Expedition',
+  origin: { map: 'field_map_aravali', poi: 'poi_rail_head', name: 'The Rail-Head' },
+  destination: { map: MERU_MAP, poi: MERU_BASE_CAMP, name: 'Mount Meru Base Camp' },
+  mode: 'regional-transfer'
+} as const;
+
+export const expeditionDefinitions: readonly (ExpeditionDefinition | typeof SOMA_EXPEDITION)[] =
+  [HARAPPA_WORKSHOP, SOMA_EXPEDITION];
 
 export interface ExpeditionTransport {
   vehicle: (typeof vehicles)[number];
@@ -63,13 +73,14 @@ export function expeditionTransport(id: string): ExpeditionTransport | undefined
 }
 
 export function expeditionAt(map: string, poi: string | null | undefined) {
-  return expeditionDefinitions.find(definition => definition.origin.map === map && definition.origin.poi === poi);
+  return expeditionDefinitions.find((definition): definition is ExpeditionDefinition =>
+    definition.mode !== 'regional-transfer' && definition.origin.map === map && definition.origin.poi === poi);
 }
 
 export function resolveExpedition(trip: { id: string; origin: string; destination: string; vehicle: string }) {
   const definition = expeditionDefinitions.find(candidate => candidate.id === trip.id);
   const transport = expeditionTransport(trip.vehicle);
-  if (definition && transport && definition.mode === transport.mode &&
+  if (definition && definition.mode !== 'regional-transfer' && transport && definition.mode === transport.mode &&
       definition.origin.poi === trip.origin && definition.destination.poi === trip.destination &&
       definition.vehicles.includes(trip.vehicle)) return { definition, transport };
 }

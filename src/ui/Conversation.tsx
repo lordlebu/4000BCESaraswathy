@@ -213,6 +213,7 @@ export interface ConversationProps {
    * asking opened a card instead; `hint`, when there is one, is said plainly under the answer.
    */
   asks?: Ask[];
+  somaInvitation?: { accepted: boolean; accept: () => void };
 }
 
 export interface Ask {
@@ -229,6 +230,7 @@ export function Conversation({
   onListen,
   onClose,
   asks = [],
+  somaInvitation,
   flags = []
 }: ConversationProps) {
   const person = npc(npcId);
@@ -239,6 +241,12 @@ export function Conversation({
   // Canon and the save can disagree after a bundle changes, and a conversation with nobody is
   // better closed than rendered blank.
   if (!person) return null;
+
+  const soma = somaInvitation && person.somaExpedition;
+  const questions = soma ? [...asks,
+    { label: 'Ask about Mount Meru', onAsk: () => soma.meru },
+    { label: 'Ask about preparation', onAsk: () => soma.preparation }
+  ] : asks;
 
   return (
     <section className="conversation" aria-live="polite">
@@ -267,7 +275,13 @@ export function Conversation({
 
       <Person person={person} progress={progress} satchel={satchel} onListen={onListen} flags={flags} />
 
-      {asks.map((ask) => (
+      {soma && !somaInvitation.accepted && <section className="conversation-ask" aria-label="Soma expedition invitation">
+        <p>{soma.invitation}</p>
+        <button type="button" className="offer" onClick={somaInvitation.accept}>Accept the expedition</button>
+        <button type="button" className="offer" onClick={onClose}>Defer the invitation</button>
+      </section>}
+
+      {questions.map((ask) => (
         <div key={ask.label} className="conversation-ask">
           {said[ask.label] ? (
             <>

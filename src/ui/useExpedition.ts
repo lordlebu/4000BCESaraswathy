@@ -3,6 +3,7 @@ import {
   issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, transferCargo,
   underway, type ActiveExpedition
 } from '../content/expedition';
+import { regionalExpedition, vehicleExpedition, type ExpeditionRecord } from '../content/somaExpedition';
 import { expeditionAt, resolveExpedition } from '../content/expeditionDefinitions';
 import { acceptsExpeditionCommit } from '../content/expeditionCamp';
 import { finishExpeditionJourney } from '../content/expeditionDiary';
@@ -18,7 +19,7 @@ import type { Point, World } from '../world/types';
 export function useExpedition({
   record, party, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
 }: {
-  record: RefObject<ActiveExpedition | undefined>;
+  record: RefObject<ExpeditionRecord | undefined>;
   party: RefObject<ExpeditionParty | undefined>;
   latest: RefObject<{ satchel: Satchel; diaryEvents: readonly DiaryEventEntry[]; fieldMapId: string;
     world: World | null; poiId: string | null }>;
@@ -33,18 +34,18 @@ export function useExpedition({
   const session = useRef(0);
   const request = useRef(0);
   const launching = useRef(false);
-  const [trip, setTrip] = useState(record.current);
+  const [trip, setTrip] = useState(vehicleExpedition(record.current));
   const [preparing, setPreparing] = useState(false);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<TravelView | null>(null);
   const [checked, setChecked] = useState<{ world: World; route: readonly Point[]; hours: number }>();
   const routeUsable = Boolean(checked && checked.world === latest.current.world && checked.route === trip?.route);
-  const reset = useCallback((next: ActiveExpedition | undefined) => {
+  const reset = useCallback((next: ExpeditionRecord | undefined) => {
     session.current++;
     request.current++;
     launching.current = false;
     record.current = next;
-    setTrip(next);
+    setTrip(vehicleExpedition(next));
     setPreparing(false);
     setChecked(undefined);
   }, [record]);
@@ -86,7 +87,7 @@ export function useExpedition({
       if (failed) onFailure('The expedition could not open. Try resuming from its departure point.');
     };
     const checkpoint = ({ trip: next, elapsed, session: source, members }: GameToUi['expedition-checkpoint']) => {
-      const current = record.current;
+      const current = vehicleExpedition(record.current);
       if (!current || source !== session.current || !acceptsExpeditionCommit(current, next, elapsed)) return;
       travelled.current += elapsed;
       if (next.phase === 'returned') {
@@ -107,8 +108,10 @@ export function useExpedition({
   }, [commit, travelled, record, onFailure, settle]);
 
   const prepare = async () => {
-    const current = record.current;
-    if (launching.current || open || current?.phase === 'recovery') return;
+    const current = vehicleExpedition(record.current);
+    if (launching.current || open || regionalExpedition(record.current) && record.current.phase !== 'returned' ||
+        current?.phase === 'recovery') return;
+    const previous = record.current;
     const { fieldMapId: map, poiId, world } = latest.current;
     const definition = expeditionAt(map, poiId);
     if (!definition || !world) return;
@@ -123,10 +126,10 @@ export function useExpedition({
         import('../world/expeditionRoute'), import('../world/expeditionTransport')
       ]);
       if (token !== request.current || latest.current.world !== world || latest.current.poiId !== poiId ||
-          latest.current.fieldMapId !== map || record.current !== current) return;
+          latest.current.fieldMapId !== map || record.current !== previous) return;
       const resuming = underway(current);
       const next = current && current.phase !== 'returned'
-        ? current : prepareExpedition(definition, definition.vehicles[0]!, [], current);
+        ? current : prepareExpedition(definition, definition.vehicles[0]!, [], previous);
       const plan = roadExpedition(next);
       const tripToCheck = !resuming && plan ? {
         ...next, route: expeditionRoute(definition, plan.transport, map, world, places.current)
@@ -149,22 +152,24 @@ export function useExpedition({
   return {
     hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
     cancel() {
-      const current = record.current;
+      const current = vehicleExpedition(record.current);
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;
       setPreparing(false);
     },
     load(id: string, amount: number) {
-      if (!record.current) return;
-      const result = transferCargo(record.current, latest.current.satchel, id, amount);
+      const current = vehicleExpedition(record.current);
+      if (!current) return;
+      const result = transferCargo(current, latest.current.satchel, id, amount);
       if (result) commit(result.trip, result.satchel);
     },
     issue() {
-      if (!record.current || !party.current) return;
-      const result = issueExpeditionSupplies(record.current, latest.current.satchel, 2 + party.current.recruits.length);
+      const current = vehicleExpedition(record.current);
+      if (!current || !party.current) return;
+      const result = issueExpeditionSupplies(current, latest.current.satchel, 2 + party.current.recruits.length);
       if (result) commit(result.trip, result.satchel);
     },
     depart() {
-      const current = record.current;
+      const current = vehicleExpedition(record.current);
       if (current?.phase !== 'preparing' || !party.current || !routeUsable || current.route !== checked?.route) return;
       const resolved = resolveExpedition(current);
       const members = 2 + party.current.recruits.length;
@@ -176,7 +181,7 @@ export function useExpedition({
       launch(next, party.current);
     },
     async recover() {
-      const current = record.current;
+      const current = vehicleExpedition(record.current);
       if (!current || current.phase !== 'recovery' && !underway(current)) return;
       const resolved = resolveExpedition(current);
       if (current.phase !== 'recovery' && routeUsable && party.current && resolved &&
