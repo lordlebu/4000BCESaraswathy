@@ -244,6 +244,8 @@ export function stationsAt(poi: PointOfInterest): Station[] {
       if (role.includes(word)) here.add(id);
     }
   }
+  // Neither of Meru’s dry roadside clearings has a place to launch a boat.
+  if (poi.id === 'poi_meru_east_clearing' || poi.id === 'poi_meru_west_clearing') here.delete('slip');
   return STATIONS.filter((s) => here.has(s.id));
 }
 

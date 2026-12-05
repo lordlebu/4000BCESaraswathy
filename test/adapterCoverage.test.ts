@@ -103,7 +103,7 @@ const COVERAGE: Record<string, Coverage> = {
   'places.npcs': {
     // `drives`: the craft somebody drives on its round -- Sudama and the Sinauli wagon -- read by
     // `places.driverOf` to name the driver on the card that meets it.
-    adapted: ['id', 'name', 'role', 'sex', 'found_at', 'would_settle', 'language', 'culture', 'trade_languages', 'knows', 'lines', 'drives'],
+    adapted: ['id', 'name', 'role', 'sex', 'found_at', 'would_settle', 'language', 'culture', 'trade_languages', 'knows', 'lines', 'drives', 'soma_expedition'],
     skipped: [...EDITORIAL,
       // Which canon character this person descends from. Lineage is book material.
       'descended_from',

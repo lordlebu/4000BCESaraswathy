@@ -2600,6 +2600,21 @@
           "text": "Soma? Guyuk says it grew on Meru once, and now only in the stony ground below it. One cup and a carrier walks three days without bread or sleep. She says it is not a gift, it is a loan -- and the fourth day collects."
         }
       ],
+      "soma_expedition": {
+        "invitation": "Guyuk used to mark the north face on her maps. There is nothing to tend there now. A little still comes up below Meru, on the open shelf to the west and in the shade to the east. I’d like notes from both before anyone cuts a stalk. If we have leave to take one later, one will do. If you’ll go, bring your companions to the Rail-Head.",
+        "meru": "Start at Base Camp. The west shelf lies open to the wind. The eastern path keeps its shade. Take a separate page for each.",
+        "preparation": "Put by food for everyone and bring a water skin. A reed mat can come along if you have one.",
+        "outbound": [
+          "At The Rail-Head, Ila asks for notes from both sides of Meru.",
+          "The party walks south through Jambhudweep. The ground grows stonier as they reach the foothills.",
+          "The party arrives at Mount Meru Base Camp."
+        ],
+        "inbound": [
+          "The party gathers its supplies at Base Camp.",
+          "They retrace their way north through Jambhudweep.",
+          "The Rail-Head comes into view. The foothill work is still ahead."
+        ]
+      },
       "sex": "female"
     },
     {

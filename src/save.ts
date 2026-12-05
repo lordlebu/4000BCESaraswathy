@@ -6,7 +6,7 @@ import type { DiaryEventEntry, EventOrigin } from './content/diaryEvents';
 import { readEncounters, type EncounterState } from './content/encounterState';
 import { readNpcAppearances, type NpcAppearanceJournal } from './content/npcAppearance';
 import { readExpeditionParty, type ExpeditionParty } from './content/expeditionParty';
-import { readActiveExpedition, type ActiveExpedition } from './content/expedition';
+import { readExpeditionRecord, type ExpeditionRecord, type SomaFog } from './content/somaExpedition';
 import { JOURNEY_VERSION, journeyStorageKey as key } from './storageKeys';
 
 /** The current journey and its cached ground share a storage lifecycle. */
@@ -35,7 +35,8 @@ export interface Journey {
   returnToArcheryEntrance?: true;
   /** Absent until the player forms a party. Practice state stays in the range session. */
   expeditionParty?: ExpeditionParty;
-  activeExpedition?: ActiveExpedition;
+  activeExpedition?: ExpeditionRecord;
+  somaFog?: SomaFog;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -273,7 +274,11 @@ export function loadJourney(seed: string): Journey {
       fieldMapId: typeof parsed.fieldMapId === 'string' ? parsed.fieldMapId : undefined,
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
-      activeExpedition: readActiveExpedition(parsed.activeExpedition),
+      activeExpedition: readExpeditionRecord(parsed.activeExpedition),
+      somaFog: parsed.somaFog && {
+        field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
+        field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)
+      },
       discovered: readIds(parsed.discovered),
       reached: parsed.reached === true,
       collection: readCollection(parsed.collection),

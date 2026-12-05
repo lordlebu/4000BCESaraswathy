@@ -18,8 +18,20 @@ import type { JournalEntry } from '../content/journal';
 import type { Point, World } from '../world/types';
 import type { TravellerState } from '../content/travellers';
 
+export type RegionalArrival = {
+  fieldMapId: string;
+  arrivalPoi: string;
+  characterId: string;
+  discovered: string[];
+  travelled: number;
+};
+
+export type RegionalCrossing = RegionalArrival & { revision: number; from: RegionalArrival };
+
 /** Scene → React. */
 export interface GameToUi {
+  'regional-arrival': { revision: number; map: string; poi: string; discovered: string[]; travelled: number } |
+    { revision: number; failed: true };
   'expedition-status': TravelView;
   'expedition-visibility': { open: boolean; failed?: boolean };
   'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number; session: number; members?: string[] };
@@ -283,7 +295,8 @@ export interface UiToGame {
   /** Bed down for the night. Ignored unless standing at a camp after dark. */
   'camp': { hospitality?: string };
   /** Lay down a different field map. The overworld sends this. */
-  'travel-to': { fieldMapId: string; seed: string; ride?: number };
+  'travel-to': { fieldMapId: string; seed: string; ride?: number; regional?: RegionalCrossing };
+  'soma-gathering': { poi: string; party: ExpeditionParty } | null;
   'resume-journey': { seed: string; discovered: string[] };
   /**
    * How much of the canvas the overlays are covering, in CSS pixels.

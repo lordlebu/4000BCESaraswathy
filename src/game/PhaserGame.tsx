@@ -23,14 +23,15 @@ export interface PhaserGameProps {
   travelled?: number;
   /** The vehicles this journey has been lent, from the save's flags -- see `content/firsts.ts`. */
   lent?: string[];
+  arrivalPoi?: string;
 }
 
-export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelled = 0, lent = [] }: PhaserGameProps) {
+export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelled = 0, lent = [], arrivalPoi }: PhaserGameProps) {
   const container = useRef<HTMLDivElement>(null);
   // Held in a ref, not state: changing it must never trigger a render.
   const game = useRef<Phaser.Game | null>(null);
   // The first journey's data has to reach `create()`, but must not restart the scene afterwards.
-  const initial = useRef({ seed, discovered, fieldMapId, characterId, travelled, lent });
+  const initial = useRef({ seed, discovered, fieldMapId, characterId, travelled, lent, arrivalPoi });
 
   useEffect(() => {
     const node = container.current;

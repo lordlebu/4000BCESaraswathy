@@ -1,5 +1,9 @@
+import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
+import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
+import type { SomaActions, SomaView } from './SomaSession';
+import type { RegionalCrossing } from '../game/EventBus';
 import { MERU_MAP, meruReviewSeed } from '../content/meru';
-import { expeditionLocksParty, underway, type ActiveExpedition } from '../content/expedition';
+import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
 import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
@@ -31,6 +35,7 @@ import { isGeneratedTraveller, travellerAttributes, travellersOn } from '../cont
 import { SatchelStrip } from './SatchelStrip';
 import type { RecordTab } from './Records';
 const ExpeditionPreparation = lazy(() => import('./ExpeditionControls').then(module => ({ default: module.ExpeditionPreparation })));
+const SomaSession = lazy(() => import('./SomaSession').then(module => ({ default: module.SomaSession })));
 const ExpeditionTravelControls = lazy(() => import('./ExpeditionControls').then(module => ({ default: module.ExpeditionTravelControls })));
 const ArcheryControls = lazy(() => import('./ArcheryControls').then(module => ({ default: module.ArcheryControls })));
 const RecordTabs = lazy(() => import('./Records'));
@@ -188,7 +193,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const [archeryOpen, setArcheryOpen] = useState(false);
   const [archeryView, setArcheryView] = useState<RangeView | null>(null);
   const expedition = useRef(initialJourney.current.expeditionParty);
-  const activeExpedition = useRef<ActiveExpedition | undefined>(initialJourney.current.activeExpedition);
+  const activeExpedition = useRef<ExpeditionRecord | undefined>(initialJourney.current.activeExpedition);
   const [party, setParty] = useState(expedition.current);
   const returnToArchery = useRef(initialJourney.current.returnToArcheryEntrance);
   const flushJourney = useRef<() => void>(() => {});
@@ -219,7 +224,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const npcAppearances = useRef(initialJourney.current.npcAppearances ?? {});
   bindNpcAppearances(seed, npcAppearances.current);
   const updateParty = useCallback((change: ExpeditionChange, look?: NpcLook) => {
-    if (expeditionLocksParty(activeExpedition.current)) return false;
+    const trip = activeExpedition.current;
+    if (regionalExpedition(trip) ? trip.phase !== 'returned' : expeditionLocksParty(trip)) return false;
     const next = changeExpeditionParty(expedition.current, change);
     if (next === expedition.current) return false;
     if (change.type === 'invite' && look) rememberNpcAppearance(npcAppearances.current, change.id, look);
@@ -437,8 +443,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // being stood in, if any; a sub-location opens inside the place panel rather than here,
   // because going deeper into a ruin is not leaving it.
   // Read once, so the scene and React boot on the same map even if the address changes later.
-  const bootFieldMap = useRef(fieldMapFromUrl(initialJourney.current.fieldMapId));
-  const [fieldMapId, setFieldMapId] = useState(bootFieldMap.current);
+  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaResumePlace(initialJourney.current.activeExpedition));
+  const bootFieldMap = useRef(bootSoma.current?.map ?? fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
+  const committedMap = useRef(bootFieldMap.current);
+  const setFieldMapId = useCallback((map: string) => { committedMap.current = map; setFieldMap(map); }, []);
   // What this map has had drawn from it. Everything below reads `nodes` as before and never sees
   // another map's; `setNodes` writes back under the map that is under foot.
   const nodes = useMemo(() => nodesByMap[fieldMapId] ?? noNodes(), [nodesByMap, fieldMapId]);
@@ -542,6 +551,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const [navigation, setNavigation] = useState({ boat: false, afloat: false });
   const discovered = useRef<string[]>(initialJourney.current.discovered);
 
+  const somaFog = useRef(initialJourney.current.somaFog);
+  const somaInFlight = useRef<RegionalCrossing | undefined>(undefined);
+  const somaActions = useRef<SomaActions | null>(null);
+  const [soma, setSoma] = useState<SomaView>();
+
   useEffect(() => {
     const onWorldReady = ({ world: next, places }: GameToUi['world-ready']) => {
       fieldPlaced.current = places ?? [];
@@ -550,7 +564,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     const onTileEntered = (payload: Arrival) => {
       setArrival(payload);
       setMemory('');
-      travelledRef.current = payload.travelled;
+      if (!somaInFlight.current) travelledRef.current = payload.travelled;
+      somaActions.current?.leftOrigin(payload);
       const gate = fieldPlaced.current.find(place => place.poiId === rangeGateForMap(payload.fieldMapId))?.at;
       if (returnToArchery.current && (!gate || payload.at.x !== gate.x || payload.at.y !== gate.y)) {
         returnToArchery.current = undefined;
@@ -558,7 +573,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       }
     };
     const onJourneyChanged = ({ discovered: tiles }: GameToUi['journey-changed']) => {
-      discovered.current = tiles;
+      if (!somaInFlight.current) discovered.current = tiles;
       setSeenRevision((v) => v + 1);
     };
 
@@ -643,7 +658,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         progress,
         satchel: latest.current.satchel,
         nodesByMap,
-        fieldMapId,
+        fieldMapId: committedMap.current,
+        somaFog: somaFog.current,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
         activeExpedition: activeExpedition.current,
@@ -767,6 +783,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   }, [world, arrival]);
 
   const generate = useCallback((requested: string) => {
+    if (committedMap.current === MERU_MAP && !meruReviewEnabled()) {
+      setMemory('Return to The Rail-Head before changing journeys.');
+      return;
+    }
     const next = meruReviewEnabled() ? meruReviewSeed(requested) : requested;
     // A new map is a deliberate fresh start, so it must not inherit fog the player already lifted.
     discovered.current = [];
@@ -796,6 +816,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     bindNpcAppearances(next, npcAppearances.current);
     eventDays.current = loaded.eventDays ?? {};
     journeyFlags.current = loaded.flags ?? [];
+    somaFog.current = loaded.somaFog;
+    somaInFlight.current = undefined;
+    setSoma(undefined);
     // A new walk's day starts now, so its first night does not recount the old walk.
     morning.current = readingOf({
       progress: loaded.progress,
@@ -826,6 +849,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
    * exactly as changing the seed does.
    */
   const chooseCharacter = useCallback((next: string) => {
+    if (committedMap.current === MERU_MAP && !meruReviewEnabled()) return;
     setCharacterId(next);
     const url = new URL(window.location.href);
     url.searchParams.set('as', next);
@@ -1225,6 +1249,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn)?.id === expeditionTravel.trip.id;
     return [
+      ...(soma?.action ? [soma.action] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
         id: 'archery-ground',
         label: canResume ? 'Resume expedition' : 'Enter Archery Ground',
@@ -1343,7 +1368,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     setHappening,
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
-    expeditionTravel.prepare
+    expeditionTravel.prepare,
+    soma?.action
   ]);
 
   /**
@@ -1766,11 +1792,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {!atTheDoor && PhaserGame && (
         <PhaserGame
           seed={seed}
-          discovered={initialJourney.current.discovered}
+          discovered={bootSoma.current && bootSoma.current.map !== initialJourney.current.fieldMapId
+            ? initialJourney.current.somaFog?.[bootSoma.current.map] ?? [] : initialJourney.current.discovered}
           travelled={initialJourney.current.travelled}
           lent={lentVehicles(initialJourney.current.flags ?? [])}
           fieldMapId={bootFieldMap.current}
-          characterId={characterId}
+          characterId={bootSoma.current?.map === MERU_MAP ? somaController(characterId) : characterId}
+          arrivalPoi={bootSoma.current?.poi}
         />
       )}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
@@ -1785,6 +1813,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
 
+      {fieldSession && !meruReviewEnabled() && (fieldMapId === MERU_MAP || fieldMapId === SOMA_EXPEDITION.origin.map) &&
+        <Suspense fallback={null}><SomaSession key={journeyEpoch} actions={somaActions} report={setSoma}
+          ready={!atTheDoor && !titleUp && Boolean(arrival)} satchel={satchel} party={party}
+          world={world} map={fieldMapId} poi={standingOn}
+          scope={{ record: activeExpedition, party: expedition, flags: journeyFlags, fog: somaFog, latest,
+            discovered, travelled: travelledRef, flush: flushJourney, crossing, characterId, seed,
+            inFlight: somaInFlight, onSatchel: setSatchel, onRegion: setFieldMapId,
+            formParty: () => { updateParty({ type: 'form' }); }, onFailure: setMemory }} />
+        </Suspense>}
       {journey && fieldMap(journey.from) && fieldMap(journey.to) && (
         <Suspense fallback={<Modal open label="The road" onClose={stepDown}><p role="status">Taking the road…</p></Modal>}>
         <Journey
@@ -1842,6 +1879,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           // **A new walk is a new world** (the owner, 4 October 2026): starting over rolls a fresh
           // seed rather than wiping this one. Setting out for the first time keeps the seed the visit
           // arrived on -- a random one, or the one a shared link carried.
+          if (committedMap.current === MERU_MAP && !meruReviewEnabled()) {
+            setAtTheDoor(false);
+            setMemory('Return to The Rail-Head before starting another journey.');
+            return;
+          }
           const next = hasBegun(initialJourney.current) ? freshSeed() : seed;
           if (next !== seed) flushJourney.current();
           clearJourney(next);
@@ -1849,6 +1891,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           // A new walk starts where the address asks, else on the opening map -- never on the map
           // the old walk ended on.
           const map = fieldMapFromUrl();
+          bootSoma.current = undefined;
           bootFieldMap.current = map;
           setFieldMapId(map);
           const prologue = fieldMap(map)?.prologue ?? null;
@@ -1910,7 +1953,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         roster={roster}
         placeName={standingOn ? poi(standingOn)?.name ?? null : null}
         placeOpen={placeOpen}
-        onRecoverExpedition={expeditionTravel.trip?.phase === 'recovery' ? expeditionTravel.recover : undefined}
+        onRecoverExpedition={soma?.recover ?? (
+          expeditionTravel.trip?.phase === 'recovery' ? expeditionTravel.recover : undefined)}
         onTogglePlace={() => dispatch({ type: 'toggle-place' })}
       />
         {satchelRibbon && (
@@ -2188,6 +2232,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
                 traits: travellerTraits,
                 onListen: listen,
                 onClose: () => dispatch({ type: 'stop-talking' }),
+                somaInvitation: soma?.invitation,
                 asks
               }
             : null

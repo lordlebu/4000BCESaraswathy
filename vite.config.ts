@@ -119,6 +119,11 @@ export default defineConfig({
         manualChunks(id: string) {
           if (id.includes('node_modules/phaser')) return 'phaser';
           const path = id.replace(/\\/g, '/');
+          // The save reader preloads these small shared modules. Keep one compression dictionary
+          // for them while the expedition interface and its transaction code stay lazy.
+          if (/\/src\/content\/(meru|expedition|expeditionDefinitions|expeditionCamp|somaExpedition)\.ts$/.test(path)) {
+            return 'expedition-core';
+          }
           // Keep the runtime adapter with the data it adapts. Route splitting can otherwise name
           // it as a second `canon-*` chunk and, worse, make the app budget count transformed canon
           // separately from the canon payload that owns it.

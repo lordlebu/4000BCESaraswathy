@@ -1,3 +1,4 @@
+import { SomaGathering } from '../systems/SomaGathering';
 import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
@@ -56,6 +57,7 @@ import ropeUrl from '../../../assets/rope.png';
 import roadUrl from '../../../assets/road.png';
 import decorUrl from '../../../assets/decor.png';
 import trackUrl from '../../../assets/track.png';
+import type { RegionalCrossing } from '../EventBus';
 import { EventBus, type UiToGame } from '../EventBus';
 import {
   FEATURE_SHEET,
@@ -372,6 +374,8 @@ const STEP_KEYS: Record<string, [number, number]> = {
 };
 
 export interface WorldSceneData {
+  arrivalPoi?: string;
+  regional?: RegionalCrossing;
   seed: string;
   discovered?: string[];
   /**
@@ -471,6 +475,9 @@ export class WorldScene extends Phaser.Scene {
   /** The depth the crop was last set to, so a step's sixty updates set it once. */
   private cutDepth = 0;
   private fogSprites: Phaser.GameObjects.Image[][] = [];
+  private somaGathering?: SomaGathering;
+  private somaSeed = '';
+  private solidSomaScenery = new Set<string>();
   private meruFog: ReturnType<typeof createMeruFog> | null = null;
   /**
    * Every static thing that belongs to a tile, so it can be hidden when the camera cannot see it.
@@ -652,6 +659,7 @@ export class WorldScene extends Phaser.Scene {
   private twinScenery: TwinSceneryReview = {};
 
   init(data: WorldSceneData): void {
+    this.somaSeed = data.seed;
     this.twinScenery = import.meta.env.DEV ? twinSceneryReview(window.location.search) : TWIN_SCENERY;
     this.character = characterFor(data.characterId);
     this.fieldMapId = data.fieldMapId ?? DEFAULT_FIELD_MAP;
@@ -892,6 +900,11 @@ export class WorldScene extends Phaser.Scene {
       this.openField(data);
     } catch (error) {
       console.error('[world] could not open the map', error);
+      if (data.regional) {
+        EventBus.emitEvent('regional-arrival', { revision: data.regional.revision, failed: true });
+        this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from });
+        return;
+      }
       this.scene.pause();
       EventBus.emitEvent('world-load-failed', undefined);
     }
@@ -956,7 +969,9 @@ export class WorldScene extends Phaser.Scene {
       this.enkidu = new EnkiduView(this, this.world, landing.at, this.built.placed.map(({ at }) => at));
     }
     const gate = rangeGateForMap(this.built.fieldMap.id);
-    this.at = startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
+    const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
+    if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
+    this.at = arrival?.at ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.
@@ -1055,6 +1070,10 @@ export class WorldScene extends Phaser.Scene {
       places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at }))
     });
     this.arriveAt(this.at);
+    if (data.regional && arrival) EventBus.emitEvent('regional-arrival', {
+      revision: data.regional.revision, map: this.fieldMapId, poi: arrival.poi.id,
+      discovered: [...this.discovered], travelled: this.travelled
+    });
   }
 
   /**
@@ -1070,6 +1089,8 @@ export class WorldScene extends Phaser.Scene {
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
     const scenery = planScene(this.built, this.twinScenery);
+    this.solidSomaScenery = new Set(scenery.filter(item => item.twinShadow === 'house' ||
+      ['huts', 'places', 'landmarks', 'monuments'].includes(item.sheet)).map(item => `${item.x},${item.y}`));
     for (const item of scenery) {
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
@@ -1820,6 +1841,7 @@ export class WorldScene extends Phaser.Scene {
     EventBus.onEvent('new-journey', this.onNewJourney);
     EventBus.onEvent('resume-journey', this.onNewJourney);
     EventBus.onEvent('travel-to', this.onTravelTo);
+    EventBus.onEvent('soma-gathering', this.onSomaGathering);
     EventBus.onEvent('viewport-insets', this.onInsets);
     EventBus.onEvent('zoom', this.onZoom);
     EventBus.onEvent('camp', this.onCamp);
@@ -1857,6 +1879,9 @@ export class WorldScene extends Phaser.Scene {
       EventBus.offEvent('new-journey', this.onNewJourney);
       EventBus.offEvent('resume-journey', this.onNewJourney);
       EventBus.offEvent('travel-to', this.onTravelTo);
+      EventBus.offEvent('soma-gathering', this.onSomaGathering);
+      this.somaGathering?.destroy();
+      this.somaGathering = undefined;
       EventBus.offEvent('set-character', this.onSetCharacter);
       EventBus.offEvent('viewport-insets', this.onInsets);
       EventBus.offEvent('zoom', this.onZoom);
@@ -1951,7 +1976,23 @@ export class WorldScene extends Phaser.Scene {
    * knowing where the Lothal mangroves are would be a lie. What does carry over is the diary,
    * which lives in React and never passes through here.
    */
-  private onTravelTo = (payload: { fieldMapId: string; seed: string; ride?: number }): void => {
+  private onSomaGathering = (gathering: UiToGame['soma-gathering']): void => {
+    this.somaGathering?.destroy();
+    this.somaGathering = gathering ? new SomaGathering(this, this.built, this.solidSomaScenery, gathering.poi,
+      this.character.key, this.somaSeed, gathering.party, this.at, this.discovered) : undefined;
+  };
+
+  private onTravelTo = (payload: UiToGame['travel-to']): void => {
+    const regional = payload.regional;
+    if (regional) {
+      if (this.moving || this.ride || this.fieldMapId !== regional.from.fieldMapId ||
+          poiAt(this.built, this.at)?.poi.id !== regional.from.arrivalPoi) {
+        EventBus.emitEvent('regional-arrival', { revision: regional.revision, failed: true });
+        return;
+      }
+      this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional });
+      return;
+    }
     // **The clock crosses with you.** It was left out, so `init` read `travelled ?? 0` and every
     // crossing woke the traveller at dawn of day one: the sky, the camps, the strangers' circuits
     // and every node's regrowth all went back to the first morning, and the save wrote that down.
@@ -2559,6 +2600,8 @@ export class WorldScene extends Phaser.Scene {
       guidanceId: this.sourceId,
       discovered: this.discovered.size,
       guidanceEdge: this.guidanceEdge?.visible ?? false,
+      somaMembers: this.children.list.filter(sprite => sprite.name.startsWith('soma-member:') && (sprite as Phaser.GameObjects.Image).visible)
+        .map(sprite => sprite.name.slice('soma-member:'.length)),
       moving: this.moving,
       depth: this.player.depth,
       sortedRow: this.sortedRow,
@@ -3050,6 +3093,7 @@ export class WorldScene extends Phaser.Scene {
   private arriveAt(at: Point, walked = false): void {
     this.placePlayer(at);
     this.revealAround(at);
+    this.somaGathering?.arrive(at, this.discovered);
 
     const tile: Tile = this.world.tiles[at.y]![at.x]!;
     const atLandmark = at.x === this.world.landmark.x && at.y === this.world.landmark.y;

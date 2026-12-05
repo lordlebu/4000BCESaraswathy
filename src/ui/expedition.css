@@ -26,3 +26,19 @@
 .expedition-order-panel { display: grid; gap: 6px; max-height: 36dvh; overflow: auto; }
 
 .expedition-controls select:disabled { opacity: .58; }
+
+.soma-preparation {
+  width: min(36rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  align-self: center;
+  display: grid;
+  gap: 0.55rem;
+  padding: 1rem;
+}
+.soma-preparation .offer,
+.conversation-ask[aria-label="Soma expedition invitation"] .offer {
+  min-height: 44px;
+}
+.soma-preparation .archery-actions {
+  flex-wrap: wrap;
+}
