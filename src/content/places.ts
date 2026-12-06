@@ -269,12 +269,21 @@ export interface Npc {
   drives: string | null;
 }
 
+export interface CanonRailService {
+  id: string;
+  name: string;
+  vehicle: string;
+  description: string;
+  stations: { id: string; name: string; anchor: string; description: string }[];
+}
+
 interface RawFieldMap {
   id: string; name: string; region: string; seed_biomes: string[];
   scale?: string; proportion?: string; points_of_interest?: string[]; neighbours?: string[]; arrival?: string;
   climate?: Climate; coordinates?: { x: number; y: number }; relief?: string; vehicles?: string[];
   departs_from?: string[]; arrives_at?: string; prologue?: { opening: string; plates: { art: string; lines: string[]; saying?: string }[] }; roads?: Road[]; landmass_edges?: Record<string, string>;
   firsts?: { id: string; vehicle: string; npc: string; at?: string[]; art: string; prose: string[]; line: string; not_yet?: string }[];
+  rail_services?: CanonRailService[];
 }
 interface RawPoi {
   id: string; name: string; field_map: string; kind: string; terrain?: string[]; stands?: string; shore?: string;
@@ -298,6 +307,13 @@ const raw = placesBundle as {
   npcs: RawNpc[];
   peoples?: { id: string; given_names: string[] }[];
 };
+
+export function railServiceRecord(id: string): CanonRailService | undefined {
+  for (const map of raw.field_maps) {
+    const service = map.rail_services?.find(candidate => candidate.id === id);
+    if (service) return service;
+  }
+}
 
 /**
  * The names each of canon's living peoples gives its children, keyed by culture id.

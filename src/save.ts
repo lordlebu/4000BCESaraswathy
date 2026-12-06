@@ -1,4 +1,5 @@
 import { readSomaVigil, type SomaVigil } from './content/somaVigilState';
+import { readRailJourney, type RailJourney } from './content/railJourneyState';
 import { type Collection, readCollection } from './content/collection';
 import { type Satchel, emptySatchel } from './content/satchel';
 import { type Drawn, type Nodes, noNodes } from './content/nodes';
@@ -40,6 +41,7 @@ export interface Journey {
   activeExpedition?: ExpeditionRecord;
   somaFog?: SomaFog;
   somaVigil?: SomaVigil;
+  railJourney?: RailJourney;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -283,6 +285,7 @@ export function loadJourney(seed: string): Journey {
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
+      railJourney: readRailJourney(parsed.railJourney),
       somaFog: parsed.somaFog && {
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)

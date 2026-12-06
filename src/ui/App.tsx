@@ -445,6 +445,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // because going deeper into a ruin is not leaving it.
   // Read once, so the scene and React boot on the same map even if the address changes later.
   const somaVigil = useRef(initialJourney.current.somaVigil);
+  const railJourney = useRef(initialJourney.current.railJourney);
   const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     somaResumePlace(initialJourney.current.activeExpedition));
   const bootFieldMap = useRef(bootSoma.current?.map ?? fieldMapFromUrl(initialJourney.current.fieldMapId));
@@ -664,6 +665,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         fieldMapId: committedMap.current,
         somaFog: somaFog.current,
         somaVigil: somaVigil.current,
+        railJourney: railJourney.current,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
         activeExpedition: activeExpedition.current,
@@ -822,6 +824,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     journeyFlags.current = loaded.flags ?? [];
     somaFog.current = loaded.somaFog;
     somaVigil.current = loaded.somaVigil;
+    railJourney.current = loaded.railJourney;
     somaInFlight.current = undefined;
     setSoma(undefined);
     // A new walk's day starts now, so its first night does not recount the old walk.

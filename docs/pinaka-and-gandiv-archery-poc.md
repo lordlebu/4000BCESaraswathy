@@ -93,7 +93,7 @@ at The Rail-Head. Commit one prepared food per member and one water skin. A reed
 The shared starter issue remains available once per journey. The narrated foot profile advances
 the journey clock by five in-game days per leg. This is compressed gameplay time. The owner
 placed Aravali in northern Jambhudweep, Narmada in the central region and Meru south of the
-midpoint. The twelve-hour rail target remains provisional for separate S4 approval.
+midpoint. The S4A timetable below replaces the earlier provisional railway duration.
 
 The saved trip keeps a pending leg until the destination scene confirms the intended arrival POI.
 Skip and Continue settle the same transaction. Reload can resume narration or restore the
@@ -170,3 +170,22 @@ Beginning at dawn commits the specimen and the first pressing. The noon and dusk
 advance the journey clock by six in-game hours. Reload resumes an active vigil at the Atelier.
 Dusk commits one Field Diary entry. The collection entitlement stays spent. The vigil uses the
 existing botanical plate and keeps the two historical accounts of Soma’s effects in canon.
+
+### Stage S4A — Meru Passenger Railway foundation
+
+The ground-supported steam service leaves the landward side of The Rail-Head, stops at the
+University approach on the Narmada Plateau and terminates in Meru's protected station reserve.
+Its two coaches carry 24 passengers. The outbound timetable is 06:00 from Aravali, 16:00–18:00
+at Narmada and 06:00 the next day at Meru. The reverse leaves Meru at 06:00, stops at Narmada
+18:00–20:00 and reaches Aravali the next dawn. Waiting for departure is separate from the 24-hour run.
+
+The rules exchange one save patch per confirmed checkpoint. A reload keeps the last committed
+clock, stop and manifest. Recovery requires a verified landing and preserves existing expedition
+cargo. Each coach has a stable ID and twelve places per segment. An assignment stays with the
+passenger until they get off. Coach B holds one outbound Narmada–Meru place for the owner's
+future vendor. Pre-coach development checkpoints recover at their last verified station.
+The station resolver uses existing map anchors and bakes. The route rules
+are ready for a later carriage scene. The current player routes and narrated Soma transfer remain in use.
+
+S4B must unlock passenger service only after the player completes The Three Pressings and the
+Soma completion entry is saved in the Field Diary. The unlock must survive reload.

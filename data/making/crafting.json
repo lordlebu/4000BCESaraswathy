@@ -5725,6 +5725,16 @@
       "capacity": 6,
       "materials": [],
       "notes": "A light wheeled carriage drawn along the causeway railway by a Giant Riding Ostrich. The road stays open beside it."
+    },
+    {
+      "id": "vehicle_meru_passenger_train",
+      "type": "vehicle",
+      "name": "Meru Passenger Train",
+      "kind": "machine",
+      "crosses": [],
+      "capacity": 24,
+      "materials": ["material_teak_timber", "material_bronze"],
+      "notes": "A small charcoal-fired steam locomotive on ground-supported iron rails. Two timber coaches carry twenty-four passengers including travelling vendors, with separate positions for the operating crew. The boiler and wheelsets are salvaged Age-of-Machinery iron."
     }
   ]
 }
