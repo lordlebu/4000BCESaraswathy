@@ -27,6 +27,7 @@ afterEach(() => localStorage.clear());
 describe('regional passenger railway foundation', () => {
   it('resolves the canon service without adding a road or changing older vehicles', () => {
     expect(service.capacity).toBe(24);
+    expect(service.coaches).toEqual([{ id: 'meru-coach-a', capacity: 12 }, { id: 'meru-coach-b', capacity: 12 }]);
     expect(service.vehicle.crosses).toEqual([]);
     expect(service.stations.map(({ map, poi }) => [map, poi])).toEqual([
       ['field_map_aravali', 'poi_rail_head'], ['field_map_narmada', 'poi_narmada_university'],
@@ -47,9 +48,11 @@ describe('regional passenger railway foundation', () => {
     expect(waitForRailDawn(360)).toBe(0);
     expect(waitForRailDawn(361)).toBe(1439);
     expect(waitForRailDawn(1440)).toBeUndefined();
-    const reverse = beginRailJourney({ travelled: 0 }, service, { ...request, direction: 'returning', boarding: meru }, DAY_MS)!;
+    const passengers = Array.from({ length: 24 }, (_, i) => passenger(`returning-${i}`, meru, aravali));
+    const reverse = beginRailJourney({ travelled: 0 }, service, { ...request, direction: 'returning', boarding: meru, passengers }, DAY_MS)!;
     const arrived = advanceRailJourney(reverse, { runId, checkpoint: 0, arrival: narmada }, DAY_MS)!;
     const departed = advanceRailJourney(arrived, { runId, checkpoint: 1 }, DAY_MS)!;
+    expect(railProgress(departed, DAY_MS)?.onboard).toHaveLength(24);
     expect(advanceRailJourney(departed, { runId, checkpoint: 2, arrival: aravali }, DAY_MS)?.travelled).toBe(DAY_MS);
   });
 
@@ -62,8 +65,11 @@ describe('regional passenger railway foundation', () => {
       passengers: [...outbound, passenger('extra', aravali, narmada)] }, DAY_MS)).toBeUndefined();
     const started = beginRailJourney({ travelled: 0 }, service, { ...request, expedition, passengers: outbound }, DAY_MS)!;
     expect(railProgress(started, DAY_MS)?.onboard).toHaveLength(24);
+    const beforeStop = started.railJourney!.manifest;
+    expect(service.coaches.map(({ id }) => beforeStop.filter(passenger => passenger.coachId === id).length)).toEqual([12, 12]);
     const atStop = advanceRailJourney(started, { runId, checkpoint: 0, arrival: narmada }, DAY_MS)!;
     expect(railProgress(atStop, DAY_MS)?.onboard.map(p => p.id)).toEqual(['varuna', 'mithra', ...EXPEDITION_TRAINEES.map(p => p.id)]);
+    expect(railProgress(atStop, DAY_MS)?.onboard).toEqual(beforeStop.filter(p => p.role === 'party'));
     const boarding = Array.from({ length: 19 }, (_, i) => passenger(`joining-${i}`, narmada, meru, 'hawker'));
     const vendor = passenger('vendor-fixture', narmada, meru, 'vendor');
     expect(advanceRailJourney(atStop, { runId, checkpoint: 1,
@@ -72,7 +78,33 @@ describe('regional passenger railway foundation', () => {
       boarding: [vendor, { ...vendor, id: 'second-vendor' }] }, DAY_MS)).toBeUndefined();
     const away = advanceRailJourney(atStop, { runId, checkpoint: 1, boarding: [...boarding, vendor] }, DAY_MS)!;
     expect(railProgress(away, DAY_MS)?.onboard).toHaveLength(24);
-    expect(railProgress(away, DAY_MS)?.onboard.at(-1)).toEqual(vendor);
+    expect(railProgress(away, DAY_MS)?.onboard.at(-1)).toEqual({ ...vendor, coachId: 'meru-coach-b' });
+    const wrongCoach = { ...away, railJourney: { ...away.railJourney!, manifest: away.railJourney!.manifest.map(p =>
+      p.id === vendor.id ? { ...p, coachId: 'meru-coach-a' } : p) } };
+    expect(railProgress(wrongCoach, DAY_MS)).toBeUndefined();
+  });
+
+  it('preserves coach identities on reload and rejects invalid per-coach manifests', () => {
+    const local = Array.from({ length: 11 }, (_, i) => passenger(`local-${i}`, aravali, narmada));
+    const through = Array.from({ length: 13 }, (_, i) => passenger(`through-${i}`, aravali, meru));
+    const started = beginRailJourney({ travelled: 0 }, service, { ...request, passengers: [...local, ...through] }, DAY_MS)!;
+    saveJourney(seed, { ...loadJourney(seed), ...started });
+    const loaded = loadJourney(seed);
+    const manifest = loaded.railJourney!.manifest;
+    expect(manifest).toEqual(started.railJourney!.manifest);
+    expect(railProgress(loaded, DAY_MS)?.onboard).toEqual(manifest);
+    for (const coachId of ['meru-coach-a', 'missing-coach']) {
+      const invalid = { ...loaded, railJourney: { ...loaded.railJourney!, manifest: manifest.map(p =>
+        p.id === 'through-12' ? { ...p, coachId } : p) } };
+      expect(railProgress(invalid, DAY_MS)).toBeUndefined();
+    }
+    const oldManifest = manifest.map(({ id, role, boardAt, destination }) => ({ id, role, boardAt, destination }));
+    localStorage.setItem(journeyStorageKey(seed), JSON.stringify({ ...loaded,
+      railJourney: { ...loaded.railJourney, serviceVersion: 1, manifest: oldManifest } }));
+    const old = loadJourney(seed);
+    expect(railProgress(old, DAY_MS)).toBeUndefined();
+    expect(leaveRailJourney(old, runId, () => true, DAY_MS, true))
+      .toMatchObject({ travelled: loaded.travelled, arrival: { id: aravali.id } });
   });
 
   it('commits each clock checkpoint once across real journey loads and recovers safely', () => {

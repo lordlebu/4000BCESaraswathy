@@ -385,7 +385,7 @@
           "id": "rail_service_aravali_meru",
           "name": "Meru Passenger Railway",
           "vehicle": "vehicle_meru_passenger_train",
-          "description": "A post-Shattering passenger line on the Jambhudweepa shore, running south from the Rail-Head to the Narmada Plateau and the southern foothills of Meru. A small charcoal-fired steam locomotive draws two teak-framed coaches. Salvaged Age-of-Machinery iron supplies the boiler, wheelsets and paired fixed-gauge rails. Bronze fittings, teak sleepers and basalt ballast keep the grounded line in repair. The locomotive takes water at Narmada.",
+          "description": "A post-Shattering passenger line on the Jambhudweepa shore, running south from the Rail-Head to the Narmada Plateau and the southern foothills of Meru. A small charcoal-fired steam locomotive draws two teak-framed coaches. Salvaged Age-of-Machinery iron supplies the boiler, wheelsets and paired fixed-gauge rails. Bronze fittings, teak sleepers and basalt ballast keep the grounded line in repair. The locomotive takes water at Narmada. The three station keepers jointly direct the service and can suspend it for repairs. Each station crew inspects and maintains its section of track. The railway workshop at Narmada repairs the train and makes replacement iron running parts and fastenings, bronze fittings and timber coach parts and sleepers.",
           "stations": [
             {
               "id": "station_aravali_rail_head",

@@ -12,6 +12,10 @@ export interface RailPassenger {
   destination: string;
 }
 
+export interface RailPassengerAssignment extends RailPassenger {
+  coachId: string;
+}
+
 /** Only committed stops and passenger assignments cross the save boundary. */
 export interface RailJourney {
   serviceId: string;
@@ -22,7 +26,7 @@ export interface RailJourney {
   departure: number;
   origin: RailAnchor;
   lastStop: RailAnchor;
-  manifest: readonly RailPassenger[];
+  manifest: readonly RailPassengerAssignment[];
   expeditionId?: string;
   needsRecovery?: true;
 }
@@ -37,12 +41,12 @@ function anchor(value: unknown): RailAnchor | undefined {
   if (raw && text(raw.id) && text(raw.map) && text(raw.poi)) return { id: raw.id, map: raw.map, poi: raw.poi };
 }
 
-function passenger(value: unknown): RailPassenger | undefined {
+function passenger(value: unknown): RailPassengerAssignment | undefined {
   const raw = object(value);
-  if (!raw || !text(raw.id) || !text(raw.boardAt) || !text(raw.destination)) return;
+  if (!raw || !text(raw.id) || !text(raw.boardAt) || !text(raw.destination) || !text(raw.coachId)) return;
   const { role } = raw;
   if (role === 'party' || role === 'passenger' || role === 'hawker' || role === 'vendor') {
-    return { id: raw.id, role, boardAt: raw.boardAt, destination: raw.destination };
+    return { id: raw.id, role, boardAt: raw.boardAt, destination: raw.destination, coachId: raw.coachId };
   }
 }
 

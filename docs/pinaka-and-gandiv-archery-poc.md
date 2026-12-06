@@ -181,6 +181,11 @@ at Narmada and 06:00 the next day at Meru. The reverse leaves Meru at 06:00, sto
 
 The rules exchange one save patch per confirmed checkpoint. A reload keeps the last committed
 clock, stop and manifest. Recovery requires a verified landing and preserves existing expedition
-cargo. Seat capacity is per segment, with one outbound Narmada–Meru place reserved for the
-owner's future vendor. The station resolver uses existing map anchors and bakes. The route rules
+cargo. Each coach has a stable ID and twelve places per segment. An assignment stays with the
+passenger until they get off. Coach B holds one outbound Narmada–Meru place for the owner's
+future vendor. Pre-coach development checkpoints recover at their last verified station.
+The station resolver uses existing map anchors and bakes. The route rules
 are ready for a later carriage scene. The current player routes and narrated Soma transfer remain in use.
+
+S4B must unlock passenger service only after the player completes The Three Pressings and the
+Soma completion entry is saved in the Field Diary. The unlock must survive reload.
