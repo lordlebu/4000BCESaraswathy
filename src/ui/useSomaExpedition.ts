@@ -1,4 +1,4 @@
-import { collectSomaSample, protectedSomaHabitat, somaFieldwork, SOMA_PERMISSION } from '../content/somaFieldwork';
+import { canReturnWithSoma, collectSomaSample, protectedSomaHabitat, somaFieldwork, SOMA_PERMISSION } from '../content/somaFieldwork';
 import type { Progress } from '../journey';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
@@ -86,8 +86,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       fog.current = { ...fog.current, [from]: sourceFog, [to]: message.discovered };
       discovered.current = message.discovered;
       travelled.current = pending.travelled;
-      const notes = somaFieldwork(latest.current.progress, flags.current);
-      const broughtSample = notes.west && notes.east && notes.collected;
+      const broughtSample = canReturnWithSoma(latest.current.progress, flags.current, result.satchel);
       if (result.incomplete) {
         const outcome = broughtSample ? 'soma:fieldwork-returned' : SOMA_INCOMPLETE;
         if (!flags.current.includes(outcome)) flags.current = [...flags.current, outcome];
@@ -202,6 +201,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
 
   return {
     campAction, fieldwork,
+    returningWithSpecimen: canReturnWithSoma(latest.current.progress, flags.current, latest.current.satchel),
     acknowledgePermission() {
       const current = record.current;
       if (!text?.permission || !at(destination) || !regionalExpedition(current) || current.phase !== 'arrived' ||

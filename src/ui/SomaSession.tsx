@@ -7,12 +7,13 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import type { Satchel } from '../content/satchel';
 import { EventBus, type GameToUi } from '../game/EventBus';
 import type { World } from '../world/types';
-import { SomaExpeditionPanel } from './SomaExpeditionPanel';
+import { SomaExpeditionPanel, SomaPartyOrders } from './SomaExpeditionPanel';
 import type { TileAction } from './TileActions';
 import { useSomaExpedition, type SomaScope } from './useSomaExpedition';
 
 export type SomaView = {
   action?: TileAction;
+  orders?: TileAction;
   recover?: () => void;
   invitation?: { accepted: boolean; accept: () => void };
 };
@@ -34,6 +35,8 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
   poi: string | null;
 }) {
   const [foot, setFoot] = useState<SomaFootView>();
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  const canOrder = !!foot && !foot.recovery;
   const { record, flush } = scope;
   const soma = useSomaExpedition(scope, foot);
   const live = useRef(soma);
@@ -54,19 +57,22 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     } : undefined;
     report({
       action,
+      orders: canOrder && map === destination.map && phase === 'arrived' ? {
+        id: 'soma-quick-orders', label: 'Party orders', mark: '⚑', blocked: null, onDo: () => setOrdersOpen(true)
+      } : undefined,
       recover: atOrigin && phase === 'recovery' ? () => live.current.recover() : undefined,
       invitation: text && map === origin.map && (atOrigin || poi === 'poi_quiet_atelier')
         ? { accepted, accept: () => live.current.accept(poi) } : undefined
     });
     return () => report({});
-  }, [accepted, text, phase, report, map, poi]);
+  }, [accepted, text, phase, report, map, poi, canOrder]);
   useEffect(() => {
     const update = (view: SomaFootView) => {
       const current = record.current;
       if (!regionalExpedition(current) || current.phase !== 'arrived') return;
       setFoot(view);
       if (view.recovery) return;
-      record.current = { ...current, foot: view.state };
+      record.current = { ...current, foot: view.state, footNeedsRecovery: undefined };
       flush.current();
     };
     EventBus.onEvent('soma-foot-status', update);
@@ -77,7 +83,8 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       phase === 'arrived' && map === destination.map ? destination.poi : undefined;
     const current = record.current;
     EventBus.emitEvent('soma-gathering', party && gathering ? { party, poi: gathering,
-      foot: regionalExpedition(current) ? current.foot : undefined } : null);
+      foot: regionalExpedition(current) ? current.foot : undefined,
+      footNeedsRecovery: regionalExpedition(current) ? current.footNeedsRecovery : undefined } : null);
     return () => { EventBus.emitEvent('soma-gathering', null); };
   }, [world, party, phase, map, character, record]);
   const camp = soma.trip?.camp;
@@ -88,6 +95,8 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     if (map !== destination.map || phase !== 'arrived') return;
     EventBus.emitEvent('soma-foot-camp', camp && cargo ? { camp, revision, cargo, campHistory } : undefined);
   }, [world, map, phase, camp, revision, cargo, campHistory]);
+  if (ready && ordersOpen && canOrder && foot && phase === 'arrived') return <SomaPartyOrders
+    foot={foot} party={party} seed={scope.seed} onClose={() => setOrdersOpen(false)} />;
   return ready && (soma.open || soma.leg || foot?.recovery) ?
-    <SomaExpeditionPanel soma={soma} satchel={satchel} party={party} seed={scope.seed} character={character} foot={foot} atCamp={poi === destination.poi} habitat={protectedSomaHabitat(map, poi)} /> : null;
+    <SomaExpeditionPanel soma={soma} satchel={satchel} party={party} seed={scope.seed} character={character} foot={foot} atCamp={poi === destination.poi} habitat={protectedSomaHabitat(map, poi)} openOrders={() => setOrdersOpen(true)} /> : null;
 }

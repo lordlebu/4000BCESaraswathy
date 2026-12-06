@@ -7,13 +7,13 @@ import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expediti
 import type { SomaController, SomaFootCommand, SomaFootState, SomaFootView, SomaOrder } from '../../content/somaFoot';
 import type { FieldMapWorld } from '../../world/fieldMap';
 import { pointKey } from '../../world/pathfind';
-import { clearSomaFoot, footDistance, somaFootStep, validateSomaFoot } from '../../world/somaFoot';
+import { clearSomaFoot, connectedFootArea, somaFootStep, validateSomaFoot } from '../../world/somaFoot';
 import { ExpeditionCampRoutine } from '../../world/expeditionCampRoutine';
-import { somaCampSite } from '../../world/somaCampLayout';
+import { campPropTile, somaCampSite } from '../../world/somaCampLayout';
 import { somaGatheringSpots } from '../../world/somaGathering';
 import type { Point, Tile } from '../../world/types';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
-import { campSmoke } from '../campArt';
+import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
 import { TILE_SIZE } from '../tileTextures';
 
@@ -35,7 +35,8 @@ export class SomaGathering {
   private lastStep = 0;
   private signature = '';
   private campTrip?: CampTrip;
-  private hearth?: Phaser.GameObjects.Particles.ParticleEmitter;
+  private campView?: SomaCampView;
+  private campBlocked: ReadonlySet<string> = new Set();
   private campRoutine?: ExpeditionCampRoutine;
   private completed?: number;
   private readonly camps = new Map<string, NonNullable<ReturnType<typeof somaCampSite>>>();
@@ -47,7 +48,8 @@ export class SomaGathering {
 
   constructor(private scene: Phaser.Scene, private built: FieldMapWorld, private blocked: ReadonlySet<string>,
     private poi: string, character: string, seed: string, private party: ExpeditionParty, private host: Host,
-    private walking: boolean, private saved?: SomaFootState) {
+    private walking: boolean, private saved?: SomaFootState, needsRecovery = false) {
+    this.recovery = needsRecovery;
     const trainees = party.recruits.length ? rangePeople(seed) : [];
     this.roster = [...EXPEDITION_WALKERS.map(id => ({ id, art: id })), ...party.recruits.flatMap(recruit => {
       const trainee = trainees.find(person => person.profile.key === recruit.id);
@@ -112,6 +114,7 @@ export class SomaGathering {
 
   arrive() {
     for (const member of this.members) member.sprite.setVisible(this.host.seen().has(pointKey(member.at)));
+    this.drawCamp();
     if (!this.busy) this.report();
   }
 
@@ -119,26 +122,24 @@ export class SomaGathering {
     const id = trip?.camp?.siteId;
     const site = id ? this.camps.get(id) : undefined;
     if (this.campRoutine?.site.id !== id) {
-      this.hearth?.destroy();
-      this.hearth = undefined;
+      this.campView?.destroy();
+      this.campView = site ? new SomaCampView(this.scene, site) : undefined;
       this.campRoutine = site ? new ExpeditionCampRoutine(site, true) : undefined;
-    }
-    if (site && trip?.camp?.stage === 'established' && !this.hearth) {
-      // The existing clearing hearth is drawn on the southeast side.
-      const x = (site.area.x + .49) * TILE_SIZE;
-      const y = (site.area.d + .72) * TILE_SIZE;
-      this.hearth = campSmoke(this.scene, x, y, depthFor(Math.floor(site.area.d + 1), ROW_SLOT.walker));
-    }
-    if (trip?.camp?.stage !== 'established') {
-      this.hearth?.destroy();
-      this.hearth = undefined;
+      this.campBlocked = new Set(site?.props.filter(prop => prop.solid)
+        .map(prop => pointKey(campPropTile(prop))));
     }
     this.campTrip = trip;
     this.arrive();
   }
 
+  private drawCamp() {
+    if (!this.campTrip || !this.campRoutine) return;
+    const occupied = new Set([pointKey(this.host.leader()), ...this.members.map(member => pointKey(member.at))]);
+    this.campView?.draw(this.campTrip, this.campRoutine, this.host.seen(), occupied);
+  }
+
   passable(tile: Tile) {
-    return !this.walking || clearSomaFoot(tile, this.blocked);
+    return !this.walking || clearSomaFoot(tile, this.blocked) && !this.campBlocked.has(pointKey(tile));
   }
 
   blocks(at: Point) {
@@ -206,7 +207,7 @@ export class SomaGathering {
     }
     this.campTick();
     const at = this.host.leader();
-    const occupied = new Set([pointKey(at), ...this.members.map(member => pointKey(member.at))]);
+    const occupied = new Set([pointKey(at), ...this.members.map(member => pointKey(member.at)), ...this.campBlocked]);
     const moves = this.members.flatMap(member => {
       const task = this.campRoutine?.assignments.get(member.id);
       const target = task ? { x: Math.floor(task.at.x), y: Math.floor(task.at.d) } : member.order === 'withdraw' ? this.home : at;
@@ -218,7 +219,7 @@ export class SomaGathering {
       occupied.add(pointKey(next));
       return [{ member, next }];
     });
-    if (!moves.length) { this.report(); return; }
+    if (!moves.length) { this.drawCamp(); this.report(); return; }
     this.busy = true;
     let remaining = moves.length;
     for (const { member, next } of moves) {
@@ -241,7 +242,8 @@ export class SomaGathering {
   private report() {
     if (!this.walking || this.host.moving()) return;
     const at = this.host.leader();
-    const separated = this.members.filter(member => footDistance(member.at, at) > 4).map(member => member.id);
+    const nearby = connectedFootArea(this.built.world, this.blocked, at, 4);
+    const separated = this.members.filter(member => !nearby.has(pointKey(member.at))).map(member => member.id);
     const view: SomaFootView = {
       state: { controller: this.controller, at, companions: this.members.map(({ id, at, order }) => ({ id, at, order })) },
       separated, regrouped: !this.recovery && !separated.length && this.members.length === this.roster.length - 1,
@@ -259,7 +261,7 @@ export class SomaGathering {
 
   destroy() {
     this.scene.events.off('update', this.tick);
-    this.hearth?.destroy();
+    this.campView?.destroy();
     for (const { sprite } of this.members) {
       this.scene.tweens.killTweensOf(sprite);
       sprite.destroy();

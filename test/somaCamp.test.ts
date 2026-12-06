@@ -5,7 +5,10 @@ import type { RegionalExpedition } from '../src/content/somaExpedition';
 import { fieldMap } from '../src/content/places';
 import { MERU_MAP } from '../src/content/meru';
 import { worldFor } from '../src/world/bake';
-import { somaCampSite } from '../src/world/somaCampLayout';
+import { meruEdgeAllowed } from '../src/world/meruTraversal';
+import { pointKey, routeDistances } from '../src/world/pathfind';
+import { campPropTile, somaCampSite } from '../src/world/somaCampLayout';
+import { clearSomaFoot } from '../src/world/somaFoot';
 
 const arrived: RegionalExpedition = { ...prepareSoma()!, phase: 'arrived', cargo: { item_prepared_food: 4 } };
 
@@ -15,7 +18,20 @@ describe('foot camp', () => {
     for (const id of somaClearings) {
       const site = somaCampSite(built, new Set(), id)!;
       expect(site.seats).toHaveLength(4);
-      expect(new Set([...Object.values(site.work), site.watch, ...site.seats].map(p => `${p.x},${p.d}`)).size).toBe(8);
+      expect(site.props.map(prop => prop.kind)).toEqual(['shelter', 'cargo', 'hearth']);
+      for (const prop of site.props) {
+        const tile = campPropTile(prop);
+        expect(built.world.tiles[tile.y]?.[tile.x]?.road).toBeFalsy();
+        expect([...Object.values(site.work), site.watch, ...site.seats].some(slot =>
+          Math.floor(slot.x) === tile.x && Math.floor(slot.d) === tile.y)).toBe(false);
+      }
+      const stations = [...Object.values(site.work), site.watch, ...site.seats]
+        .map(p => ({ x: Math.floor(p.x), y: Math.floor(p.d) }));
+      expect(new Set(stations.map(pointKey)).size).toBe(8);
+      const occupied = new Set([...site.props.map(campPropTile), { x: Math.floor(site.area.x), y: Math.floor(site.area.d) }].map(pointKey));
+      const { tiles, width, height } = built.world;
+      const connected = routeDistances(tiles, width, height, stations[0]!, tile => clearSomaFoot(tile, occupied), undefined, meruEdgeAllowed);
+      expect(stations.every(station => connected.has(pointKey(station)))).toBe(true);
     }
   });
 

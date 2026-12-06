@@ -25,10 +25,12 @@ export class ExpeditionCampRoutine {
   private workTime = 0;
   private routineTime = 0;
   private worker: string | undefined;
+  private footSeats = new Map<string, GroundPoint>();
 
   constructor(readonly site: CampSite, private onFoot = false) {}
 
   visible(kind: CampWork | 'mat', trip: CampTrip): boolean {
+    this.sync(trip);
     const stage = trip.camp?.stage;
     const piece = kind === 'mat' ? 'cargo' : kind;
     if (stage === 'establishing') return setup.indexOf(piece) < this.workIndex;
@@ -36,18 +38,24 @@ export class ExpeditionCampRoutine {
     return stage === 'established';
   }
 
-  step<T extends CampTrip>(trip: T, walkers: readonly Pick<TravelWalker, 'id' | 'duty' | 'order' | 'x' | 'd'>[],
-    controlled: string | null, elapsed = ENCOUNTER_TICK): { next: T; time: CampTime } | undefined {
-    this.assignments.clear();
+  private sync(trip: CampTrip) {
     const camp = trip.camp;
-    if (!camp || camp.stage === 'ready') return;
-    const key = `${camp.stage}:${camp.activity ?? ''}:${trip.revision ?? 0}`;
+    const key = `${camp?.stage}:${camp?.activity ?? ''}:${trip.revision ?? 0}`;
     if (this.key !== key) {
       this.key = key;
       this.workIndex = 0;
       this.workTime = 0;
       this.worker = undefined;
+      this.footSeats.clear();
     }
+  }
+
+  step<T extends CampTrip>(trip: T, walkers: readonly Pick<TravelWalker, 'id' | 'duty' | 'order' | 'x' | 'd'>[],
+    controlled: string | null, elapsed = ENCOUNTER_TICK): { next: T; time: CampTime } | undefined {
+    this.assignments.clear();
+    const camp = trip.camp;
+    if (!camp || camp.stage === 'ready') return;
+    this.sync(trip);
     this.routineTime += elapsed;
     const available = walkers.filter(actor => actor.id !== controlled && !actor.order);
     const work = camp.stage === 'establishing' ? setup : camp.stage === 'packing' ? pack : undefined;
@@ -83,11 +91,29 @@ export class ExpeditionCampRoutine {
 
     if (camp.activity) {
       const label = camp.activity === 'meal' ? 'Sharing a meal' : 'Resting';
+      if (this.onFoot && (this.footSeats.size !== available.length || available.some(actor => !this.footSeats.has(actor.id)))) {
+        this.footSeats.clear();
+        const seats = this.site.seats.filter(seat => !walkers.some(actor =>
+          (actor.id === controlled || actor.order) && separation(actor, seat) < .13));
+        for (const actor of available) {
+          const index = seats.findIndex(seat => separation(actor, seat) < .13);
+          if (index >= 0) this.footSeats.set(actor.id, seats.splice(index, 1)[0]!);
+        }
+        for (const actor of available) {
+          if (this.footSeats.has(actor.id)) continue;
+          seats.sort((a, b) => separation(actor, a) - separation(actor, b));
+          const seat = seats.shift();
+          if (seat) this.footSeats.set(actor.id, seat);
+        }
+      }
       let ready = true;
       for (const [i, actor] of walkers.entries()) {
         if (actor.id === controlled || actor.order) {
           if (separation(actor, this.site.area) > 1.75) ready = false;
-        } else if (!set(actor, this.site.seats[i]!, label, true)) ready = false;
+        } else {
+          const seat = this.onFoot ? this.footSeats.get(actor.id) : this.site.seats[i];
+          if (!seat || !set(actor, seat, label, true)) ready = false;
+        }
       }
       if (ready) this.workTime += elapsed;
       if (this.workTime >= WORK_SECONDS + .8) {

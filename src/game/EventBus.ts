@@ -300,7 +300,7 @@ export interface UiToGame {
   'camp': { hospitality?: string };
   /** Lay down a different field map. The overworld sends this. */
   'travel-to': { fieldMapId: string; seed: string; ride?: number; regional?: RegionalCrossing };
-  'soma-gathering': { poi: string; party: ExpeditionParty; foot?: SomaFootState } | null;
+  'soma-gathering': { poi: string; party: ExpeditionParty; foot?: SomaFootState; footNeedsRecovery?: true } | null;
   'soma-foot-command': SomaFootCommand;
   'soma-foot-camp': CampTrip | undefined;
   'soma-foot-time': { elapsed: number };

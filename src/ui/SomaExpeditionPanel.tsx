@@ -23,6 +23,7 @@ type Props = {
   foot?: SomaFootView;
   atCamp: boolean;
   habitat: boolean;
+  openOrders: () => void;
 };
 
 function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
@@ -32,7 +33,7 @@ function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
   return <Modal open label="Soma expedition journey" onClose={soma.loading ? () => {} : soma.cancelLeg}>
     <section className="opening journey" data-card={['depart', 'road', 'arrive'][card]}>
       <h2>{soma.leg?.from.name} to {soma.leg?.to.name}</h2>
-      <p>{!outbound && card === 2 && soma.fieldwork.collected ? 'The Rail-Head comes into view. The field notes and specimen are ready for Ila.'
+      <p>{!outbound && card === 2 && soma.returningWithSpecimen ? 'The Rail-Head comes into view. The field notes and specimen are ready for Ila.'
         : cards?.[card] ?? 'The party prepares to cross between Aravali and Mount Meru.'}</p>
       {soma.error && <p role="alert">{soma.error}</p>}
       {soma.loading ? <p role="status">Arriving…</p> :
@@ -72,6 +73,28 @@ function FootOrders({ foot, name }: { foot: SomaFootView; name: (id: string) => 
   </>;
 }
 
+export function SomaPartyOrders({ foot, party, seed, onClose }: {
+  foot: SomaFootView;
+  party?: ExpeditionParty;
+  seed: string;
+  onClose: () => void;
+}) {
+  const trainees = party?.recruits.length ? rangePeople(seed) : [];
+  const name = (id: string) => trainees.find(({ profile }) => profile.key === id)?.actor.name ?? characterFor(id).name;
+  return <Modal open label="Party orders" onClose={onClose}>
+    <section className="diary expedition-prep soma-preparation soma-quick-orders">
+      <h2>Party orders</h2>
+      <FootOrders foot={foot} name={name} />
+      <div className="archery-actions">
+        <button type="button" className="offer" onClick={() => EventBus.emitEvent('soma-foot-command', {
+          type: 'order', recipient: { type: 'all' }, order: 'regroup'
+        })}>Regroup all</button>
+        <button type="button" className="offer" onClick={onClose}>Close</button>
+      </div>
+    </section>
+  </Modal>;
+}
+
 export function SomaExpeditionPanel(props: Props) {
   const { soma, party, seed, satchel, character, foot, atCamp, habitat } = props;
   if (soma.leg) return <NarratedTransfer key={soma.trip?.revision} soma={soma} />;
@@ -108,8 +131,7 @@ export function SomaExpeditionPanel(props: Props) {
             {trainees.find(({ profile }) => profile.key === recruit.id)?.actor.name ?? 'Harappa trainee'} · {EXPEDITION_DUTIES[recruit.duty]}
           </li>)}
         </ul>}
-        {!preparing && foot && <FootOrders foot={foot} name={id =>
-          trainees.find(({ profile }) => profile.key === id)?.actor.name ?? characterFor(id).name} />}
+        {!preparing && foot && <button type="button" className="offer" onClick={props.openOrders}>Party orders</button>}
         {!preparing && (atCamp || habitat) && <section aria-label="Soma observations">
           <h3>Field notes</h3>
           <ul><li>Western shelf · {soma.fieldwork.west ? 'Recorded' : 'To observe'}</li>

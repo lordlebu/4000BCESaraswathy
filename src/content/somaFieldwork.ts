@@ -28,6 +28,11 @@ export function somaFieldwork(progress: Progress, flags: readonly string[]) {
   };
 }
 
+export function canReturnWithSoma(progress: Progress, flags: readonly string[], satchel: Satchel) {
+  const work = somaFieldwork(progress, flags);
+  return work.west && work.east && work.collected && count(satchel, SOMA_SPECIMEN) > 0;
+}
+
 export function collectSomaSample(map: string, poi: string | null, progress: Progress,
   flags: readonly string[], satchel: Satchel) {
   const work = somaFieldwork(progress, flags);

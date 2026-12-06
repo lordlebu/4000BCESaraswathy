@@ -18,6 +18,7 @@ export interface RegionalExpedition {
   issued: boolean;
   elapsed?: number;
   foot?: SomaFootState;
+  footNeedsRecovery?: true;
   camp?: CampState;
   campHistory?: CampHistory;
   anchor?: 'origin' | 'destination';
@@ -42,9 +43,12 @@ export function readExpeditionRecord(value: unknown): ExpeditionRecord | undefin
   const pending = saved.phase === 'outbound' || saved.phase === 'returning';
   const phase = valid && (!pending || elapsed !== undefined) ? saved.phase! : 'recovery';
   const anchor = saved.anchor === 'origin' && phase === 'returned' ? 'origin' : undefined;
+  const walking = phase === 'arrived' || phase === 'returning';
+  const foot = walking ? readSomaFoot(saved.foot) : undefined;
   return {
     kind: 'regional', id, phase, anchor,
-    foot: phase === 'arrived' || phase === 'returning' ? readSomaFoot(saved.foot) : undefined,
+    foot,
+    footNeedsRecovery: walking && (saved.footNeedsRecovery === true || saved.foot != null && !foot) ? true : undefined,
     camp: phase === 'arrived' ? readSomaCamp(saved.camp) : undefined,
     campHistory: saved.campHistory && { pitched: saved.campHistory.pitched === true, ate: saved.campHistory.ate === true,
       rested: saved.campHistory.rested === true },

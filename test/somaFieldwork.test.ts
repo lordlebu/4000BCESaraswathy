@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgress } from '../src/journey';
-import { collectSomaSample, protectedSomaHabitat, SOMA_COLLECTED, SOMA_PERMISSION, SOMA_SPECIMEN } from '../src/content/somaFieldwork';
+import { canReturnWithSoma, collectSomaSample, protectedSomaHabitat, SOMA_COLLECTED, SOMA_PERMISSION, SOMA_SPECIMEN } from '../src/content/somaFieldwork';
 import { floraIn } from '../src/content/species';
 import { fieldMap } from '../src/content/places';
 import { MERU_MAP } from '../src/content/meru';
@@ -19,6 +19,13 @@ describe('protected Soma specimen', () => {
     expect(['hills', 'mountains'].flatMap(b => floraIn(b as 'hills' | 'mountains')).some(s => s.id === 'soma')).toBe(false);
     expect(protectedSomaHabitat(MERU_MAP, 'poi_meru_north_lookout')).toBe(false);
     expect(protectedSomaHabitat('field_map_aravali', west)).toBe(false);
+  });
+
+  it('requires the specimen in the satchel on return even though its entitlement stays spent', () => {
+    const flags = [SOMA_PERMISSION, SOMA_COLLECTED];
+    expect(canReturnWithSoma(progress, flags, {})).toBe(false);
+    expect(canReturnWithSoma(progress, flags, { [SOMA_SPECIMEN]: 1 })).toBe(true);
+    expect(canReturnWithSoma(emptyProgress(), flags, { [SOMA_SPECIMEN]: 1 })).toBe(false);
   });
 
   it('requires both notebook observations and leave, then preserves the entitlement independently of inventory', () => {

@@ -2030,7 +2030,7 @@ export class WorldScene extends Phaser.Scene {
               : time * DAY_MS / 1440;
             EventBus.emitEvent('soma-camp-complete', { revision, elapsed });
           }
-        }, walking, gathering.foot);
+        }, walking, gathering.foot, gathering.footNeedsRecovery);
       this.somaGathering.start();
       this.somaGathering.campChanged(this.somaCamp);
     }).catch(error => console.error('[soma] could not load the party', error));
@@ -2654,6 +2654,8 @@ export class WorldScene extends Phaser.Scene {
       guidanceId: this.sourceId,
       discovered: this.discovered.size,
       guidanceEdge: this.guidanceEdge?.visible ?? false,
+      somaCampEquipment: this.children.list.filter(sprite => sprite.name.startsWith('soma-camp:') &&
+        (sprite as Phaser.GameObjects.Image).visible).map(sprite => sprite.name.slice('soma-camp:'.length)),
       somaMembers: this.children.list.filter(sprite => sprite.name.startsWith('soma-member:') && (sprite as Phaser.GameObjects.Image).visible)
         .map(sprite => sprite.name.slice('soma-member:'.length)),
       moving: this.moving,

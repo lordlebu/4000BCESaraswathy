@@ -22,29 +22,33 @@ export function validateSomaFoot(world: World, scenery: ReadonlySet<string>, bas
   return new Set(keys).size === keys.length && keys.every(key => reach.has(key));
 }
 
-/** Move towards a free position near the requested anchor, using the same edges as the leader. */
+export function connectedFootArea(world: World, scenery: ReadonlySet<string>, anchor: Point, radius: number) {
+  const links = routeDistances(world.tiles, world.width, world.height, anchor,
+    tile => footDistance(tile, anchor) <= radius && clearSomaFoot(tile, scenery), undefined, meruEdgeAllowed);
+  return new Set([...links].filter(([, path]) => path.steps <= radius).map(([key]) => key));
+}
+
+/** Choose a free tile on the reachable side of the leader, including at a narrow trail. */
 export function somaFootStep(world: World, scenery: ReadonlySet<string>, occupied: ReadonlySet<string>,
   from: Point, anchor: Point, order: SomaOrder, exact = false): Point | undefined {
-  if (order === 'hold' || footDistance(from, anchor) <= (exact ? 0 : order === 'regroup' ? 1 : 2)) return;
+  if (order === 'hold') return;
+  const radius = exact ? 0 : order === 'regroup' ? 1 : 2;
+  const goal = connectedFootArea(world, scenery, anchor, radius);
+  if (goal.has(pointKey(from))) return;
   const passable = (tile: Tile) => clearSomaFoot(tile, scenery) && !occupied.has(pointKey(tile));
   const reach = routeDistances(world.tiles, world.width, world.height, from, passable, undefined, meruEdgeAllowed);
-  let best = from;
-  let priority = footDistance(from, anchor);
-  let bestSteps = 0;
-  for (const route of reach.keys()) {
-    const [x, y] = route.split(',').map(Number);
-    const candidate = { x: x!, y: y! };
-    const distance = footDistance(candidate, anchor);
-    const steps = reach.get(route)!.steps;
-    if (distance < priority || distance === priority && steps < bestSteps) {
-      best = candidate;
-      priority = distance;
-      bestSteps = steps;
-    }
+  const choices = [...goal].filter(key => reach.has(key));
+  if (!choices.length && !exact) for (const key of connectedFootArea(world, scenery, anchor, 4)) {
+    if (reach.has(key)) choices.push(key);
   }
-  let next = best;
-  for (let parent = reach.get(pointKey(next))?.previous; parent; parent = reach.get(pointKey(next))?.previous) {
-    if (!footDistance(parent, from)) return next;
-    next = parent;
+  choices.sort((a, b) => reach.get(a)!.steps - reach.get(b)!.steps);
+  let next = choices[0];
+  const origin = pointKey(from);
+  for (let parent = next && reach.get(next)?.previous; parent; parent = reach.get(next!)?.previous) {
+    if (pointKey(parent) === origin) {
+      const [x, y] = next!.split(',').map(Number);
+      return { x: x!, y: y! };
+    }
+    next = pointKey(parent);
   }
 }

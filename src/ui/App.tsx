@@ -1250,6 +1250,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       expeditionAt(fieldMapId, standingOn)?.id === expeditionTravel.trip.id;
     return [
       ...(soma?.action ? [soma.action] : []),
+      ...(soma?.orders ? [soma.orders] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
         id: 'archery-ground',
         label: canResume ? 'Resume expedition' : 'Enter Archery Ground',
@@ -1369,7 +1370,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.action
+    soma?.action, soma?.orders
   ]);
 
   /**

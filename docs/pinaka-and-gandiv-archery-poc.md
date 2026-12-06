@@ -113,21 +113,26 @@ The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify 
 ### Stage S3B — Living foothill party
 
 The Meru field party follows the same walkable slopes and blocked cliff edges as the protagonist.
-Use the party panel to issue a command to one companion or the explicit All companions selection.
+The compact Party orders action supports individual commands, explicit All companions selection
+and Regroup all. The expedition ledger keeps provisions, camp activities and field notes.
 Varuna and Mithra can exchange control in Meru. The journey still returns to the saved overworld
 protagonist. Settled positions and orders resume on reload. Invalid positions ask the player to
-regroup at Base Camp before the new positions are saved.
+regroup at Base Camp before the new positions are saved. Regroup status uses reachable terrain
+edges so actors on opposite sides of a ledge still count as separated.
 
 The two Path Clearings reuse the expedition camp routines and clock. Camp setup, packing, meals
-and rest commit by revision. Cancel an unfinished activity before leaving, and pack before
+and rest commit by revision. Existing shelter, bags and hearth art appears as companions finish
+each setup task and is removed as they pack each station. Layouts retain walking room around the
+clearing marker and keep major props off the trails. Cancel an unfinished activity before leaving, and pack before
 departing Meru. Base Camp allows provision transfers against the same satchel ledger and offers
 its existing land-based facilities.
 
 Soma is limited to its two authored habitats and excluded from ordinary flora and gathering
 pools. Existing notebook entries count. Once both habitats are recorded and Ila's permission has
 been acknowledged at Base Camp, a single collection adds a specimen and records the spent
-entitlement in the same journey save. An early return remains possible. With the notes and
-specimen, the return marks fieldwork finished and leaves the ceremony pending.
+entitlement in the same journey save. An early return remains possible. The return marks fieldwork
+finished only when both habitats are recorded and the spent entitlement has yielded a specimen
+still held in the satchel. The ceremony remains pending.
 
 Homestead art is requested at its construction stage, and the opening art is behind the opening
 panel. The focused pass cut cold, portrait-sized Aravali response bodies from 5,237.38 KiB
