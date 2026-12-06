@@ -270,6 +270,10 @@ export function loadJourney(seed: string): Journey {
       localStorage.removeItem(key(seed));
       return empty();
     }
+    const travelled = parsed.travelled!;
+    const flags = readIds(parsed.flags);
+    const satchel = readSatchel(parsed.satchel);
+    const diaryEvents = readDiaryEvents(parsed.diaryEvents);
     return {
       version: SAVE_VERSION,
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
@@ -277,7 +281,7 @@ export function loadJourney(seed: string): Journey {
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
-      somaVigil: readSomaVigil(parsed.somaVigil),
+      somaVigil: readSomaVigil(parsed.somaVigil, travelled, flags, satchel, diaryEvents),
       somaFog: parsed.somaFog && {
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)
@@ -286,14 +290,14 @@ export function loadJourney(seed: string): Journey {
       reached: parsed.reached === true,
       collection: readCollection(parsed.collection),
       progress: readProgress(parsed.progress),
-      satchel: readSatchel(parsed.satchel),
+      satchel,
       nodesByMap: readNodesByMap(parsed.nodesByMap),
-      travelled: parsed.travelled!,
+      travelled,
       seenEvents: readIds(parsed.seenEvents),
-      diaryEvents: readDiaryEvents(parsed.diaryEvents),
+      diaryEvents,
       met: readIds(parsed.met),
       eventDays: readDays(parsed.eventDays),
-      flags: readIds(parsed.flags),
+      flags,
       pinned: typeof parsed.pinned === 'string' ? parsed.pinned : undefined,
       npcAppearances: readNpcAppearances(parsed.npcAppearances),
       encounters: readEncounters(parsed.encounters)

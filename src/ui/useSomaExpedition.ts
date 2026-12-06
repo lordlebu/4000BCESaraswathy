@@ -1,5 +1,4 @@
-import type { SomaVigil } from '../content/somaVigilState';
-import { SOMA_FIELDWORK_RETURNED } from '../content/somaVigil';
+import { SOMA_FIELDWORK_RETURNED, type SomaVigil } from '../content/somaVigilState';
 import type { DiaryEventEntry } from '../content/diaryEvents';
 import { canReturnWithSoma, collectSomaSample, protectedSomaHabitat, somaFieldwork, SOMA_PERMISSION } from '../content/somaFieldwork';
 import type { Progress } from '../journey';

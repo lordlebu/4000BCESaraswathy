@@ -2015,7 +2015,7 @@ export class WorldScene extends Phaser.Scene {
 
   private onVigilDawn = ({ receive }: UiToGame['soma-vigil-dawn']): void => {
     if (!this.atSomaAtelier() || this.somaVigilHour !== undefined) return;
-    receive(Math.ceil(restUntilMorning(this.travelled, this.startPhase, this.time.now).travelledMs));
+    receive(Math.ceil(restUntilMorning(this.travelled, this.startPhase, this.time.now).travelledMs), this.travelled);
   };
 
   private onVigilClock = ({ travelled, hour, active }: UiToGame['soma-vigil-clock']): void => {

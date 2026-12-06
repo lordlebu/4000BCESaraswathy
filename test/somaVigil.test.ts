@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgress } from '../src/journey';
 import { SOMA_COLLECTED, SOMA_PERMISSION, SOMA_SPECIMEN, collectSomaSample } from '../src/content/somaFieldwork';
-import { advanceSomaVigil, beginSomaVigil, SOMA_FIELDWORK_RETURNED, SOMA_VIGIL_ENTRY } from '../src/content/somaVigil';
-import { readSomaVigil, somaVigilResume, SOMA_ATELIER } from '../src/content/somaVigilState';
+import { advanceSomaVigil, beginSomaVigil, recoverSomaVigil } from '../src/content/somaVigil';
+import { readSomaVigil, somaVigilResume, SOMA_ATELIER, SOMA_FIELDWORK_RETURNED, SOMA_VIGIL_ENTRY,
+  SOMA_VIGIL_STARTED } from '../src/content/somaVigilState';
 import { DAY_MS } from '../src/game/dayNight';
 
 const notes = { ...emptyProgress(), rungs: { discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0 } };
@@ -18,7 +19,8 @@ describe('the Three Pressings', () => {
     expect(beginSomaVigil(undefined, notes, flags, {}, [], dawn, dawn)).toBeUndefined();
     expect(beginSomaVigil(undefined, notes, flags, satchel, [], dawn, dawn - 1)).toBeUndefined();
     const started = begin();
-    expect(started).toEqual({ vigil: { stage: 'dawn', dawn }, satchel: { item_water_skin: 1 }, travelled: dawn });
+    expect(started).toEqual({ vigil: { stage: 'dawn', dawn }, satchel: { item_water_skin: 1 },
+      flags: [...flags, SOMA_VIGIL_STARTED], travelled: dawn });
     expect(satchel[SOMA_SPECIMEN]).toBe(1);
     expect(beginSomaVigil(started.vigil, notes, flags, satchel, [], dawn, dawn)).toBeUndefined();
     expect(collectSomaSample('field_map_meru_foothills', 'poi_meru_west_habitat', notes, flags, started.satchel)).toBeUndefined();
@@ -26,24 +28,48 @@ describe('the Three Pressings', () => {
 
   it('resumes each stage and ends on the same vigil day with one diary entry', () => {
     const started = begin();
-    expect(somaVigilResume(readSomaVigil(started.vigil))).toEqual(SOMA_ATELIER);
-    expect(advanceSomaVigil(started.vigil, 'dusk', dawn, DAY_MS, [])).toBeUndefined();
-    const noon = advanceSomaVigil(readSomaVigil(started.vigil), 'noon', dawn, DAY_MS, [])!;
+    expect(somaVigilResume(readSomaVigil(started.vigil, dawn, flags, started.satchel, []))).toEqual(SOMA_ATELIER);
+    expect(advanceSomaVigil(started.vigil, 'dusk', dawn, [])).toBeUndefined();
+    const noon = advanceSomaVigil(started.vigil, 'noon', dawn, [])!;
     expect(noon.travelled).toBe(dawn + DAY_MS / 4);
     expect(noon.diary).toHaveLength(0);
-    expect(advanceSomaVigil(noon.vigil, 'noon', noon.travelled, DAY_MS, [])).toBeUndefined();
-    const dusk = advanceSomaVigil(readSomaVigil(noon.vigil), 'dusk', noon.travelled, DAY_MS, [])!;
+    expect(advanceSomaVigil(noon.vigil, 'noon', noon.travelled, [])).toBeUndefined();
+    const dusk = advanceSomaVigil(noon.vigil, 'dusk', noon.travelled, [])!;
     expect(dusk.travelled).toBe(dawn + DAY_MS / 2);
     expect(dusk.diary).toEqual([expect.objectContaining({ eventId: SOMA_VIGIL_ENTRY, poiId: SOMA_ATELIER.poi, day: 3 })]);
-    expect(advanceSomaVigil(noon.vigil, 'dusk', dusk.travelled, DAY_MS, dusk.diary)?.diary).toEqual(dusk.diary);
-    expect(advanceSomaVigil(dusk.vigil, 'dusk', dusk.travelled, DAY_MS, dusk.diary)).toBeUndefined();
+    expect(advanceSomaVigil(noon.vigil, 'dusk', noon.travelled, dusk.diary)).toBeUndefined();
+    expect(advanceSomaVigil(dusk.vigil, 'dusk', dusk.travelled, dusk.diary)).toBeUndefined();
     expect(somaVigilResume(dusk.vigil)).toBeUndefined();
   });
 
-  it('does not interpret an old or malformed checkpoint as a completed vigil', () => {
-    expect(readSomaVigil(undefined)).toBeUndefined();
-    expect(readSomaVigil({ stage: 'done', dawn })).toBeUndefined();
-    expect(readSomaVigil({ stage: 'noon', dawn: Infinity })).toBeUndefined();
-    expect(somaVigilResume(readSomaVigil({ stage: 'dawn', dawn: -1 }))).toBeUndefined();
+  it('recovers a lost checkpoint only when the commitment is evidenced', () => {
+    const started = begin();
+    expect(readSomaVigil(undefined, dawn, [], {}, [])).toBeUndefined();
+    expect(readSomaVigil({ stage: 'done', dawn }, dawn, flags, satchel, [])).toBeUndefined();
+    expect(readSomaVigil(undefined, dawn, flags, started.satchel, [])).toEqual({ stage: 'recovery', resume: 'dawn' });
+    const recovery = readSomaVigil({ stage: 'noon', dawn: Infinity }, dawn, started.flags, satchel, []);
+    expect(recovery).toEqual({ stage: 'recovery', resume: 'noon' });
+    expect(somaVigilResume(recovery)).toEqual(SOMA_ATELIER);
+    expect(beginSomaVigil(undefined, notes, started.flags, satchel, [], dawn, dawn)).toBeUndefined();
+  });
+
+  it('reconciles clocks ahead of or behind a pressing without changing committed time', () => {
+    const started = begin();
+    const noon = { stage: 'noon', dawn } as const;
+    for (const clock of [dawn, dawn + DAY_MS + 0.5]) {
+      const pending = readSomaVigil(noon, clock, started.flags, started.satchel, []);
+      expect(pending).toEqual({ stage: 'recovery', resume: 'noon' });
+      expect(advanceSomaVigil(pending, 'dusk', clock, [])).toBeUndefined();
+      const resumed = recoverSomaVigil(pending, clock);
+      const restored = readSomaVigil(resumed, clock, started.flags, started.satchel, []);
+      expect(restored).toEqual({ stage: 'noon', dawn: clock, recovered: true });
+      expect(recoverSomaVigil(restored, clock)).toBeUndefined();
+      const done = advanceSomaVigil(restored, 'dusk', clock, [])!;
+      expect(done.travelled).toBe(clock);
+      expect(done.diary).toHaveLength(1);
+      expect(readSomaVigil(undefined, clock, started.flags, started.satchel, done.diary)).toBeUndefined();
+      expect(readSomaVigil(done.vigil, clock, started.flags, started.satchel, done.diary)).toEqual(done.vigil);
+      expect(readSomaVigil(done.vigil, clock, started.flags, started.satchel, [])).toEqual(pending);
+    }
   });
 });

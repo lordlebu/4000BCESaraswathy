@@ -33,14 +33,18 @@ test('Ila’s vigil advances one day’s pressings and settles once across reloa
   await page.goto(query(seed));
   await expect(place).toHaveText('The Quiet Atelier', { timeout: 25_000 });
   await arrange.click();
+  const schedule = vigil.getByText(/Next dawn is at 6:00 a\.m\./);
+  await expect(schedule).toContainText(/about \d+ in-game .*of waiting/);
+  await expect(schedule).toContainText('12 in-game hours');
   await vigil.getByRole('button', { name: 'Come back later' }).click();
   expect(await save()).toMatchObject({ travelled: returned.travelled, satchel: returned.satchel });
   await arrange.click();
   await vigil.getByRole('button', { name: 'Begin at dawn' }).click();
   await expect(vigil.getByRole('status')).toHaveText('Dawn');
-  const dawn = (await save()).somaVigil!.dawn;
-  expect(await save()).toMatchObject({ travelled: dawn, somaVigil: { stage: 'dawn' },
+  const dawn = (await save()).travelled;
+  expect(await save()).toMatchObject({ travelled: dawn, somaVigil: { stage: 'dawn', dawn },
     satchel: { item_water_skin: 1 }, characterId: 'guyuk' });
+  expect(dawn - returned.travelled).toBeGreaterThan(0);
   expect((await save()).satchel[SOMA_SPECIMEN]).toBeUndefined();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('r');
@@ -64,6 +68,33 @@ test('Ila’s vigil advances one day’s pressings and settles once across reloa
   expect(done.flags).toContain(SOMA_COLLECTED);
   expect(done.satchel[SOMA_SPECIMEN]).toBeUndefined();
   await expect(arrange).toHaveCount(0);
+});
+
+test('Ila can recover a malformed pressing without charging time or another specimen', async ({ page }) => {
+  const seed = 'soma-vigil-recovery';
+  await seedJourney(page, seed, { ...returned, satchel: { item_water_skin: 1 },
+    somaVigil: { stage: 'noon', dawn: -1 } });
+  const save = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}') as Journey, journeyStorageKey(seed));
+  const vigil = page.getByRole('dialog', { name: 'The Three Pressings' });
+  await page.goto(query(seed, 'poi_rail_head'));
+  await expect(vigil.getByRole('status')).toHaveText('Vigil recovery', { timeout: 25_000 });
+  await expect(page.locator('.place h2')).toHaveText('The Quiet Atelier');
+  expect((await save()).travelled).toBe(returned.travelled);
+  await vigil.getByRole('button', { name: 'Resume the vigil' }).click();
+  await expect(vigil.getByRole('status')).toHaveText('Noon');
+  await page.reload();
+  await expect(vigil.getByRole('status')).toHaveText('Noon', { timeout: 25_000 });
+  await vigil.getByRole('button', { name: 'Keep watch until dusk' }).click();
+  await expect(vigil.getByRole('status')).toHaveText('Dusk');
+  const done = await save();
+  expect(done).toMatchObject({ travelled: returned.travelled, satchel: { item_water_skin: 1 }, characterId: 'guyuk' });
+  expect(done.flags).toContain(SOMA_COLLECTED);
+  expect(done.satchel[SOMA_SPECIMEN]).toBeUndefined();
+  expect(done.diaryEvents?.filter(entry => entry.eventId === SOMA_VIGIL_ENTRY)).toHaveLength(1);
+  await page.reload();
+  await expect(page.locator('.place h2')).toHaveText('The Rail-Head', { timeout: 25_000 });
+  await expect(vigil).toHaveCount(0);
+  expect((await save()).diaryEvents?.filter(entry => entry.eventId === SOMA_VIGIL_ENTRY)).toHaveLength(1);
 });
 
 test.describe('portrait vigil handoff', () => {
