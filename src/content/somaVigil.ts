@@ -1,5 +1,4 @@
 import type { Progress } from '../journey';
-import { DAY_MS } from '../game/dayNight';
 import type { DiaryEventEntry } from './diaryEvents';
 import { canReturnWithSoma, SOMA_PERMISSION, SOMA_SPECIMEN } from './somaFieldwork';
 import { remove, type Satchel } from './satchel';
@@ -14,9 +13,9 @@ export function mayBeginSomaVigil(vigil: SomaVigil | undefined, progress: Progre
 }
 
 export function beginSomaVigil(vigil: SomaVigil | undefined, progress: Progress, flags: readonly string[],
-  satchel: Satchel, diary: readonly DiaryEventEntry[], travelled: number, dawn: number) {
+  satchel: Satchel, diary: readonly DiaryEventEntry[], travelled: number, dawn: number, dayMs: number) {
   if (!mayBeginSomaVigil(vigil, progress, flags, satchel, diary) || !Number.isSafeInteger(dawn) ||
-      !Number.isSafeInteger(dawn + DAY_MS / 2) || dawn < travelled) return;
+      !Number.isSafeInteger(dawn + dayMs / 2) || dawn < travelled) return;
   return { vigil: { stage: 'dawn', dawn } satisfies SomaPressings, satchel: remove(satchel, SOMA_SPECIMEN),
     flags: [...flags, SOMA_VIGIL_STARTED], travelled: dawn };
 }
@@ -26,10 +25,10 @@ export function recoverSomaVigil(vigil: SomaVigil | undefined, travelled: number
 }
 
 export function advanceSomaVigil(vigil: SomaVigil | undefined, next: 'noon' | 'dusk',
-  travelled: number, diary: readonly DiaryEventEntry[]) {
-  if (!vigil || vigil.stage !== (next === 'noon' ? 'dawn' : 'noon') || somaVigilTime(vigil) !== travelled ||
+  travelled: number, dayMs: number, diary: readonly DiaryEventEntry[]) {
+  if (!vigil || vigil.stage !== (next === 'noon' ? 'dawn' : 'noon') || somaVigilTime(vigil, dayMs) !== travelled ||
     diary.some(entry => entry.eventId === SOMA_VIGIL_ENTRY)) return;
-  const at = somaVigilTime(vigil, next);
+  const at = somaVigilTime(vigil, dayMs, next);
   const updated = { vigil: { ...vigil, stage: next }, travelled: at, diary };
   if (next === 'noon') return updated;
   const entry: DiaryEventEntry = {
@@ -37,7 +36,7 @@ export function advanceSomaVigil(vigil: SomaVigil | undefined, next: 'noon' | 'd
     prose: 'We brought Ila notes from Meru’s western shelf and eastern shade, and the one stalk we had leave to take.',
     choiceId: 'kept-vigil', choiceLabel: 'Kept the vigil',
     outcome: 'At the Quiet Atelier we kept watch over the trays through dawn, noon and dusk. We left our field notes beside the day’s observations for Guyuk.',
-    day: Math.floor(at / DAY_MS), fieldMapId: SOMA_ATELIER.map, poiId: SOMA_ATELIER.poi, art: null
+    day: Math.floor(at / dayMs), fieldMapId: SOMA_ATELIER.map, poiId: SOMA_ATELIER.poi, art: null
   };
   return { ...updated, diary: [...diary, entry] };
 }

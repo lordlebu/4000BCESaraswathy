@@ -1,4 +1,3 @@
-import { DAY_MS } from '../game/dayNight';
 import type { DiaryEventEntry } from './diaryEvents';
 import { SOMA_COLLECTED, SOMA_PERMISSION, SOMA_SPECIMEN } from './somaFieldwork';
 import type { Satchel } from './satchel';
@@ -18,11 +17,11 @@ export type SomaVigil = SomaPressings | { stage: 'recovery'; resume: 'dawn' | 'n
 
 export const somaVigilHours: Record<SomaVigilStage, number> = { dawn: 6, noon: 12, dusk: 18 };
 
-export function somaVigilTime(vigil: SomaPressings, stage = vigil.stage): number {
-  return vigil.recovered ? vigil.dawn : vigil.dawn + (somaVigilHours[stage] - somaVigilHours.dawn) * DAY_MS / 24;
+export function somaVigilTime(vigil: SomaPressings, dayMs: number, stage = vigil.stage): number {
+  return vigil.recovered ? vigil.dawn : vigil.dawn + (somaVigilHours[stage] - somaVigilHours.dawn) * dayMs / 24;
 }
 
-export function readSomaVigil(value: unknown, travelled: number, flags: readonly string[],
+export function readSomaVigil(value: unknown, travelled: number, dayMs: number, flags: readonly string[],
   satchel: Satchel, diary: readonly DiaryEventEntry[]): SomaVigil | undefined {
   const raw = value && typeof value === 'object' ? value as { stage?: unknown; dawn?: unknown;
     recovered?: unknown; resume?: unknown } : {};
@@ -30,9 +29,9 @@ export function readSomaVigil(value: unknown, travelled: number, flags: readonly
   let pressing: SomaPressings | undefined;
   if ((stage === 'dawn' || stage === 'noon' || stage === 'dusk') && typeof dawn === 'number' && dawn >= 0) {
     if (recovered === true && Number.isFinite(dawn)) pressing = { stage, dawn, recovered };
-    if (!recovered && Number.isSafeInteger(dawn) && Number.isSafeInteger(dawn + DAY_MS / 2)) pressing = { stage, dawn };
+    if (!recovered && Number.isSafeInteger(dawn) && Number.isSafeInteger(dawn + dayMs / 2)) pressing = { stage, dawn };
   }
-  const at = pressing ? somaVigilTime(pressing) : undefined;
+  const at = pressing ? somaVigilTime(pressing, dayMs) : undefined;
   if (diary.some(entry => entry.eventId === SOMA_VIGIL_ENTRY)) {
     return pressing?.stage === 'dusk' && at !== undefined && at <= travelled ? pressing : undefined;
   }

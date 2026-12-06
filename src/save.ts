@@ -8,6 +8,7 @@ import { readEncounters, type EncounterState } from './content/encounterState';
 import { readNpcAppearances, type NpcAppearanceJournal } from './content/npcAppearance';
 import { readExpeditionParty, type ExpeditionParty } from './content/expeditionParty';
 import { readExpeditionRecord, type ExpeditionRecord, type SomaFog } from './content/somaExpedition';
+import { DAY_MS } from './game/dayNight';
 import { JOURNEY_VERSION, journeyStorageKey as key } from './storageKeys';
 
 /** The current journey and its cached ground share a storage lifecycle. */
@@ -281,7 +282,7 @@ export function loadJourney(seed: string): Journey {
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
-      somaVigil: readSomaVigil(parsed.somaVigil, travelled, flags, satchel, diaryEvents),
+      somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
       somaFog: parsed.somaFog && {
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)

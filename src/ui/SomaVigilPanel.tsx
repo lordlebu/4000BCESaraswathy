@@ -48,7 +48,7 @@ export function useSomaVigil(scope: SomaScope, dialogue: SomaVigilDialogue | und
       }
       const current = scope.latest.current;
       const result = beginSomaVigil(scope.vigil.current, current.progress, scope.flags.current,
-        current.satchel, current.diaryEvents, travelled, schedule.dawn);
+        current.satchel, current.diaryEvents, travelled, schedule.dawn, DAY_MS);
       if (!result) return;
       scope.vigil.current = result.vigil;
       scope.travelled.current = result.travelled;
@@ -72,7 +72,7 @@ export function useSomaVigil(scope: SomaScope, dialogue: SomaVigilDialogue | und
   function advance(next: 'noon' | 'dusk') {
     if (!stillAtAtelier()) return;
     const current = scope.latest.current;
-    const result = advanceSomaVigil(scope.vigil.current, next, scope.travelled.current, current.diaryEvents);
+    const result = advanceSomaVigil(scope.vigil.current, next, scope.travelled.current, DAY_MS, current.diaryEvents);
     if (!result) return;
     scope.vigil.current = result.vigil;
     scope.travelled.current = result.travelled;
