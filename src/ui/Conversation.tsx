@@ -213,6 +213,7 @@ export interface ConversationProps {
    * asking opened a card instead; `hint`, when there is one, is said plainly under the answer.
    */
   asks?: Ask[];
+  shareSomaNotes?: () => void;
   somaInvitation?: { accepted: boolean; accept: () => void };
 }
 
@@ -231,6 +232,7 @@ export function Conversation({
   onClose,
   asks = [],
   somaInvitation,
+  shareSomaNotes,
   flags = []
 }: ConversationProps) {
   const person = npc(npcId);
@@ -275,6 +277,8 @@ export function Conversation({
 
       <Person person={person} progress={progress} satchel={satchel} onListen={onListen} flags={flags} />
 
+      {person.id === 'npc_ila' && shareSomaNotes &&
+        <button type="button" className="offer" onClick={shareSomaNotes}>Share the field notes</button>}
       {soma && !somaInvitation.accepted && <section className="conversation-ask" aria-label="Soma expedition invitation">
         <p>{soma.invitation}</p>
         <button type="button" className="offer" onClick={somaInvitation.accept}>Accept the expedition</button>

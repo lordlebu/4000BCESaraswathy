@@ -1,3 +1,4 @@
+import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
 import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
@@ -217,7 +218,7 @@ import {
   walkTimeScale,
   type Facing
 } from '../player';
-import { DAY_MS, phaseAt, skyAt, startPhaseFor, travelTimeMs } from '../dayNight';
+import { DAY_MS, hoursToPhase, phaseAt, skyAt, startPhaseFor, travelTimeMs } from '../dayNight';
 import { RIDE_SHARE, carriagePath, rideFrom } from '../../content/vehicles';
 import { trackRoute } from '../../world/crossing';
 import { easedMark, fatigueAt, fatigueEnabled, fatigueNote, paceFor, restUntilMorning } from '../fatigue';
@@ -480,6 +481,7 @@ export class WorldScene extends Phaser.Scene {
   private somaGatheringRequest = 0;
   private somaCamp?: UiToGame['soma-foot-camp'];
   private somaSeed = '';
+  private somaVigilHour?: number;
   private somaPlants: { key: string; sprite: Phaser.GameObjects.Image }[] = [];
   private solidSomaScenery = new Set<string>();
   private meruFog: ReturnType<typeof createMeruFog> | null = null;
@@ -676,6 +678,7 @@ export class WorldScene extends Phaser.Scene {
     this.tileSprites = [];
     this.fogSprites = [];
     this.somaPlants = [];
+    this.somaVigilHour = undefined;
     this.meruFog = null;
     this.twinAmbience?.destroy();this.twinAmbience=null;this.twinShrubs=[];this.twinTerrainInfo=null;
     this.tileOwned = [];
@@ -1856,6 +1859,8 @@ export class WorldScene extends Phaser.Scene {
     EventBus.onEvent('soma-foot-command', this.onSomaFootCommand);
     EventBus.onEvent('soma-foot-camp', this.onSomaCamp);
     EventBus.onEvent('soma-foot-time', this.onSomaTime);
+    EventBus.onEvent('soma-vigil-dawn', this.onVigilDawn);
+    EventBus.onEvent('soma-vigil-clock', this.onVigilClock);
     EventBus.onEvent('viewport-insets', this.onInsets);
     EventBus.onEvent('zoom', this.onZoom);
     EventBus.onEvent('camp', this.onCamp);
@@ -1897,6 +1902,8 @@ export class WorldScene extends Phaser.Scene {
       EventBus.offEvent('soma-foot-command', this.onSomaFootCommand);
       EventBus.offEvent('soma-foot-camp', this.onSomaCamp);
       EventBus.offEvent('soma-foot-time', this.onSomaTime);
+      EventBus.offEvent('soma-vigil-dawn', this.onVigilDawn);
+      EventBus.offEvent('soma-vigil-clock', this.onVigilClock);
       this.somaCamp = undefined;
       this.somaGatheringRequest++;
       this.somaGathering?.destroy();
@@ -2001,6 +2008,25 @@ export class WorldScene extends Phaser.Scene {
     this.somaGathering?.campChanged(camp);
   };
 
+  private atSomaAtelier(): boolean {
+    return this.fieldMapId === SOMA_ATELIER.map && !!this.built && !this.moving && !this.ride &&
+      poiAt(this.built, this.at)?.poi.id === SOMA_ATELIER.poi;
+  }
+
+  private onVigilDawn = ({ receive }: UiToGame['soma-vigil-dawn']): void => {
+    if (!this.atSomaAtelier() || this.somaVigilHour !== undefined) return;
+    receive(Math.ceil(restUntilMorning(this.travelled, this.startPhase, this.time.now).travelledMs));
+  };
+
+  private onVigilClock = ({ travelled, hour, active }: UiToGame['soma-vigil-clock']): void => {
+    if (!this.atSomaAtelier() || travelled < this.travelled) return;
+    this.clearArcheryInput();
+    this.travelled = travelled;
+    this.somaVigilHour = active ? hour : undefined;
+    this.startPhase = hoursToPhase(hour) - (this.time.now + travelled) / DAY_MS;
+    this.arriveAt(this.at);
+  };
+
   private onSomaTime = ({ elapsed }: UiToGame['soma-foot-time']): void => {
     if (this.fieldMapId !== MERU_MAP) return;
     this.travelled += elapsed;
@@ -2045,6 +2071,7 @@ export class WorldScene extends Phaser.Scene {
   };
 
   private onTravelTo = (payload: UiToGame['travel-to']): void => {
+    if (this.somaVigilHour !== undefined) return;
     const regional = payload.regional;
     if (regional) {
       if (this.moving || this.ride || this.fieldMapId !== regional.from.fieldMapId ||
@@ -2283,6 +2310,7 @@ export class WorldScene extends Phaser.Scene {
    * line runs north to south (see `tools/draw-carriage.py`), so it is the same picture both ways.
    */
   private onRide = ({ to }: UiToGame['ride']): void => {
+    if (this.somaVigilHour !== undefined) return;
     // Mid-step or already aboard: the rule below would be asked of a tile he is leaving.
     if (this.moving) return;
     const ride = rideFrom(this.world, this.at);
@@ -2442,6 +2470,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Whether stopping for the night would do anything. Only after dark; before it, keep walking. */
   private canStopHere(): boolean {
+    if (this.somaVigilHour !== undefined) return false;
     return isDark(this.travelled, this.startPhase, this.time.now);
   }
 
@@ -2527,7 +2556,7 @@ export class WorldScene extends Phaser.Scene {
     // Time passes while you stand still, and walking spends it faster. Sitting on a riverbank for
     // ten real minutes is four hours of the day; so is walking twenty tiles of open grassland.
     const phase = phaseAt(this.time.now + this.travelled, this.startPhase);
-    const sky = skyAt(phase);
+    const sky = skyAt(this.somaVigilHour === undefined ? phase : hoursToPhase(this.somaVigilHour));
     this.sky.setFillStyle(sky.colour, sky.alpha);
     // The lamps come on with the dark: see `glowStrength`.
     const glow = Math.round(glowStrength(sky.alpha) * 100) / 100;
@@ -2970,6 +2999,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private step(target: Point): void {
+    if (this.somaVigilHour !== undefined) return;
     const { width, height } = this.world;
     if (target.x < 0 || target.y < 0 || target.x >= width || target.y >= height) return;
     const tile = this.world.tiles[target.y]![target.x]!;

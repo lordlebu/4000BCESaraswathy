@@ -2605,6 +2605,13 @@
         "meru": "Start at Base Camp. The west shelf lies open to the wind. The eastern path keeps its shade. Take a separate page for each.",
         "preparation": "Put by food for everyone and bring a water skin. A reed mat can come along if you have one.",
         "permission": "The glass-herbalists have given leave to take a stalk. Once you’ve made notes at both sites, you may take one stalk from either. Leave the rest.",
+        "vigil": {
+          "introduction": "Two pages, and one stalk. The west shelf and the eastern shade each have something to teach these trays. Stay at the bench with me through dawn, noon and dusk. Guyuk will want to know what we saw, including what never came up.",
+          "keeping": "The glass-herbalists carried the cut stalk home sealed in a travelling glass case. I’ll open it when we begin. It is the pressed drink that cannot be kept past the day.",
+          "dawn": "First light. Ila opens the case and makes the first pressing. Together you look for changes in the seed trays after the chill, and read the notes from the exposed shelf.",
+          "noon": "The glass warms. Ila makes the second pressing while you check the trays again and compare what you see with the notes from the shaded habitat.",
+          "dusk": "Ila makes the last, weaker pressing. What the stalk yielded was shared that day. You set the two field pages beside the day’s observations so Guyuk can read them when she returns."
+        },
         "outbound": [
           "At The Rail-Head, Ila asks for notes from both sides of Meru.",
           "The party walks south through Jambhudweep. The ground grows stonier as they reach the foothills.",

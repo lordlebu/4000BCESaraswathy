@@ -218,7 +218,16 @@ export interface Line {
   costs: string | null;
 }
 
+export interface SomaVigilDialogue {
+  introduction: string;
+  keeping: string;
+  dawn: string;
+  noon: string;
+  dusk: string;
+}
+
 export interface SomaDialogue {
+  vigil?: SomaVigilDialogue;
   permission?: string;
   invitation: string;
   meru: string;

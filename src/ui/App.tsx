@@ -1,3 +1,4 @@
+import { somaVigilResume } from '../content/somaVigilState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
@@ -443,7 +444,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // being stood in, if any; a sub-location opens inside the place panel rather than here,
   // because going deeper into a ruin is not leaving it.
   // Read once, so the scene and React boot on the same map even if the address changes later.
-  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaResumePlace(initialJourney.current.activeExpedition));
+  const somaVigil = useRef(initialJourney.current.somaVigil);
+  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
+    somaResumePlace(initialJourney.current.activeExpedition));
   const bootFieldMap = useRef(bootSoma.current?.map ?? fieldMapFromUrl(initialJourney.current.fieldMapId));
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
   const committedMap = useRef(bootFieldMap.current);
@@ -660,6 +663,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         nodesByMap,
         fieldMapId: committedMap.current,
         somaFog: somaFog.current,
+        somaVigil: somaVigil.current,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
         activeExpedition: activeExpedition.current,
@@ -817,6 +821,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     eventDays.current = loaded.eventDays ?? {};
     journeyFlags.current = loaded.flags ?? [];
     somaFog.current = loaded.somaFog;
+    somaVigil.current = loaded.somaVigil;
     somaInFlight.current = undefined;
     setSoma(undefined);
     // A new walk's day starts now, so its first night does not recount the old walk.
@@ -1397,7 +1402,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       // A modal is open: it owns the keyboard, and Space is its own. Acting on the map underneath
       // something the player is reading is how a stray press loses a run.
-      if (activity || archeryOpen || expeditionTravel.open || expeditionTravel.preparing) return;
+      if (activity || soma?.vigilOpen || archeryOpen || expeditionTravel.open || expeditionTravel.preparing) return;
 
       const wanted =
         e.code === 'KeyE'
@@ -1417,7 +1422,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tileActions, activity, archeryOpen, expeditionTravel.open, expeditionTravel.preparing]);
+  }, [tileActions, activity, soma?.vigilOpen, archeryOpen, expeditionTravel.open, expeditionTravel.preparing]);
 
   /**
    * Whether the player has been shown how to make something.
@@ -1818,9 +1823,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         <Suspense fallback={null}><SomaSession key={journeyEpoch} actions={somaActions} report={setSoma}
           ready={!atTheDoor && !titleUp && Boolean(arrival)} satchel={satchel} party={party}
           world={world} map={fieldMapId} poi={standingOn}
-          scope={{ record: activeExpedition, party: expedition, flags: journeyFlags, fog: somaFog, latest,
+          scope={{ record: activeExpedition, party: expedition, flags: journeyFlags, fog: somaFog, vigil: somaVigil, latest,
             discovered, travelled: travelledRef, flush: flushJourney, crossing, characterId, seed,
-            inFlight: somaInFlight, onSatchel: setSatchel, onRegion: setFieldMapId,
+            inFlight: somaInFlight, onSatchel: setSatchel, onDiary: setDiaryEvents, onRegion: setFieldMapId,
             formParty: () => { updateParty({ type: 'form' }); }, onFailure: setMemory }} />
         </Suspense>}
       {journey && fieldMap(journey.from) && fieldMap(journey.to) && (
@@ -2238,6 +2243,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
                 onListen: listen,
                 onClose: () => dispatch({ type: 'stop-talking' }),
                 somaInvitation: soma?.invitation,
+                shareSomaNotes: soma?.shareNotes ? () => {
+                  dispatch({ type: 'stop-talking' });
+                  soma.shareNotes?.();
+                } : undefined,
                 asks
               }
             : null
