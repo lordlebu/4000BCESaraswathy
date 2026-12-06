@@ -97,8 +97,8 @@ function journalFor(fieldMapId: string, seed: string): NpcAppearanceJournal | un
   if (mapSeed(active.seed) === mapSeed(seed)) return active.journal;
 }
 
-export function knownNpcKit(fieldMapId: string, seed: string, id: string): NpcLook | undefined {
-  const journal = journalFor(fieldMapId, seed);
+export function knownNpcKit(fieldMapId: string, seed: string, id: string,
+  journal = journalFor(fieldMapId, seed)): NpcLook | undefined {
   return kitsById.get(journal?.[`${fieldMapId}:${id}`] ?? '')?.look;
 }
 

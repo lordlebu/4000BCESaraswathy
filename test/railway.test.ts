@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
+import { rangePeople } from '../src/content/archeryPeople';
+import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
 import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress,
   railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
@@ -13,6 +15,7 @@ import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
+import { stationGround, stationLayout } from '../src/world/railStationLayout';
 
 const service = railwayService(MERU_RAIL_SERVICE)!;
 const [aravali, narmada, meru] = service.stations;
@@ -217,5 +220,41 @@ describe('regional passenger railway foundation', () => {
       expect(railStationOn(restored)).toEqual({ id: stop.id, at: landing });
       expect(bakeWorld(restored)).toEqual(initial);
     }
+  });
+
+  it('leaves a walkable route from each station entrance to its coach door', () => {
+    for (const station of service.stations) {
+      const layout = stationLayout(station.id)!;
+      const ground = stationGround(layout);
+      const route = ground.path(ground.entrance, ground.boarding);
+      expect(route.at(-1)).toEqual(ground.boarding);
+      expect(ground.walkable({ x: ground.boarding.x, y: ground.boarding.y - 2 })).toBe(false);
+      for (const anchor of [ground.entrance, ground.boarding]) {
+        for (let i = 0; i < 4; i++) expect(ground.walkable({ x: anchor.x - 3 * i, y: anchor.y })).toBe(true);
+      }
+      for (const { base: [x, y, width, height] } of layout.props) {
+        expect(ground.walkable({ x: Math.floor((x + width / 2) / 8), y: Math.floor((y + height / 2) / 8) })).toBe(false);
+      }
+    }
+  });
+
+  it('quotes both dates relative to the current station day, including overnight waits', () => {
+    expect(railBoardingOptions(service, narmada, 17 * 60)[0])
+      .toMatchObject({ minute: 18 * 60, wait: 60, departureDay: 0, arrivalDay: 1 });
+    expect(railBoardingOptions(service, narmada, 21 * 60)[0])
+      .toMatchObject({ minute: 18 * 60, wait: 21 * 60, departureDay: 1, arrivalDay: 2 });
+    expect(railBoardingOptions(service, aravali, 6 * 60)[0])
+      .toMatchObject({ minute: 6 * 60, wait: 0, departureDay: 0, arrivalDay: 1 });
+  });
+
+  it('resolves a recruited member from the review snapshot’s saved appearance kit', () => {
+    const member = EXPEDITION_TRAINEES[0];
+    const natural = rangePeople(seed).find(({ profile }) => profile.key === member.id)!;
+    const kit = APPEARANCE_KITS.find(candidate => candidate.culture === 'harappan' &&
+      candidate.look.portraitId !== natural.look.portraitId)!;
+    const saved = rangePeople(seed, undefined, { [member.id]: kit.id }).find(({ profile }) => profile.key === member.id)!;
+    expect(saved.actor.name).toBe(natural.actor.name);
+    expect(saved.actor.art).toBe(kit.look.body);
+    expect(saved.look).toEqual(kit.look);
   });
 });

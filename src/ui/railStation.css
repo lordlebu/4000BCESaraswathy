@@ -1,13 +1,16 @@
 .rail-station {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   width: min(100%, 580px);
   max-height: 90dvh;
   overflow: auto;
 }
 
+.rail-station > * { flex-shrink: 0; }
+
 .rail-station :is(h1, h2, h3, p, ul) { margin: 0; }
-.rail-station header, .rail-locations, .rail-departures, .rail-departure, .rail-coaches {
+.rail-station header, .rail-departures, .rail-departure, .rail-coaches {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -18,38 +21,55 @@
 .rail-departures { flex-direction: column; align-items: stretch; }
 .rail-station :is(.offer, select) { min-height: 44px; }
 .rail-station a.offer { display: inline-flex; align-items: center; }
-.rail-locations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.rail-locations .offer { padding-inline: 5px; white-space: normal; }
-.rail-locations [aria-pressed="true"] { background: #e8d1a8; }
-
 .rail-platform {
   position: relative;
   width: min(100%, 576px, 52dvh);
   aspect-ratio: 288 / 271;
-  justify-self: center;
-}
-
-.rail-plate, .rail-exterior {
-  display: block;
-  max-width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
+  align-self: center;
+  overflow: hidden;
   border-radius: 4px;
+  background: #695c48;
 }
 
-.rail-exterior { height: auto; }
-.rail-plate { width: 100%; }
-
-.rail-walker {
+.rail-surface {
   position: absolute;
-  width: calc(100% * 26 / 288);
-  aspect-ratio: 26 / 40;
-  transform: translate(-50%, -100%);
-  background-size: 2000% 100%;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  pointer-events: none;
+  inset: 0;
+  touch-action: none;
 }
+
+.rail-surface canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+
+.rail-platform:focus-visible { outline: 2px solid var(--ink, #5e472d); }
+
+.rail-exterior {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 878 / 118;
+  background: #f6ebd7;
+}
+
+.rail-exterior > * {
+  position: absolute;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.rail-exterior .rail-track-bed {
+  inset: 56.78% 0 auto;
+  height: 33.9%;
+  background-size: 13.212% 100%;
+  background-repeat: repeat-x;
+}
+
+.rail-locomotive { width: 24.716%; left: 8.428%; top: 3.39%; }
+.rail-coach-first, .rail-coach-second { width: 30.068%; top: 9.322%; }
+.rail-coach-first { left: 32.915%; }
+.rail-coach-second { left: 62.642%; }
 
 .rail-review {
   min-height: 100dvh;

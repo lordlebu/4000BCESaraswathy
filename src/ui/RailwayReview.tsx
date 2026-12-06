@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { rangePeople } from '../content/archeryPeople';
-import { changeExpeditionParty, EXPEDITION_WALKERS } from '../content/expeditionParty';
+import { changeExpeditionParty } from '../content/expeditionParty';
 import { fieldMap } from '../content/places';
 import { railServiceUnlocked, type RailAnchor, type RailDirection } from '../content/railJourneyState';
 import { beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, RAIL_DAWN_MINUTE, railProgress, railwayService,
   returnToBoardingPlatform } from '../content/railway';
 import { DAY_MS } from '../game/dayNight';
-import { CHARACTERS } from '../game/characters';
 import { decodeJourney, loadJourney, saveJourney, type Journey } from '../save';
 import { journeyStorageKey, worldStorageKey } from '../storageKeys';
 import { worldFor } from '../world/bake';
 import { railStationLanding } from '../world/railStation';
-import { RailPlatform, railTime } from './RailStation';
+import { RailPlatform, railStationParty, railTime } from './RailStation';
 
 const scope = 'rail-review';
 const service = railwayService(MERU_RAIL_SERVICE);
@@ -46,16 +44,9 @@ export default function RailwayReview() {
   const minute = clockMinute(journey);
   const [platformReturn, setPlatformReturn] = useState<string>();
   const party = journey.expeditionParty;
-  const names = useMemo(() => {
-    const members = new Map<string, string>(EXPEDITION_WALKERS.map(id => [id, CHARACTERS[id].name]));
-    if (party?.recruits.length) {
-      const trainees = rangePeople(seed);
-      for (const { id } of party.recruits) {
-        members.set(id, trainees.find(({ profile }) => profile.key === id)?.actor.name ?? id);
-      }
-    }
-    return members;
-  }, [seed, party]);
+  const { characterId, npcAppearances } = journey;
+  const members = useMemo(() => railStationParty(seed, characterId, party, npcAppearances),
+    [seed, characterId, party, npcAppearances]);
 
   function commit(next: Journey) {
     if (!saveJourney(seed, next, scope)) {
@@ -140,7 +131,7 @@ export default function RailwayReview() {
               <h2>Coach {i + 1}</h2>
               <p>{coach.capacity} places</p>
               <ul>{progress.onboard.filter(passenger => passenger.coachId === coach.id).map(passenger =>
-                <li key={passenger.id}>{names.get(passenger.id) ?? passenger.id}</li>)}</ul>
+                <li key={passenger.id}>{members.find(member => member.id === passenger.id)?.name ?? passenger.id}</li>)}</ul>
             </section>)}
           </div>
           <p>The train is still at the platform. This review ends before regional travel.</p>
@@ -154,7 +145,7 @@ export default function RailwayReview() {
         </select></label>
         <p>Station clock · {railTime(minute)}</p>
         {service && station && landing ? <RailPlatform key={station.id} service={service} station={station}
-          partyNames={party ? [...names.values()] : undefined} minute={minute} onBoard={board}
+          members={members} minute={minute} onBoard={board}
           boardedHere={platformReturn === station.id} /> : <p>There is no verified boarding approach here.</p>}
       </>}
       {status && <p role="status">{status}</p>}

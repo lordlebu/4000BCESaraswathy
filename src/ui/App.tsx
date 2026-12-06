@@ -1843,7 +1843,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {stationOpen && <Suspense fallback={<Modal open label="Passenger station" onClose={() => setStationOpen(undefined)}>
         <p role="status">Opening the station…</p>
       </Modal>}>
-        <RailStation id={stationOpen} onClose={() => setStationOpen(undefined)}
+        <RailStation id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
+          onClose={() => setStationOpen(undefined)}
           reviewHref={import.meta.env.DEV ? `?${new URLSearchParams({ rail: 'review', seed, station: stationOpen })}` : undefined} />
       </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}

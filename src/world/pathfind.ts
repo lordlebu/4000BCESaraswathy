@@ -27,15 +27,15 @@ export type WalkEdge = (from: Tile, to: Tile) => boolean;
  * the same shortest path the old breadth-first version did. Callers that care about terrain pass
  * `travelCost`.
  */
-export function findPath(
-  tiles: Tile[][],
+export function findPath<T extends Point>(
+  tiles: T[][],
   width: number,
   height: number,
   from: Point,
   to: Point,
-  isWalkable: (tile: Tile) => boolean,
-  costOf: (tile: Tile) => number = () => 1,
-  edgeAllowed?: WalkEdge
+  isWalkable: (tile: T) => boolean,
+  costOf: (tile: T) => number = () => 1,
+  edgeAllowed?: (from: T, to: T) => boolean
 ): Point[] {
   if (from.x === to.x && from.y === to.y) return [];
   const result = searchRoutes(tiles, width, height, from, isWalkable, costOf, edgeAllowed, to);
@@ -62,9 +62,9 @@ export function routeDistances(
   return searchRoutes(tiles, width, height, from, passable, costOf, edgeAllowed);
 }
 
-function searchRoutes(
-  tiles: Tile[][], width: number, height: number, from: Point,
-  passable: (tile: Tile) => boolean, costOf: (tile: Tile) => number, edgeAllowed?: WalkEdge, to?: Point
+function searchRoutes<T extends Point>(
+  tiles: T[][], width: number, height: number, from: Point,
+  passable: (tile: T) => boolean, costOf: (tile: T) => number, edgeAllowed?: (from: T, to: T) => boolean, to?: Point
 ): Map<string, RouteDistance> {
   const result = new Map<string, RouteDistance>();
   if (!tiles[from.y]?.[from.x]) return result;

@@ -102,9 +102,13 @@ export function railBoardingOptions(service: RailService, station: RailAnchor, l
     const route = boardingRoute(service, direction, station);
     if (!route) return [];
     const wait = minutesUntil(localMinute, route.minute);
-    return wait === undefined ? [] : [{
-      direction, wait, minute: route.minute, destination: route.events.at(-1)!.station,
-      duration: route.events.at(-1)!.offset
+    if (wait === undefined) return [];
+    const { station: destination, offset: duration } = route.events.at(-1)!;
+    const departure = localMinute + wait;
+    return [{
+      direction, wait, minute: route.minute, destination, duration,
+      departureDay: Math.floor(departure / DAY_MINUTES),
+      arrivalDay: Math.floor((departure + duration) / DAY_MINUTES)
     }];
   });
 }
