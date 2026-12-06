@@ -1,0 +1,67 @@
+export interface RailAnchor {
+  id: string;
+  map: string;
+  poi: string;
+}
+
+export type RailDirection = 'outbound' | 'returning';
+export interface RailPassenger {
+  id: string;
+  role: 'party' | 'passenger' | 'hawker' | 'vendor';
+  boardAt: string;
+  destination: string;
+}
+
+/** Only committed stops and passenger assignments cross the save boundary. */
+export interface RailJourney {
+  serviceId: string;
+  serviceVersion: number;
+  runId: string;
+  direction: RailDirection;
+  checkpoint: number;
+  departure: number;
+  origin: RailAnchor;
+  lastStop: RailAnchor;
+  manifest: readonly RailPassenger[];
+  expeditionId?: string;
+  needsRecovery?: true;
+}
+
+const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
+const whole = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const object = (value: unknown): Record<string, unknown> | undefined =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+
+function anchor(value: unknown): RailAnchor | undefined {
+  const raw = object(value);
+  if (raw && text(raw.id) && text(raw.map) && text(raw.poi)) return { id: raw.id, map: raw.map, poi: raw.poi };
+}
+
+function passenger(value: unknown): RailPassenger | undefined {
+  const raw = object(value);
+  if (!raw || !text(raw.id) || !text(raw.boardAt) || !text(raw.destination)) return;
+  const { role } = raw;
+  if (role === 'party' || role === 'passenger' || role === 'hawker' || role === 'vendor') {
+    return { id: raw.id, role, boardAt: raw.boardAt, destination: raw.destination };
+  }
+}
+
+/** The lazy service rules verify routes and clocks before resuming. Keep safe anchors on corruption. */
+export function readRailJourney(value: unknown): RailJourney | undefined {
+  const raw = object(value);
+  if (!raw || !text(raw.runId) || !text(raw.serviceId)) return;
+  const savedOrigin = anchor(raw.origin);
+  const savedLastStop = anchor(raw.lastStop);
+  const origin = savedOrigin ?? savedLastStop;
+  if (!origin) return;
+  const manifest = Array.isArray(raw.manifest) ? raw.manifest.flatMap(entry => passenger(entry) ?? []) : [];
+  const needsRecovery = raw.needsRecovery === true || !savedOrigin || !savedLastStop ||
+    (raw.direction !== 'outbound' && raw.direction !== 'returning') || !whole(raw.serviceVersion) ||
+    !whole(raw.checkpoint) || !whole(raw.departure) || !Array.isArray(raw.manifest) || manifest.length !== raw.manifest.length;
+  return {
+    serviceId: raw.serviceId, runId: raw.runId, serviceVersion: whole(raw.serviceVersion) ? raw.serviceVersion : 0,
+    direction: raw.direction === 'returning' ? 'returning' : 'outbound', checkpoint: whole(raw.checkpoint) ? raw.checkpoint : 0,
+    departure: whole(raw.departure) ? raw.departure : 0, origin, lastStop: savedLastStop ?? origin, manifest,
+    expeditionId: text(raw.expeditionId) ? raw.expeditionId : undefined, needsRecovery: needsRecovery ? true : undefined
+  };
+}

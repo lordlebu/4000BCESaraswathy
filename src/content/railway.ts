@@ -1,0 +1,185 @@
+import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from './expeditionParty';
+import { vehicles } from './making';
+import { fieldMap, poi, railServiceRecord } from './places';
+import type { RailAnchor, RailDirection, RailJourney, RailPassenger } from './railJourneyState';
+
+export const MERU_RAIL_SERVICE = 'rail_service_aravali_meru';
+export const RAIL_DAWN_MINUTE = 6 * 60;
+const DAY_MINUTES = 24 * 60;
+
+interface RailProfile {
+  version: number;
+  segmentMinutes: readonly number[];
+  dwellMinutes: readonly number[];
+  outboundVendor?: { from: string; to: string };
+}
+
+const profiles: Readonly<Record<string, RailProfile | undefined>> = {
+  [MERU_RAIL_SERVICE]: {
+    version: 1, segmentMinutes: [600, 720], dwellMinutes: [120],
+    outboundVendor: { from: 'station_narmada_plateau', to: 'station_meru_foothills' }
+  }
+};
+
+export function railwayService(id: string) {
+  const record = railServiceRecord(id);
+  const profile = profiles[id];
+  if (!record || !profile || record.stations.length !== profile.segmentMinutes.length + 1 ||
+    profile.dwellMinutes.length !== record.stations.length - 2 ||
+    new Set(record.stations.map(station => station.id)).size !== record.stations.length) return;
+  const vehicle = vehicles.find(candidate => candidate.id === record.vehicle);
+  if (!vehicle?.capacity || !Number.isSafeInteger(vehicle.capacity)) return;
+  const stations = [];
+  for (const { id, name, anchor, description } of record.stations) {
+    const place = poi(anchor);
+    if (!place || !fieldMap(place.fieldMap)?.pointsOfInterest.includes(anchor)) return;
+    stations.push({ id, name, map: place.fieldMap, poi: anchor, description });
+  }
+  return { id, name: record.name, description: record.description, vehicle, capacity: vehicle.capacity, stations, profile };
+}
+
+type RailService = NonNullable<ReturnType<typeof railwayService>>;
+interface RailEvent {
+  event: 'arrival' | 'departure';
+  station: RailAnchor;
+  offset: number;
+}
+
+function stationsFor(service: RailService, direction: RailDirection) {
+  return direction === 'outbound' ? service.stations : [...service.stations].reverse();
+}
+
+export function railTimetable(service: RailService, direction: RailDirection): RailEvent[] {
+  const stations = stationsFor(service, direction).map(({ id, map, poi }) => ({ id, map, poi }));
+  const { segmentMinutes, dwellMinutes } = service.profile;
+  const segments = direction === 'outbound' ? segmentMinutes : [...segmentMinutes].reverse();
+  const dwells = direction === 'outbound' ? dwellMinutes : [...dwellMinutes].reverse();
+  const events: RailEvent[] = [{ event: 'departure', station: stations[0], offset: 0 }];
+  let offset = 0;
+  for (let i = 1; i < stations.length; i++) {
+    offset += segments[i - 1];
+    events.push({ event: 'arrival', station: stations[i], offset });
+    if (i < stations.length - 1) {
+      offset += dwells[i - 1];
+      events.push({ event: 'departure', station: stations[i], offset });
+    }
+  }
+  return events;
+}
+
+export function waitForRailDawn(minuteOfDay: number): number | undefined {
+  if (!Number.isInteger(minuteOfDay) || minuteOfDay < 0 || minuteOfDay >= DAY_MINUTES) return;
+  return (RAIL_DAWN_MINUTE - minuteOfDay + DAY_MINUTES) % DAY_MINUTES;
+}
+
+const sameStation = (a: RailAnchor, b: RailAnchor) => a.id === b.id && a.map === b.map && a.poi === b.poi;
+
+function manifestFits(service: RailService, direction: RailDirection, manifest: readonly RailPassenger[]) {
+  const order = stationsFor(service, direction).map(({ id }) => id);
+  const seats = Array<number>(order.length - 1).fill(0);
+  const reservation = direction === 'outbound' ? service.profile.outboundVendor : undefined;
+  const reservedFrom = reservation ? order.indexOf(reservation.from) : -1;
+  const reservedTo = reservation ? order.indexOf(reservation.to) : -1;
+  let vendorAssigned = false;
+  const ids = new Set<string>();
+  for (const passenger of manifest) {
+    const from = order.indexOf(passenger.boardAt);
+    const to = order.indexOf(passenger.destination);
+    if (!passenger.id || ids.has(passenger.id) || from < 0 || to <= from) return false;
+    ids.add(passenger.id);
+    if (reservation && passenger.role === 'vendor' && passenger.boardAt === reservation.from &&
+      passenger.destination === reservation.to) {
+      if (vendorAssigned) return false;
+      vendorAssigned = true;
+      continue;
+    }
+    for (let i = from; i < to; i++) {
+      if (++seats[i] > service.capacity - Number(i >= reservedFrom && i < reservedTo)) return false;
+    }
+  }
+  return true;
+}
+
+/** The same patch supplies the journey writer with the committed clock and cursor. */
+export interface RailSave {
+  travelled: number;
+  railJourney?: RailJourney;
+}
+
+export function beginRailJourney(save: RailSave, service: RailService, request: {
+  runId: string; direction: RailDirection; boarding: RailAnchor; localMinute: number;
+  passengers: readonly RailPassenger[]; expedition?: { id: string; party: ExpeditionParty };
+}, dayMs: number): RailSave | undefined {
+  const wait = waitForRailDawn(request.localMinute);
+  const timetable = railTimetable(service, request.direction);
+  const origin = timetable[0].station;
+  const { station: destination, offset } = timetable.at(-1)!;
+  if (save.railJourney || !request.runId || !sameStation(origin, request.boarding) || wait === undefined ||
+    request.passengers.some(p => p.role === 'party' || p.boardAt !== origin.id)) return;
+  const departure = Math.ceil(save.travelled + wait * dayMs / DAY_MINUTES);
+  const terminal = departure + offset * dayMs / DAY_MINUTES;
+  if (save.travelled < 0 || departure < save.travelled || !Number.isSafeInteger(terminal) ||
+      !Number.isSafeInteger(dayMs) || dayMs <= 0) return;
+  const members = request.expedition ? [...EXPEDITION_WALKERS, ...request.expedition.party.recruits.map(recruit => recruit.id)] : [];
+  if (members.length > 4 || (request.expedition && !request.expedition.id)) return;
+  const party = members.map(id => ({ id, role: 'party' as const, boardAt: origin.id, destination: destination.id }));
+  const manifest = [...party, ...request.passengers];
+  if (!manifestFits(service, request.direction, manifest)) return;
+  return { travelled: departure, railJourney: { serviceId: service.id, serviceVersion: service.profile.version,
+    runId: request.runId, direction: request.direction, checkpoint: 0, departure, origin, lastStop: origin, manifest,
+    expeditionId: request.expedition?.id } };
+}
+
+export function railProgress(save: RailSave, dayMs: number) {
+  const journey = save.railJourney;
+  if (!journey) return;
+  const service = railwayService(journey.serviceId);
+  if (!service || journey.needsRecovery || service.profile.version !== journey.serviceVersion) return;
+  const events = railTimetable(service, journey.direction);
+  const current = events[journey.checkpoint];
+  if (!current || !Number.isSafeInteger(dayMs) || dayMs <= 0 ||
+    !sameStation(journey.origin, events[0].station) || !sameStation(journey.lastStop, current.station) ||
+    save.travelled !== journey.departure + current.offset * dayMs / DAY_MINUTES ||
+    !manifestFits(service, journey.direction, journey.manifest)) return;
+  const party = journey.manifest.filter(passenger => passenger.role === 'party');
+  const terminal = events.at(-1)!.station.id;
+  if (journey.expeditionId ?
+    !EXPEDITION_WALKERS.every(id => party.some(member => member.id === id)) || party.some(member =>
+      member.boardAt !== journey.origin.id || member.destination !== terminal ||
+      (!EXPEDITION_WALKERS.some(id => id === member.id) && !EXPEDITION_TRAINEES.some(({ id }) => id === member.id))) :
+    party.length > 0) return;
+  const onboard = journey.manifest.filter(passenger =>
+    events.some(({ event, station }, i) => i <= journey.checkpoint && event === 'departure' && station.id === passenger.boardAt) &&
+    !events.some(({ event, station }, i) => i <= journey.checkpoint && event === 'arrival' && station.id === passenger.destination));
+  return { service, current, next: events[journey.checkpoint + 1], onboard };
+}
+
+/** Arrival identity comes from the station handoff, never from visual progress or real time. */
+export function advanceRailJourney(save: RailSave, request: {
+  runId: string; checkpoint: number; arrival?: RailAnchor; boarding?: readonly RailPassenger[];
+}, dayMs: number): RailSave | undefined {
+  const journey = save.railJourney;
+  if (!journey || request.runId !== journey.runId || request.checkpoint !== journey.checkpoint) return;
+  const progress = railProgress(save, dayMs);
+  const next = progress?.next;
+  if (!progress || !next) return;
+  const boarding = request.boarding ?? [];
+  if (next.event === 'arrival') {
+    if (!request.arrival || !sameStation(request.arrival, next.station) || boarding.length) return;
+  } else if (request.arrival || boarding.some(p => p.role === 'party' || p.boardAt !== next.station.id)) return;
+  const manifest = [...journey.manifest, ...boarding];
+  if (!manifestFits(progress.service, journey.direction, manifest)) return;
+  return { travelled: journey.departure + next.offset * dayMs / DAY_MINUTES,
+    railJourney: { ...journey, checkpoint: journey.checkpoint + 1, lastStop: next.station, manifest } };
+}
+
+/** Clear the rail checkpoint after the caller confirms a safe landing. Cargo belongs to its caller. */
+export function leaveRailJourney(save: RailSave, runId: string, canLand: (anchor: RailAnchor) => boolean,
+  dayMs: number, recover = false): { travelled: number; railJourney: undefined; arrival: RailAnchor } | undefined {
+  const journey = save.railJourney;
+  if (!journey || journey.runId !== runId) return;
+  const progress = railProgress(save, dayMs);
+  if (!recover && (!progress || progress.next)) return;
+  const arrival = [journey.lastStop, ...(recover ? [journey.origin] : [])].find(canLand);
+  if (arrival) return { travelled: save.travelled, railJourney: undefined, arrival };
+}
