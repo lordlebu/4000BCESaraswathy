@@ -52,7 +52,10 @@ test('four-member foot party resumes away from Base Camp and settles a clearing 
   expect((await save()).travelled).toBe(before + 225_000);
   await page.screenshot({ path: info.outputPath('west-foot-camp.png') });
   await button('Pack camp').click();
-  await expect.poll(async () => (await save()).activeExpedition.camp, { timeout: 20_000 }).toBeUndefined();
+  for (const piece of ['hearth', 'cargo', 'shelter']) {
+    await expect.poll(() => equipment(page), { timeout: 20_000, message: `Packing camp removed the ${piece}` }).not.toContain(piece);
+  }
+  await expect.poll(async () => (await save()).activeExpedition.camp).toBeUndefined();
   await expect.poll(() => equipment(page)).toEqual([]);
   await button('Close').click();
   await button('Leave').click();
