@@ -3218,6 +3218,7 @@ button.pinned-recipe:focus-visible { outline: 2px solid currentColor; outline-of
   display: block;
   width: 1.05rem;
   height: 1.05rem;
+  object-fit: contain;
 }
 
 /*

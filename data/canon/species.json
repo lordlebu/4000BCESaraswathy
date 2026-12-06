@@ -6891,6 +6891,44 @@
       "rarity": "common",
       "journal_prompt": "A fan of leaves on a straight black trunk. Somebody has cut the lowest fronds, neatly, and taken them away to write on.",
       "source_index": 118
+    },
+    {
+      "id": "flora_soma",
+      "type": "flora",
+      "name": "Soma",
+      "aliases": [
+        "The pressed plant",
+        "Meru stalk"
+      ],
+      "scientific": "Ephedra merui",
+      "growth_form": "shrub",
+      "uses": [
+        "drink",
+        "psychoactive",
+        "ritual",
+        "physic"
+      ],
+      "notes": "A leafless, jointed shrub of the high stony slopes, all green stalk and no leaf, which is pressed rather than eaten. **It grew on Mount Meru first.** The oldest accounts put it on the upper slopes of the world's axis and nowhere else, and they are particular about where: the north face, above the line the rail ran on.\n\nIt is not found on Meru now. The Republic dug into the mountain's north slope in the Age of Machinery, and whether the digging killed it or the Shattering did, the slopes it grew on are gone. What survives grows in the foothills around the mountain -- the western and eastern foothills, in the stony ground below the old dig -- and less of it every generation. Whoever presses it now presses what Meru let fall.\n\nWhat it does is not in doubt and is the reason it is guarded: a cup of the fresh juice takes away hunger, cold and tiredness for a day and a night, and brings a clear, wide-awake gladness that the old hymns call immortality and the people who drink it call a loan. The bill comes the day after.\n\nThe glass-herbalists of the Aravali keep the pressing: three times in a day, for a need, and never for sale.",
+      "placement_note": "Encountered only at the protected western shelf and eastern shade habitats in the Mount Meru foothills. It is scarce and never traded.",
+      "region": "narmada-vindhya",
+      "biomes": [
+        "mountains",
+        "hills"
+      ],
+      "landmasses": [
+        "jambhudweepa"
+      ],
+      "placement": "encounter",
+      "rarity": "rare",
+      "journal_prompt": "Green jointed stalks with no leaves at all, in a crack of grey rock. It looks like nothing, which may be how it has lasted.",
+      "source_index": 119,
+      "encounter_sites": {
+        "field_map": "field_map_meru_foothills",
+        "points_of_interest": [
+          "poi_meru_west_habitat",
+          "poi_meru_east_habitat"
+        ]
+      }
     }
   ]
 }

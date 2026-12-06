@@ -25,7 +25,7 @@ describe('Meru foothills review', () => {
     expect(map.neighbours).toEqual([]);
     expect(map.coordinates).toBeNull();
     expect(poisOn(map.id)).toHaveLength(6);
-    expect(flora.some(plant => plant.id === 'flora_soma')).toBe(false);
+    expect(flora.find(plant => plant.id === 'soma')?.encounterSites?.fieldMap).toBe(MERU_MAP);
     expect(meruReviewSeed('footpath')).toBe('meru-review:footpath');
     expect(meruReviewSeed('meru-review:footpath')).toBe('meru-review:footpath');
   });

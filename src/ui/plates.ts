@@ -18,7 +18,7 @@ const painted = new Set([
   'plateau-ibex', 'plateau-wolf', 'reef-dwelling-octopus', 'river-otter',
   'saltwater-gator-turtle', 'saraswati-delta-heron', 'scythian-wild-ass', 'shattered-sea-barracuda',
   'shattered-sea-oyster', 'shell-turtle', 'shringasaurus', 'sivatherium',
-  'sky-faring-crab', 'southern-reef-stingray', 'southern-sea-eagle', 'southern-sea-gull',
+  'sky-faring-crab', 'soma', 'southern-reef-stingray', 'southern-sea-eagle', 'southern-sea-gull',
   'southern-sea-turtle', 'steppe-plumed-elephantbird', 'tendua', 'tethyan-blue-fin-tuna',
   'tethyan-flying-squid', 'tethyan-mud-snipe', 'tethyan-reef-lurker', 'tethys-leviathan-calf',
   'tethys-pelican', 'upfalling-elver', 'vasuki-indicus', 'vindhya-leopard',

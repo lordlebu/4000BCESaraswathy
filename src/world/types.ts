@@ -317,4 +317,5 @@ export interface Creature extends SpeciesBase {
 /** One entry of `data/flora.json`. Exported from canon — see `data/canon.lock.json`. */
 export interface Flora extends SpeciesBase {
   growthForm: GrowthForm;
+  encounterSites?: { fieldMap: string; pointsOfInterest: readonly string[] };
 }

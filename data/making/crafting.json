@@ -1,6 +1,17 @@
 {
   "materials": [
     {
+      "id": "material_soma_stalk",
+      "type": "material",
+      "name": "Soma specimen",
+      "classes": ["physic"],
+      "won_from": ["flora_soma"],
+      "found_in": ["mountains", "hills"],
+      "rarity": "rare",
+      "regrows": "slow",
+      "notes": "One jointed stalk, taken with leave from a protected Mount Meru habitat and kept for the glass-herbalists."
+    },
+    {
       "id": "material_reed_fibre",
       "type": "material",
       "name": "Reed fibre",

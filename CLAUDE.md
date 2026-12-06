@@ -49,7 +49,7 @@ npm run test:watch # vitest in watch mode
 npm run typecheck  # tsc --noEmit
 npm run build      # static bundle into dist/
 npm run check:data # verify data/canon/ matches the canon release it came from
-npm run check:size # after a build: startup app 180 KB, canon 350 KB, gzipped
+npm run check:size # after a build: startup app target 180 KiB, warning 200 KiB, ceiling 220 KiB, canon ceiling 350 KiB, gzipped
 npm run measure:load # after a build: what a player downloads before the first frame, per map
 npm run store:shots  # after a build: retake the listing screenshots in docs/store-kit/
 npm run perf       # frame cost on the renderer CI has -- see docs/rendering.md
@@ -398,7 +398,7 @@ data/making/ (the game's own: crafting, homesteads)  →  src/content/making.ts,
 ```
 
 **Everything in `data/canon/` is generated. Never hand-edit it.** Canon lives in the sibling
-`SouthOfTethys` repository and now exports *its own shape* rather than this engine's: 613 entities
+`SouthOfTethys` repository and now exports *its own shape* rather than this engine's: 614 entities
 across species, places, discoveries and world. To change any of it, edit the canon entity there and
 re-run `python utils/export_canon_bundle.py --apply`.
 

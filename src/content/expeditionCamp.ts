@@ -8,13 +8,16 @@ export type CampActivity = typeof campActivities[number];
 export type CampTime = number | 'overnight';
 export const CAMP_MINUTES = { establishing: 30, packing: 30, meal: 30, 'short-rest': 60, overnight: 'overnight' } as const;
 
-export interface ExpeditionCamp {
+export interface CampState {
   siteId: string;
-  checkpoint: number;
-  facing: TravelFacing;
   stage: typeof stages[number];
   activity?: CampActivity;
   ate?: boolean;
+}
+
+export interface ExpeditionCamp extends CampState {
+  checkpoint: number;
+  facing: TravelFacing;
 }
 
 export interface CampHistory {
@@ -35,11 +38,13 @@ export function readExpeditionCamp(value: unknown): ExpeditionCamp | undefined {
   };
 }
 
-export function mealShortfall(trip: ActiveExpedition, members: number) {
+export function mealShortfall(trip: Pick<ActiveExpedition, 'cargo'>, members: number) {
   return Math.max(0, members - count(trip.cargo, 'item_prepared_food'));
 }
 
-export function finishCampActivity(trip: ActiveExpedition, activity: CampActivity, members: number): ActiveExpedition | undefined {
+export type CampTrip = Pick<ActiveExpedition, 'cargo' | 'campHistory' | 'revision'> & { camp?: CampState };
+
+export function finishCampActivity<T extends CampTrip>(trip: T, activity: CampActivity, members: number): T | undefined {
   const camp = trip.camp;
   if (camp?.stage !== 'established' || camp.activity !== activity) return;
   if (activity === 'meal') {

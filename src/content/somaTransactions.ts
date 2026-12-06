@@ -35,7 +35,7 @@ export function issueSomaSupplies(trip: RegionalExpedition, satchel: Satchel, me
 }
 
 export function transferSomaSupplies(trip: RegionalExpedition, satchel: Satchel, id: string, amount: number) {
-  if (trip.phase !== 'preparing' || !resolveRegionalExpedition(trip.id) ||
+  if ((trip.phase !== 'preparing' && trip.phase !== 'arrived') || !resolveRegionalExpedition(trip.id) ||
       !somaPreparation.supplies.some(supply => supply.id === id)) return null;
   return moveExpeditionSupplies(trip, satchel, id, amount);
 }
@@ -50,7 +50,7 @@ export function confirmSomaLeg(trip: RegionalExpedition, map: string, poi: strin
   if (!Number.isSafeInteger(elapsed) || elapsed <= 0 || !resolveRegionalExpedition(trip.id) || !somaPartyFits(members)) return;
   if (trip.phase === 'preparing' && map === SOMA_EXPEDITION.origin.map && poi === SOMA_EXPEDITION.origin.poi &&
       somaReady(trip, members)) return { ...trip, phase: 'outbound' as const, revision: trip.revision + 1, elapsed };
-  if (trip.phase === 'arrived' && map === SOMA_EXPEDITION.destination.map && poi === SOMA_EXPEDITION.destination.poi)
+  if (trip.phase === 'arrived' && !trip.camp && map === SOMA_EXPEDITION.destination.map && poi === SOMA_EXPEDITION.destination.poi)
     return { ...trip, phase: 'returning' as const, revision: trip.revision + 1, elapsed };
 }
 
@@ -65,7 +65,7 @@ export function settleSoma(trip: RegionalExpedition, satchel: Satchel) {
   const refunded = refundExpeditionSupplies(trip.cargo, satchel);
   if (!refunded) return null;
   const next: RegionalExpedition = { ...trip, phase: 'returned', anchor: trip.phase === 'preparing' ? undefined : 'origin',
-    cargo: {}, elapsed: undefined, revision: trip.revision + 1 };
+    cargo: {}, elapsed: undefined, foot: undefined, camp: undefined, revision: trip.revision + 1 };
   return { trip: next, satchel: refunded };
 }
 

@@ -124,6 +124,7 @@
     "plates/shringasaurus.png",
     "plates/sivatherium.png",
     "plates/sky-faring-crab.png",
+    "plates/soma.webp",
     "plates/southern-reef-stingray.png",
     "plates/southern-sea-eagle.png",
     "plates/southern-sea-turtle.png",
@@ -406,6 +407,7 @@
     "events/poi_long_archive-unread_shelf.png",
     "events/poi_northwest_cave_camp-cave_alcove.png",
     "events/poi_northwest_cave_camp-cave_fold.png",
-    "events/poi_northwest_cave_camp-cave_threshold.png"
+    "events/poi_northwest_cave_camp-cave_threshold.png",
+    "things/material_soma_stalk.png"
   ]
 }

@@ -64,24 +64,22 @@ const HOMESTEAD_ART: Record<string, string> = {
 /** The texture a homestead piece is loaded under. The greenhouse is the one every map may share. */
 const homesteadKey = (name: string) => (name === 'greenhouse' ? 'homestead-greenhouse' : `homestead-${name}`);
 
-/** Load every map's homestead art, for the reason the character sheets are all loaded. Called from `preload`. */
-export function loadHomesteadArt(scene: Phaser.Scene): void {
-  // The homestead's unfinished mill and its greenhouse: single images, drawn only once built.
-  scene.load.image('homestead-stage-1', stageOneUrl);
-  scene.load.image('homestead-stage-2', stageTwoUrl);
-  scene.load.image('homestead-greenhouse', greenhouseUrl);
-  // And every map's finished building, for the reason the character sheets are all loaded.
-  for (const f of Object.values(FINISHED)) {
-    const towerUrl = HOMESTEAD_ART[f.tower];
-    if (towerUrl && f.water) {
-      scene.load.spritesheet(homesteadKey(f.tower), towerUrl, { frameWidth: f.cell.width, frameHeight: f.cell.height });
-    } else if (towerUrl) scene.load.image(homesteadKey(f.tower), towerUrl);
-    for (const name of [f.house, f.extra]) {
-      if (name && HOMESTEAD_ART[name]) scene.load.image(homesteadKey(name), HOMESTEAD_ART[name]);
-    }
-    const wheel = HOMESTEAD_ART[f.wheel];
-    if (wheel) scene.load.spritesheet(homesteadKey(f.wheel), wheel, { frameWidth: f.blade, frameHeight: f.blade });
-  }
+function homesteadAssets(map: string, stage: number) {
+  const image = (key: string, url: string) => ({ key, url, frame: undefined });
+  if (stage === 1) return [image('homestead-stage-1', stageOneUrl)];
+  if (stage === 2) return [image('homestead-stage-2', stageTwoUrl)];
+  const own = FINISHED[map];
+  const greenhouse = image('homestead-greenhouse', greenhouseUrl);
+  if (!own) return [greenhouse];
+  return [
+    { key: homesteadKey(own.tower), url: HOMESTEAD_ART[own.tower], frame: own.water ? {
+      frameWidth: own.cell.width, frameHeight: own.cell.height
+    } : undefined },
+    { key: homesteadKey(own.wheel), url: HOMESTEAD_ART[own.wheel],
+      frame: { frameWidth: own.blade, frameHeight: own.blade } },
+    own.house === 'greenhouse' ? greenhouse : image(homesteadKey(own.house), HOMESTEAD_ART[own.house]),
+    ...(own.extra ? [image(homesteadKey(own.extra), HOMESTEAD_ART[own.extra])] : [])
+  ];
 }
 
 /** Something that turns on an index rather than a toggle: a mill's wheel, a pump's water. */
@@ -106,12 +104,17 @@ export class HomesteadView {
   /** What the homestead draws now. */
   sprites: Phaser.GameObjects.Image[] = [];
   /** What React last asked for. */
+  private waiting?: () => void;
   private wanted: UiToGame['homestead-changed'] = { poiId: null, stage: 0 };
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly host: HomesteadHost
-  ) {}
+  ) {
+    scene.events.once('shutdown', () => {
+      if (this.waiting) scene.load.off('complete', this.waiting);
+    });
+  }
 
   /** The homestead, from React. Drawn at once and kept for a redraw. */
   set(wanted: UiToGame['homestead-changed']): void {
@@ -137,6 +140,23 @@ export class HomesteadView {
     if (!at) return;
     const tiles = buildingTiles(this.host.world, at, this.host.built.placed.map((p) => p.at));
     if (!tiles) return;
+    const missing = homesteadAssets(this.host.built.fieldMap.id, stage)
+      .filter(asset => !this.scene.textures.exists(asset.key));
+    if (missing.length) {
+      if (this.waiting) return;
+      const request = this.wanted;
+      this.waiting = () => {
+        this.waiting = undefined;
+        if (this.wanted !== request || missing.every(asset => this.scene.textures.exists(asset.key))) this.draw();
+      };
+      this.scene.load.once('complete', this.waiting);
+      for (const asset of missing) {
+        if (asset.frame) this.scene.load.spritesheet(asset.key, asset.url, asset.frame);
+        else this.scene.load.image(asset.key, asset.url);
+      }
+      this.scene.load.start();
+      return;
+    }
 
     const standing = (key: string, tile: { x: number; y: number }, frame?: number) => {
       const sprite = this.scene.add
