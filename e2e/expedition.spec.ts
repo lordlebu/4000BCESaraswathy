@@ -1,16 +1,43 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
+import type { Journey } from '../src/save';
 
 const recording = process.env.PINAKA_RECORD_VIDEO === '1';
 test.use({ video: recording ? 'on' : 'off' });
 const flags = ['met:npc_enkidu', 'recruited:npc_enkidu', 'companion:npc_enkidu'];
 const seed = 'expedition-travel';
+const workshopStart = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&hour=12&at=19,17`;
+// The committed save at the end of the departure test for this seed, with unrelated fields omitted.
+// Each test opens its own journey, and the return still packs, delivers and settles through the UI.
+const campedWorkshop = {
+  expeditionParty: {
+    duties: { varuna: 'leadership', mithra: 'scouting' },
+    recruits: [{ id: 'field_map_twins:archery-trainee-1', duty: 'archery' }]
+  },
+  npcAppearances: { 'field_map_twins:archery-trainee-1': 'harappan-m-03/traveller-adult-m' },
+  satchel: { material_reed_fibre: 3 },
+  travelled: 468_750,
+  activeExpedition: {
+    id: 'harappa-workshop', origin: 'poi_harappa_archery_ground', destination: 'poi_earthen_workshop',
+    vehicle: 'vehicle_ox_cart', phase: 'outbound', checkpoint: 5, issued: true, delivered: false, revision: 11,
+    route: [
+      { x: 19, y: 17 }, { x: 20, y: 17 }, { x: 21, y: 17 }, { x: 21, y: 18 }, { x: 21, y: 19 },
+      { x: 20, y: 19 }, { x: 19, y: 19 }, { x: 18, y: 19 }, { x: 17, y: 19 }, { x: 16, y: 19 }, { x: 15, y: 19 }
+    ],
+    camp: { siteId: 'lay-by:5:21.5:15.9', checkpoint: 5, facing: 'left', stage: 'established', ate: true },
+    campHistory: { pitched: true, ate: true, rested: true },
+    cargo: { item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 }
+  }
+} satisfies Partial<Journey>;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
-const enter = async (page: Page, extra = {}, beforeEntry?: () => Promise<void>) => {
+const loadWorkshop = async (page: Page, extra: Partial<Journey>) => {
   await seedJourney(page, seed, { characterId: 'mithra', fieldMapId: 'field_map_twins', flags, ...extra });
-  await page.goto(`?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&hour=12&at=19,17`);
+  await page.goto(workshopStart);
+};
+const enter = async (page: Page, extra: Partial<Journey>, beforeEntry?: () => Promise<void>) => {
+  await loadWorkshop(page, extra);
   await beforeEntry?.();
   await button(page, 'Enter Archery Ground').click({ timeout: 45_000 });
   await button(page, 'Expedition party').click();
@@ -22,17 +49,36 @@ const capture = async (page: Page, info: TestInfo, name: string) => {
   await info.attach(name, { path, contentType: 'image/png' });
 };
 
+function expeditionErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (/has no frame|texture .*not found/i.test(message.text())) errors.push(message.text());
+  });
+  return errors;
+}
+
+function chapterRecorder(info: TestInfo, file: string) {
+  const started = Date.now();
+  const chapters: Record<string, number> = {};
+  return {
+    mark: (name: string) => { chapters[name] = (Date.now() - started) / 1000; },
+    finish: async () => { if (recording) await writeFile(info.outputPath(file), JSON.stringify(chapters)); }
+  };
+}
+
+async function resumeCamp(page: Page, checkpoint: number) {
+  await button(page, 'Resume expedition').click({ timeout: 45_000 });
+  // The click requests the scene. Its halted cart and checkpoint confirm the saved camp loaded.
+  await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15_000 });
+  await expect(page.getByTestId('expedition-progress')).toContainText(`checkpoint ${checkpoint} /`);
+}
+
 test.describe('desktop workshop expedition', () => {
-  test('camps, meals, rests and reloads before delivering and returning', async ({ page }, info) => {
+  test('departs, camps, shares a meal, rests and resumes the saved camp', async ({ page }, info) => {
     test.setTimeout(240_000);
-    const started = Date.now();
-    const chapters: Record<string, number> = {};
-    const mark = (name: string) => { chapters[name] = (Date.now() - started) / 1000; };
-    const errors: string[] = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => {
-      if (/has no frame|texture .*not found/i.test(message.text())) errors.push(message.text());
-    });
+    const { mark, finish } = chapterRecorder(info, 'camp-chapters.json');
+    const errors = expeditionErrors(page);
     await enter(page, { satchel: { material_reed_fibre: 3 } });
     await button(page, 'Form expedition party').click();
     const roster = page.getByRole('region', { name: 'Expedition party' });
@@ -100,16 +146,26 @@ test.describe('desktop workshop expedition', () => {
     expect((await saved(page)).travelled - beforeRest).toBe(150_000);
 
     await page.reload();
-    await button(page, 'Resume expedition').click({ timeout: 45_000 });
-    // The click only requests the scene. Use the same readiness barrier as first departure.
-    await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15_000 });
-    await expect(page.getByTestId('expedition-progress')).toContainText(`checkpoint ${checkpoint} /`);
+    await resumeCamp(page, checkpoint);
     mark('resumed');
     await expect(page.getByTestId('camp-status')).toContainText('Camp established');
     await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed');
     await expect(button(page, 'Communal meal')).toHaveCount(0);
     await expect(page.getByLabel('Expedition cargo')).toContainText('Delivery clay 1');
-    expect((await saved(page)).travelled - beforeRest).toBe(150_000);
+    const restored = await saved(page);
+    expect(restored.travelled - beforeRest).toBe(150_000);
+    const { camp, campHistory, cargo } = campedWorkshop.activeExpedition;
+    expect(restored.activeExpedition).toMatchObject({ camp, campHistory, cargo });
+    expect(restored.activeExpedition.cargo.item_prepared_food).toBeUndefined();
+    await finish();
+    expect(errors).toEqual([]);
+  });
+
+  test('packs the saved camp, delivers clay and settles the return across reload', async ({ page }, info) => {
+    const { mark, finish } = chapterRecorder(info, 'workshop-return-chapters.json');
+    const errors = expeditionErrors(page);
+    await loadWorkshop(page, campedWorkshop);
+    await resumeCamp(page, campedWorkshop.activeExpedition.checkpoint);
     await button(page, 'Pack camp').click();
     mark('pack-camp');
     await expect(page.getByTestId('camp-status')).toContainText('Ready to depart', { timeout: 30_000 });
@@ -126,21 +182,23 @@ test.describe('desktop workshop expedition', () => {
     await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 55_000 });
     mark('safe-return');
     await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'mithra');
-    expect(await saved(page)).toMatchObject({
+    const settled = await saved(page);
+    expect(settled).toMatchObject({
       characterId: 'mithra', flags: expect.arrayContaining(flags),
       activeExpedition: { phase: 'returned', issued: true, delivered: true, cargo: {} },
       satchel: { material_reed_fibre: 3, item_water_skin: 1, item_reed_mat: 1 }
     });
-    expect((await saved(page)).satchel.material_river_clay).toBeUndefined();
-    expect((await saved(page)).satchel.item_prepared_food).toBeUndefined();
+    expect(settled.satchel.material_river_clay).toBeUndefined();
+    expect(settled.satchel.item_prepared_food).toBeUndefined();
     const memories = () => saved(page).then(journey => journey.diaryEvents.filter((entry: { eventId: string }) =>
       entry.eventId === 'harappa-workshop-return'));
     expect(await memories()).toEqual([expect.objectContaining({ choiceId: 'delivered',
       outcome: expect.stringContaining('We shared a meal.') })]);
     await page.reload();
     await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 45_000 });
+    expect((await saved(page)).satchel).toEqual(settled.satchel);
     expect(await memories()).toHaveLength(1);
-    if (recording) await writeFile(info.outputPath('camp-chapters.json'), JSON.stringify(chapters));
+    await finish();
     expect(errors).toEqual([]);
   });
 });
