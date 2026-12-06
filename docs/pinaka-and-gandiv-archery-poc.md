@@ -123,7 +123,8 @@ edges so actors on opposite sides of a ledge still count as separated.
 The two Path Clearings reuse the expedition camp routines and clock. Camp setup, packing, meals
 and rest commit by revision. Existing shelter, bags and hearth art appears as companions finish
 each setup task and is removed as they pack each station. Layouts retain walking room around the
-clearing marker and keep major props off the trails. Cancel an unfinished activity before leaving, and pack before
+clearing marker, keep major props off the trails and preserve work routes with resting stations occupied.
+Cancel an unfinished activity before leaving and pack before
 departing Meru. Base Camp allows provision transfers against the same satchel ledger and offers
 its existing land-based facilities.
 
@@ -138,5 +139,22 @@ Homestead art is requested at its construction stage, and the opening art is beh
 panel. The focused pass cut cold, portrait-sized Aravali response bodies from 5,237.38 KiB
 to 5,086.65 KiB on localhost Chromium Canvas, with nine homestead requests deferred. Both warm
 starts served 0.61 KiB after the service worker had cached the assets.
-The startup application target is 180 KiB gzipped, with a warning above 200 KiB and a hard ceiling of 220 KiB. The canon ceiling stays at 350 KiB. The approved Meru atlas was retained. The new botanical sprite,
-plate and icon are at artwork review before runtime integration.
+The startup application target is 180 KiB gzipped, with a warning above 200 KiB and a hard ceiling
+of 220 KiB. The canon ceiling stays at 350 KiB.
+
+The approved Soma sprite is a Meru-only texture. It marks the two protected habitat approaches
+and follows the usual fog and ground-depth rules. The botanical plate appears in the habitat field
+notes, and the specimen uses its own icon in the satchel. The plate and icon are requested when they
+are shown. The three production images are crops of the approved 1536×1024 sheet. The plant and icon
+use nearest-neighbour samples from the lower-right panel with the paper made transparent. The field
+plate uses the lower-left painting. The upper habitat compositions are reference only. The Meru
+terrain and atlas are unchanged.
+
+The integrated build measured about 179.4 KiB of gzipped startup application JavaScript. In local Chromium
+Canvas with four party members, walking averaged 59.7 frames per second at 390×844 with touch
+and a device-pixel ratio of 2. Camp setup averaged 60.0; the party-commands dialog painted in
+11 ms. The same portrait route averaged 59.7 before artwork integration but its camp setup
+stalled at an occupied approach. The revised route around occupied stations completed setup,
+meal, packing and reload. The cold Meru sample added about 3 KiB of response bodies; it fetched
+the plant and deferred the plate and icon. These are local browser samples, with JavaScript
+heap measured separately from texture memory.

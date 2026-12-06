@@ -7,6 +7,7 @@ import { MERU_MAP } from '../src/content/meru';
 import { worldFor } from '../src/world/bake';
 import { meruEdgeAllowed } from '../src/world/meruTraversal';
 import { pointKey, routeDistances } from '../src/world/pathfind';
+import { orthogonalNeighbours } from '../src/world/rivers';
 import { campPropTile, somaCampSite } from '../src/world/somaCampLayout';
 import { clearSomaFoot } from '../src/world/somaFoot';
 
@@ -25,13 +26,19 @@ describe('foot camp', () => {
         expect([...Object.values(site.work), site.watch, ...site.seats].some(slot =>
           Math.floor(slot.x) === tile.x && Math.floor(slot.d) === tile.y)).toBe(false);
       }
-      const stations = [...Object.values(site.work), site.watch, ...site.seats]
-        .map(p => ({ x: Math.floor(p.x), y: Math.floor(p.d) }));
+      const tileAt = (p: { x: number; d: number }) => ({ x: Math.floor(p.x), y: Math.floor(p.d) });
+      const work = Object.values(site.work).map(tileAt);
+      const waiting = [site.watch, ...site.seats].map(tileAt);
+      const stations = [...work, ...waiting];
       expect(new Set(stations.map(pointKey)).size).toBe(8);
-      const occupied = new Set([...site.props.map(campPropTile), { x: Math.floor(site.area.x), y: Math.floor(site.area.d) }].map(pointKey));
+      const occupied = new Set([...site.props.map(campPropTile), tileAt(site.area), ...waiting].map(pointKey));
       const { tiles, width, height } = built.world;
-      const connected = routeDistances(tiles, width, height, stations[0]!, tile => clearSomaFoot(tile, occupied), undefined, meruEdgeAllowed);
-      expect(stations.every(station => connected.has(pointKey(station)))).toBe(true);
+      const connected = routeDistances(tiles, width, height, work[0]!, tile => clearSomaFoot(tile, occupied), undefined, meruEdgeAllowed);
+      expect(work.every(station => connected.has(pointKey(station)))).toBe(true);
+      for (const seat of waiting) {
+        expect(orthogonalNeighbours(seat, width, height).some(next => connected.has(pointKey(next)) &&
+          meruEdgeAllowed(tiles[seat.y]![seat.x]!, tiles[next.y]![next.x]!))).toBe(true);
+      }
     }
   });
 

@@ -4,6 +4,7 @@ import { CAMP_PROP_SIZE, type CampProp, type CampSite, type CampWork } from './e
 import type { FieldMapWorld } from './fieldMap';
 import { meruEdgeAllowed } from './meruTraversal';
 import { pointKey, routeDistances } from './pathfind';
+import { orthogonalNeighbours } from './rivers';
 import { somaGatheringSpots } from './somaGathering';
 import { clearSomaFoot, footDistance } from './somaFoot';
 import type { Point } from './types';
@@ -59,8 +60,22 @@ export function somaCampSite(built: FieldMapWorld, blocked: ReadonlySet<string>,
     }
     if (!work[kind]) return;
   }
-  const [watch, ...seats] = reachable.map(ground).filter(slot =>
-    !Object.values(work).some(used => used.x === slot.x && used.d === slot.d)).slice(0, 5);
+  const workTiles = Object.values(work).map(slot => ({ x: Math.floor(slot.x), y: Math.floor(slot.d) }));
+  const stationTiles: Point[] = [];
+  for (const tile of reachable) {
+    if (workTiles.some(slot => pointKey(slot) === pointKey(tile))) continue;
+    const key = pointKey(tile);
+    reserved.add(key);
+    const links = reachFrom(workTiles[0]!);
+    // Waiting and seated companions occupy their tiles. Reserve places that still leave
+    // room to walk to each work station and to approach each seat from the shared path.
+    const accessible = [...stationTiles, tile].every(slot => orthogonalNeighbours(slot, width, height).some(next =>
+      links.has(pointKey(next)) && meruEdgeAllowed(tiles[slot.y]![slot.x]!, tiles[next.y]![next.x]!)));
+    if (accessible && workTiles.every(slot => links.has(pointKey(slot)))) stationTiles.push(tile);
+    else reserved.delete(key);
+    if (stationTiles.length === 5) break;
+  }
+  const [watch, ...seats] = stationTiles.map(ground);
   if (!watch || seats.length !== 4) return;
   return { id, checkpoint: 0, area: { ...ground(at), halfX: 2, halfD: 2 }, props, work, seats, watch };
 }

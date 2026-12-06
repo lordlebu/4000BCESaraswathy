@@ -5,6 +5,7 @@ import { step } from './walk';
 const map = 'field_map_meru_foothills';
 const prepared = { item_prepared_food: 3, item_water_skin: 1, item_reed_mat: 1 };
 const recruit = { id: 'field_map_twins:archery-trainee-1' as const, duty: 'supplies' as const };
+const secondRecruit = { id: 'field_map_twins:archery-trainee-2' as const, duty: 'archery' as const };
 const base = { characterId: 'guyuk', fieldMapId: map,
   expeditionParty: { duties: { varuna: 'leadership' as const, mithra: 'scouting' as const }, recruits: [recruit] } };
 const trip = { id: 'meru-soma', kind: 'regional' as const, phase: 'arrived' as const, issued: true, revision: 5, cargo: prepared };
@@ -12,12 +13,14 @@ const equipment = (page: import('@playwright/test').Page) => page.evaluate(() =>
   (window as Window & { __walker?: () => { somaCampEquipment: string[] } }).__walker?.().somaCampEquipment.sort() ?? []);
 const open = (seed: string) => `/?seed=${seed}&hour=10&door=open&title=skip&firsts=off&events=off`;
 
-test('foot party resumes away from Base Camp and settles a clearing camp exactly once', async ({ page }, info) => {
+test('four-member foot party resumes away from Base Camp and settles a clearing camp exactly once', async ({ page }, info) => {
   const seed = 's3b-foot-camp';
   await seedJourney(page, seed, { ...base, travelled: 500,
-    activeExpedition: { ...trip, foot: { controller: 'varuna', at: { x: 13, y: 24 }, companions: [
+    expeditionParty: { ...base.expeditionParty, recruits: [recruit, secondRecruit] },
+    activeExpedition: { ...trip, cargo: { ...prepared, item_prepared_food: 4 }, foot: { controller: 'varuna', at: { x: 13, y: 24 }, companions: [
       { id: 'mithra', at: { x: 13, y: 23 }, order: 'follow' },
-      { id: recruit.id, at: { x: 12, y: 24 }, order: 'follow' }
+      { id: recruit.id, at: { x: 12, y: 24 }, order: 'follow' },
+      { id: secondRecruit.id, at: { x: 13, y: 25 }, order: 'follow' }
     ] } } });
   await page.goto(open(seed));
   await expect(page.locator('.place h2')).toHaveText('West Path Clearing', { timeout: 25_000 });
@@ -30,6 +33,11 @@ test('foot party resumes away from Base Camp and settles a clearing camp exactly
   await page.reload();
   await expect(page.locator('.place h2')).toHaveText('West Path Clearing', { timeout: 25_000 });
   await button('Soma expedition party').click();
+  // Each piece marks different work finishing. A stalled station should fail at that piece,
+  // independent of how long Chromium took to draw the preceding walking and setup.
+  for (const piece of ['shelter', 'cargo', 'hearth']) {
+    await expect.poll(() => equipment(page), { timeout: 20_000, message: `Pitching camp placed the ${piece}` }).toContain(piece);
+  }
   await expect(page.getByRole('status').filter({ hasText: 'Camp ready' })).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => equipment(page)).toEqual(['cargo', 'hearth', 'shelter']);
   const before = (await save()).travelled;
@@ -40,7 +48,8 @@ test('foot party resumes away from Base Camp and settles a clearing camp exactly
     characterId: 'guyuk' });
   expect((await save()).activeExpedition.cargo.item_prepared_food).toBeUndefined();
   await button('Short rest').click();
-  await expect.poll(async () => (await save()).travelled).toBe(before + 225_000);
+  await expect.poll(async () => (await save()).activeExpedition.campHistory.rested, { timeout: 15_000 }).toBe(true);
+  expect((await save()).travelled).toBe(before + 225_000);
   await page.screenshot({ path: info.outputPath('west-foot-camp.png') });
   await button('Pack camp').click();
   await expect.poll(async () => (await save()).activeExpedition.camp, { timeout: 20_000 }).toBeUndefined();
@@ -100,12 +109,17 @@ test.describe('portrait protected habitat', () => {
       ] } } });
     await page.goto(open(seed));
     await expect(page.locator('.place h2')).toHaveText('Eastern Foothill Habitat', { timeout: 25_000 });
+    await expect.poll(() => page.evaluate(() => (window as Window & {
+      __walker?: () => { meru?: { somaPlants: string[] } };
+    }).__walker?.().meru?.somaPlants)).toEqual(['poi:poi_meru_east_habitat']);
     await page.getByRole('button', { name: 'Party orders', exact: true }).tap();
     const recipient = page.getByRole('combobox', { name: 'Order recipient', exact: true });
     await expect(recipient).toBeVisible();
     expect((await recipient.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByRole('dialog', { name: 'Party orders' }).getByRole('button', { name: 'Close' }).tap();
     await page.getByRole('button', { name: 'Soma fieldwork', exact: true }).tap();
+    const plate = page.getByRole('img', { name: 'Botanical study of Soma’s jointed stems and red cone' });
+    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(544);
     await page.screenshot({ path: info.outputPath('mobile-fieldwork.png') });
     await page.getByRole('button', { name: 'Collect one stalk', exact: true }).tap();
     await expect(page.getByText('One specimen has already been taken.')).toBeVisible();
@@ -115,5 +129,8 @@ test.describe('portrait protected habitat', () => {
     const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
     expect(save.satchel.material_soma_stalk).toBe(1);
     expect(save.characterId).toBe('guyuk');
+    await page.getByRole('dialog', { name: 'The Soma Expedition' }).getByRole('button', { name: 'Close', exact: true }).tap();
+    const icon = page.locator('.satchel-held img[src*="material_soma_stalk"]');
+    await expect.poll(() => icon.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(13);
   });
 });

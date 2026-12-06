@@ -3,7 +3,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadMeruArt, MERU_ATLAS } from '../meruTerrain';
+import { bakeMeruTerrain, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -145,6 +145,7 @@ const SHEET_KEY: Record<
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
   meruArt: MERU_ATLAS,
+  meruSoma: MERU_SOMA_PLANT,
   twinSurfaces: 'twins-surfaces',
   twinEnvironment: 'twins-environment',
   twinHomesPainted: 'twins-homes-painted',
@@ -479,6 +480,7 @@ export class WorldScene extends Phaser.Scene {
   private somaGatheringRequest = 0;
   private somaCamp?: UiToGame['soma-foot-camp'];
   private somaSeed = '';
+  private somaPlants: { key: string; sprite: Phaser.GameObjects.Image }[] = [];
   private solidSomaScenery = new Set<string>();
   private meruFog: ReturnType<typeof createMeruFog> | null = null;
   /**
@@ -673,6 +675,7 @@ export class WorldScene extends Phaser.Scene {
     this.beaten = new Set();
     this.tileSprites = [];
     this.fogSprites = [];
+    this.somaPlants = [];
     this.meruFog = null;
     this.twinAmbience?.destroy();this.twinAmbience=null;this.twinShrubs=[];this.twinTerrainInfo=null;
     this.tileOwned = [];
@@ -1240,7 +1243,7 @@ export class WorldScene extends Phaser.Scene {
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
       const anchored =
-        item.sheet === 'meruArt' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
+        item.sheet === 'meruArt' || item.sheet === 'meruSoma' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
         item.sheet === 'twinCaveProps' ||
         item.sheet === 'twinDryProps' ||
@@ -1266,15 +1269,20 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'lamp';
       const sprite = this.add
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
-          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.frame)
+          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
         .setDepth(item.depth);
       if (anchored) sprite.setOrigin(0.5, 1);
-      if (item.sheet === 'meruArt') {
+      if (item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
         sprite.setDisplaySize(width, item.heightTiles === undefined ? width * sprite.frame.height / sprite.frame.width
           : item.heightTiles * TILE_SIZE).setVertexRoundMode('full');
+        if (item.sheet === 'meruSoma') {
+          sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+          sprite.setVisible(false);
+          this.somaPlants.push({ key: `${item.x},${item.y}`, sprite });
+        }
       }
       if (item.sheet === 'twinRelief' || item.sheet === 'twinSite') {
         sprite.setDisplaySize(TILE_SIZE, TILE_SIZE * sprite.frame.height / 32).setVertexRoundMode('full');
@@ -2630,7 +2638,9 @@ export class WorldScene extends Phaser.Scene {
         fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
         headquarters: this.children.list.find(sprite => sprite.name === 'meru:headquarters')?.name ?? null,
         art: this.children.list.some(sprite => sprite.name === 'meru:headquarters' &&
-          (sprite as Phaser.GameObjects.Image).texture?.key === MERU_ATLAS) ? MERU_ATLAS : null
+          (sprite as Phaser.GameObjects.Image).texture?.key === MERU_ATLAS) ? MERU_ATLAS : null,
+        somaPlants: this.somaPlants.filter(({ sprite }) => sprite.visible && sprite.texture.key === MERU_SOMA_PLANT)
+          .map(({ sprite }) => sprite.name)
       } : null,
       twinShrubs: {count:this.twinShrubs.length,scales:[...new Set(this.twinShrubs.map(s=>s.scaleX))],widths:[...new Set(this.twinShrubs.map(s=>s.displayWidth))],textures:[...new Set(this.twinShrubs.map(s=>s.texture.key))]},
       roadLights:{posts:this.tileOwned.filter(p=>(p.sprite as Phaser.GameObjects.Image).texture?.key==='twins-covered-lamp').length,
@@ -3138,6 +3148,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.visible = nowVisible;
     this.meruFog?.flush(at);
+    for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));
 
     // A camp is drawn for the day it is, and shown once its tile is known.
     this.drawCamp();

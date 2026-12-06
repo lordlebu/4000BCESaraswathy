@@ -75,13 +75,14 @@ import { band } from '../world/classify';
 import { tileHash } from '../world/rng';
 import { lampSites } from './roadLight';
 import type { FieldMapWorld } from '../world/fieldMap';
+import { somaPatches } from '../world/somaHabitat';
 import type { BiomeId } from '../world/types';
 import type { CliffTurn, Edge } from './frames';
 
 /** Which sheet a placement draws from. `marker` is the fallback glyph, which has no sheet. */
 export type PlacementSheet =
   | 'twinObjects' | 'twinRoutes'
-  | 'meruArt' | 'twinNesLandmarks'
+  | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
   | 'terrain'
   | 'huts'
   | 'twinHouses'
@@ -1206,6 +1207,7 @@ export function planOverdraw(world: FieldMapWorld['world'], builtOn: ReadonlySet
 export function planMarkers(built: FieldMapWorld): Placement[] {
   const out: Placement[] = [];
   const { landmark } = built.world;
+  const habitats = somaPatches(built);
 
   const kind = landmarkFrame(landmarkKindFor(landmark, built.world.seed).id);
   if (kind !== null) {
@@ -1223,6 +1225,15 @@ export function planMarkers(built: FieldMapWorld): Placement[] {
   // marker reads better than the wrong building, which is why `placeFrame` returns null rather
   // than falling back to a frame.
   for (const { poi, at } of built.placed) {
+    const habitat = habitats.find(patch => patch.poiId === poi.id);
+    if (habitat) {
+      out.push({
+        sheet: 'meruSoma', frame: 0, ...at,
+        offset: { x: habitat.x - at.x - .5, y: habitat.y - at.y - 1 },
+        spanTiles: .68, depth: depthFor(habitat.y - 1, ROW_SLOT.undergrowth), name: `poi:${poi.id}`
+      });
+      continue;
+    }
     // **Painted art wins, and is asked for first.** A place with a painted building must never
     // fall through to the generated sheet: that is the exact state this shipped in, with
     // `monuments.png` built, the temple authored and placed, a green test proving it lands on the

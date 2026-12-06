@@ -118,7 +118,7 @@ function Held({ satchel, id }: { satchel: Satchel; id: string }) {
 
   return (
     <li className="satchel-held">
-      <ThingIcon mark={mark} label={what?.name ?? id} />
+      <ThingIcon mark={mark} label={what?.name ?? id} id={id} />
       {/* The count is the point of the strip, so it is never hidden at one -- unlike the full
           panel, where a bare name reads better. Somebody scanning this is counting. */}
       <span className="satchel-held-n">{n}</span>

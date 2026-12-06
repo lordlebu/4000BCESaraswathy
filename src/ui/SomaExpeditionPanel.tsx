@@ -12,6 +12,8 @@ import { characterFor } from '../game/characters';
 import type { useSomaExpedition } from './useSomaExpedition';
 import { Modal } from './Modal';
 import { JourneyCardControls } from './Journey';
+import { Artwork } from './Artwork';
+import { plateFor } from './plates';
 import './expedition.css';
 
 type Props = {
@@ -134,6 +136,7 @@ export function SomaExpeditionPanel(props: Props) {
         {!preparing && foot && <button type="button" className="offer" onClick={props.openOrders}>Party orders</button>}
         {!preparing && (atCamp || habitat) && <section aria-label="Soma observations">
           <h3>Field notes</h3>
+          {habitat && <Artwork sources={[plateFor('soma')]} className="soma-botanical-plate" alt="Botanical study of Soma’s jointed stems and red cone" />}
           <ul><li>Western shelf · {soma.fieldwork.west ? 'Recorded' : 'To observe'}</li>
             <li>Eastern shade · {soma.fieldwork.east ? 'Recorded' : 'To observe'}</li></ul>
           {atCamp && soma.text?.permission && !soma.fieldwork.permitted && <>

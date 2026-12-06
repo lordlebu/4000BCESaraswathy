@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import atlas from '../../assets/meru/foothills.png';
 import frames from '../../assets/meru/foothills.json?url';
+import somaPlant from '../../assets/meru/soma-plant.png?url&no-inline';
 import { MERU_BASE_CAMP } from '../content/meru';
 import { band } from '../world/classify';
 import { MERU_CLEARINGS, MERU_PROFILE } from '../world/meruFoothills';
@@ -9,6 +10,7 @@ import type { World } from '../world/types';
 import { TERRAIN_STEP } from './twinTerrain';
 
 export const MERU_ATLAS = 'meru:foothills-art';
+export const MERU_SOMA_PLANT = 'meru:soma-plant';
 const GROUND = 'meru-foothill-terrain';
 const CELL = 32;
 const PATCH = CELL * 4;
@@ -26,6 +28,7 @@ const mirror = (n: number) => {
 
 export function loadMeruArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MERU_ATLAS)) scene.load.atlas(MERU_ATLAS, atlas, frames);
+  if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
 
 function sampleMaterials(scene: Phaser.Scene) {
