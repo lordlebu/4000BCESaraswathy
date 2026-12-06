@@ -5,7 +5,7 @@
 // reopened without stepping off the tile and back on.
 
 import { expect, test, type Page } from '@playwright/test';
-import { approachPlace, step, walkTo } from './walk';
+import { approachPlace, openGround, step, walkTo } from './walk';
 
 // Shares `fielddiary.spec.ts`'s fixture: two steps south of the start is an authored place.
 // See the note there for why searched seeds go stale and what stopped most of it.
@@ -135,7 +135,12 @@ test('the dock holds one occupant, and the map keeps the rest of the screen', as
  * arrival to record is the part that was missing last time.
  */
 test('species are met by walking, without pressing anything', async ({ page }) => {
-  await boot(page);
+  // A single ordinary step finds a new species on this seed. The shared Eastern Field approach
+  // put this walk in wetland, where a correctly moving tween exceeded the CI arrival budget.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const at = await openGround(page, SEED);
+  await page.goto(`/?seed=${SEED}&map=field_map_lothal&hour=12&at=${at}`);
+  await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
 
   // Seeded from the starting tile, so it is never empty on arrival.
   await expect(page.getByRole('button', { name: 'Map', exact: true })).toBeVisible();
@@ -146,13 +151,11 @@ test('species are met by walking, without pressing anything', async ({ page }) =
   expect(started).toBeGreaterThan(0);
   await page.locator('.sheet').getByRole('button', { name: 'Close' }).click();
 
-  // Walk a while. Different tiles hold different species, so the count should climb.
-  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft']) {
-    await step(page, key);
-  }
+  await step(page, 'ArrowRight');
 
   await page.getByRole('button', { name: 'Map', exact: true }).click();
-  const after = (await page.locator('.sheet').textContent()) ?? '';
-  const ended = Number(/Met so far \((\d+)\)/.exec(after)?.[1] ?? '0');
-  expect(ended).toBeGreaterThanOrEqual(started);
+  await expect.poll(async () => {
+    const after = (await page.locator('.sheet').textContent()) ?? '';
+    return Number(/Met so far \((\d+)\)/.exec(after)?.[1] ?? '0');
+  }).toBeGreaterThan(started);
 });
