@@ -147,7 +147,7 @@ and follows the usual fog and ground-depth rules. The botanical plate appears in
 notes, and the specimen uses its own icon in the satchel. The plate and icon are requested when they
 are shown. The three production images are crops of the approved 1536×1024 sheet. The plant and icon
 use nearest-neighbour samples from the lower-right panel with the paper made transparent. The field
-plate uses the lower-left painting. The upper habitat compositions are reference only. The Meru
+plate is a 512px lossless WebP crop of the lower-left painting. The upper habitat compositions are reference only. The Meru
 terrain and atlas are unchanged.
 
 The integrated build measured about 179.4 KiB of gzipped startup application JavaScript. In local Chromium

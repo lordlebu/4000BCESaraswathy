@@ -122,7 +122,7 @@ test.describe('portrait protected habitat', () => {
     await page.getByRole('dialog', { name: 'Party orders' }).getByRole('button', { name: 'Close' }).tap();
     await page.getByRole('button', { name: 'Soma fieldwork', exact: true }).tap();
     const plate = page.getByRole('img', { name: 'Botanical study of Soma’s jointed stems and red cone' });
-    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(544);
+    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(512);
     await page.screenshot({ path: info.outputPath('mobile-fieldwork.png') });
     await page.getByRole('button', { name: 'Collect one stalk', exact: true }).tap();
     await expect(page.getByText('One specimen has already been taken.')).toBeVisible();
