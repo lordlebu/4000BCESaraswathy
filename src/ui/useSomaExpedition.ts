@@ -1,3 +1,5 @@
+import { SOMA_FIELDWORK_RETURNED, type SomaVigil } from '../content/somaVigilState';
+import type { DiaryEventEntry } from '../content/diaryEvents';
 import { canReturnWithSoma, collectSomaSample, protectedSomaHabitat, somaFieldwork, SOMA_PERMISSION } from '../content/somaFieldwork';
 import type { Progress } from '../journey';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -24,7 +26,8 @@ export type SomaScope = {
   party: Ref<ExpeditionParty | undefined>;
   flags: Ref<string[]>;
   fog: Ref<SomaFog | undefined>;
-  latest: Ref<{ fieldMapId: string; poiId: string | null; satchel: Satchel; progress: Progress }>;
+  vigil: Ref<SomaVigil | undefined>;
+  latest: Ref<{ fieldMapId: string; poiId: string | null; satchel: Satchel; progress: Progress; diaryEvents: readonly DiaryEventEntry[] }>;
   discovered: Ref<string[]>;
   travelled: Ref<number>;
   flush: Ref<() => void>;
@@ -33,6 +36,7 @@ export type SomaScope = {
   characterId: string;
   seed: string;
   onSatchel: (value: Satchel) => void;
+  onDiary: (entries: DiaryEventEntry[]) => void;
   onRegion: (map: string) => void;
   formParty: () => void;
   onFailure: (message: string) => void;
@@ -88,7 +92,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       travelled.current = pending.travelled;
       const broughtSample = canReturnWithSoma(latest.current.progress, flags.current, result.satchel);
       if (result.incomplete) {
-        const outcome = broughtSample ? 'soma:fieldwork-returned' : SOMA_INCOMPLETE;
+        const outcome = broughtSample ? SOMA_FIELDWORK_RETURNED : SOMA_INCOMPLETE;
         if (!flags.current.includes(outcome)) flags.current = [...flags.current, outcome];
       }
       live.current.onRegion(to);

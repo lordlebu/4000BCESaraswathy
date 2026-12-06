@@ -158,3 +158,15 @@ stalled at an occupied approach. The revised route around occupied stations comp
 meal, packing and reload. The cold Meru sample added about 3 KiB of response bodies; it fetched
 the plant and deferred the plate and icon. These are local browser samples, with JavaScript
 heap measured separately from texture memory.
+
+### Stage S3C — The Three Pressings
+
+After returning with both habitat observations and the permitted specimen, share the field notes
+with Ila at the Quiet Atelier or arrange to meet her at dawn. The Aravali glass-herbalists carry
+the fresh stalk in a sealed case. The party keeps watch over Guyuk’s seed trays through dawn, noon and dusk. The
+pressed drink is served that day as part of the vigil.
+
+Beginning at dawn commits the specimen and the first pressing. The noon and dusk actions each
+advance the journey clock by six in-game hours. Reload resumes an active vigil at the Atelier.
+Dusk commits one Field Diary entry. The collection entitlement stays spent. The vigil uses the
+existing botanical plate and keeps the two historical accounts of Soma’s effects in canon.

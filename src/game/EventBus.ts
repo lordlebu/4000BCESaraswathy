@@ -304,6 +304,8 @@ export interface UiToGame {
   'soma-foot-command': SomaFootCommand;
   'soma-foot-camp': CampTrip | undefined;
   'soma-foot-time': { elapsed: number };
+  'soma-vigil-dawn': { receive: (dawn: number, travelled: number) => void };
+  'soma-vigil-clock': { travelled: number; hour: number; active: boolean };
   'resume-journey': { seed: string; discovered: string[] };
   /**
    * How much of the canvas the overlays are covering, in CSS pixels.

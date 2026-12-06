@@ -1,3 +1,4 @@
+import { readSomaVigil, type SomaVigil } from './content/somaVigilState';
 import { type Collection, readCollection } from './content/collection';
 import { type Satchel, emptySatchel } from './content/satchel';
 import { type Drawn, type Nodes, noNodes } from './content/nodes';
@@ -7,6 +8,7 @@ import { readEncounters, type EncounterState } from './content/encounterState';
 import { readNpcAppearances, type NpcAppearanceJournal } from './content/npcAppearance';
 import { readExpeditionParty, type ExpeditionParty } from './content/expeditionParty';
 import { readExpeditionRecord, type ExpeditionRecord, type SomaFog } from './content/somaExpedition';
+import { DAY_MS } from './game/dayNight';
 import { JOURNEY_VERSION, journeyStorageKey as key } from './storageKeys';
 
 /** The current journey and its cached ground share a storage lifecycle. */
@@ -37,6 +39,7 @@ export interface Journey {
   expeditionParty?: ExpeditionParty;
   activeExpedition?: ExpeditionRecord;
   somaFog?: SomaFog;
+  somaVigil?: SomaVigil;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -268,6 +271,10 @@ export function loadJourney(seed: string): Journey {
       localStorage.removeItem(key(seed));
       return empty();
     }
+    const travelled = parsed.travelled!;
+    const flags = readIds(parsed.flags);
+    const satchel = readSatchel(parsed.satchel);
+    const diaryEvents = readDiaryEvents(parsed.diaryEvents);
     return {
       version: SAVE_VERSION,
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
@@ -275,6 +282,7 @@ export function loadJourney(seed: string): Journey {
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
+      somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
       somaFog: parsed.somaFog && {
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)
@@ -283,14 +291,14 @@ export function loadJourney(seed: string): Journey {
       reached: parsed.reached === true,
       collection: readCollection(parsed.collection),
       progress: readProgress(parsed.progress),
-      satchel: readSatchel(parsed.satchel),
+      satchel,
       nodesByMap: readNodesByMap(parsed.nodesByMap),
-      travelled: parsed.travelled!,
+      travelled,
       seenEvents: readIds(parsed.seenEvents),
-      diaryEvents: readDiaryEvents(parsed.diaryEvents),
+      diaryEvents,
       met: readIds(parsed.met),
       eventDays: readDays(parsed.eventDays),
-      flags: readIds(parsed.flags),
+      flags,
       pinned: typeof parsed.pinned === 'string' ? parsed.pinned : undefined,
       npcAppearances: readNpcAppearances(parsed.npcAppearances),
       encounters: readEncounters(parsed.encounters)
