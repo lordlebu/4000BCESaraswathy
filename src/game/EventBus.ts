@@ -53,7 +53,7 @@ export interface GameToUi {
    * React needs it to ask whether a homestead's ground has dry land near enough to build on.
    */
   'world-load-failed': undefined;
-  'world-ready': { world: World; places?: { poiId: string; at: Point }[] };
+  'world-ready': { world: World; places?: { poiId: string; at: Point }[]; railStation?: { id: string; at: Point } };
   /**
    * Who the scene is actually drawing.
    *
@@ -306,6 +306,7 @@ export interface UiToGame {
   'soma-foot-time': { elapsed: number };
   'soma-vigil-dawn': { receive: (dawn: number, travelled: number) => void };
   'soma-vigil-clock': { travelled: number; hour: number; active: boolean };
+  'rail-station-overlay': { open: boolean };
   'resume-journey': { seed: string; discovered: string[] };
   /**
    * How much of the canvas the overlays are covering, in CSS pixels.

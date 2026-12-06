@@ -1,3 +1,12 @@
+import { SOMA_VIGIL_ENTRY } from './somaVigilState';
+import type { DiaryEventEntry } from './diaryEvents';
+
+export const MERU_RAIL_SERVICE = 'rail_service_aravali_meru';
+
+export function railServiceUnlocked(diary: readonly Pick<DiaryEventEntry, 'eventId'>[]): boolean {
+  return diary.some(entry => entry.eventId === SOMA_VIGIL_ENTRY);
+}
+
 export interface RailAnchor {
   id: string;
   map: string;

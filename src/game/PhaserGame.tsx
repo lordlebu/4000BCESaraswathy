@@ -93,9 +93,10 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     let rangeOpen = false;
     let expeditionLoading = false;
     let expeditionOpen = false;
+    let stationOpen = false;
     const enterArchery = async ({ seed, party }: UiToGame['enter-archery']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
-      if (rangeLoading || rangeOpen || expeditionLoading || expeditionOpen || !world.canEnterArchery()) return;
+      if (stationOpen || rangeLoading || rangeOpen || expeditionLoading || expeditionOpen || !world.canEnterArchery()) return;
       rangeLoading = true;
       try {
         const { ArcheryScene } = await import('./scenes/ArcheryScene');
@@ -128,7 +129,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     };
     const enterExpedition = async ({ seed, party, trip, session, travelled }: UiToGame['enter-expedition']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
-      if (rangeLoading || expeditionLoading || expeditionOpen) return;
+      if (stationOpen || rangeLoading || expeditionLoading || expeditionOpen) return;
       if (!world.canEnterExpedition(trip)) {
         EventBus.emitEvent('expedition-visibility', { open: false, failed: true });
         return;
@@ -175,6 +176,15 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     EventBus.onEvent('exit-expedition', exitExpedition);
     EventBus.onEvent('enter-archery', enterArchery);
     EventBus.onEvent('exit-archery', exitArchery);
+    const showStation = ({ open }: UiToGame['rail-station-overlay']) => {
+      if (open === stationOpen || rangeOpen || expeditionOpen) return;
+      stationOpen = open;
+      const world = instance.scene.getScene('WorldScene') as WorldScene;
+      world.clearArcheryInput();
+      if (open) instance.scene.sleep('WorldScene');
+      else instance.scene.wake('WorldScene');
+    };
+    EventBus.onEvent('rail-station-overlay', showStation);
 
     /**
      * Notice when the page stopped answering, because the report from play is a freeze nobody here
@@ -215,6 +225,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       window.clearInterval(watchdog);
       EventBus.offEvent('zoom-changed', onZoom);
       EventBus.offEvent('enter-archery', enterArchery);
+      EventBus.offEvent('rail-station-overlay', showStation);
       EventBus.offEvent('exit-archery', exitArchery);
       EventBus.offEvent('enter-expedition', enterExpedition);
       EventBus.offEvent('exit-expedition', exitExpedition);

@@ -1,0 +1,73 @@
+.rail-station {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 580px);
+  max-height: 90dvh;
+  overflow: auto;
+}
+
+.rail-station :is(h1, h2, h3, p, ul) { margin: 0; }
+.rail-station header, .rail-locations, .rail-departures, .rail-departure, .rail-coaches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.rail-station header, .rail-departure { justify-content: space-between; }
+.rail-departures { flex-direction: column; align-items: stretch; }
+.rail-station :is(.offer, select) { min-height: 44px; }
+.rail-station a.offer { display: inline-flex; align-items: center; }
+.rail-locations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rail-locations .offer { padding-inline: 5px; white-space: normal; }
+.rail-locations [aria-pressed="true"] { background: #e8d1a8; }
+
+.rail-platform {
+  position: relative;
+  width: min(100%, 576px, 52dvh);
+  aspect-ratio: 288 / 271;
+  justify-self: center;
+}
+
+.rail-plate, .rail-exterior {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  border-radius: 4px;
+}
+
+.rail-exterior { height: auto; }
+.rail-plate { width: 100%; }
+
+.rail-walker {
+  position: absolute;
+  width: calc(100% * 26 / 288);
+  aspect-ratio: 26 / 40;
+  transform: translate(-50%, -100%);
+  background-size: 2000% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.rail-review {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 12px;
+  overflow: auto;
+  background: #44362a;
+}
+
+.rail-review .rail-station { max-height: none; }
+.rail-coaches { align-items: stretch; }
+.rail-coaches section {
+  flex: 1 1 140px;
+  padding: 10px;
+  min-height: 90px;
+  background: #edddbf;
+  border: 1px solid #ccb38b;
+  border-radius: 4px;
+}
