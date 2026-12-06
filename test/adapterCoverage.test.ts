@@ -81,7 +81,9 @@ const COVERAGE: Record<string, Coverage> = {
       // Which edge is another landmass. `world/landmass.ts` floods from it to find the ground.
       'landmass_edges',
       // A boat lent, a line first ridden, each with its card. `content/firsts.ts`.
-      'firsts'],
+      'firsts',
+      // `content/railway.ts` resolves the service and anchors separately from generated POIs.
+      'rail_services'],
     skipped: [...EDITORIAL,
       // The name canon used before. There are around four Dwarkas in Jambhudweepa, so the one
       // this game walks became North Dwarka and the bare name was kept as an alias so canon's
@@ -171,6 +173,14 @@ const COVERAGE: Record<string, Coverage> = {
 
 /** Nested shapes, which is where `requires` and `gives` live and where drift would hurt most. */
 const NESTED: Record<string, Coverage> = {
+  'field_maps.rail_services': {
+    adapted: ['id', 'name', 'vehicle', 'description', 'stations'],
+    skipped: []
+  },
+  'rail_services.stations': {
+    adapted: ['id', 'name', 'anchor', 'description'],
+    skipped: []
+  },
   'points_of_interest.sub_locations': {
     adapted: ['id', 'name', 'description', 'arrival', 'requires', 'discoveries'],
     skipped: []
@@ -259,6 +269,9 @@ describe('no whole collection arrives unannounced', () => {
 
 describe('nested shapes too, where the rules live', () => {
   const sources: Record<string, unknown[]> = {
+    'field_maps.rail_services': collection('places.field_maps'),
+    'rail_services.stations': collection('places.field_maps').flatMap(map =>
+      (map as { rail_services?: unknown[] }).rail_services ?? []),
     'points_of_interest.sub_locations': collection('places.points_of_interest'),
     'npcs.lines': collection('places.npcs'),
     'happenings.choices': collection('places.happenings'),
