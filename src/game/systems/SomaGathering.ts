@@ -242,14 +242,22 @@ export class SomaGathering {
   private report() {
     if (!this.walking || this.host.moving()) return;
     const at = this.host.leader();
+    const campSite = [...this.camps.values()].find(site => Math.abs(site.area.x - at.x - .5) +
+      Math.abs(site.area.d - at.y - .5) <= 1);
     const nearby = connectedFootArea(this.built.world, this.blocked, at, 4);
-    const separated = this.members.filter(member => !nearby.has(pointKey(member.at))).map(member => member.id);
+    // Camp stations can sit four tiles from the clearing, with a two-step detour around props.
+    // Routine camp movement stays together within that clearing, even when the leader stands aside.
+    const togetherAtCamp = campSite && this.campTrip?.camp?.siteId === campSite.id && connectedFootArea(
+      this.built.world, this.blocked, { x: Math.floor(campSite.area.x), y: Math.floor(campSite.area.d) }, 6);
+    const separated = this.members.filter(member => {
+      const area = member.order === 'follow' && togetherAtCamp ? togetherAtCamp : nearby;
+      return !area.has(pointKey(member.at));
+    }).map(member => member.id);
     const view: SomaFootView = {
       state: { controller: this.controller, at, companions: this.members.map(({ id, at, order }) => ({ id, at, order })) },
       separated, regrouped: !this.recovery && !separated.length && this.members.length === this.roster.length - 1,
       recovery: this.recovery || undefined,
-      campSite: [...this.camps.values()].find(site => Math.abs(site.area.x - at.x - .5) +
-        Math.abs(site.area.d - at.y - .5) <= 1)?.id,
+      campSite: campSite?.id,
       campDuties: this.campRoutine && Object.fromEntries([...this.campRoutine.assignments]
         .map(([id, assignment]) => [id, assignment.doing]))
     };

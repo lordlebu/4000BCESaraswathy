@@ -40,16 +40,19 @@ test('four-member foot party resumes away from Base Camp and settles a clearing 
   }
   await expect(page.getByRole('status').filter({ hasText: 'Camp ready' })).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => equipment(page)).toEqual(['cargo', 'hearth', 'shelter']);
-  const before = (await save()).travelled;
+  const beforeMeal = await save();
   await button('Communal meal').click();
+  await expect.poll(async () => (await save()).activeExpedition.revision).toBeGreaterThan(beforeMeal.activeExpedition.revision);
   await expect(page.getByText('Communal meal completed.')).toBeVisible({ timeout: 15_000 });
-  expect(await save()).toMatchObject({ travelled: before + 75_000,
+  const afterMeal = await save();
+  expect(afterMeal).toMatchObject({ travelled: beforeMeal.travelled + 75_000,
     activeExpedition: { camp: { ate: true }, cargo: { item_water_skin: 1 } },
     characterId: 'guyuk' });
-  expect((await save()).activeExpedition.cargo.item_prepared_food).toBeUndefined();
+  expect(afterMeal.activeExpedition.cargo.item_prepared_food).toBeUndefined();
   await button('Short rest').click();
+  await expect.poll(async () => (await save()).activeExpedition.revision).toBeGreaterThan(afterMeal.activeExpedition.revision);
   await expect.poll(async () => (await save()).activeExpedition.campHistory.rested, { timeout: 15_000 }).toBe(true);
-  expect((await save()).travelled).toBe(before + 225_000);
+  expect((await save()).travelled).toBe(beforeMeal.travelled + 225_000);
   await page.screenshot({ path: info.outputPath('west-foot-camp.png') });
   await button('Pack camp').click();
   for (const piece of ['hearth', 'cargo', 'shelter']) {
