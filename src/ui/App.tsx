@@ -194,6 +194,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const initialJourney = useRef(loadJourney(seedFromUrl()));
   const [archeryOpen, setArcheryOpen] = useState(false);
   const [stationOpen, setStationOpen] = useState<string>();
+  const railClockOrigin = useRef(initialJourney.current.railClockOrigin);
   const leavingForTrain = useRef(false);
   const railArrival = useRef(initialJourney.current.railArrival);
   const stationLanding = useRef<GameToUi['world-ready']['railStation']>(undefined);
@@ -578,6 +579,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     const onWorldReady = ({ world: next, places, railStation }: GameToUi['world-ready']) => {
       fieldPlaced.current = places ?? [];
       stationLanding.current = railStation;
+      if (!railStation) railClockOrigin.current = undefined;
       setWorld(next);
     };
     const onTileEntered = (payload: Arrival) => {
@@ -670,6 +672,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   useEffect(() => {
     const flush = () => {
       if (leavingForTrain.current || latest.current.journeyEpoch !== journeyEpoch) return false;
+      if (stationLanding.current) EventBus.emitEvent('read-rail-clock', {
+        receive: origin => { railClockOrigin.current = origin; }
+      });
       return saveJourney(seed, {
         characterId,
         discovered: discovered.current,
@@ -683,6 +688,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         somaVigil: somaVigil.current,
         railJourney: railJourney.current,
         railArrival: railArrival.current,
+        railClockOrigin: railClockOrigin.current,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
         activeExpedition: activeExpedition.current,
@@ -851,6 +857,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     journeyFlags.current = loaded.flags ?? [];
     somaFog.current = loaded.somaFog;
     somaVigil.current = loaded.somaVigil;
+    railClockOrigin.current = loaded.railClockOrigin;
     railJourney.current = loaded.railJourney;
     railArrival.current = loaded.railArrival;
     somaInFlight.current = undefined;
@@ -1294,7 +1301,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         mark: '🚂',
         blocked: null,
         onDo: () => {
-          setStationOpen(stationLanding.current?.id);
+          EventBus.emitEvent('read-rail-clock', { receive: origin => {
+            railClockOrigin.current = origin;
+            setStationOpen(stationLanding.current?.id);
+          } });
         }
       }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
@@ -1863,7 +1873,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       </Modal>}>
         <RailStation id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
           onClose={() => setStationOpen(undefined)}
-          travelled={travelledRef.current} beforeBoard={() => stationLanding.current?.id === stationOpen && flushJourney.current()}
+          clockOrigin={railClockOrigin.current!} travelled={travelledRef.current} beforeBoard={() => stationLanding.current?.id === stationOpen && flushJourney.current()}
           onBoarded={() => { leavingForTrain.current = true; window.location.reload(); }}
           reviewHref={import.meta.env.DEV ? `?${new URLSearchParams({ rail: 'review', seed, station: stationOpen })}` : undefined} />
       </Suspense>}

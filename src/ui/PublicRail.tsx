@@ -4,7 +4,7 @@ import { advanceRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress, 
 import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
 import { passengerArt } from '../content/railPassengers';
-import { DAY_MS } from '../game/dayNight';
+import { DAY_MS, railDepartureOrigin } from '../game/dayNight';
 import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
 import { railPreviewFrame, railPreviewTimeline } from '../world/railPreview';
@@ -111,6 +111,7 @@ export default function PublicRail({ seed }: { seed: string }) {
         : current.somaFog;
       return { ...current, somaFog: fog, fieldMapId: map, railArrival: id, railJourney: undefined, railInterior: undefined,
         returnToArcheryEntrance: undefined, travelled: patch.travelled,
+        railClockOrigin: current.railClockOrigin ?? (timeline ? railDepartureOrigin(timeline.firstMinute, run.departure) : 0),
         discovered: map === current.fieldMapId ? current.discovered : (hasRegionalFog(map) && fog?.[map]) || [] };
     });
   }
@@ -138,8 +139,10 @@ export default function PublicRail({ seed }: { seed: string }) {
       <button className="offer" onClick={() => land(true)}>Recover to station</button>
     </> : run.onPlatform ? <>
       <RailPlatform service={service} station={currentStation} members={members} boardedHere onReboard={() => platform(false)} />
+      <p>Leave here to enter the region, or return to the marked door to reboard.</p>
       <button className="offer" onClick={() => land()}>Leave for {currentStation.name}</button>
     </> : <>
+      <p>{moving ? `Next stop · ${names[progress.next!.station.id]}` : 'To disembark, walk to the platform door in Coach A and step outside.'}</p>
       <RailCoach key={run.runId + run.checkpoint} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} />

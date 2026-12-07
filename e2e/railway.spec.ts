@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
+import { step } from './walk';
 import { seedJourney } from './journey-fixture';
 
 const hour = 150_000;
@@ -333,12 +334,18 @@ for (const touch of [false, true]) {
             issued: true, cargo: { item_prepared_food: 2 } }
         })
       });
-      await page.goto(aravali(seed));
+      await page.goto(aravali(seed) + (touch ? '&hour=3' : '&hour=15'));
       await button('Enter passenger station').click({ timeout: 25_000 });
       const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
       await expect(platform).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
-      await walkToDoor(platform, railHead, touch);
-      await button('Board for Meru Foothills Station').click();
+      const departures = page.getByRole('region', { name: 'Departures' });
+      await expect(departures).toContainText(touch ? 'Departs today at 06:00' : 'Departs tomorrow at 06:00');
+      await expect(departures.getByRole('list', { name: 'Itinerary' })).toContainText('Narmada');
+      const board = button('Wait and board next train to Meru Foothills Station');
+      await expect(board).toBeDisabled();
+      if (touch) await walkToDoor(platform, railHead, true);
+      else await button('Walk to coach door').click();
+      await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       const boarded = await saved();
@@ -395,12 +402,18 @@ for (const touch of [false, true]) {
       expect(landed.satchel).toEqual(boarded.satchel);
       expect(landed.travelled).toBe(boarded.travelled + (touch ? 10 : 24) * hour);
       expect(landed.railArrival).toBe(touch ? plateau : foothills);
+      if (!touch) {
+        // Approach the verified Meru entrance on foot after leaving its landing tile.
+        await step(page, 'ArrowUp');
+        await expect(button('Enter passenger station')).toHaveCount(0);
+        await step(page, 'ArrowDown');
+      }
       // Return from the terminal or start a new run at the intermediate station.
       await button('Enter passenger station').click();
       const returning = page.getByRole('dialog').getByRole('application');
       await expect(returning).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await walkToDoor(returning, landed.railArrival, touch);
-      await button('Board for The Rail-Head').click();
+      await button('Wait and board next train to The Rail-Head').click();
       await expect(coach).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       const reverse = await saved();
       expect(reverse.railJourney.direction).toBe('returning');

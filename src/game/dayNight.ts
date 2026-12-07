@@ -165,6 +165,17 @@ export function startPhaseFor(hourParam: string | null, now = new Date()): numbe
   return phaseFromClock(at);
 }
 
+/** World clock at station entry, in minutes since midnight including the partial minute. */
+export function stationClockMinutes(origin: number, travelled: number): number {
+  const ms = Math.round(phaseAt(travelled, origin + .25) * DAY_MS) % DAY_MS;
+  return ms * 1440 / DAY_MS;
+}
+
+/** Phase origin that places the saved journey clock at a scheduled departure. */
+export function railDepartureOrigin(minute: number, travelled: number): number {
+  return phaseAt(-travelled, hoursToPhase(minute / 60));
+}
+
 /** The wash to draw over the map at this point in the day. */
 export function skyAt(phase: number): Sky {
   const p = ((phase % 1) + 1) % 1;

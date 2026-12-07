@@ -44,6 +44,7 @@ export interface Journey {
   railJourney?: RailJourney;
   railInterior?: RailInteriorPosition;
   railArrival?: string;
+  railClockOrigin?: number;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -295,6 +296,8 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
       railJourney,
+      railClockOrigin: typeof parsed.railClockOrigin === 'number' && parsed.railClockOrigin >= 0 &&
+        parsed.railClockOrigin < 1 ? parsed.railClockOrigin : undefined,
       railArrival: typeof parsed.railArrival === 'string' ? parsed.railArrival : undefined,
       railInterior: railJourney && (scope !== 'rail-review' || railJourney.checkpoint === 0)
         ? readRailInteriorPosition(parsed.railInterior, railJourney.runId) : undefined,

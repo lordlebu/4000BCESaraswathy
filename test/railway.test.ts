@@ -8,7 +8,8 @@ import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVI
   railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
 import { MERU_COACH_A, MERU_COACH_B, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { vehicles } from '../src/content/vehicles';
-import { DAY_MS } from '../src/game/dayNight';
+import { restUntilMorning } from '../src/game/fatigue';
+import { DAY_MS, hoursToPhase, phaseAt, railDepartureOrigin, stationClockMinutes } from '../src/game/dayNight';
 import { loadJourney, saveJourney } from '../src/save';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
@@ -133,6 +134,32 @@ describe('regional passenger railway foundation', () => {
     expect(fieldMap(aravali.map)?.roads.find(road => road.to === narmada.map)?.by).toBe('vehicle_elephantbird_cart');
     expect(['vehicle_ostrich_tram', 'vehicle_lodestone_train', 'vehicle_workshop_train', 'vehicle_ox_cart']
       .map(id => vehicles.find(vehicle => vehicle.id === id)?.capacity)).toEqual([6, 12, 60, 4]);
+  });
+
+  it.each([359.5, 360, 360.5, 1013, 1439])('waits once from station minute %s and reloads at departure', minute => {
+    const baseline = { ...loadJourney(seed), travelled: DAY_MS * 3 };
+    const origin = hoursToPhase(minute / 60);
+    const localMinute = stationClockMinutes(origin, baseline.travelled);
+    const option = railBoardingOptions(service, aravali, localMinute)[0]!;
+    const expectedWait = (360 - minute + 1440) % 1440;
+    expect(option.wait).toBe(expectedWait);
+    const started = beginRailJourney(baseline, service, { ...request, localMinute }, DAY_MS)!;
+    expect(started.travelled).toBe(baseline.travelled + expectedWait * hour / 60);
+    saveJourney(seed, { ...baseline, ...started, railClockOrigin: railDepartureOrigin(option.minute, started.travelled) });
+    const loaded = loadJourney(seed);
+    expect(stationClockMinutes(loaded.railClockOrigin!, loaded.travelled)).toBe(360);
+    expect(beginRailJourney(loaded, service, request, DAY_MS)).toBeUndefined();
+    expect(railProgress(loaded, DAY_MS)?.next?.station.id).toBe(narmada.id);
+  });
+
+  it('quotes dawn after resting overnight with elapsed session and travel time', () => {
+    const origin = hoursToPhase(20);
+    const session = hour / 2;
+    const rested = restUntilMorning(2 * hour, origin, session);
+    const minute = stationClockMinutes(phaseAt(session, origin), rested.travelledMs);
+    expect(minute).toBe(360);
+    expect(railBoardingOptions(service, meru, minute)[0]?.wait).toBe(0);
+    expect(railBoardingOptions(service, narmada, minute).map(option => option.wait)).toEqual([720, 840]);
   });
 
   it('runs a day and night in both directions with the Narmada stoppage', () => {

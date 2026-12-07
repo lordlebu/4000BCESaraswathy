@@ -287,3 +287,12 @@ Rail travel uses the public timetable independently of Soma objectives. In the v
 coach, one seated rider at a time can step toward the aisle, pause and return. Party
 movement takes priority. Narmada arrivals and departures briefly show the passengers
 who changed at that checkpoint. Reduced motion keeps the seated figures still.
+
+### S4D.3 — Boarding the next public service
+
+Enter the marked regional station to see the map clock, the wait and each remaining
+timetable stop. The quote holds while the platform is open. Walk to the marked coach
+door manually or choose **Walk to coach door**, then **Wait and board next train**.
+Boarding saves the wait and departure together. The timetable runs daily, including
+both Narmada departures. At an arrival, use Coach A’s platform door to reboard or
+leave for the region. The railway clock resumes from the saved journey on landing.

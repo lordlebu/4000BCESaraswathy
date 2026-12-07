@@ -86,9 +86,13 @@ export class RailPlatformScene extends Phaser.Scene {
     if (space.art.windowMask) this.add.image(0, 0, 'coach-window-mask').setOrigin(0).setDepth(1);
     if (space.art.windowFrames) this.add.image(0, 0, 'coach-window-frames').setOrigin(0).setDepth(2);
     this.drawWindows = space.windowView?.attach(this);
-    for (const { at } of space.markers) {
+    for (const { id, at } of space.markers) {
       const door = stationPixel(at);
-      this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
+      if (id === 'board') {
+        this.add.text(door.x, door.y - 11, 'Coach door', { fontSize: '9px', color: '#fff4ce', backgroundColor: '#493923' })
+          .setOrigin(.5, 1).setDepth(space.height + 20);
+      }
+      this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, id === 'board' ? .9 : .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
     }
     const texture = this.textures.get('station-foreground');
     space.props.forEach(({ base, outline }, index) => {
@@ -135,6 +139,14 @@ export class RailPlatformScene extends Phaser.Scene {
     const releaseKeys = () => keyboard?.resetKeys();
     this.config.keyboardTarget.addEventListener('blur', releaseKeys);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.config.keyboardTarget.removeEventListener('blur', releaseKeys));
+    const board = space.markers.find(marker => marker.id === 'board');
+    const walkToDoor = ({ session }: { session: string }) => {
+      if (board && session === this.config.session) {
+        this.route = space.ground.path(this.moves[0]?.to ?? this.figures[0]!.cell, board.at);
+      }
+    };
+    EventBus.onEvent('walk-to-rail-door', walkToDoor);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => EventBus.offEvent('walk-to-rail-door', walkToDoor));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const leader = this.figures[0]!;
       const inFlight = this.moves[0]?.to;

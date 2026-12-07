@@ -82,8 +82,8 @@ export function waitForRailDawn(minuteOfDay: number): number | undefined {
 const sameStation = (a: RailAnchor, b: RailAnchor) => a.id === b.id && a.map === b.map && a.poi === b.poi;
 
 function minutesUntil(minute: number, departure: number) {
-  if (!Number.isInteger(minute) || minute < 0 || minute >= DAY_MINUTES) return;
-  return (departure - minute + DAY_MINUTES) % DAY_MINUTES;
+  if (!Number.isFinite(minute) || minute < 0 || minute >= DAY_MINUTES) return;
+  return (departure < minute ? DAY_MINUTES + departure : departure) - minute;
 }
 
 function boardingRoute(service: RailService, direction: RailDirection, boarding: RailAnchor) {
@@ -107,7 +107,7 @@ export function railBoardingOptions(service: RailService, station: RailAnchor, l
     const { station: destination, offset: duration } = route.events.at(-1)!;
     const departure = localMinute + wait;
     return [{
-      direction, wait, minute: route.minute, destination, duration,
+      direction, wait, stops: route.events, minute: route.minute, destination, duration,
       departureDay: Math.floor(departure / DAY_MINUTES),
       arrivalDay: Math.floor((departure + duration) / DAY_MINUTES)
     }];
