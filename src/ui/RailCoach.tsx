@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MERU_COACH_A, MERU_COACH_B, type RailInteriorPosition, type RailJourney } from '../content/railJourneyState';
+import { passengerArt } from '../content/railPassengers';
 import { RailWalkingGame } from '../game/RailPlatformGame';
 import type { GameToUi } from '../game/EventBus';
 import type { RailWalkingSpace, StationMember } from '../game/scenes/RailPlatformScene';
@@ -34,10 +35,11 @@ function RailExterior({ frameAt }: { frameAt: () => RailPreviewFrame }) {
 }
 
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel }: {
+  outside, children, doorLabel, onboard }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
+  onboard?: RailJourney['manifest'];
   outside: boolean; children?: React.ReactNode; doorLabel: string;
 }) {
   const [entry, setEntry] = useState(() => restoreCoachPosition(run.runId, saved));
@@ -51,15 +53,20 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   const other = coach === MERU_COACH_A ? MERU_COACH_B : MERU_COACH_A;
   const space = useMemo<RailWalkingSpace>(() => {
     const layout = coachLayout(coach);
+    const seated = (onboard ?? []).flatMap(passenger => {
+      const art = passengerArt(passenger.id);
+      const at = passenger.place === undefined ? undefined : layout.places[passenger.place];
+      return passenger.coachId === coach && at && art ? [{ id: passenger.id, at, art }] : [];
+    });
     return {
-      width: COACH_WIDTH, height: COACH_HEIGHT, zoom: COACH_ZOOM, art: art[coach], props: layout.props,
+      seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: COACH_ZOOM, art: art[coach], props: layout.props,
       windowView: { url: landscapes, attach: scene => attachRailWindowView(scene, coach, () => latestFrame.current()) },
       ground: layout.ground,
       markers: coach === MERU_COACH_A
         ? [{ id: 'gangway', at: layout.gangway }, { id: 'platform', at: layout.entry }]
         : [{ id: 'gangway', at: layout.gangway }]
     };
-  }, [coach]);
+  }, [coach, onboard]);
 
   function persist(next: RailInteriorPosition) {
     if (!persistPosition(next)) {

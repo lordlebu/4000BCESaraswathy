@@ -1,4 +1,5 @@
 import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from './expeditionParty';
+import { isRailRider, stationPassengers } from './railPassengers';
 import { vehicles } from './making';
 import { fieldMap, poi, railServiceRecord } from './places';
 import { MERU_RAIL_SERVICE, type RailAnchor, type RailDirection, type RailJourney, type RailPassenger,
@@ -121,6 +122,7 @@ function manifestFits(service: RailService, direction: RailDirection, manifest: 
   const reservation = direction === 'outbound' ? service.profile.outboundVendor : undefined;
   const reservedFrom = reservation ? order.indexOf(reservation.from) : -1;
   const reservedTo = reservation ? order.indexOf(reservation.to) : -1;
+  const occupied = new Set<string>();
   let vendorAssigned = false;
   const ids = new Set<string>();
   for (const passenger of manifest) {
@@ -129,6 +131,16 @@ function manifestFits(service: RailService, direction: RailDirection, manifest: 
     const coach = seats.get(passenger.coachId);
     if (!coach || !passenger.id || ids.has(passenger.id) || from < 0 || to <= from) return false;
     ids.add(passenger.id);
+    if (passenger.place !== undefined) {
+      if (!Number.isInteger(passenger.place) || passenger.place < 0 || passenger.place >= coach.capacity) return false;
+      for (let segment = from; segment < to; segment++) {
+        const key = [passenger.coachId, passenger.place, segment].join('/');
+        if (occupied.has(key)) return false;
+        occupied.add(key);
+        if (reservation?.coachId === passenger.coachId && segment >= reservedFrom && segment < reservedTo &&
+          passenger.place === coach.capacity - 1 && passenger.role !== 'vendor') return false;
+      }
+    }
     if (reservation && passenger.role === 'vendor' && passenger.boardAt === reservation.from &&
       passenger.destination === reservation.to) {
       if (vendorAssigned || passenger.coachId !== reservation.coachId) return false;
@@ -152,9 +164,21 @@ function assignCoaches(service: RailService, direction: RailDirection, manifest:
   const ordered = boarding.map((passenger, index) => ({ passenger, index, to: stations.indexOf(passenger.destination) }))
     .sort((a, b) => b.to - a.to);
   for (const { passenger, index } of ordered) {
-    const coach = service.coaches.find(({ id }) => manifestFits(service, direction, [...assigned, { ...passenger, coachId: id }]));
-    if (!coach) return;
-    const allocation = { ...passenger, coachId: coach.id };
+    const coaches = isRailRider(passenger.id) && Number(passenger.id.split('/').at(-1)) % 2
+      ? [...service.coaches].reverse() : service.coaches;
+    let allocation: RailPassengerAssignment | undefined;
+    for (const coach of coaches) {
+      for (let seat = 0; seat < coach.capacity; seat++) {
+        const place = passenger.role === 'vendor' ? coach.capacity - 1 - seat : seat;
+        const candidate = { ...passenger, coachId: coach.id, place };
+        if (manifestFits(service, direction, [...assigned, candidate])) {
+          allocation = candidate;
+          break;
+        }
+      }
+      if (allocation) break;
+    }
+    if (!allocation) return;
     assigned.push(allocation);
     newAssignments[index] = allocation;
   }
@@ -169,7 +193,7 @@ export interface RailSave {
 
 export function beginRailJourney(save: RailSave, service: RailService, request: {
   runId: string; direction: RailDirection; boarding: RailAnchor; localMinute: number;
-  passengers: readonly RailPassenger[]; expedition?: { id: string; party: ExpeditionParty };
+  passengerSeed?: string; passengers: readonly RailPassenger[]; expedition?: { id: string; party: ExpeditionParty };
 }, dayMs: number): RailSave | undefined {
   const route = boardingRoute(service, request.direction, request.boarding);
   if (!route) return;
@@ -185,7 +209,9 @@ export function beginRailJourney(save: RailSave, service: RailService, request: 
   const members = request.expedition ? [...EXPEDITION_WALKERS, ...request.expedition.party.recruits.map(recruit => recruit.id)] : [];
   if (members.length > 4 || (request.expedition && !request.expedition.id)) return;
   const party = members.map(id => ({ id, role: 'party' as const, boardAt: origin.id, destination: destination.id }));
-  const manifest = assignCoaches(service, request.direction, [], [...party, ...request.passengers]);
+  const riders = request.passengerSeed === undefined ? [] : stationPassengers(request.passengerSeed, request.runId,
+    stationsFor(service, request.direction), origin);
+  const manifest = assignCoaches(service, request.direction, [], [...party, ...request.passengers, ...riders]);
   if (!manifest || !Number.isSafeInteger(departure)) return;
   return { travelled: departure, railJourney: { serviceId: service.id, serviceVersion: service.profile.version,
     runId: request.runId, direction: request.direction, checkpoint: 0, departure, origin, lastStop: origin, manifest,
@@ -221,14 +247,17 @@ export function railProgress(save: RailSave, dayMs: number) {
 
 /** Arrival identity comes from the station handoff, never from visual progress or real time. */
 export function advanceRailJourney(save: RailSave, request: {
-  runId: string; checkpoint: number; arrival?: RailAnchor; boarding?: readonly RailPassenger[];
+  runId: string; checkpoint: number; arrival?: RailAnchor; passengerSeed?: string; boarding?: readonly RailPassenger[];
 }, dayMs: number): RailSave | undefined {
   const journey = save.railJourney;
   if (!journey || request.runId !== journey.runId || request.checkpoint !== journey.checkpoint) return;
   const progress = railProgress(save, dayMs);
   const next = progress?.next;
   if (!progress || !next) return;
-  const boarding = request.boarding ?? [];
+  const riders = next.event === 'departure' && request.passengerSeed !== undefined &&
+    journey.manifest.some(p => isRailRider(p.id))
+    ? stationPassengers(request.passengerSeed, journey.runId, stationsFor(progress.service, journey.direction), next.station) : [];
+  const boarding = [...(request.boarding ?? []), ...riders];
   if (next.event === 'arrival') {
     if (!request.arrival || !sameStation(request.arrival, next.station) || boarding.length) return;
   } else if (request.arrival || boarding.some(p => p.role === 'party' || p.boardAt !== next.station.id)) return;

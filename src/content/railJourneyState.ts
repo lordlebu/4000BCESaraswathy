@@ -32,6 +32,7 @@ export interface RailPassenger {
 
 export interface RailPassengerAssignment extends RailPassenger {
   coachId: string;
+  place?: number;
 }
 
 /** Only committed stops and passenger assignments cross the save boundary. */
@@ -73,7 +74,7 @@ function passenger(value: unknown): RailPassengerAssignment | undefined {
   if (!raw || !text(raw.id) || !text(raw.boardAt) || !text(raw.destination) || !text(raw.coachId)) return;
   const { role } = raw;
   if (role === 'party' || role === 'passenger' || role === 'hawker' || role === 'vendor') {
-    return { id: raw.id, role, boardAt: raw.boardAt, destination: raw.destination, coachId: raw.coachId };
+    return { id: raw.id, role, boardAt: raw.boardAt, destination: raw.destination, coachId: raw.coachId, place: raw.place === undefined ? undefined : whole(raw.place) ? raw.place : -1 };
   }
 }
 

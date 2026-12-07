@@ -20,6 +20,10 @@ export const coachLayout = (id: MeruCoachId) => {
   const data = layouts[id];
   return {
     ...data,
+    places: data.props.flatMap(prop => Array.from({ length: prop.places ?? 0 }, (_, index) => ({
+      x: Math.round(prop.base[0]! + prop.base[2]! * (index + .5) / prop.places!),
+      y: prop.base[1]! + prop.base[3]!
+    }))),
     ground: groundFor(id),
     entry: cell(data.entry),
     gangway: cell(data.gangway),

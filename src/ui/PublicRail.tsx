@@ -29,7 +29,7 @@ export default function PublicRail({ seed }: { seed: string }) {
   const [error, setError] = useState('');
   const [outside, setOutside] = useState(false);
   const run = journey.railJourney!;
-  const progress = railProgress(journey, DAY_MS);
+  const progress = useMemo(() => railProgress(journey, DAY_MS), [journey]);
   const currentStation = service.stations.find(s => s.id === run.lastStop.id);
   const [members] = useState(() => publicRailMembers(seed, journey.characterId, journey.expeditionParty, journey.npcAppearances));
   const passengersVerified = members.every(member => run.manifest.some(passenger => passenger.id === member.id));
@@ -76,7 +76,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     update(current => {
       const next = railProgress(current, DAY_MS)?.next;
       if (!next || current.railJourney?.onPlatform || !verified(next.station, seed)) return;
-      const patch = advanceRailJourney(current, { runId: run.runId, checkpoint: run.checkpoint,
+      const patch = advanceRailJourney(current, { passengerSeed: seed, runId: run.runId, checkpoint: run.checkpoint,
         arrival: next.event === 'arrival' ? next.station : undefined }, DAY_MS);
       return patch && { ...current, ...patch };
     });
@@ -114,7 +114,7 @@ export default function PublicRail({ seed }: { seed: string }) {
       <RailPlatform service={service} station={currentStation} members={members} boardedHere onReboard={() => platform(false)} />
       <button className="offer" onClick={() => land()}>Leave for {currentStation.name}</button>
     </> : <>
-      <RailCoach key={run.runId} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
+      <RailCoach key={run.runId + run.checkpoint} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} />
       <button className="offer" onClick={() => setOutside(!outside)}>{outside ? 'Coach view' : 'View train exterior'}</button>

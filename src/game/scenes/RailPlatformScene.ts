@@ -22,6 +22,7 @@ export interface RailWalkingSpace {
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
+  seated?: readonly { id: string; art: string; at: Point }[];
   windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
   zoom?: number;
@@ -67,7 +68,7 @@ export class RailPlatformScene extends Phaser.Scene {
     if (art.windowMask) this.load.image('coach-window-mask', art.windowMask);
     if (windowView) this.load.image('rail-window-landscapes', windowView.url);
     const sheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
-    for (const key of new Set(this.config.members.map(member => member.art))) {
+    for (const key of new Set([...this.config.members, ...(this.config.space.seated ?? [])].map(member => member.art))) {
       const sheet = sheets.get(key);
       if (sheet) loadCharacterSheet(this, key, sheet.url, frameOf(key));
     }
@@ -93,6 +94,10 @@ export class RailPlatformScene extends Phaser.Scene {
       this.add.image(x, y, texture.key, index).setOrigin(0).setDepth(10 + base[1]! + base[3]!);
     });
 
+    for (const { art, at } of space.seated ?? []) {
+      this.add.sprite(at.x, at.y, art, 0).setOrigin(.5, 1).setDepth(10 + at.y + .1);
+    }
+    if (space.seated) this.config.keyboardTarget.dataset.passengers = space.seated.map(p => p.id).join('|');
     const party = space.zoom ? railPartyCells(entry, members.length, space.ground.walkable)
       : members.map((_, i) => ({ x: entry.x - FOLLOW_DISTANCE * i, y: entry.y }));
     this.trail = Array.from({ length: 1 + FOLLOW_DISTANCE * (members.length - 1) },
