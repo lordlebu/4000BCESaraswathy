@@ -28,6 +28,8 @@ export interface RailPreviewTimeline {
 export interface RailPreviewFrame {
   minute: number;
   route: number;
+  /** Additional window travel while the player stays aboard a public service. */
+  windowOffset?: number;
   direction: 1 | -1;
   phase: 'Parked' | 'Departing' | 'Travelling' | 'Approaching' | 'Station stop' | 'Arrived';
   station: string;

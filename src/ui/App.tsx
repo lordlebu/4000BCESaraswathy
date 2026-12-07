@@ -462,7 +462,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const bootFieldMap = useRef((railArrival.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
   const committedMap = useRef(bootFieldMap.current);
-  const setFieldMapId = useCallback((map: string) => { committedMap.current = map; setFieldMap(map); }, []);
+  const setFieldMapId = useCallback((map: string) => {
+    if (committedMap.current !== map) railArrival.current = undefined;
+    committedMap.current = map;
+    setFieldMap(map);
+  }, []);
   // What this map has had drawn from it. Everything below reads `nodes` as before and never sees
   // another map's; `setNodes` writes back under the map that is under foot.
   const nodes = useMemo(() => nodesByMap[fieldMapId] ?? noNodes(), [nodesByMap, fieldMapId]);
@@ -578,8 +582,6 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setWorld(next);
     };
     const onTileEntered = (payload: Arrival) => {
-      if (railArrival.current && stationLanding.current &&
-        (payload.at.x !== stationLanding.current.at.x || payload.at.y !== stationLanding.current.at.y)) railArrival.current = undefined;
       setArrival(payload);
       setMemory('');
       if (!somaInFlight.current) travelledRef.current = payload.travelled;
@@ -625,6 +627,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (!open) setArcheryView(null);
       if (failed) setMemory('The archery ground could not open. Try again.');
       if (open) {
+        railArrival.current = undefined;
         returnToArchery.current = true;
         flushJourney.current();
       }
@@ -809,11 +812,21 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       return;
     }
     const next = meruReviewEnabled() ? meruReviewSeed(requested) : requested;
+    const loaded = loadJourney(next);
+    if (loaded.railJourney || loaded.railArrival) {
+      flushJourney.current();
+      const url = new URL(window.location.href);
+      url.searchParams.set('seed', next);
+      url.searchParams.delete('map');
+      url.searchParams.delete('at');
+      rememberSeed(next);
+      window.location.assign(url);
+      return;
+    }
     // A new map is a deliberate fresh start, so it must not inherit fog the player already lifted.
     discovered.current = [];
     // The collection is trip-scoped: a new world is a new walk, not a continuing album.
     setCollection(emptyCollection());
-    const loaded = loadJourney(next);
     returnToArchery.current = loaded.returnToArcheryEntrance;
     expedition.current = loaded.expeditionParty;
     setParty(loaded.expeditionParty);

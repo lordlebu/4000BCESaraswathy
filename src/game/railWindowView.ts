@@ -71,13 +71,13 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
 
   function draw() {
     const frame = frameAt();
-    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute) return;
+    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.windowOffset === frame.windowOffset) return;
     lastFrame = frame;
     const region = Math.floor(frame.route);
     const blend = unit((frame.route - region - .32) / .36);
     const regionMix = blend * blend * (3 - 2 * blend);
     const coachOffset = coach === MERU_COACH_B ? -frame.direction * COACH_DISTANCE : 0;
-    const distance = REGION_DISTANCE * frame.route + coachOffset;
+    const distance = REGION_DISTANCE * frame.route + coachOffset + (frame.windowOffset ?? 0);
     const { dark, sky, colour } = railPreviewLight(frame.minute);
     output.clearRect(0, 0, COACH_WIDTH, paneHeight);
     // Each draw is opaque before mixing. The review assets keep the same shapes by day and night.

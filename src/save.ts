@@ -299,6 +299,7 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       railInterior: railJourney && (scope !== 'rail-review' || railJourney.checkpoint === 0)
         ? readRailInteriorPosition(parsed.railInterior, railJourney.runId) : undefined,
       somaFog: parsed.somaFog && {
+        field_map_narmada: readIds(parsed.somaFog.field_map_narmada),
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)
       },

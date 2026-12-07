@@ -326,12 +326,19 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
 for (const touch of [false, true]) {
   test.describe(touch ? 'portrait rail passenger' : 'desktop rail passenger', () => {
     test.use(touch ? { hasTouch: true, viewport: { width: 390, height: 844 } } : {});
-    test('rides the public service and lands at a verified regional station', async ({ page }) => {
+    test('rides the public service and lands at a verified regional station', async ({ page }, info) => {
       const seed = touch ? 'rail-passenger-touch' : 'rail-passenger-desktop';
       const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
       const button = (name: string) => page.getByRole('button', { name, exact: true });
       const platformDoor = button('Step onto platform');
-      await seedJourney(page, seed, { characterId: 'guyuk', diaryEvents: [completion] });
+      await seedJourney(page, seed, { characterId: 'guyuk', diaryEvents: [completion], satchel: { item_water_skin: 1 },
+        ...(touch && {
+          expeditionParty: { duties: { varuna: 'leadership', mithra: 'scouting' },
+            recruits: [{ id: 'field_map_twins:archery-trainee-1', duty: 'supplies' }] },
+          activeExpedition: { kind: 'regional', id: 'meru-soma', phase: 'preparing', revision: 4,
+            issued: true, cargo: { item_prepared_food: 2 } }
+        })
+      });
       await page.goto(aravali(seed));
       await button('Enter passenger station').click({ timeout: 25_000 });
       const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
@@ -341,7 +348,9 @@ for (const touch of [false, true]) {
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       const boarded = await saved();
-      expect(boarded.railJourney.manifest.map((p: { id: string }) => p.id)).toEqual(['guyuk']);
+      expect(boarded.railJourney.manifest.map((p: { id: string }) => p.id)).toEqual(
+        touch ? ['varuna', 'mithra', 'field_map_twins:archery-trainee-1'] : ['guyuk']);
+      await page.screenshot({ path: info.outputPath('public-carriage.png') });
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
       await walkCoach(coach, 30, 7, touch);
       await button('Enter Coach B').click();
@@ -368,6 +377,9 @@ for (const touch of [false, true]) {
       const landed = await saved();
       expect(landed.railJourney).toBeUndefined();
       expect(landed.characterId).toBe('guyuk');
+      expect(landed.expeditionParty).toEqual(boarded.expeditionParty);
+      expect(landed.activeExpedition).toEqual(boarded.activeExpedition);
+      expect(landed.satchel).toEqual(boarded.satchel);
       expect(landed.travelled).toBe(boarded.travelled + (touch ? 10 : 24) * hour);
       expect(landed.railArrival).toBe(touch ? plateau : foothills);
       // Return from the terminal or start a new run at the intermediate station.
@@ -392,3 +404,23 @@ for (const touch of [false, true]) {
     });
   });
 }
+
+
+test('recovers a damaged public run only at its verified origin', async ({ page }) => {
+  const seed = 'rail-public-recovery';
+  const origin = { id: railHead, map: 'field_map_aravali', poi: 'poi_rail_head' };
+  const travelled = 12 * hour;
+  await seedJourney(page, seed, { fieldMapId: origin.map, diaryEvents: [completion], characterId: 'mithra',
+    travelled, satchel: { item_water_skin: 1 }, railJourney: {
+      serviceId: 'rail_service_aravali_meru', serviceVersion: 1, runId: 'old-run', departure: 0,
+      direction: 'outbound', checkpoint: 1, origin, lastStop: { ...origin, id: plateau }, manifest: []
+    }
+  });
+  await page.goto(aravali(seed));
+  await page.getByRole('button', { name: 'Recover to station' }).click();
+  await expect(page.getByRole('button', { name: 'Enter passenger station' })).toBeVisible({ timeout: 25_000 });
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
+  expect(saved).toMatchObject({ travelled, railArrival: railHead, fieldMapId: origin.map, characterId: 'mithra',
+    satchel: { item_water_skin: 1 } });
+  expect(saved.railJourney).toBeUndefined();
+});

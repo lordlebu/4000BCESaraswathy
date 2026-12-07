@@ -14,6 +14,10 @@ const service = railwayService(MERU_RAIL_SERVICE)!;
 const names = Object.fromEntries(service.stations.map(s => [s.id, s.name]));
 const ids = service.stations.map(s => s.id);
 
+function hasRegionalFog(map?: string): map is keyof NonNullable<Journey['somaFog']> {
+  return map === 'field_map_aravali' || map === 'field_map_meru_foothills' || map === 'field_map_narmada';
+}
+
 function verified(anchor: RailAnchor, seed: string) {
   const station = service.stations.find(s => s.id === anchor.id && s.map === anchor.map && s.poi === anchor.poi);
   const map = station && fieldMap(station.map);
@@ -35,10 +39,14 @@ export default function PublicRail({ seed }: { seed: string }) {
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
   const frame = useCallback(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rideTime = Math.max(0, performance.now() - start);
+    // Approach the next stop visually while the player explores. Only their travel action commits arrival.
     const elapsed = moving && leg ? leg.start + (leg.end - leg.start) *
-      (reduced ? .5 : 1 - Math.exp(-(performance.now() - start) / 12000)) :
+      (reduced ? .5 : .96 * (1 - Math.exp(-rideTime / 12000))) :
       timeline!.legs.find(l => ids[l.to] === run.lastStop.id)?.end ?? 0;
-    return railPreviewFrame(timeline!, elapsed, reduced);
+    const view = railPreviewFrame(timeline!, elapsed, reduced);
+    if (moving && !reduced) view.windowOffset = view.direction * rideTime / 100;
+    return view;
   }, [moving, leg, timeline, run.lastStop.id, start]);
 
   function update(change: (current: Journey) => Journey | undefined, refresh = true) {
@@ -79,12 +87,12 @@ export default function PublicRail({ seed }: { seed: string }) {
       if (!patch) return;
       const { map, id } = patch.arrival;
       const from = current.fieldMapId;
-      const fog = from === 'field_map_aravali' || from === 'field_map_meru_foothills'
+      const fog = hasRegionalFog(from)
         ? { ...current.somaFog, [from]: [...new Set([...(current.somaFog?.[from] ?? []), ...current.discovered])] }
         : current.somaFog;
       return { ...current, somaFog: fog, fieldMapId: map, railArrival: id, railJourney: undefined, railInterior: undefined,
         returnToArcheryEntrance: undefined, travelled: patch.travelled,
-        discovered: map === current.fieldMapId ? current.discovered : (map === 'field_map_aravali' || map === 'field_map_meru_foothills' ? fog?.[map] : undefined) ?? [] };
+        discovered: map === current.fieldMapId ? current.discovered : (hasRegionalFog(map) && fog?.[map]) || [] };
     });
   }
   function platform(onPlatform: boolean) {
