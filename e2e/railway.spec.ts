@@ -340,7 +340,11 @@ for (const touch of [false, true]) {
       await expect(platform).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       const departures = page.getByRole('region', { name: 'Departures' });
       await expect(departures).toContainText(touch ? 'Departs today at 06:00' : 'Departs tomorrow at 06:00');
-      await expect(departures.getByRole('list', { name: 'Itinerary' })).toContainText('Narmada');
+      const departureDay = touch ? 'today' : 'tomorrow';
+      await expect(departures.getByRole('list', { name: 'Itinerary' }).getByRole('listitem')).toHaveText([
+        `Depart The Rail-Head · ${departureDay} 06:00`, `Arrive Plateau Station · ${departureDay} 16:00`,
+        `Depart Plateau Station · ${departureDay} 18:00`, `Arrive Meru Foothills Station · ${touch ? 'tomorrow' : 'the day after tomorrow'} 06:00`
+      ]);
       const board = button('Wait and board next train to Meru Foothills Station');
       await expect(board).toBeDisabled();
       if (touch) await walkToDoor(platform, railHead, true);
