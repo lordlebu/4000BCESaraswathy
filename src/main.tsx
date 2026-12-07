@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
+import { loadJourney } from './save';
 import { App } from './ui/App';
 import { Fallback } from './ui/Fallback';
 import { eraseRetiredStorage } from './storageKeys';
@@ -33,6 +34,11 @@ if (railwayReview) {
   app.render(<StrictMode>
     <Suspense fallback={<p role="status">Opening the railway review…</p>}><RailwayReview /></Suspense>
   </StrictMode>);
+} else if (loadJourney(seedFromUrl()).railJourney) {
+  const PublicRail = lazy(() => import('./ui/PublicRail'));
+  app.render(<Fallback seed={seedFromUrl()}><Suspense fallback={<p role="status">Opening the train…</p>}>
+    <PublicRail seed={seedFromUrl()} />
+  </Suspense></Fallback>);
 } else {
   app.render(<Fallback seed={seedFromUrl()}>
     <StrictMode>

@@ -58,7 +58,7 @@ export function readExpeditionRecord(value: unknown): ExpeditionRecord | undefin
   };
 }
 
-export type SomaFog = Partial<Record<typeof SOMA_EXPEDITION.origin.map | typeof SOMA_EXPEDITION.destination.map, string[]>>;
+export type SomaFog = Partial<Record<typeof SOMA_EXPEDITION.origin.map | typeof SOMA_EXPEDITION.destination.map | 'field_map_narmada', string[]>>;
 
 export function somaResumePlace(trip?: ExpeditionRecord) {
   if (!regionalExpedition(trip)) return;

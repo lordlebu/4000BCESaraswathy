@@ -92,7 +92,7 @@ describe('parked coach interiors', () => {
     expect([7, 8, 9].every(y => b.ground.walkable({ x: 27, y }))).toBe(true);
   });
 
-  it('holds the manifest through both gangways and restores only review-local settled cells', () => {
+  it('holds the manifest through both gangways and restores run-bound settled cells in both save scopes', () => {
     const base = loadJourney(seed);
     const boarded = beginRailJourney(base, service, {
       ...request, expedition: { id: 'meru-soma', party: changeExpeditionParty(undefined, { type: 'form' })! }
@@ -110,7 +110,7 @@ describe('parked coach interiors', () => {
     const journey = { ...base, ...boarded, satchel: { item_water_skin: 1 }, railInterior: bay };
     expect(saveJourney(seed, journey, 'rail-review')).toBe(true);
     expect(saveJourney(seed, journey)).toBe(true);
-    expect(loadJourney(seed).railInterior).toBeUndefined();
+    expect(loadJourney(seed).railInterior).toEqual(bay);
     const replay = loadJourney(seed, 'rail-review');
     expect(restoreCoachPosition(runId, replay.railInterior)).toEqual(bay);
     expect(restoreCoachPosition('new-run', bay).coachId).toBe(MERU_COACH_A);
@@ -221,6 +221,8 @@ describe('regional passenger railway foundation', () => {
     expect(advanceRailJourney(boarding, { runId, checkpoint: 0, arrival: meru }, DAY_MS)).toBeUndefined();
     const arrival = { runId, checkpoint: 0, arrival: narmada };
     const atStop = persist(advanceRailJourney(boarding, arrival, DAY_MS)!);
+    expect(leaveRailJourney(atStop, runId, stop => stop.id === narmada.id, DAY_MS))
+      .toMatchObject({ travelled: departure + 10 * hour, arrival: { id: narmada.id } });
     expect(atStop.travelled).toBe(departure + 10 * hour);
     expect(advanceRailJourney(atStop, arrival, DAY_MS)).toBeUndefined();
     const away = persist(advanceRailJourney(atStop, { runId, checkpoint: 1 }, DAY_MS)!);

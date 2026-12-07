@@ -257,3 +257,17 @@ preview stages with the same walkable interiors.
 Rebuild or verify the review artwork with `python tools/build-railway-art.py --check`
 (omit `--check` to rebuild). The 48-second timeline is presentation only. It leaves the
 saved railway clock, manifest, inventory and timetable intact.
+
+### Stage S4C.2 — Public passenger travel
+
+After The Three Pressings, enter a passenger station and walk to the marked door.
+Boarding commits the displayed wait. Walk between coaches or view the exterior for as long
+as desired. **Continue to next stop** commits the scheduled leg. At Narmada, Coach A’s
+platform door gives access to the platform. Reboard the same train for onward travel,
+or leave for the region and catch a later scheduled service. Departing Narmada commits
+the two-hour dwell. At the terminus, leave through Coach A onto the station platform.
+
+Reload resumes the saved checkpoint, coach position or platform visit. If a saved run
+cannot resume, **Recover to station** checks its last station and then its origin
+against the regional bake before clearing the run. The review playback controls remain
+available in the isolated development review.
