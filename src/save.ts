@@ -1,5 +1,5 @@
 import { readSomaVigil, type SomaVigil } from './content/somaVigilState';
-import { readRailJourney, type RailJourney } from './content/railJourneyState';
+import { readRailInteriorPosition, readRailJourney, type RailInteriorPosition, type RailJourney } from './content/railJourneyState';
 import { type Collection, readCollection } from './content/collection';
 import { type Satchel, emptySatchel } from './content/satchel';
 import { type Drawn, type Nodes, noNodes } from './content/nodes';
@@ -42,6 +42,7 @@ export interface Journey {
   somaFog?: SomaFog;
   somaVigil?: SomaVigil;
   railJourney?: RailJourney;
+  railInterior?: RailInteriorPosition;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -264,14 +265,14 @@ export function loadJourney(seed: string, scope?: StorageScope): Journey {
     return empty();
   }
   if (!raw) return empty();
-  const journey = decodeJourney(raw);
+  const journey = decodeJourney(raw, scope);
   if (journey) return journey;
   clearJourney(seed, scope);
   return empty();
 }
 
 /** Validate a snapshot without writing to its source storage. */
-export function decodeJourney(raw: string): Journey | undefined {
+export function decodeJourney(raw: string, scope?: StorageScope): Journey | undefined {
   try {
     const parsed = JSON.parse(raw) as Partial<Journey>;
     if (parsed.version !== SAVE_VERSION || !Array.isArray(parsed.discovered) ||
@@ -283,6 +284,7 @@ export function decodeJourney(raw: string): Journey | undefined {
     const flags = readIds(parsed.flags);
     const satchel = readSatchel(parsed.satchel);
     const diaryEvents = readDiaryEvents(parsed.diaryEvents);
+    const railJourney = readRailJourney(parsed.railJourney);
     return {
       version: SAVE_VERSION,
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
@@ -291,7 +293,9 @@ export function decodeJourney(raw: string): Journey | undefined {
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
-      railJourney: readRailJourney(parsed.railJourney),
+      railJourney,
+      railInterior: scope === 'rail-review' && railJourney?.checkpoint === 0
+        ? readRailInteriorPosition(parsed.railInterior, railJourney.runId) : undefined,
       somaFog: parsed.somaFog && {
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)
@@ -319,7 +323,9 @@ export function decodeJourney(raw: string): Journey | undefined {
 
 export function saveJourney(seed: string, journey: Omit<Journey, 'version'>, scope?: StorageScope): boolean {
   try {
-    localStorage.setItem(key(seed, scope), JSON.stringify({ ...journey, version: SAVE_VERSION }));
+    localStorage.setItem(key(seed, scope), JSON.stringify({
+      ...journey, railInterior: scope === 'rail-review' ? journey.railInterior : undefined, version: SAVE_VERSION
+    }));
     return true;
   } catch {
     // The current session remains playable if storage is blocked or full.

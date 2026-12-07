@@ -219,3 +219,20 @@ source sheet is the approved composition with the characters removed. The tiles 
 also assemble the exterior view. The ordinary browser suite runs the
 portrait boarding and reload scenario on Vite. The production-art browser scenario checks the
 saved unlock and station art without loading the review module.
+
+### Stage S4B.2 — Playable coaches
+
+The development railway review opens Coach A at the platform door. Walk its six double
+benches and luggage-and-bedding bay, then use the east gangway to visit Coach B. Coach B has
+eight dining and four communal places, with a clear entrance to the future stall bay. The
+reserved manifest place remains part of Coach B's twelve. Use the west gangway to return to
+Coach A and its platform door to step back onto the original platform.
+
+Both 264 × 112 cabins use the station walk grid, contact-depth sorting and the party's original
+sprites and saved appearances. At 2× display scale the camera follows the leader across the
+aisle in portrait. The review saves the current coach and settled cell for the boarded run.
+The manifest, provisions and journey clock stay the same while exploring either cabin.
+Older or invalid carriage position data resumes by the platform door.
+
+The railway art check also verifies the cabin plates, foregrounds, and separate window frames
+and pane masks. The panes show a static fill in the parked review.

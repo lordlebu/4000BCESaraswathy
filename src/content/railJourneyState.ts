@@ -2,6 +2,15 @@ import { SOMA_VIGIL_ENTRY } from './somaVigilState';
 import type { DiaryEventEntry } from './diaryEvents';
 
 export const MERU_RAIL_SERVICE = 'rail_service_aravali_meru';
+export const MERU_COACH_A = 'meru-coach-a';
+export const MERU_COACH_B = 'meru-coach-b';
+export type MeruCoachId = typeof MERU_COACH_A | typeof MERU_COACH_B;
+
+export interface RailInteriorPosition {
+  runId: string;
+  coachId: MeruCoachId;
+  at: { x: number; y: number };
+}
 
 export function railServiceUnlocked(diary: readonly Pick<DiaryEventEntry, 'eventId'>[]): boolean {
   return diary.some(entry => entry.eventId === SOMA_VIGIL_ENTRY);
@@ -44,6 +53,14 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 const whole = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const object = (value: unknown): Record<string, unknown> | undefined =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+
+export function readRailInteriorPosition(value: unknown, runId: string | undefined): RailInteriorPosition | undefined {
+  const raw = object(value);
+  const at = object(raw?.at);
+  if (!raw || !runId || raw.runId !== runId || !at || !whole(at.x) || !whole(at.y) ||
+    (raw.coachId !== MERU_COACH_A && raw.coachId !== MERU_COACH_B)) return;
+  return { runId, coachId: raw.coachId, at: { x: at.x, y: at.y } };
+}
 
 function anchor(value: unknown): RailAnchor | undefined {
   const raw = object(value);

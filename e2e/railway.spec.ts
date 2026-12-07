@@ -33,6 +33,25 @@ async function walkToDoor(platform: Locator, id: string, touch = false) {
   await expect(platform).toHaveAttribute('data-boarding', 'true', { timeout: 12_000 });
 }
 
+async function walkCoach(coach: Locator, targetX: number, targetY: number, touch = false) {
+  const canvas = coach.locator('canvas');
+  for (let step = 0; step < 4; step++) {
+    await expect(coach).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
+    const bounds = await canvas.boundingBox();
+    const left = Number(await coach.getAttribute('data-view-left'));
+    expect(bounds).not.toBeNull();
+    const farEdge = Math.floor((left + bounds!.width / 2 - 12) / 8);
+    const nearEdge = Math.ceil((left + 8) / 8);
+    const x = Math.max(nearEdge, Math.min(farEdge, targetX));
+    const position = { x: (x * 8 + 4 - left) * 2, y: (targetY * 8 + 4) * 2 };
+    if (touch) await canvas.tap({ position });
+    else await canvas.click({ position });
+    await expect(coach).toHaveAttribute('data-at', `${x},${targetY}`, { timeout: 12_000 });
+    if (x === targetX) return;
+  }
+  throw new Error(`The coach camera did not bring ${targetX},${targetY} into reach.`);
+}
+
 test('the saved pressings open the passenger station without replacing the local line', async ({ page }, info) => {
   await seedJourney(page, 'rail-locked', {});
   await seedJourney(page, 'rail-unlocked', { diaryEvents: [completion] });
@@ -80,6 +99,33 @@ test('the deployed game ignores the development carriage URL', { tag: '@producti
 });
 
 if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
+  test('walks both parked coaches on desktop', async ({ page }, info) => {
+    const seed = 'coach-desktop';
+    await seedJourney(page, seed, { diaryEvents: [completion] });
+    await page.goto(`/?rail=review&station=${railHead}&seed=${seed}`);
+    await page.getByRole('button', { name: 'Copy journey for review' }).click();
+    const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
+    await expect(platform).toHaveAttribute('data-boarding', 'false', { timeout: 25_000 });
+    await walkToDoor(platform, railHead);
+    await page.getByRole('button', { name: 'Board for Meru Foothills Station' }).click();
+    const a = page.getByRole('application', { name: 'Coach A interior' });
+    await expect(a).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
+    await a.focus();
+    await page.keyboard.down('ArrowUp');
+    try {
+      await expect(a).not.toHaveAttribute('data-at', '16,11');
+    } finally {
+      await page.keyboard.up('ArrowUp');
+    }
+    await walkCoach(a, 30, 7);
+    await page.screenshot({ path: info.outputPath('coach-a-desktop.png') });
+    await page.getByRole('button', { name: 'Enter Coach B' }).click();
+    const b = page.getByRole('application', { name: 'Coach B interior' });
+    await walkCoach(b, 29, 8);
+    await expect(b).toHaveAttribute('data-zoom', '2');
+    await page.screenshot({ path: info.outputPath('coach-b-desktop.png') });
+  });
+
   test.describe('isolated boarding review', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -114,17 +160,42 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       await page.screenshot({ path: info.outputPath('plateau-station-portrait.png') });
       await boardMeru.tap();
       await expect(page.getByRole('heading', { name: 'Carriage review' })).toBeVisible();
+      const a = page.getByRole('application', { name: 'Coach A interior' });
+      await expect(a).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       const boarded = await saved(review);
       expect(boarded).toMatchObject({ travelled: 36 * hour, satchel: before.satchel, characterId: before.characterId,
         railJourney: { checkpoint: 0, origin: { id: plateau }, lastStop: { id: plateau } } });
       expect(boarded.railJourney.manifest).toHaveLength(4);
       await page.reload();
       await expect(page.getByText('Boarded at Plateau Station · 18:00')).toBeVisible({ timeout: 25_000 });
+      await expect(a).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       expect(await saved(review)).toEqual(boarded);
+      await expect(a).toHaveAttribute('data-zoom', '2');
+      expect((await a.locator('canvas').boundingBox())!.width).toBeLessThan(528);
+      const initialView = await a.getAttribute('data-view-left');
+      await walkCoach(a, 30, 7, true);
+      expect(Number(await a.getAttribute('data-view-left'))).toBeGreaterThan(Number(initialView));
+      await page.getByRole('button', { name: 'Enter Coach B' }).tap();
+      const b = page.getByRole('application', { name: 'Coach B interior' });
+      await expect(b).toHaveAttribute('data-members', 'mithra,varuna,field_map_twins:archery-trainee-1,field_map_twins:archery-trainee-2',
+        { timeout: 25_000 });
+      await walkCoach(b, 29, 8, true);
+      await page.screenshot({ path: info.outputPath('coach-b-portrait.png') });
+      const inB = await saved(review);
+      expect(inB.railInterior).toMatchObject({ coachId: 'meru-coach-b', at: { x: 29, y: 8 } });
+      expect(inB.railJourney).toEqual(boarded.railJourney);
+      expect(inB.travelled).toBe(boarded.travelled);
+      await page.reload();
+      await expect(b).toHaveAttribute('data-at', '29,8', { timeout: 25_000 });
+      await expect(b).toHaveAttribute('data-zoom', '2');
+      await walkCoach(b, 3, 8, true);
+      await page.getByRole('button', { name: 'Enter Coach A' }).tap();
+      await walkCoach(a, 16, 11, true);
       await page.getByRole('button', { name: 'Return to boarding platform' }).tap();
       await expect(scene).toHaveAttribute('data-boarding', 'true', { timeout: 25_000 });
       const returned = await saved(review);
       expect(returned.railJourney).toBeUndefined();
+      expect(returned.railInterior).toBeUndefined();
       expect(returned.travelled).toBe(boarded.travelled);
       expect(returned.diaryEvents).toEqual(boarded.diaryEvents);
       expect(returned.satchel).toEqual(boarded.satchel);

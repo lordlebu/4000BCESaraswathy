@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { changeExpeditionParty } from '../content/expeditionParty';
 import { fieldMap } from '../content/places';
 import { railServiceUnlocked, type RailAnchor, type RailDirection } from '../content/railJourneyState';
@@ -12,6 +12,7 @@ import { railStationLanding } from '../world/railStation';
 import { RailPlatform, railStationParty, railTime } from './RailStation';
 
 const scope = 'rail-review';
+const RailCoachReview = lazy(() => import('./RailCoachReview'));
 const service = railwayService(MERU_RAIL_SERVICE);
 const sameAnchor = (one: RailAnchor, other: RailAnchor) =>
   one.id === other.id && one.map === other.map && one.poi === other.poi;
@@ -104,7 +105,7 @@ export default function RailwayReview() {
       setStatus('The saved checkpoint changed or has no verified platform.');
       return;
     }
-    if (commit({ ...current, railJourney: patch.railJourney, travelled: patch.travelled })) {
+    if (commit({ ...current, railJourney: patch.railJourney, railInterior: undefined, travelled: patch.travelled })) {
       changeStation(station.id);
       setPlatformReturn(station.id);
     }
@@ -124,21 +125,16 @@ export default function RailwayReview() {
         <p>Passenger service requires the saved Three Pressings Field Diary entry.</p>
         <button type="button" className="offer" onClick={copyJourney}>Copy journey for review</button>
       </> : run ? <>
-        {boarded && service ? <>
+        {boarded ? <>
           <p>Boarded at {station?.name} · {railTime(minute)}</p>
-          <div className="rail-coaches" aria-label="Coach assignments">
-            {service.coaches.map((coach, i) => <section key={coach.id}>
-              <h2>Coach {i + 1}</h2>
-              <p>{coach.capacity} places</p>
-              <ul>{progress.onboard.filter(passenger => passenger.coachId === coach.id).map(passenger =>
-                <li key={passenger.id}>{members.find(member => member.id === passenger.id)?.name ?? passenger.id}</li>)}</ul>
-            </section>)}
-          </div>
-          <p>The train is still at the platform. This review ends before regional travel.</p>
-        </> : <p>The saved checkpoint needs a verified platform before it can be cleared.</p>}
-        <button type="button" className="offer" disabled={!landing} onClick={stepBack}>
-          {boarded ? 'Return to boarding platform' : 'Recover to platform'}
-        </button>
+          <Suspense fallback={<p role="status">Opening the carriage…</p>}>
+            <RailCoachReview key={run.runId} seed={seed} run={run} saved={journey.railInterior}
+              members={members} canReturn={landing} onReturn={stepBack} />
+          </Suspense>
+        </> : <>
+          <p>The saved checkpoint needs a verified platform before it can be cleared.</p>
+          <button type="button" className="offer" disabled={!landing} onClick={stepBack}>Recover to platform</button>
+        </>}
       </> : <>
         <label>Review station <select value={station?.id} onChange={event => changeStation(event.target.value)}>
           {stations.map(stop => <option key={stop.id} value={stop.id}>{stop.name}</option>)}

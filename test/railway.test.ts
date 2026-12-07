@@ -6,7 +6,7 @@ import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
 import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress,
   railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
-import { railServiceUnlocked, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
+import { MERU_COACH_A, MERU_COACH_B, railServiceUnlocked, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { SOMA_VIGIL_ENTRY } from '../src/content/somaVigilState';
 import { vehicles } from '../src/content/vehicles';
 import { DAY_MS } from '../src/game/dayNight';
@@ -15,7 +15,8 @@ import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
-import { stationGround, stationLayout } from '../src/world/railStationLayout';
+import { railPartyCells, stationGround, stationLayout } from '../src/world/railStationLayout';
+import { canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
 
 const service = railwayService(MERU_RAIL_SERVICE)!;
 const [aravali, narmada, meru] = service.stations;
@@ -27,6 +28,58 @@ const passenger = (id: string, from: RailAnchor, to: RailAnchor, role: RailPasse
 const request = { runId, direction: 'outbound' as const, boarding: aravali, localMinute: 360, passengers: [] };
 
 afterEach(() => localStorage.clear());
+
+describe('parked coach interiors', () => {
+  it('keeps twelve places per coach with clear aisles and a reachable vendor bay', () => {
+    for (const id of [MERU_COACH_A, MERU_COACH_B] as const) {
+      const layout = coachLayout(id);
+      expect(layout.props.reduce((total, prop) => total + (prop.places ?? 0), 0))
+        .toBe(service.coaches.find(coach => coach.id === id)!.capacity);
+      expect(layout.ground.path(layout.entry, layout.gangway).at(-1)).toEqual(layout.gangway);
+      expect(layout.ground.path(layout.fromGangway, layout.gangway).at(-1)).toEqual(layout.gangway);
+      for (const anchor of [layout.entry, layout.gangway, layout.fromGangway]) {
+        expect(layout.ground.walkable(anchor)).toBe(true);
+        const group = railPartyCells(anchor, 4, layout.ground.walkable);
+        expect(new Set(group.map(({ x, y }) => `${x},${y}`)).size).toBe(4);
+        expect(group.every(layout.ground.walkable)).toBe(true);
+      }
+    }
+    const a = coachLayout(MERU_COACH_A);
+    const b = coachLayout(MERU_COACH_B);
+    expect(a.ground.walkable({ x: 12, y: 4 })).toBe(false);
+    expect(b.ground.walkable({ x: 9, y: 6 })).toBe(false);
+    expect(b.ground.path(b.gangway, b.vendorBay!).at(-1)).toEqual(b.vendorBay);
+    expect([7, 8, 9].every(y => b.ground.walkable({ x: 27, y }))).toBe(true);
+  });
+
+  it('holds the manifest through both gangways and restores only review-local settled cells', () => {
+    const base = loadJourney(seed);
+    const boarded = beginRailJourney(base, service, {
+      ...request, expedition: { id: 'meru-soma', party: changeExpeditionParty(undefined, { type: 'form' })! }
+    }, DAY_MS)!;
+    const a = coachLayout(MERU_COACH_A);
+    const b = coachLayout(MERU_COACH_B);
+    const entry = restoreCoachPosition(runId);
+    expect(canLeaveCoach(entry)).toBe(true);
+    expect(crossCoachGangway(entry)).toBeUndefined();
+    const inB = crossCoachGangway({ ...entry, at: a.gangway })!;
+    expect(inB).toMatchObject({ coachId: MERU_COACH_B, at: b.fromGangway });
+    expect(canLeaveCoach(inB)).toBe(false);
+    expect(crossCoachGangway({ ...inB, at: b.gangway })).toMatchObject({ coachId: MERU_COACH_A, at: a.fromGangway });
+    const bay = { ...inB, at: b.vendorBay! };
+    const journey = { ...base, ...boarded, satchel: { item_water_skin: 1 }, railInterior: bay };
+    expect(saveJourney(seed, journey, 'rail-review')).toBe(true);
+    expect(saveJourney(seed, journey)).toBe(true);
+    expect(loadJourney(seed).railInterior).toBeUndefined();
+    const replay = loadJourney(seed, 'rail-review');
+    expect(restoreCoachPosition(runId, replay.railInterior)).toEqual(bay);
+    expect(restoreCoachPosition('new-run', bay).coachId).toBe(MERU_COACH_A);
+    expect(restoreCoachPosition(runId, { ...bay, at: { x: 9, y: 6 } })).toEqual(entry);
+    expect(replay.railJourney?.manifest).toEqual(boarded.railJourney?.manifest);
+    expect(replay.travelled).toBe(boarded.travelled);
+    expect(replay.satchel).toEqual(journey.satchel);
+  });
+});
 
 describe('regional passenger railway foundation', () => {
   it('resolves the canon service without adding a road or changing older vehicles', () => {
