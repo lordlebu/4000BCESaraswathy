@@ -1,6 +1,6 @@
 import layouts from '../../data/rail-coach-layouts.json';
 import { MERU_COACH_A, MERU_COACH_B, type MeruCoachId, type RailInteriorPosition } from '../content/railJourneyState';
-import { atStationCell, railWalkingGround, stationCell } from './railStationLayout';
+import { atStationCell, railWalkingGround, stationCell, stationPixel } from './railStationLayout';
 import type { Point } from './types';
 
 export const COACH_WIDTH = 264;
@@ -57,4 +57,17 @@ export function passengerWaypoint(seat: Point, walkable: (at: Point) => boolean,
     if (!clearance.some(at => atStationCell(at, cell))) return cell;
     break;
   }
+}
+
+/** Pixel path from the assigned place to the public door, or the visible part of a gangway transfer. */
+export function passengerExitPath(layout: ReturnType<typeof coachLayout>, coach: MeruCoachId,
+  assigned: string, place: number): Point[] {
+  const exit = coach === MERU_COACH_A ? layout.entry : layout.gangway;
+  const seat = coach === assigned ? layout.places[place] : undefined;
+  if (!seat && !(coach === MERU_COACH_A && assigned === MERU_COACH_B)) return [];
+  const from = seat ? passengerWaypoint(seat, layout.ground.walkable, []) : layout.gangway;
+  if (!from) return [];
+  const path = layout.ground.path(from, exit);
+  if (!path.length && !atStationCell(from, exit)) return [];
+  return [...(seat ? [seat] : []), stationPixel(from), ...path.map(stationPixel)];
 }

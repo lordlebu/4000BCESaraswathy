@@ -296,3 +296,34 @@ door manually or choose **Walk to coach door**, then **Wait and board next train
 Boarding saves the wait and departure together. The timetable runs daily, including
 both Narmada departures. At an arrival, use Coach A’s platform door to reboard or
 leave for the region. The railway clock resumes from the saved journey on landing.
+
+### S4E–S4G — Continental passenger travel
+
+New public runs use service version 3. Both terminals depart daily at 06:00. Outbound,
+Plateau Station receives the train at 06:00 on day two and releases it at 08:00.
+In reverse the stop is 04:00–06:00 on day two. Both terminals are reached at 06:00
+on day three. Travellers boarding at Plateau have 22 hours remaining toward Meru or
+24 toward Aravali. The initial platform wait is additional. These are game timetable
+choices. The locked service record specifies the route and train without a duration
+or kilometre scale. Version 2 runs and the isolated carriage review keep the S4A timetable.
+
+Continue one checkpoint at a time or skip from aboard the train to the final region.
+Both actions validate the saved run, station anchors, manifest and scheduled offsets.
+Skip stages the intervening arrival, two-hour stop, passenger exchange and landing
+before one save. An invalid transition leaves the previous save available for recovery.
+A full version 3 trip commits 7,200,000 journey-clock units plus the boarding wait.
+The coach clock shows committed time relative to boarding day. A six-second skippable
+scene follows a manually advanced leg. Reduced motion goes straight to the stop.
+Travellers can explore either coach for as long as they like.
+
+At Plateau, visible riders use carriage paths. Coach B reaches the platform through
+Coach A. Walking, camera changes and animations do not mutate the manifest. Through
+passengers keep their places. A verified regional landing also remembers subsequent
+walked tiles so reloading can resume exploration. The active Soma vigil retains its
+own clock and resume location. Rail checkpoints do not issue, consume or complete
+quest items, meals, camp activities or diary entries.
+
+Dining and rest effects await a durable passenger fatigue or meal effect supported by
+the existing systems. Camp meals currently require a camp, use expedition cargo and
+advance the clock. Vendor trade awaits approved stock and exchange terms. The existing
+reserved place remains available. Generated passenger conversation awaits authored text.

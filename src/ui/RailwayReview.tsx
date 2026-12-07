@@ -15,7 +15,7 @@ import { railPreviewStorageKey } from './useRailPreview';
 
 const scope = 'rail-review';
 const RailCoachReview = lazy(() => import('./RailCoachReview'));
-const service = railwayService(MERU_RAIL_SERVICE);
+const service = railwayService(MERU_RAIL_SERVICE, 2); // Isolated 48-second review of the original service.
 const stationIds = service?.stations.map(({ id }) => id) ?? [];
 const stationNames = Object.fromEntries(service?.stations.map(({ id, name }) => [id, name]) ?? []);
 const sameAnchor = (one: RailAnchor, other: RailAnchor) =>

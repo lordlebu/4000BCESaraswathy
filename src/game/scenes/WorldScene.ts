@@ -247,6 +247,7 @@ import { afloatAfter, canStepOnto, PADDLE_STEP, routeCost, shallowsOf } from '..
 import { glowStrength, roadAhead } from '../roadLight';
 import { boatOn, lentFromSearch } from '../../content/firsts';
 import { tileHash } from '../../world/rng';
+import { isWalkable } from '../../world/generate';
 import type { BiomeId, Point, Tile, World } from '../../world/types';
 
 /**
@@ -982,7 +983,7 @@ export class WorldScene extends Phaser.Scene {
     const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
-    const { railArrival: savedStation, railClockOrigin } = loadJourney(data.seed);
+    const { railArrival: savedStation, railWalkAt, railClockOrigin } = loadJourney(data.seed);
     if (railStation && railClockOrigin !== undefined && !data.regional &&
       (savedStation === railStation.id || !new URLSearchParams(window.location.search).has('hour'))) {
       this.startPhase = railClockOrigin - this.time.now / DAY_MS;
@@ -994,7 +995,9 @@ export class WorldScene extends Phaser.Scene {
       this.stationSign = { key: `${railStation.at.x},${railStation.at.y}`, text };
     }
     const railAt = railStation && railStation.id === savedStation ? railStation.at : undefined;
-    this.at = railAt ?? arrival?.at ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
+    const walkedTile = railAt && railWalkAt && this.world.tiles[railWalkAt.y]?.[railWalkAt.x];
+    const resumedAt = walkedTile && isWalkable(walkedTile) ? railWalkAt : railAt;
+    this.at = arrival?.at ?? resumedAt ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.

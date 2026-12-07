@@ -5,7 +5,7 @@ import { rangePeople } from '../src/content/archeryPeople';
 import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
 import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress,
-  railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
+  travelRailCheckpoints, railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
 import { MERU_COACH_A, MERU_COACH_B, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { vehicles } from '../src/content/vehicles';
 import { restUntilMorning } from '../src/game/fatigue';
@@ -15,11 +15,11 @@ import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
-import { railPartyCells, stationGround, stationLayout } from '../src/world/railStationLayout';
-import { passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
+import { railPartyCells, stationPixel, stationGround, stationLayout } from '../src/world/railStationLayout';
+import { passengerExitPath, passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
 import { railPreviewFrame, railPreviewJumps, railPreviewTimeline, readRailPreviewElapsed } from '../src/world/railPreview';
 
-const service = railwayService(MERU_RAIL_SERVICE)!;
+const service = railwayService(MERU_RAIL_SERVICE, 2)!; // Legacy saves and the isolated review.
 const [aravali, narmada, meru] = service.stations;
 const hour = DAY_MS / 24;
 const seed = 'railway-test';
@@ -29,6 +29,63 @@ const passenger = (id: string, from: RailAnchor, to: RailAnchor, role: RailPasse
 const request = { runId, direction: 'outbound' as const, boarding: aravali, localMinute: 360, passengers: [] };
 
 afterEach(() => localStorage.clear());
+
+describe('continental public service', () => {
+  const continental = railwayService(MERU_RAIL_SERVICE)!;
+  it.each([
+    ['outbound', aravali, meru, 24, 26], ['returning', meru, aravali, 22, 24]
+  ] as const)('resolves %s checkpoints for manual and accelerated travel', (direction, boarding, destination, first, afterStop) => {
+    const baseline = { ...loadJourney(seed), travelled: hour, satchel: { item_prepared_food: 2 },
+      flags: ['soma:invitation-accepted'], characterId: 'mithra' };
+    const start = beginRailJourney(baseline, continental, { ...request, direction, boarding, passengerSeed: seed,
+      localMinute: 345, passengers: [passenger('mithra', boarding, destination)] }, DAY_MS)!;
+    expect(start.railJourney?.serviceVersion).toBe(3);
+    expect(start.travelled).toBe(hour * 1.25);
+    const schedule = railTimetable(continental, direction);
+    expect(schedule.map(event => event.offset / 60)).toEqual([0, first, afterStop, 48]);
+    const skipped = travelRailCheckpoints(start, runId, 0, seed, () => true, DAY_MS, true)!;
+    let manual = start;
+    for (const [index, event] of schedule.slice(1).entries()) {
+      saveJourney(seed, { ...baseline, ...manual });
+      const current = loadJourney(seed);
+      expect(current.satchel).toEqual(baseline.satchel);
+      expect(current.flags).toEqual(baseline.flags);
+      expect(current.railJourney).toEqual(manual.railJourney);
+      manual = travelRailCheckpoints(current, runId, index, seed, () => true, DAY_MS)!;
+      expect(manual.travelled).toBe(start.travelled + event.offset * hour / 60);
+      expect(travelRailCheckpoints(manual, runId, index, seed, () => true, DAY_MS)).toBeUndefined();
+    }
+    expect(skipped).toEqual(manual);
+    expect(skipped.travelled - start.travelled).toBe(7_200_000);
+    expect(leaveRailJourney(skipped, runId, () => true, DAY_MS)?.arrival).toEqual(schedule[3]!.station);
+    expect(travelRailCheckpoints(start, runId, 0, seed, station => station.id !== destination.id, DAY_MS, true)).toBeUndefined();
+    expect(travelRailCheckpoints({ ...start, railJourney: { ...start.railJourney!, onPlatform: true } },
+      runId, 0, seed, () => true, DAY_MS, true)).toBeUndefined();
+    expect(railProgress({ ...start, railJourney: { ...start.railJourney!, serviceVersion: 99 } }, DAY_MS)).toBeUndefined();
+  });
+
+  it('routes Coach B turnover through the gangway and the Coach A platform door', () => {
+    const a = coachLayout(MERU_COACH_A), b = coachLayout(MERU_COACH_B);
+    const transit = passengerExitPath(a, MERU_COACH_A, MERU_COACH_B, 0);
+    expect(transit[0]).toEqual(stationPixel(a.gangway));
+    expect(transit.at(-1)).toEqual(stationPixel(a.entry));
+    const exit = passengerExitPath(b, MERU_COACH_B, MERU_COACH_B, 0);
+    expect(exit[0]).toEqual(b.places[0]);
+    expect(exit.at(-1)).toEqual(stationPixel(b.gangway));
+    expect(passengerExitPath(b, MERU_COACH_B, MERU_COACH_A, 0)).toEqual([]);
+  });
+
+  it.each([['outbound', 480, 22], ['returning', 360, 24]] as const)(
+    'boards the next %s Plateau service after its scheduled minute', (direction, minute, duration) => {
+      const localMinute = minute + 0.5;
+      const quote = railBoardingOptions(continental, narmada, localMinute).find(o => o.direction === direction)!;
+      expect(quote).toMatchObject({ departureDay: 1, arrivalDay: 2, wait: 1439.5, duration: duration * 60 });
+      const run = beginRailJourney({ travelled: 0 }, continental, { ...request, direction, boarding: narmada, localMinute }, DAY_MS)!;
+      const landed = travelRailCheckpoints(run, runId, 0, seed, () => true, DAY_MS, true)!;
+      expect(landed.travelled - run.travelled).toBe(duration * hour);
+      expect(stationClockMinutes(railDepartureOrigin(minute, run.travelled), landed.travelled)).toBe(360);
+    });
+});
 
 describe('review-only railway animation', () => {
   const stations = service.stations.map(({ id }) => id);

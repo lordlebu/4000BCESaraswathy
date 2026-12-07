@@ -44,6 +44,7 @@ export interface Journey {
   railJourney?: RailJourney;
   railInterior?: RailInteriorPosition;
   railArrival?: string;
+  railWalkAt?: { x: number; y: number };
   railClockOrigin?: number;
   discovered: string[];
   /**
@@ -298,6 +299,9 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       railJourney,
       railClockOrigin: typeof parsed.railClockOrigin === 'number' && parsed.railClockOrigin >= 0 &&
         parsed.railClockOrigin < 1 ? parsed.railClockOrigin : undefined,
+      railWalkAt: typeof parsed.railArrival === 'string' && parsed.railWalkAt &&
+        Number.isSafeInteger(parsed.railWalkAt.x) && Number.isSafeInteger(parsed.railWalkAt.y)
+        ? { x: parsed.railWalkAt.x, y: parsed.railWalkAt.y } : undefined,
       railArrival: typeof parsed.railArrival === 'string' ? parsed.railArrival : undefined,
       railInterior: railJourney && (scope !== 'rail-review' || railJourney.checkpoint === 0)
         ? readRailInteriorPosition(parsed.railInterior, railJourney.runId) : undefined,

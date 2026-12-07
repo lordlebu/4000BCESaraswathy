@@ -135,6 +135,10 @@ export default function RailStation({ id, seed, character, party, journal, onClo
       setError('The departure changed. Reopen the station to check the timetable.');
       return;
     }
+    if (current.somaVigil && current.somaVigil.stage !== 'dusk') {
+      setError('The vigil is in progress. Resume it at the Quiet Atelier before departing.');
+      return;
+    }
     const party = current.expeditionParty;
     const patch = beginRailJourney(current, service, { passengerSeed: seed, runId: crypto.randomUUID(), direction, boarding: station,
       localMinute: minute, expedition: party ? { id: current.activeExpedition?.id ?? 'passenger-party', party } : undefined,
@@ -145,7 +149,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
         'The party could not be assigned places on this service. Your journey is still at the station.');
       return;
     }
-    if (saveJourney(seed, { ...current, ...patch, railArrival: undefined,
+    if (saveJourney(seed, { ...current, ...patch, railArrival: undefined, railWalkAt: undefined,
       railClockOrigin: railDepartureOrigin(option.minute, patch.travelled) })) onBoarded();
     else setError('Boarding could not be saved. You can retry at this door.');
   }

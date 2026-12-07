@@ -24,6 +24,7 @@ export interface RailWalkingSpace {
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
   passengerClearance?: readonly Point[];
+  turnover?: { id: string; art: string; path: Point[]; start: number }[];
   seated?: readonly { id: string; art: string; at: Point }[];
   windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
@@ -74,7 +75,7 @@ export class RailPlatformScene extends Phaser.Scene {
     if (art.windowMask) this.load.image('coach-window-mask', art.windowMask);
     if (windowView) this.load.image('rail-window-landscapes', windowView.url);
     const sheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
-    for (const key of new Set([...this.config.members, ...(this.config.space.seated ?? [])].map(member => member.art))) {
+    for (const key of new Set([...this.config.members, ...(this.config.space.seated ?? []), ...(this.config.space.turnover ?? [])].map(member => member.art))) {
       const sheet = sheets.get(key);
       if (sheet) loadCharacterSheet(this, key, sheet.url, frameOf(key));
     }
@@ -104,13 +105,35 @@ export class RailPlatformScene extends Phaser.Scene {
       this.add.image(x, y, texture.key, index).setOrigin(0).setDepth(10 + base[1]! + base[3]!);
     });
 
-    for (const { art, at } of space.seated ?? []) {
+    const seats = new Map<string, Phaser.GameObjects.Sprite>();
+    for (const { id, art, at } of space.seated ?? []) {
       const sprite = this.add.sprite(at.x, at.y, art, 0).setOrigin(.5, 1).setDepth(10 + at.y + .1);
+      seats.set(id, sprite);
       const target = passengerWaypoint(at, space.ground.walkable, space.passengerClearance ?? []);
       if (target) {
         createCharacterAnimations(this, art);
         this.riders.push({ sprite, seat: at, target, art });
       }
+    }
+    for (const walk of space.turnover ?? []) {
+      if (this.motion.matches || performance.now() >= walk.start + 2200) continue;
+      const seat = seats.get(walk.id);
+      const actor = this.add.sprite(0, 0, walk.art).setOrigin(.5, 1).setVisible(false);
+      createCharacterAnimations(this, walk.art);
+      seat?.setVisible(false);
+      this.tweens.addCounter({ from: 0, to: 1, duration: Math.max(1, walk.start + 2200 - performance.now()),
+        onUpdate: () => {
+          const t = (performance.now() - walk.start) / 2200;
+          const step = Math.max(0, Math.min(.99999, t)) * (walk.path.length - 1);
+          const i = Math.floor(step);
+          const from = walk.path[i]!, to = walk.path[i + 1]!;
+          const x = Math.round(from.x + (to.x - from.x) * (step - i));
+          const y = Math.round(from.y + (to.y - from.y) * (step - i));
+          const clear = this.figures.every(f => Math.hypot(f.sprite.x - x, f.sprite.y - y) >= 12);
+          actor.setVisible(t >= 0 && clear && !this.motion.matches).setPosition(x, y).setDepth(10 + y);
+          actor.play(animFor(walk.art, facingFromStep(to.x - from.x, to.y - from.y, 'down'), 'walk').key, true);
+        }, onComplete: () => { actor.destroy(); seat?.setVisible(true); }
+      });
     }
     if (space.seated) this.config.keyboardTarget.dataset.passengers = space.seated.map(p => p.id).join('|');
     const party = space.zoom ? railPartyCells(entry, members.length, space.ground.walkable)

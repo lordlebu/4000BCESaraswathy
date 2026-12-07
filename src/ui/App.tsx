@@ -196,6 +196,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const [stationOpen, setStationOpen] = useState<string>();
   const railClockOrigin = useRef(initialJourney.current.railClockOrigin);
   const leavingForTrain = useRef(false);
+  const railWalkAt = useRef(initialJourney.current.railWalkAt);
   const railArrival = useRef(initialJourney.current.railArrival);
   const stationLanding = useRef<GameToUi['world-ready']['railStation']>(undefined);
   useEffect(() => {
@@ -457,13 +458,16 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Read once, so the scene and React boot on the same map even if the address changes later.
   const somaVigil = useRef(initialJourney.current.somaVigil);
   const railJourney = useRef(initialJourney.current.railJourney);
-  const bootSoma = useRef(railArrival.current || meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
-    somaResumePlace(initialJourney.current.activeExpedition));
-  const bootFieldMap = useRef((railArrival.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
+    (railArrival.current ? undefined : somaResumePlace(initialJourney.current.activeExpedition)));
+  const bootFieldMap = useRef(bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
   const committedMap = useRef(bootFieldMap.current);
   const setFieldMapId = useCallback((map: string) => {
-    if (committedMap.current !== map) railArrival.current = undefined;
+    if (committedMap.current !== map) {
+      railArrival.current = undefined;
+      railWalkAt.current = undefined;
+    }
     committedMap.current = map;
     setFieldMap(map);
   }, []);
@@ -586,6 +590,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setArrival(payload);
       setMemory('');
       if (!somaInFlight.current) travelledRef.current = payload.travelled;
+      if (payload.walked && railArrival.current && railArrival.current === stationLanding.current?.id &&
+        committedMap.current === payload.fieldMapId) railWalkAt.current = payload.at;
       somaActions.current?.leftOrigin(payload);
       const gate = fieldPlaced.current.find(place => place.poiId === rangeGateForMap(payload.fieldMapId))?.at;
       if (returnToArchery.current && (!gate || payload.at.x !== gate.x || payload.at.y !== gate.y)) {
@@ -688,6 +694,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         somaVigil: somaVigil.current,
         railJourney: railJourney.current,
         railArrival: railArrival.current,
+        railWalkAt: railArrival.current ? railWalkAt.current : undefined,
         railClockOrigin: railClockOrigin.current,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
@@ -860,6 +867,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     railClockOrigin.current = loaded.railClockOrigin;
     railJourney.current = loaded.railJourney;
     railArrival.current = loaded.railArrival;
+    railWalkAt.current = loaded.railWalkAt;
     somaInFlight.current = undefined;
     setSoma(undefined);
     // A new walk's day starts now, so its first night does not recount the old walk.

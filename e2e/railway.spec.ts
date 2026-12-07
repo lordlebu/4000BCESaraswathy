@@ -341,9 +341,10 @@ for (const touch of [false, true]) {
       const departures = page.getByRole('region', { name: 'Departures' });
       await expect(departures).toContainText(touch ? 'Departs today at 06:00' : 'Departs tomorrow at 06:00');
       const departureDay = touch ? 'today' : 'tomorrow';
+      const plateauDay = touch ? 'tomorrow' : 'the day after tomorrow';
       await expect(departures.getByRole('list', { name: 'Itinerary' }).getByRole('listitem')).toHaveText([
-        `Depart The Rail-Head · ${departureDay} 06:00`, `Arrive Plateau Station · ${departureDay} 16:00`,
-        `Depart Plateau Station · ${departureDay} 18:00`, `Arrive Meru Foothills Station · ${touch ? 'tomorrow' : 'the day after tomorrow'} 06:00`
+        `Depart The Rail-Head · ${departureDay} 06:00`, `Arrive Plateau Station · ${plateauDay} 06:00`,
+        `Depart Plateau Station · ${plateauDay} 08:00`, `Arrive Meru Foothills Station · ${touch ? 'the day after tomorrow' : 'in 3 days'} 06:00`
       ]);
       const board = button('Wait and board next train to Meru Foothills Station');
       await expect(board).toBeDisabled();
@@ -377,19 +378,23 @@ for (const touch of [false, true]) {
       await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));
       await walkCoach(b, 3, 8, touch);
       await button('Enter Coach A').click();
-      await button('Continue to next stop').click();
+      await button('Continue to Plateau Station (+24h)').click();
       await expect(page.getByRole('status')).toContainText('stepped off at Narmada');
       await walkCoach(coach, 16, 11, touch);
       await platformDoor.click();
       await page.reload();
       await expect(button('Reboard train')).toBeEnabled({ timeout: 25_000 });
-      expect((await saved()).travelled).toBe(boarded.travelled + 10 * hour);
+      expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
       if (!touch) {
         await button('Reboard train').click();
-        await button('Depart after the two-hour stop').click();
+        await button('Depart Plateau Station (+2h)').click();
         await expect(page.getByRole('status')).toContainText('boarded at Narmada');
-        expect((await saved()).travelled).toBe(boarded.travelled + 12 * hour);
-        await button('Continue to next stop').click();
+        expect((await saved()).travelled).toBe(boarded.travelled + 26 * hour);
+        await page.reload();
+        await button('Continue to Meru Foothills Station (+22h)').click({ timeout: 25_000 });
+        await page.reload();
+        await expect(platformDoor).toBeEnabled({ timeout: 25_000 });
+        expect((await saved()).travelled).toBe(boarded.travelled + 48 * hour);
         await platformDoor.click();
       }
       await page.getByRole('button', { name: /^Leave for / }).click();
@@ -404,12 +409,17 @@ for (const touch of [false, true]) {
       expect(landed.expeditionParty).toEqual(boarded.expeditionParty);
       expect(landed.activeExpedition).toEqual(boarded.activeExpedition);
       expect(landed.satchel).toEqual(boarded.satchel);
-      expect(landed.travelled).toBe(boarded.travelled + (touch ? 10 : 24) * hour);
+      expect(landed.travelled).toBe(boarded.travelled + (touch ? 24 : 48) * hour);
       expect(landed.railArrival).toBe(touch ? plateau : foothills);
       if (!touch) {
         // Approach the verified Meru entrance on foot after leaving its landing tile.
         await step(page, 'ArrowUp');
         await expect(button('Enter passenger station')).toHaveCount(0);
+        await page.reload();
+        await page.waitForFunction(() => {
+          const at = (window as Window & { __walker?: () => { x: number; y: number } }).__walker?.();
+          return at?.x === 24 && at.y === 29;
+        });
         await step(page, 'ArrowDown');
       }
       // Return from the terminal or start a new run at the intermediate station.
@@ -421,16 +431,11 @@ for (const touch of [false, true]) {
       await expect(coach).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       const reverse = await saved();
       expect(reverse.railJourney.direction).toBe('returning');
-      await button('Continue to next stop').click();
-      if (!touch) {
-        await button('Depart after the two-hour stop').click();
-        await button('Continue to next stop').click();
-      }
-      await platformDoor.click();
-      await page.getByRole('button', { name: /^Leave for / }).click();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await button(`Skip remaining journey to The Rail-Head (+${touch ? 24 : 48}h)`).click();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       expect((await saved()).railArrival).toBe(railHead);
-      expect((await saved()).travelled).toBe(reverse.travelled + (touch ? 10 : 24) * hour);
+      expect((await saved()).travelled).toBe(reverse.travelled + (touch ? 24 : 48) * hour);
     });
   });
 }

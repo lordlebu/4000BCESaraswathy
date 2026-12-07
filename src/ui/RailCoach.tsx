@@ -7,7 +7,7 @@ import type { RailWalkingSpace, StationMember } from '../game/scenes/RailPlatfor
 import { EXTERIOR_HEIGHT, EXTERIOR_WIDTH, startRailExterior } from '../game/railExteriorView';
 import { attachRailWindowView } from '../game/railWindowView';
 import { coachLayout, canLeaveCoach, COACH_HEIGHT, COACH_WIDTH, COACH_ZOOM,
-  crossCoachGangway, restoreCoachPosition } from '../world/railCoachLayout';
+  crossCoachGangway, restoreCoachPosition, passengerExitPath } from '../world/railCoachLayout';
 import { atStationCell } from '../world/railStationLayout';
 import { type RailPreviewFrame } from '../world/railPreview';
 import aGround from '../../assets/railway/coach-a.webp?no-inline';
@@ -27,22 +27,29 @@ const art = {
 };
 const title = { [MERU_COACH_A]: 'Coach A', [MERU_COACH_B]: 'Coach B' };
 
-function RailExterior({ frameAt }: { frameAt: () => RailPreviewFrame }) {
+export function RailExterior({ frameAt }: { frameAt: () => RailPreviewFrame }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => startRailExterior(canvas.current!, frameAt), [frameAt]);
   return <canvas ref={canvas} className="rail-exterior-animation" width={EXTERIOR_WIDTH} height={EXTERIOR_HEIGHT}
     aria-label="Animated train exterior" role="img" />;
 }
 
+export interface PassengerTurnover {
+  action: 'stepped off' | 'boarded';
+  passengers: RailJourney['manifest'];
+  start: number;
+}
+
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel, onboard }: {
+  outside, children, doorLabel, onboard, turnover }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
-  onboard?: RailJourney['manifest'];
+  onboard?: RailJourney['manifest']; turnover?: PassengerTurnover;
   outside: boolean; children?: React.ReactNode; doorLabel: string;
 }) {
   const [entry, setEntry] = useState(() => restoreCoachPosition(run.runId, saved));
+  const [arrivalSequence] = useState(turnover); // Only the freshly committed checkpoint animates.
   const [atMarker, setMarker] = useState<string>();
   const [trouble, setTrouble] = useState('');
   const position = useRef(entry);
@@ -59,6 +66,13 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       return passenger.coachId === coach && at && art ? [{ id: passenger.id, at, art }] : [];
     });
     return {
+      turnover: arrivalSequence?.passengers.flatMap((p, index) => {
+        const art = passengerArt(p.id);
+        if (!art || p.place === undefined) return [];
+        const path = passengerExitPath(layout, coach, p.coachId, p.place);
+        return path.length > 1 ? [{ id: p.id, art, start: arrivalSequence.start + index * 100,
+          path: arrivalSequence.action === 'boarded' ? path.reverse() : path }] : [];
+      }),
       passengerClearance: [layout.entry, layout.fromGangway, layout.gangway],
       seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: COACH_ZOOM, art: art[coach], props: layout.props,
       windowView: { url: landscapes, attach: scene => attachRailWindowView(scene, coach, () => latestFrame.current()) },
@@ -67,7 +81,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
         ? [{ id: 'gangway', at: layout.gangway }, { id: 'platform', at: layout.entry }]
         : [{ id: 'gangway', at: layout.gangway }]
     };
-  }, [coach, onboard]);
+  }, [coach, onboard, arrivalSequence]);
 
   function persist(next: RailInteriorPosition) {
     if (!persistPosition(next)) {
