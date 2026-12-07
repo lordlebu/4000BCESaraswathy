@@ -10,7 +10,7 @@
 .rail-station > * { flex-shrink: 0; }
 
 .rail-station :is(h1, h2, h3, p, ul) { margin: 0; }
-.rail-station header, .rail-departures, .rail-departure, .rail-coaches {
+.rail-station header, .rail-departures, .rail-departure {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -82,12 +82,3 @@
 }
 
 .rail-review .rail-station { max-height: none; }
-.rail-coaches { align-items: stretch; }
-.rail-coaches section {
-  flex: 1 1 140px;
-  padding: 10px;
-  min-height: 90px;
-  background: #edddbf;
-  border: 1px solid #ccb38b;
-  border-radius: 4px;
-}

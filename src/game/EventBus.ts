@@ -32,7 +32,8 @@ export type RegionalCrossing = RegionalArrival & { revision: number; from: Regio
 
 /** Scene → React. */
 export interface GameToUi {
-  'rail-platform-state': { session: string; at: Point; boarding: boolean; members: string[] };
+  'rail-platform-state': { session: string; at: Point; settled: boolean; marker?: string; members: string[];
+    viewLeft: number; zoom: number };
   'soma-foot-status': SomaFootView;
   'soma-camp-complete': { revision: number; elapsed: number };
   'regional-arrival': { revision: number; map: string; poi: string; discovered: string[]; travelled: number } |

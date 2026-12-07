@@ -1,0 +1,44 @@
+import layouts from '../../data/rail-coach-layouts.json';
+import { MERU_COACH_A, MERU_COACH_B, type MeruCoachId, type RailInteriorPosition } from '../content/railJourneyState';
+import { atStationCell, railWalkingGround } from './railStationLayout';
+import type { Point } from './types';
+
+export const COACH_WIDTH = 264;
+export const COACH_HEIGHT = 112;
+export const COACH_ZOOM = 2;
+
+const cell = ([x, y]: readonly number[]): Point => ({ x: x!, y: y! });
+
+function groundFor(id: MeruCoachId) {
+  const data = layouts[id];
+  return railWalkingGround(COACH_WIDTH, COACH_HEIGHT, data.props,
+    ({ x, y }) => data.floor.some(([left, top, width, height]) =>
+      x >= left! && x < left! + width! && y >= top! && y < top! + height!));
+}
+
+export const coachLayout = (id: MeruCoachId) => {
+  const data = layouts[id];
+  return {
+    ...data,
+    ground: groundFor(id),
+    entry: cell(data.entry),
+    gangway: cell(data.gangway),
+    fromGangway: cell(data.fromGangway),
+    vendorBay: 'vendorBay' in data ? cell(data.vendorBay) : undefined
+  };
+};
+
+export function restoreCoachPosition(runId: string, saved?: RailInteriorPosition): RailInteriorPosition {
+  if (saved?.runId === runId && groundFor(saved.coachId).walkable(saved.at)) return saved;
+  return { runId, coachId: MERU_COACH_A, at: cell(layouts[MERU_COACH_A].entry) };
+}
+
+export function crossCoachGangway(position: RailInteriorPosition): RailInteriorPosition | undefined {
+  if (!atStationCell(position.at, cell(layouts[position.coachId].gangway))) return;
+  const coachId = position.coachId === MERU_COACH_A ? MERU_COACH_B : MERU_COACH_A;
+  return { ...position, coachId, at: cell(layouts[coachId].fromGangway) };
+}
+
+export function canLeaveCoach(position: RailInteriorPosition) {
+  return position.coachId === MERU_COACH_A && atStationCell(position.at, cell(layouts[MERU_COACH_A].entry));
+}

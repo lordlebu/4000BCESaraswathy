@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import Phaser from 'phaser';
 import { EventBus, type GameToUi } from './EventBus';
-import { RailPlatformScene, type StationMember } from './scenes/RailPlatformScene';
-import { STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
+import { RailPlatformScene, type RailWalkingSpace, type StationMember } from './scenes/RailPlatformScene';
+import { stationArt } from './railStationArt';
+import { stationGround, stationLayout, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
+import type { Point } from '../world/types';
 
 export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding }: {
   id: string;
@@ -11,7 +13,29 @@ export function RailPlatformGame({ id, label, members, returnToPlatform, onBoard
   returnToPlatform: boolean;
   onBoarding: (atBoarding: boolean) => void;
 }) {
+  const station = useMemo(() => {
+    const layout = stationLayout(id)!;
+    const ground = stationGround(layout);
+    const space: RailWalkingSpace = {
+      width: STATION_WIDTH, height: STATION_HEIGHT, ground, props: layout.props,
+      art: stationArt[layout.asset as keyof typeof stationArt], markers: [{ id: 'board', at: ground.boarding }]
+    };
+    return { space, entrance: ground.entrance, boarding: ground.boarding };
+  }, [id]);
+  return <RailWalkingGame space={station.space} entry={returnToPlatform ? station.boarding : station.entrance}
+    label={label} members={members} onWalk={view => onBoarding(view.marker === 'board')} />;
+}
+
+export function RailWalkingGame({ space, entry, label, members, onWalk }: {
+  space: RailWalkingSpace;
+  entry: Point;
+  label: string;
+  members: readonly StationMember[];
+  onWalk: (view: GameToUi['rail-platform-state']) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
+  const onWalkRef = useRef(onWalk);
+  useLayoutEffect(() => { onWalkRef.current = onWalk; }, [onWalk]);
   const generation = useRef(0);
   const reactId = useId();
   useEffect(() => {
@@ -23,9 +47,12 @@ export function RailPlatformGame({ id, label, members, returnToPlatform, onBoard
     const onPlatform = (view: GameToUi['rail-platform-state']) => {
       if (view.session !== session) return;
       node.dataset.at = `${view.at.x},${view.at.y}`;
-      node.dataset.boarding = String(view.boarding);
+      node.dataset.boarding = String(view.marker === 'board');
       node.dataset.members = view.members.join(',');
-      onBoarding(view.boarding);
+      node.dataset.settled = String(view.settled);
+      node.dataset.viewLeft = String(view.viewLeft);
+      node.dataset.zoom = String(view.zoom);
+      onWalkRef.current(view);
     };
     EventBus.onEvent('rail-platform-state', onPlatform);
     const focus = () => node.focus({ preventScroll: true });
@@ -34,13 +61,24 @@ export function RailPlatformGame({ id, label, members, returnToPlatform, onBoard
       type: Phaser.CANVAS,
       parent: surface,
       render: { pixelArt: true, antialias: false, roundPixels: true },
-      scale: {
-        mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: STATION_WIDTH, height: STATION_HEIGHT
-      },
+      // Phaser can reuse a station canvas with inline FIT dimensions from its pool.
+      ...(space.zoom ? { canvasStyle: 'width: 100%; height: 100%; image-rendering: pixelated' } : {}),
+      scale: space.zoom ? {
+        mode: Phaser.Scale.NONE, width: surface.clientWidth, height: surface.clientHeight
+      } : { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: space.width, height: space.height },
       input: { keyboard: { target: node }, touch: { capture: true } },
-      scene: new RailPlatformScene({ id, members, returnToPlatform, session, keyboardTarget: node })
+      scene: new RailPlatformScene({ space, entry, members, session, keyboardTarget: node })
     });
+    // Keep the buffer at the viewport size when the review card changes width.
+    const observer = space.zoom && new ResizeObserver(() => {
+      const { clientWidth: width, clientHeight: height } = surface;
+      if (game.isBooted && width && height && (game.scale.width !== width || game.scale.height !== height)) {
+        game.scale.resize(width, height);
+      }
+    });
+    if (observer) observer.observe(surface);
     return () => {
+      if (observer) observer.disconnect();
       EventBus.offEvent('rail-platform-state', onPlatform);
       node.removeEventListener('pointerdown', focus);
       game.destroy(true);
@@ -48,9 +86,12 @@ export function RailPlatformGame({ id, label, members, returnToPlatform, onBoard
       delete node.dataset.at;
       delete node.dataset.boarding;
       delete node.dataset.members;
+      delete node.dataset.settled;
+      delete node.dataset.viewLeft;
+      delete node.dataset.zoom;
     };
-  }, [id, members, returnToPlatform, onBoarding, reactId]);
+  }, [space, entry, members, reactId]);
 
-  return <div ref={host} className="rail-platform" role="application" aria-label={label} tabIndex={0}
-    aria-describedby="rail-platform-controls" />;
+  return <div ref={host} className={space.zoom ? 'rail-platform rail-coach-surface' : 'rail-platform'}
+    role="application" aria-label={label} tabIndex={0} aria-describedby={space.zoom ? 'rail-coach-controls' : 'rail-platform-controls'} />;
 }

@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets/source/railway-stations.png"
+COACH_SOURCE = ROOT / "assets/source/railway-coach-interiors.png"
 OUTPUT = ROOT / "assets/railway"
 CROPS = {
     "rail-head": (10, 10, 586, 552),
@@ -17,6 +18,8 @@ CROPS = {
     "foothills": (1190, 10, 1766, 552),
 }
 LAYOUTS = ROOT / "data/rail-station-layouts.json"
+COACH_LAYOUTS = ROOT / "data/rail-coach-layouts.json"
+COACH_SIZE = (264, 112)
 
 
 def native(sheet, bounds):
@@ -67,16 +70,42 @@ def artwork(sheet):
     yield "coach", rolling_stock(train, coach, (289, 11, 553, 90))
 
 
+def coach_artwork(sheet):
+    for layout in json.loads(COACH_LAYOUTS.read_text()).values():
+        name = layout["asset"]
+        plate = sheet.crop(layout["source"]).resize(COACH_SIZE, Image.Resampling.NEAREST).convert("RGBA")
+        if "alcoveCut" in layout:
+            x, y, width, height = layout["alcoveCut"]
+            # Replace the middle of the partition with the neighbouring approved floorboards.
+            floor = plate.crop((x + width, y, x + 2 * width, y + height))
+            plate.paste(floor, (x, y))
+        yield f"{name}-foreground", masked(plate, [prop["outline"] for prop in layout["props"]])
+        frames = Image.new("RGBA", COACH_SIZE)
+        panes = Image.new("RGBA", COACH_SIZE)
+        for x, y, width, height in layout["windows"]:
+            bounds = (x, y, x + width, y + height)
+            frames.paste(plate.crop(bounds), (x, y))
+            plate.paste((0, 0, 0, 0), bounds)
+            opening = (x + 3, y + 3, x + width - 3, y + height - 3)
+            frames.paste((0, 0, 0, 0), opening)
+            panes.paste((89, 108, 125, 255), opening)
+        yield name, plate
+        yield f"{name}-window-frames", frames
+        yield f"{name}-window-mask", panes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify committed runtime plates")
     check = parser.parse_args().check
-    with Image.open(SOURCE) as sheet:
+    with Image.open(SOURCE) as sheet, Image.open(COACH_SOURCE) as coaches:
         if sheet.size != (1774, 887):
             raise SystemExit(f"Unexpected railway source dimensions: {sheet.size}")
+        if coaches.size != (1254, 1254):
+            raise SystemExit(f"Unexpected coach source dimensions: {coaches.size}")
         if not check:
             OUTPUT.mkdir(parents=True, exist_ok=True)
-        for name, plate in artwork(sheet):
+        for name, plate in (*artwork(sheet), *coach_artwork(coaches)):
             target = OUTPUT / f"{name}.webp"
             if check:
                 with Image.open(target) as stored:
