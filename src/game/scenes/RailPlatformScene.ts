@@ -22,6 +22,7 @@ export interface RailWalkingSpace {
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
+  windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
   zoom?: number;
 }
@@ -51,6 +52,7 @@ export class RailPlatformScene extends Phaser.Scene {
   private keys: { isDown: boolean }[] = [];
   private moves: { figure: Figure; from: Point; to: Point }[] = [];
   private elapsed = 0;
+  private drawWindows?: () => void;
 
   constructor(private config: { space: RailWalkingSpace; entry: Point; session: string; members: readonly StationMember[];
     keyboardTarget: HTMLElement }) {
@@ -58,11 +60,12 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   preload() {
-    const { art } = this.config.space;
+    const { art, windowView } = this.config.space;
     this.load.image('station-ground', art.ground);
     this.load.image('station-foreground', art.foreground);
     if (art.windowFrames) this.load.image('coach-window-frames', art.windowFrames);
     if (art.windowMask) this.load.image('coach-window-mask', art.windowMask);
+    if (windowView) this.load.image('rail-window-landscapes', windowView.url);
     const sheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
     for (const key of new Set(this.config.members.map(member => member.art))) {
       const sheet = sheets.get(key);
@@ -75,6 +78,7 @@ export class RailPlatformScene extends Phaser.Scene {
     this.add.image(0, 0, 'station-ground').setOrigin(0);
     if (space.art.windowMask) this.add.image(0, 0, 'coach-window-mask').setOrigin(0).setDepth(1);
     if (space.art.windowFrames) this.add.image(0, 0, 'coach-window-frames').setOrigin(0).setDepth(2);
+    this.drawWindows = space.windowView?.attach(this);
     for (const { at } of space.markers) {
       const door = stationPixel(at);
       this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
@@ -125,6 +129,7 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.drawWindows?.();
     if (this.moves.length) {
       this.elapsed += delta;
       const progress = Math.min(1, this.elapsed / STEP_MS);

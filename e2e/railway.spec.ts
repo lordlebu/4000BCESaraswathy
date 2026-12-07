@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { seedJourney } from './journey-fixture';
 
@@ -50,6 +50,40 @@ async function walkCoach(coach: Locator, targetX: number, targetY: number, touch
     if (x === targetX) return;
   }
   throw new Error(`The coach camera did not bring ${targetX},${targetY} into reach.`);
+}
+
+async function animationControls(page: Page) {
+  await page.getByText('Railway animation preview', { exact: true }).click();
+  return { phase: page.locator('[data-rail-phase]'), jump: page.getByLabel('Jump to') };
+}
+
+async function coachLightPixels(coach: Locator) {
+  return coach.locator('canvas').evaluate((node: HTMLCanvasElement) => {
+    const context = node.getContext('2d')!;
+    return [context.getImageData(0, 16, node.width, 18), context.getImageData(0, 34, node.width, node.height - 34)]
+      .map(({ data }) => {
+        let hash = 1;
+        for (const channel of data) hash = Math.imul(hash, 31) + channel | 0;
+        return hash;
+      });
+  });
+}
+
+async function measureRailFrames(page: Page, label: string) {
+  if (!process.env.RAIL_PERF) return;
+  const value = await page.evaluate(() => new Promise<{ median: number; p95: number }>(resolve => {
+    const samples: number[] = [];
+    let last = 0;
+    function frame(now: number) {
+      if (last) samples.push(now - last);
+      last = now;
+      if (samples.length < 100) return requestAnimationFrame(frame);
+      samples.sort((a, b) => a - b);
+      resolve({ median: samples[50]!, p95: samples[94]! });
+    }
+    requestAnimationFrame(frame);
+  }));
+  console.log(`Railway frame intervals (${label})`, value);
 }
 
 test('the saved pressings open the passenger station without replacing the local line', async ({ page }, info) => {
@@ -110,6 +144,14 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
     await page.getByRole('button', { name: 'Board for Meru Foothills Station' }).click();
     const a = page.getByRole('application', { name: 'Coach A interior' });
     await expect(a).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
+    const { phase, jump } = await animationControls(page);
+    await jump.selectOption({ label: 'Daylight' });
+    const [windowBefore, cabinBefore] = await coachLightPixels(a);
+    await measureRailFrames(page, 'desktop parked');
+    await page.getByRole('button', { name: 'Play preview' }).click();
+    await expect.poll(async () => (await coachLightPixels(a))[0]).not.toBe(windowBefore);
+    await expect.poll(async () => (await coachLightPixels(a))[1]).toBe(cabinBefore);
+    await measureRailFrames(page, 'desktop moving');
     await a.focus();
     await page.keyboard.down('ArrowUp');
     try {
@@ -118,12 +160,37 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       await page.keyboard.up('ArrowUp');
     }
     await walkCoach(a, 30, 7);
+    const beforeCross = Number(await phase.getAttribute('data-route'));
     await page.screenshot({ path: info.outputPath('coach-a-desktop.png') });
     await page.getByRole('button', { name: 'Enter Coach B' }).click();
     const b = page.getByRole('application', { name: 'Coach B interior' });
+    await expect.poll(async () => Number(await phase.getAttribute('data-route'))).toBeGreaterThan(beforeCross);
     await walkCoach(b, 29, 8);
     await expect(b).toHaveAttribute('data-zoom', '2');
+    await jump.selectOption({ label: 'Night' });
     await page.screenshot({ path: info.outputPath('coach-b-desktop.png') });
+
+    await page.getByRole('button', { name: 'Platform view' }).click();
+    await jump.selectOption({ label: 'Departure' });
+    const exterior = page.getByRole('img', { name: 'Animated train exterior' });
+    const sample = () => exterior.evaluate((node: HTMLCanvasElement) => node.toDataURL());
+    await expect.poll(sample).not.toBe(await exterior.evaluate((node: HTMLCanvasElement) => {
+      const blank = document.createElement('canvas');
+      blank.width = node.width;
+      blank.height = node.height;
+      return blank.toDataURL();
+    }));
+    const parked = await sample();
+    await page.getByRole('button', { name: 'Play preview' }).click();
+    await expect(phase).toHaveAttribute('data-rail-phase', 'Departing');
+    await expect.poll(sample).not.toBe(parked);
+    await page.screenshot({ path: info.outputPath('rail-head-departure.png') });
+    await jump.selectOption({ label: 'Dawn' });
+    await expect(phase).toHaveAttribute('data-rail-phase', 'Approaching');
+    await page.screenshot({ path: info.outputPath('meru-approach.png') });
+    await jump.selectOption({ label: 'Arrival' });
+    await expect(phase).toHaveText('Arrived · Day 2 · 06:00');
+    await page.screenshot({ path: info.outputPath('meru-arrival.png') });
   });
 
   test.describe('isolated boarding review', () => {
@@ -172,6 +239,12 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       expect(await saved(review)).toEqual(boarded);
       await expect(a).toHaveAttribute('data-zoom', '2');
       expect((await a.locator('canvas').boundingBox())!.width).toBeLessThan(528);
+      const { phase, jump } = await animationControls(page);
+      await jump.selectOption({ label: 'Night' });
+      await expect(phase).toHaveText('Travelling · Day 1 · 23:00');
+      await measureRailFrames(page, 'portrait parked');
+      await page.getByRole('button', { name: 'Play preview' }).tap();
+      await measureRailFrames(page, 'portrait moving');
       const initialView = await a.getAttribute('data-view-left');
       await walkCoach(a, 30, 7, true);
       expect(Number(await a.getAttribute('data-view-left'))).toBeGreaterThan(Number(initialView));
@@ -185,9 +258,20 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       expect(inB.railInterior).toMatchObject({ coachId: 'meru-coach-b', at: { x: 29, y: 8 } });
       expect(inB.railJourney).toEqual(boarded.railJourney);
       expect(inB.travelled).toBe(boarded.travelled);
+      const beforeReload = Number(await phase.getAttribute('data-route'));
       await page.reload();
       await expect(b).toHaveAttribute('data-at', '29,8', { timeout: 25_000 });
       await expect(b).toHaveAttribute('data-zoom', '2');
+      await animationControls(page);
+      await expect(page.getByRole('button', { name: 'Pause preview' })).toHaveCount(0);
+      expect(Number(await phase.getAttribute('data-route'))).toBeGreaterThanOrEqual(beforeReload);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(page.getByText('Reduced motion is on. Choose a still preview above.')).toBeVisible();
+      const still = await coachLightPixels(b);
+      await jump.selectOption({ label: 'Arrival' });
+      await expect(phase).toHaveText('Arrived · Day 2 · 06:00');
+      await expect.poll(() => coachLightPixels(b)).not.toEqual(still);
+      await expect(page.getByRole('button', { name: /Play preview|Replay preview/ })).toHaveCount(0);
       await walkCoach(b, 3, 8, true);
       await page.getByRole('button', { name: 'Enter Coach A' }).tap();
       await walkCoach(a, 16, 11, true);
@@ -213,6 +297,19 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
         await walkToDoor(platform, id, true);
         await page.getByRole('button', { name: `Board for ${destination}` }).tap();
         await expect(page.getByText(`Boarded at ${origin} · 06:00`)).toBeVisible();
+        if (id === foothills) {
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          const reverse = await animationControls(page);
+          await expect(reverse.phase).toHaveAttribute('data-rail-direction', '-1');
+          await page.getByRole('button', { name: 'Platform view' }).tap();
+          await page.getByRole('button', { name: 'Play preview' }).tap();
+          await expect(reverse.phase).toHaveAttribute('data-rail-phase', 'Departing');
+          await expect.poll(async () => Number(await reverse.phase.getAttribute('data-route'))).toBeLessThan(2);
+          await page.screenshot({ path: info.outputPath('meru-return-departure.png') });
+          await reverse.jump.selectOption({ label: 'Night' });
+          expect(Number(await reverse.phase.getAttribute('data-route'))).toBeLessThan(1);
+          await page.getByRole('button', { name: 'Coach view' }).tap();
+        }
         await page.getByRole('button', { name: 'Return to boarding platform' }).tap();
       }
       expect(await saved(ordinary)).toEqual(before);

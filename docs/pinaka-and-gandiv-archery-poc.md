@@ -236,3 +236,24 @@ Older or invalid carriage position data resumes by the platform door.
 
 The railway art check also verifies the cabin plates, foregrounds, and separate window frames
 and pane masks. The panes show a static fill in the parked review.
+
+### Stage S4C.1 — Railway animation review
+
+After boarding in the isolated railway review, expand **Railway animation preview**.
+Play or pause from the coach, select a still moment, or switch to the platform view.
+A full demonstration takes 48 seconds with the four-second Narmada stop, using the
+existing timetable in either direction. Narmada departures preview only the remaining leg.
+The animation cursor is saved separately for the boarded run and reloads paused.
+Returning to the boarding platform still uses the existing checkpoint transaction.
+
+The exterior plates restore the track behind the painted coach with approved station pixels.
+The original locomotive and two coaches follow that track and align Coach A with the boarding
+anchor. Each interior retains its existing camera and mask. Three pixel-art landscape bands
+show Aravali, Narmada and Meru, with shared route position across coach changes. Day and night
+bands come from the tracked approved concept. The dawn and dusk palette follows the game clock
+curve, with a steady amber glow over interior wood at night. Reduced motion offers still
+preview stages with the same walkable interiors.
+
+Rebuild or verify the review artwork with `python tools/build-railway-art.py --check`
+(omit `--check` to rebuild). The 48-second timeline is presentation only. It leaves the
+saved railway clock, manifest, inventory and timetable intact.

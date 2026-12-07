@@ -2,18 +2,22 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { changeExpeditionParty } from '../content/expeditionParty';
 import { fieldMap } from '../content/places';
 import { railServiceUnlocked, type RailAnchor, type RailDirection } from '../content/railJourneyState';
-import { beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, RAIL_DAWN_MINUTE, railProgress, railwayService,
+import { beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, RAIL_DAWN_MINUTE, railProgress, railTimetable, railwayService,
   returnToBoardingPlatform } from '../content/railway';
 import { DAY_MS } from '../game/dayNight';
 import { decodeJourney, loadJourney, saveJourney, type Journey } from '../save';
 import { journeyStorageKey, worldStorageKey } from '../storageKeys';
 import { worldFor } from '../world/bake';
 import { railStationLanding } from '../world/railStation';
+import { railPreviewTimeline } from '../world/railPreview';
 import { RailPlatform, railStationParty, railTime } from './RailStation';
+import { railPreviewStorageKey } from './useRailPreview';
 
 const scope = 'rail-review';
 const RailCoachReview = lazy(() => import('./RailCoachReview'));
 const service = railwayService(MERU_RAIL_SERVICE);
+const stationIds = service?.stations.map(({ id }) => id) ?? [];
+const stationNames = Object.fromEntries(service?.stations.map(({ id, name }) => [id, name]) ?? []);
 const sameAnchor = (one: RailAnchor, other: RailAnchor) =>
   one.id === other.id && one.map === other.map && one.poi === other.poi;
 
@@ -42,6 +46,8 @@ export default function RailwayReview() {
   const landing = !!station && station.id === verifiedStation;
   const progress = run && railProgress(journey, DAY_MS);
   const boarded = run && progress && run.checkpoint === 0;
+  const timeline = useMemo(() => run && service &&
+    railPreviewTimeline(railTimetable(service, run.direction), stationIds, run.direction, run.origin.id), [run]);
   const minute = clockMinute(journey);
   const [platformReturn, setPlatformReturn] = useState<string>();
   const party = journey.expeditionParty;
@@ -106,6 +112,8 @@ export default function RailwayReview() {
       return;
     }
     if (commit({ ...current, railJourney: patch.railJourney, railInterior: undefined, travelled: patch.travelled })) {
+      try { localStorage.removeItem(railPreviewStorageKey(seed)); }
+      catch { /* An old preview is ignored on the next boarding. */ }
       changeStation(station.id);
       setPlatformReturn(station.id);
     }
@@ -125,11 +133,11 @@ export default function RailwayReview() {
         <p>Passenger service requires the saved Three Pressings Field Diary entry.</p>
         <button type="button" className="offer" onClick={copyJourney}>Copy journey for review</button>
       </> : run ? <>
-        {boarded ? <>
+        {boarded && timeline ? <>
           <p>Boarded at {station?.name} · {railTime(minute)}</p>
           <Suspense fallback={<p role="status">Opening the carriage…</p>}>
             <RailCoachReview key={run.runId} seed={seed} run={run} saved={journey.railInterior}
-              members={members} canReturn={landing} onReturn={stepBack} />
+              members={members} canReturn={landing} timeline={timeline} stationNames={stationNames} onReturn={stepBack} />
           </Suspense>
         </> : <>
           <p>The saved checkpoint needs a verified platform before it can be cleared.</p>
