@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
-import { railServiceUnlocked, type RailAnchor, type RailInteriorPosition } from '../content/railJourneyState';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { RailAnchor, RailInteriorPosition } from '../content/railJourneyState';
 import { advanceRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress, railTimetable, railwayService } from '../content/railway';
 import { fieldMap } from '../content/places';
+import { everySheet, frameOf } from '../game/characters';
+import { passengerArt } from '../content/railPassengers';
 import { DAY_MS } from '../game/dayNight';
 import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
@@ -10,6 +12,7 @@ import { railStationLanding } from '../world/railStation';
 import { RailCoach } from './RailCoach';
 import { RailPlatform, publicRailMembers } from './RailStation';
 
+const riderSheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
 const service = railwayService(MERU_RAIL_SERVICE)!;
 const names = Object.fromEntries(service.stations.map(s => [s.id, s.name]));
 const ids = service.stations.map(s => s.id);
@@ -27,6 +30,12 @@ function verified(anchor: RailAnchor, seed: string) {
 export default function PublicRail({ seed }: { seed: string }) {
   const [journey, setJourney] = useState(() => loadJourney(seed));
   const [error, setError] = useState('');
+  const [turnover, setTurnover] = useState<{ action: string; sheets: string[] }>();
+  useEffect(() => {
+    if (!turnover) return;
+    const timer = window.setTimeout(() => setTurnover(undefined), 2400);
+    return () => window.clearTimeout(timer);
+  }, [turnover]);
   const [outside, setOutside] = useState(false);
   const run = journey.railJourney!;
   const progress = useMemo(() => railProgress(journey, DAY_MS), [journey]);
@@ -73,13 +82,23 @@ export default function PublicRail({ seed }: { seed: string }) {
     return true;
   }
   function advance() {
-    update(current => {
+    const committed = update(current => {
       const next = railProgress(current, DAY_MS)?.next;
       if (!next || current.railJourney?.onPlatform || !verified(next.station, seed)) return;
       const patch = advanceRailJourney(current, { passengerSeed: seed, runId: run.runId, checkpoint: run.checkpoint,
         arrival: next.event === 'arrival' ? next.station : undefined }, DAY_MS);
       return patch && { ...current, ...patch };
     });
+    if (committed && progress?.next?.station.id === 'station_narmada_plateau') {
+      const event = progress.next;
+      const manifest = loadJourney(seed).railJourney?.manifest ?? [];
+      const leaving = event.event === 'arrival';
+      const sheets = manifest.flatMap(passenger => {
+        const art = passengerArt(passenger.id);
+        return art && (leaving ? passenger.destination : passenger.boardAt) === event.station.id ? [art] : [];
+      });
+      setTurnover(sheets.length ? { action: leaving ? 'stepped off' : 'boarded', sheets } : undefined);
+    } else if (committed) setTurnover(undefined);
   }
   function land(recover = false) {
     update(current => {
@@ -107,7 +126,14 @@ export default function PublicRail({ seed }: { seed: string }) {
 
   return <main className="rail-review"><section className="diary rail-station">
     <h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
-    {!progress || !timeline || !currentStation || !passengersVerified || !railServiceUnlocked(journey.diaryEvents ?? []) || (run.onPlatform && moving) ? <>
+    {turnover && <div key={turnover.action} className="rail-turnover" role="status">
+      {turnover.sheets.map((art, index) => {
+        const sheet = riderSheets.get(art)!;
+        return <span key={index} aria-hidden style={{ ...frameOf(art), backgroundImage: `url("${sheet.url}")` }} />;
+      })}
+      {turnover.sheets.length} passengers {turnover.action} at Narmada.
+    </div>}
+    {!progress || !timeline || !currentStation || !passengersVerified || (run.onPlatform && moving) ? <>
       <p>This journey needs a verified station to resume.</p>
       <button className="offer" onClick={() => land(true)}>Recover to station</button>
     </> : run.onPlatform ? <>

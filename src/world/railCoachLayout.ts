@@ -1,6 +1,6 @@
 import layouts from '../../data/rail-coach-layouts.json';
 import { MERU_COACH_A, MERU_COACH_B, type MeruCoachId, type RailInteriorPosition } from '../content/railJourneyState';
-import { atStationCell, railWalkingGround } from './railStationLayout';
+import { atStationCell, railWalkingGround, stationCell } from './railStationLayout';
 import type { Point } from './types';
 
 export const COACH_WIDTH = 264;
@@ -45,4 +45,16 @@ export function crossCoachGangway(position: RailInteriorPosition): RailInteriorP
 
 export function canLeaveCoach(position: RailInteriorPosition) {
   return position.coachId === MERU_COACH_A && atStationCell(position.at, cell(layouts[MERU_COACH_A].entry));
+}
+
+/** Step off the seat toward the central aisle, stopping at the first clear floor cell. */
+export function passengerWaypoint(seat: Point, walkable: (at: Point) => boolean, clearance: readonly Point[]) {
+  const from = stationCell(seat);
+  const dy = seat.y > COACH_HEIGHT / 2 + 4 ? -1 : 1;
+  for (let step = 1; step <= 3; step++) {
+    const cell = { x: from.x, y: from.y + dy * step };
+    if (!walkable(cell)) continue;
+    if (!clearance.some(at => atStationCell(at, cell))) return cell;
+    break;
+  }
 }

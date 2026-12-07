@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { lookKey, type Look } from '../../content/looks';
+import { passengerWaypoint } from '../../world/railCoachLayout';
 import { pointKey } from '../../world/pathfind';
 import { atStationCell, railPartyCells, stationCell, stationPixel, type railWalkingGround,
   type RailWalkProp } from '../../world/railStationLayout';
@@ -22,6 +23,7 @@ export interface RailWalkingSpace {
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
+  passengerClearance?: readonly Point[];
   seated?: readonly { id: string; art: string; at: Point }[];
   windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
@@ -48,6 +50,10 @@ const directions = [
 
 export class RailPlatformScene extends Phaser.Scene {
   private figures: Figure[] = [];
+  private riders: { sprite: Phaser.GameObjects.Sprite; seat: Point; target: Point; art: string }[] = [];
+  private nextRider = 0;
+  private riderTime = -5000;
+  private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
   private route: Point[] = [];
   private trail: Point[] = [];
   private keys: { isDown: boolean }[] = [];
@@ -95,7 +101,12 @@ export class RailPlatformScene extends Phaser.Scene {
     });
 
     for (const { art, at } of space.seated ?? []) {
-      this.add.sprite(at.x, at.y, art, 0).setOrigin(.5, 1).setDepth(10 + at.y + .1);
+      const sprite = this.add.sprite(at.x, at.y, art, 0).setOrigin(.5, 1).setDepth(10 + at.y + .1);
+      const target = passengerWaypoint(at, space.ground.walkable, space.passengerClearance ?? []);
+      if (target) {
+        createCharacterAnimations(this, art);
+        this.riders.push({ sprite, seat: at, target, art });
+      }
     }
     if (space.seated) this.config.keyboardTarget.dataset.passengers = space.seated.map(p => p.id).join('|');
     const party = space.zoom ? railPartyCells(entry, members.length, space.ground.walkable)
@@ -135,6 +146,7 @@ export class RailPlatformScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.drawWindows?.();
+    this.movePassenger(delta);
     if (this.moves.length) {
       this.elapsed += delta;
       const progress = Math.min(1, this.elapsed / STEP_MS);
@@ -188,6 +200,34 @@ export class RailPlatformScene extends Phaser.Scene {
     }
     this.elapsed = 0;
     this.report();
+  }
+
+  private movePassenger(delta: number) {
+    const rider = this.riders[this.nextRider];
+    if (!rider) return;
+    this.riderTime += delta;
+    if (this.riderTime < 0) return;
+    const { sprite, seat, target, art } = rider;
+    const beside = (cell: Point) => Math.abs(cell.x - target.x) <= 1 && Math.abs(cell.y - target.y) <= 1;
+    if (this.motion.matches || this.riderTime >= 2200 ||
+      this.figures.some(f => beside(f.cell)) || this.moves.some(move => beside(move.to))) {
+      delete this.config.keyboardTarget.dataset.walkingPassenger;
+      sprite.anims.stop();
+      sprite.setFrame(0).setPosition(seat.x, seat.y).setDepth(10 + seat.y + .1);
+      this.nextRider = (this.nextRider + 1) % this.riders.length;
+      this.riderTime = -5000;
+      return;
+    }
+    if (!this.config.keyboardTarget.dataset.walkingPassenger) {
+      this.config.keyboardTarget.dataset.walkingPassenger = String(this.nextRider);
+    }
+    const end = stationPixel(target);
+    const returning = this.riderTime >= 1500;
+    const fraction = returning ? (2200 - this.riderTime) / 700 : Math.min(1, this.riderTime / 700);
+    const y = Math.round(seat.y + (end.y - seat.y) * fraction);
+    const facing = facingFromStep(0, (end.y - seat.y) * (returning ? -1 : 1), 'down');
+    sprite.setPosition(Math.round(seat.x + (end.x - seat.x) * fraction), y).setDepth(10 + y);
+    sprite.play(animFor(art, facing, fraction === 1 ? 'idle' : 'walk').key, true);
   }
 
   private drawFigure(figure: Figure, at: Point) {
