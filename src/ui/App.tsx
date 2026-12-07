@@ -1,4 +1,5 @@
 import { somaVigilResume } from '../content/somaVigilState';
+import { railServiceUnlocked } from '../content/railJourneyState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
@@ -173,6 +174,7 @@ function characterFromUrl(): string | null {
 type Arrival = GameToUi['tile-entered'];
 
 const Progress = lazy(() => import('./Progress').then(module => ({ default: module.Progress })));
+const RailStation = lazy(() => import('./RailStation'));
 const CanonPanel = lazy(() =>
   import('./CanonPanel').then(module => ({ default: module.CanonPanel }))
 );
@@ -192,6 +194,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // three times and, worse, let the three copies drift.
   const initialJourney = useRef(loadJourney(seedFromUrl()));
   const [archeryOpen, setArcheryOpen] = useState(false);
+  const [stationOpen, setStationOpen] = useState<string>();
+  const stationLanding = useRef<GameToUi['world-ready']['railStation']>(undefined);
+  useEffect(() => {
+    if (!stationOpen) return;
+    EventBus.emitEvent('rail-station-overlay', { open: true });
+    return () => { EventBus.emitEvent('rail-station-overlay', { open: false }); };
+  }, [stationOpen]);
   const [archeryView, setArcheryView] = useState<RangeView | null>(null);
   const expedition = useRef(initialJourney.current.expeditionParty);
   const activeExpedition = useRef<ExpeditionRecord | undefined>(initialJourney.current.activeExpedition);
@@ -561,8 +570,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const [soma, setSoma] = useState<SomaView>();
 
   useEffect(() => {
-    const onWorldReady = ({ world: next, places }: GameToUi['world-ready']) => {
+    const onWorldReady = ({ world: next, places, railStation }: GameToUi['world-ready']) => {
       fieldPlaced.current = places ?? [];
+      stationLanding.current = railStation;
       setWorld(next);
     };
     const onTileEntered = (payload: Arrival) => {
@@ -1259,6 +1269,16 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     return [
       ...(soma?.action ? [soma.action] : []),
       ...(soma?.orders ? [soma.orders] : []),
+      ...(arrival && arrival.fieldMapId === fieldMapId && stationLanding.current?.at.x === arrival.at.x &&
+        stationLanding.current.at.y === arrival.at.y && railServiceUnlocked(diaryEvents) ? [{
+        id: 'rail-station',
+        label: 'Enter passenger station',
+        mark: '🚂',
+        blocked: null,
+        onDo: () => {
+          if (railServiceUnlocked(loadJourney(seed).diaryEvents ?? [])) setStationOpen(stationLanding.current?.id);
+        }
+      }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
         id: 'archery-ground',
         label: canResume ? 'Resume expedition' : 'Enter Archery Ground',
@@ -1378,7 +1398,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.action, soma?.orders
+    soma?.action, soma?.orders, diaryEvents
   ]);
 
   /**
@@ -1405,7 +1425,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       // A modal is open: it owns the keyboard, and Space is its own. Acting on the map underneath
       // something the player is reading is how a stray press loses a run.
-      if (activity || soma?.vigilOpen || archeryOpen || expeditionTravel.open || expeditionTravel.preparing) return;
+      if (activity || stationOpen || soma?.vigilOpen || archeryOpen || expeditionTravel.open || expeditionTravel.preparing) return;
 
       const wanted =
         e.code === 'KeyE'
@@ -1425,7 +1445,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tileActions, activity, soma?.vigilOpen, archeryOpen, expeditionTravel.open, expeditionTravel.preparing]);
+  }, [tileActions, activity, stationOpen, soma?.vigilOpen, archeryOpen, expeditionTravel.open, expeditionTravel.preparing]);
 
   /**
    * Whether the player has been shown how to make something.
@@ -1819,6 +1839,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       </Suspense>}
       {expeditionTravel.open && <Suspense fallback={null}>
         <ExpeditionTravelControls trip={expeditionTravel.trip} view={expeditionTravel.view} onRecover={expeditionTravel.recover} />
+      </Suspense>}
+      {stationOpen && <Suspense fallback={<Modal open label="Passenger station" onClose={() => setStationOpen(undefined)}>
+        <p role="status">Opening the station…</p>
+      </Modal>}>
+        <RailStation id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
+          onClose={() => setStationOpen(undefined)}
+          reviewHref={import.meta.env.DEV ? `?${new URLSearchParams({ rail: 'review', seed, station: stationOpen })}` : undefined} />
       </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
 

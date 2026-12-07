@@ -4,8 +4,9 @@ import { tileHash } from '../world/rng';
 import { twinWorldSeed } from '../world/twinGeneration';
 import { dealNpcRoster, npcProfile, npcWardrobe } from './npcFactory';
 import { givenNames } from './places';
+import type { NpcAppearanceJournal } from './npcAppearance';
 
-export function rangePeople(seed: string, layout: RangeLayout = HARAPPA_RANGE) {
+export function rangePeople(seed: string, layout: RangeLayout = HARAPPA_RANGE, journal?: NpcAppearanceJournal) {
   const { culture, wardrobe } = layout.roster;
   const names = [...givenNames[culture]!];
   // Preserve the named rosters already shipped in Harappa and Lothal. New ranges
@@ -20,7 +21,7 @@ export function rangePeople(seed: string, layout: RangeLayout = HARAPPA_RANGE) {
       culture, bodies: npcWardrobe(culture, wardrobe)
     };
   });
-  return dealNpcRoster(layout.map, seed, briefs).map((identity, slot) => {
+  return dealNpcRoster(layout.map, seed, briefs, [], journal).map((identity, slot) => {
     const id = briefs[slot]!.id;
     const profile = npcProfile(layout.map, seed, { ...identity, id });
     const actor: ActorSpec = {

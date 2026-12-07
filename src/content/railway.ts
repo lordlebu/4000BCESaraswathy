@@ -1,9 +1,10 @@
 import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from './expeditionParty';
 import { vehicles } from './making';
 import { fieldMap, poi, railServiceRecord } from './places';
-import type { RailAnchor, RailDirection, RailJourney, RailPassenger, RailPassengerAssignment } from './railJourneyState';
+import { MERU_RAIL_SERVICE, type RailAnchor, type RailDirection, type RailJourney, type RailPassenger,
+  type RailPassengerAssignment } from './railJourneyState';
 
-export const MERU_RAIL_SERVICE = 'rail_service_aravali_meru';
+export { MERU_RAIL_SERVICE } from './railJourneyState';
 export const RAIL_DAWN_MINUTE = 6 * 60;
 const DAY_MINUTES = 24 * 60;
 
@@ -74,11 +75,43 @@ export function railTimetable(service: RailService, direction: RailDirection): R
 }
 
 export function waitForRailDawn(minuteOfDay: number): number | undefined {
-  if (!Number.isInteger(minuteOfDay) || minuteOfDay < 0 || minuteOfDay >= DAY_MINUTES) return;
-  return (RAIL_DAWN_MINUTE - minuteOfDay + DAY_MINUTES) % DAY_MINUTES;
+  return minutesUntil(minuteOfDay, RAIL_DAWN_MINUTE);
 }
 
 const sameStation = (a: RailAnchor, b: RailAnchor) => a.id === b.id && a.map === b.map && a.poi === b.poi;
+
+function minutesUntil(minute: number, departure: number) {
+  if (!Number.isInteger(minute) || minute < 0 || minute >= DAY_MINUTES) return;
+  return (departure - minute + DAY_MINUTES) % DAY_MINUTES;
+}
+
+function boardingRoute(service: RailService, direction: RailDirection, boarding: RailAnchor) {
+  const timetable = railTimetable(service, direction);
+  const index = timetable.findIndex(stop => stop.event === 'departure' && sameStation(stop.station, boarding));
+  if (index < 0) return;
+  const offset = timetable[index].offset;
+  return {
+    minute: (RAIL_DAWN_MINUTE + offset) % DAY_MINUTES,
+    events: timetable.slice(index).map(stop => ({ ...stop, offset: stop.offset - offset }))
+  };
+}
+
+/** Quote the same departure that the transaction will validate, including intermediate stops. */
+export function railBoardingOptions(service: RailService, station: RailAnchor, localMinute: number) {
+  return (['outbound', 'returning'] as const).flatMap(direction => {
+    const route = boardingRoute(service, direction, station);
+    if (!route) return [];
+    const wait = minutesUntil(localMinute, route.minute);
+    if (wait === undefined) return [];
+    const { station: destination, offset: duration } = route.events.at(-1)!;
+    const departure = localMinute + wait;
+    return [{
+      direction, wait, minute: route.minute, destination, duration,
+      departureDay: Math.floor(departure / DAY_MINUTES),
+      arrivalDay: Math.floor((departure + duration) / DAY_MINUTES)
+    }];
+  });
+}
 
 function manifestFits(service: RailService, direction: RailDirection, manifest: readonly RailPassengerAssignment[]) {
   const order = stationsFor(service, direction).map(({ id }) => id);
@@ -138,11 +171,12 @@ export function beginRailJourney(save: RailSave, service: RailService, request: 
   runId: string; direction: RailDirection; boarding: RailAnchor; localMinute: number;
   passengers: readonly RailPassenger[]; expedition?: { id: string; party: ExpeditionParty };
 }, dayMs: number): RailSave | undefined {
-  const wait = waitForRailDawn(request.localMinute);
-  const timetable = railTimetable(service, request.direction);
-  const origin = timetable[0].station;
-  const { station: destination, offset } = timetable.at(-1)!;
-  if (save.railJourney || !request.runId || !sameStation(origin, request.boarding) || wait === undefined ||
+  const route = boardingRoute(service, request.direction, request.boarding);
+  if (!route) return;
+  const wait = minutesUntil(request.localMinute, route.minute);
+  const origin = route.events[0].station;
+  const { station: destination, offset } = route.events.at(-1)!;
+  if (save.railJourney || !request.runId || wait === undefined ||
     request.passengers.some(p => p.role === 'party' || p.boardAt !== origin.id)) return;
   const departure = Math.ceil(save.travelled + wait * dayMs / DAY_MINUTES);
   const terminal = departure + offset * dayMs / DAY_MINUTES;
@@ -152,7 +186,7 @@ export function beginRailJourney(save: RailSave, service: RailService, request: 
   if (members.length > 4 || (request.expedition && !request.expedition.id)) return;
   const party = members.map(id => ({ id, role: 'party' as const, boardAt: origin.id, destination: destination.id }));
   const manifest = assignCoaches(service, request.direction, [], [...party, ...request.passengers]);
-  if (!manifest) return;
+  if (!manifest || !Number.isSafeInteger(departure)) return;
   return { travelled: departure, railJourney: { serviceId: service.id, serviceVersion: service.profile.version,
     runId: request.runId, direction: request.direction, checkpoint: 0, departure, origin, lastStop: origin, manifest,
     expeditionId: request.expedition?.id } };
@@ -163,11 +197,14 @@ export function railProgress(save: RailSave, dayMs: number) {
   if (!journey) return;
   const service = railwayService(journey.serviceId);
   if (!service || journey.needsRecovery || service.profile.version !== journey.serviceVersion) return;
-  const events = railTimetable(service, journey.direction);
+  const events = boardingRoute(service, journey.direction, journey.origin)?.events;
+  if (!events) return;
   const current = events[journey.checkpoint];
   if (!current || !Number.isSafeInteger(dayMs) || dayMs <= 0 ||
-    !sameStation(journey.origin, events[0].station) || !sameStation(journey.lastStop, current.station) ||
+    !sameStation(journey.lastStop, current.station) ||
     save.travelled !== journey.departure + current.offset * dayMs / DAY_MINUTES ||
+    journey.manifest.some(passenger => !events.slice(0, journey.checkpoint + 1).some(({ event, station }) =>
+      event === 'departure' && station.id === passenger.boardAt)) ||
     !manifestFits(service, journey.direction, journey.manifest)) return;
   const party = journey.manifest.filter(passenger => passenger.role === 'party');
   const terminal = events.at(-1)!.station.id;
@@ -210,4 +247,12 @@ export function leaveRailJourney(save: RailSave, runId: string, canLand: (anchor
   if (!recover && (!progress || progress.next)) return;
   const arrival = [journey.lastStop, ...(recover ? [journey.origin] : [])].find(canLand);
   if (arrival) return { travelled: save.travelled, railJourney: undefined, arrival };
+}
+
+/** The carriage review may step back onto its own platform before any travel is committed. */
+export function returnToBoardingPlatform(save: RailSave, runId: string, station: RailAnchor, dayMs: number) {
+  const journey = save.railJourney;
+  if (journey?.checkpoint !== 0 || !sameStation(station, journey.origin) ||
+      !sameStation(station, journey.lastStop) || !railProgress(save, dayMs)) return;
+  return leaveRailJourney(save, runId, landing => sameStation(landing, station), dayMs, true);
 }

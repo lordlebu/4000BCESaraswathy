@@ -1,0 +1,113 @@
+import { useMemo, useState } from 'react';
+import { rangePeople } from '../content/archeryPeople';
+import { EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
+import type { NpcAppearanceJournal } from '../content/npcAppearance';
+import { MERU_RAIL_SERVICE, railBoardingOptions, railwayService } from '../content/railway';
+import type { RailDirection } from '../content/railJourneyState';
+import { CHARACTERS } from '../game/characters';
+import { passengerTrainArt } from '../game/railStationArt';
+import type { StationMember } from '../game/scenes/RailPlatformScene';
+import { stationLayout } from '../world/railStationLayout';
+import { Modal } from './Modal';
+import { RailPlatformGame } from '../game/RailPlatformGame';
+import './railStation.css';
+
+type Service = NonNullable<ReturnType<typeof railwayService>>;
+type Station = Service['stations'][number];
+
+export function railStationParty(seed: string, character: string | undefined, party?: ExpeditionParty,
+  journal?: NpcAppearanceJournal): StationMember[] {
+  const core = character === 'mithra' ? [...EXPEDITION_WALKERS].reverse() : EXPEDITION_WALKERS;
+  const members: StationMember[] = core.map(id => ({ id, art: id, name: CHARACTERS[id].name }));
+  if (party?.recruits.length) {
+    const people = rangePeople(seed, undefined, journal);
+    for (const recruit of party.recruits) {
+      const person = people.find(({ profile }) => profile.key === recruit.id);
+      if (person) members.push({ id: recruit.id, art: person.actor.art, name: person.actor.name, look: person.look });
+    }
+  }
+  return members;
+}
+
+export function railTime(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+function waitLabel(wait: number): string {
+  if (!wait) return 'Departs now';
+  return `Wait ${Math.floor(wait / 60) ? `${Math.floor(wait / 60)}h ` : ''}${wait % 60 ? `${wait % 60}m` : ''}`.trim();
+}
+
+const dayLabel = (offset: number) => ['today', 'tomorrow', 'the day after tomorrow'][offset] ?? `in ${offset} days`;
+
+function TrainExterior() {
+  return <div className="rail-exterior" role="img" aria-label="Charcoal-fired locomotive coupled to two teak passenger coaches">
+    <div className="rail-track-bed" style={{ backgroundImage: `url("${passengerTrainArt.groundTrack}")` }} />
+    <img className="rail-locomotive" src={passengerTrainArt.locomotive} width="217" height="86" alt="" />
+    <img className="rail-coach-first" src={passengerTrainArt.coach} width="264" height="79" alt="" />
+    <img className="rail-coach-second" src={passengerTrainArt.coach} width="264" height="79" alt="" />
+  </div>;
+}
+
+export function RailPlatform({ service, station, members, minute, onBoard, boardedHere = false }: {
+  service: Service;
+  station: Station;
+  members: readonly StationMember[];
+  minute?: number;
+  onBoard?: (direction: RailDirection) => void;
+  boardedHere?: boolean;
+}) {
+  const [atBoarding, setAtBoarding] = useState(false);
+  const [trainOpen, showTrain] = useState(false);
+  if (!stationLayout(station.id)) return <p role="status">This platform is unavailable.</p>;
+  const options = railBoardingOptions(service, station, minute ?? 0);
+  return <>
+    <p>{station.description}</p>
+    <RailPlatformGame id={station.id} label={`${station.name} platform and approach`} members={members}
+      returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
+    <p id="rail-platform-controls">Click or tap the ground to walk. Use arrow keys or WASD when the map has focus.</p>
+    <section className="rail-departures" aria-label="Departures">
+      {onBoard && <p>Party · {members.map(({ name }) => name).join(', ')}</p>}
+      {options.map(option => {
+        const destination = service.stations.find(stop => stop.id === option.destination.id)!;
+        const arrival = option.minute + option.duration;
+        return <div className="rail-departure" key={option.direction}>
+          <p><strong>{destination.name}</strong><br />
+            Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {railTime(option.minute)}
+            {onBoard && <> · {waitLabel(option.wait)}</>}
+            <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {railTime(arrival % 1440)}</small></p>
+          {onBoard && <button type="button" className="offer" disabled={!atBoarding}
+            onClick={() => onBoard(option.direction)}>Board for {destination.name}</button>}
+        </div>;
+      })}
+      {onBoard && !atBoarding && <p>Walk to the marked coach door to board.</p>}
+    </section>
+    <button type="button" className="offer" aria-expanded={trainOpen} onClick={() => showTrain(!trainOpen)}>
+      {trainOpen ? 'Hide train exterior' : 'View train exterior'}
+    </button>
+    {trainOpen && <TrainExterior />}
+  </>;
+}
+
+export default function RailStation({ id, seed, character, party, journal, onClose, reviewHref }: {
+  id: string;
+  seed: string;
+  character: string;
+  party?: ExpeditionParty;
+  journal: NpcAppearanceJournal;
+  onClose: () => void;
+  reviewHref?: string;
+}) {
+  const service = railwayService(MERU_RAIL_SERVICE);
+  const station = service?.stations.find(stop => stop.id === id);
+  const members = useMemo(() => railStationParty(seed, character, party, journal), [seed, character, party, journal]);
+  return <Modal open label={station?.name ?? 'Passenger station'} onClose={onClose}>
+    <section className="diary rail-station">
+      <header><h2>{station?.name ?? 'Passenger station'}</h2>
+        <button type="button" className="offer" onClick={onClose}>Leave station</button></header>
+      {station && service && <RailPlatform service={service} station={station} members={members} />}
+      <p>Timetable preview</p>
+      {reviewHref && <a href={reviewHref} className="offer">Open boarding review</a>}
+    </section>
+  </Modal>;
+}

@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
+import { rangePeople } from '../src/content/archeryPeople';
+import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
 import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress,
-  railTimetable, railwayService, waitForRailDawn } from '../src/content/railway';
-import type { RailAnchor, RailPassenger } from '../src/content/railJourneyState';
+  railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
+import { railServiceUnlocked, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
+import { SOMA_VIGIL_ENTRY } from '../src/content/somaVigilState';
 import { vehicles } from '../src/content/vehicles';
 import { DAY_MS } from '../src/game/dayNight';
 import { loadJourney, saveJourney } from '../src/save';
-import { journeyStorageKey } from '../src/storageKeys';
-import { bakeWorld, restoreWorld } from '../src/world/bake';
+import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
+import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
-import { railStationLanding } from '../src/world/railStation';
+import { railStationLanding, railStationOn } from '../src/world/railStation';
+import { stationGround, stationLayout } from '../src/world/railStationLayout';
 
 const service = railwayService(MERU_RAIL_SERVICE)!;
 const [aravali, narmada, meru] = service.stations;
@@ -111,7 +115,7 @@ describe('regional passenger railway foundation', () => {
     const baseline = { ...loadJourney(seed), characterId: 'mithra', satchel: { item_prepared_food: 2 },
       discovered: ['12,13'], flags: ['soma:invitation-accepted'], travelled: 12 * DAY_MS };
     expect(baseline.railJourney).toBeUndefined();
-    expect(beginRailJourney(baseline, service, { ...request, boarding: narmada }, DAY_MS)).toBeUndefined();
+    expect(beginRailJourney(baseline, service, { ...request, boarding: meru }, DAY_MS)).toBeUndefined();
     const started = beginRailJourney(baseline, service, { ...request, localMinute: 300 }, DAY_MS)!;
     const departure = baseline.travelled + hour;
     expect(started.travelled).toBe(departure);
@@ -155,6 +159,54 @@ describe('regional passenger railway foundation', () => {
     expect(malformed.satchel).toEqual(baseline.satchel);
   });
 
+  it.each([
+    ['outbound', 18, 12, meru, 23],
+    ['returning', 20, 10, aravali, 24]
+  ] as const)('boards at the %s Plateau departure without settling an earlier leg', (direction, departure, duration, destination, capacity) => {
+    const localMinute = departure * 60 - 45;
+    const baseline = { ...loadJourney(seed), travelled: 7 * DAY_MS, satchel: { item_water_skin: 1 } };
+    const options = railBoardingOptions(service, narmada, localMinute);
+    expect(options.find(option => option.direction === direction)).toMatchObject({
+      minute: departure * 60, wait: 45, duration: duration * 60, destination: { id: destination.id }
+    });
+    expect(railBoardingOptions(service, narmada, departure * 60 + 1)
+      .find(option => option.direction === direction)?.wait).toBe(1439);
+    const passengers = Array.from({ length: capacity }, (_, i) => passenger(`local-${i}`, narmada, destination));
+    const boarding = { runId, direction, boarding: narmada, localMinute, passengers };
+    expect(beginRailJourney(baseline, service, { ...boarding,
+      passengers: [...passengers, passenger('excess', narmada, destination)] }, DAY_MS)).toBeUndefined();
+    const started = beginRailJourney(baseline, service, boarding, DAY_MS)!;
+    expect(started.travelled).toBe(baseline.travelled + 0.75 * hour);
+    saveJourney(seed, { ...baseline, ...started }, 'rail-review');
+    const reloaded = loadJourney(seed, 'rail-review');
+    expect(railProgress(reloaded, DAY_MS)).toMatchObject({
+      current: { offset: 0, station: { id: narmada.id } }, next: { offset: duration * 60, station: { id: destination.id } }
+    });
+    expect(beginRailJourney(reloaded, service, boarding, DAY_MS)).toBeUndefined();
+    expect(returnToBoardingPlatform(reloaded, runId, destination, DAY_MS)).toBeUndefined();
+    expect(leaveRailJourney(reloaded, runId, () => true, DAY_MS)).toBeUndefined();
+    expect(returnToBoardingPlatform(reloaded, runId, narmada, DAY_MS)).toMatchObject({
+      travelled: started.travelled, railJourney: undefined, arrival: { id: narmada.id }
+    });
+    const arrived = advanceRailJourney(reloaded, { runId, checkpoint: 0, arrival: destination }, DAY_MS)!;
+    expect(arrived.travelled).toBe(started.travelled + duration * hour);
+    expect(returnToBoardingPlatform(arrived, runId, narmada, DAY_MS)).toBeUndefined();
+  });
+
+  it('requires the saved completion entry and keeps review saves and world bakes isolated', () => {
+    const initial = loadJourney(seed);
+    expect(railServiceUnlocked([])).toBe(false);
+    expect(railServiceUnlocked([{ eventId: 'another-pressing' }])).toBe(false);
+    expect(railServiceUnlocked([{ eventId: SOMA_VIGIL_ENTRY }])).toBe(true);
+    saveJourney(seed, { ...initial, travelled: hour });
+    saveJourney(seed, { ...initial, travelled: 2 * hour }, 'rail-review');
+    expect(loadJourney(seed, 'rail-review').travelled).toBe(2 * hour);
+    expect(loadJourney(seed).travelled).toBe(hour);
+    worldFor(fieldMap(narmada.map)!, seed, 'rail-review');
+    expect(localStorage.getItem(worldStorageKey(seed, narmada.map))).toBeNull();
+    expect(localStorage.getItem(worldStorageKey(seed, narmada.map, 'rail-review'))).not.toBeNull();
+  });
+
   it('resolves station landings on fresh and baked maps without changing placement', () => {
     for (const stop of service.stations) {
       const map = fieldMap(stop.map)!;
@@ -165,7 +217,44 @@ describe('regional passenger railway foundation', () => {
       expect(landing).toEqual(stop.map === meru.map ? { x: 24, y: 30 } : built.placed.find(({ poi }) => poi.id === stop.poi)?.at);
       expect(landing).toBeDefined();
       expect(railStationLanding(stop, restored)).toEqual(landing);
+      expect(railStationOn(restored)).toEqual({ id: stop.id, at: landing });
       expect(bakeWorld(restored)).toEqual(initial);
     }
+  });
+
+  it('leaves a walkable route from each station entrance to its coach door', () => {
+    for (const station of service.stations) {
+      const layout = stationLayout(station.id)!;
+      const ground = stationGround(layout);
+      const route = ground.path(ground.entrance, ground.boarding);
+      expect(route.at(-1)).toEqual(ground.boarding);
+      expect(ground.walkable({ x: ground.boarding.x, y: ground.boarding.y - 2 })).toBe(false);
+      for (const anchor of [ground.entrance, ground.boarding]) {
+        for (let i = 0; i < 4; i++) expect(ground.walkable({ x: anchor.x - 3 * i, y: anchor.y })).toBe(true);
+      }
+      for (const { base: [x, y, width, height] } of layout.props) {
+        expect(ground.walkable({ x: Math.floor((x + width / 2) / 8), y: Math.floor((y + height / 2) / 8) })).toBe(false);
+      }
+    }
+  });
+
+  it('quotes both dates relative to the current station day, including overnight waits', () => {
+    expect(railBoardingOptions(service, narmada, 17 * 60)[0])
+      .toMatchObject({ minute: 18 * 60, wait: 60, departureDay: 0, arrivalDay: 1 });
+    expect(railBoardingOptions(service, narmada, 21 * 60)[0])
+      .toMatchObject({ minute: 18 * 60, wait: 21 * 60, departureDay: 1, arrivalDay: 2 });
+    expect(railBoardingOptions(service, aravali, 6 * 60)[0])
+      .toMatchObject({ minute: 6 * 60, wait: 0, departureDay: 0, arrivalDay: 1 });
+  });
+
+  it('resolves a recruited member from the review snapshot’s saved appearance kit', () => {
+    const member = EXPEDITION_TRAINEES[0];
+    const natural = rangePeople(seed).find(({ profile }) => profile.key === member.id)!;
+    const kit = APPEARANCE_KITS.find(candidate => candidate.culture === 'harappan' &&
+      candidate.look.portraitId !== natural.look.portraitId)!;
+    const saved = rangePeople(seed, undefined, { [member.id]: kit.id }).find(({ profile }) => profile.key === member.id)!;
+    expect(saved.actor.name).toBe(natural.actor.name);
+    expect(saved.actor.art).toBe(kit.look.body);
+    expect(saved.look).toEqual(kit.look);
   });
 });

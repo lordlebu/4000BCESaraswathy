@@ -234,6 +234,7 @@ import {
 import { biomeFor, stepCostOn } from '../../content/species';
 import { worldFor } from '../../world/bake';
 import { poiAt, startTileFor, type FieldMapWorld } from '../../world/fieldMap';
+import { railStationOn } from '../../world/railStation';
 import { DEFAULT_FIELD_MAP, fieldMap } from '../../content/places';
 import { walkedRoad } from '../../content/travellers';
 import { wandererIdsOn } from '../../content/wanderers';
@@ -1074,7 +1075,8 @@ export class WorldScene extends Phaser.Scene {
     }
     EventBus.emitEvent('world-ready', {
       world: this.world,
-      places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at }))
+      places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at })),
+      railStation: railStationOn(this.built)
     });
     this.arriveAt(this.at);
     if (data.regional && arrival) EventBus.emitEvent('regional-arrival', {

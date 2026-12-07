@@ -189,3 +189,33 @@ are ready for a later carriage scene. The current player routes and narrated Som
 
 S4B must unlock passenger service only after the player completes The Three Pressings and the
 Soma completion entry is saved in the Field Diary. The unlock must survive reload.
+
+### Stage S4B.1 — Station access and boarding
+
+The saved **The Three Pressings** diary entry opens the station action at the loaded Rail-Head,
+University approach, and Meru foothill landing. The three station views reuse those entrances
+without editing the local maps. Walk the Phaser platforms with arrow keys, WASD, or click and
+tap on the ground. Footprints block the props and track bed. Prop foregrounds and the original
+party sprites are sorted by their ground contact, and recruited members use their saved looks.
+Meru's entrance is the east approach to the 12×5 reserve. The full train is viewed separately so
+the foothills platform can show only the nearest coach at its shared scale.
+
+Use `?rail=review&seed=<completed-journey-seed>` on the development server, then **Copy journey
+for review**. The copy requires the saved diary entry. It retains the existing party and
+uses separate keys for the journey and world bakes. Use **Review station** to inspect all three
+anchors. The review clock reads the saved journey elapsed time from a 06:00 origin. The posted
+departure, wait, and both calendar days are visible before boarding. Walk to the marked coach
+door to enable boarding.
+
+Plateau boarding starts at 18:00 toward Meru or 20:00 toward Aravali. The checkpoint starts at
+that departure, so the new party pays only its wait and keeps the same coach allocations across
+reload. The carriage review shows coach assignments. **Return to boarding platform** leaves
+the departure wait committed and clears just the railway checkpoint. Future regional travel,
+physical seats, passenger movement and onboard activities are separate work.
+
+Run `python tools/build-railway-art.py --check` to verify the approved station and train
+plates, ground-supported rail tile pair, and separate locomotive and coach cutouts. The tracked
+source sheet is the approved composition with the characters removed. The tiles and cutouts
+also assemble the exterior view. The ordinary browser suite runs the
+portrait boarding and reload scenario on Vite. The production-art browser scenario checks the
+saved unlock and station art without loading the review module.

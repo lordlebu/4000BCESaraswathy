@@ -1,7 +1,7 @@
 import occupations from '../../data/npc-occupations.json';
 import { tileHash } from '../world/rng';
 import { TWIN_MAP, twinWorldSeed } from '../world/twinGeneration';
-import { APPEARANCE_KITS, knownNpcKit, portraitDemographics, type GeneratedCulture } from './npcAppearance';
+import { APPEARANCE_KITS, knownNpcKit, portraitDemographics, type GeneratedCulture, type NpcAppearanceJournal } from './npcAppearance';
 import type { NpcLook } from './looks';
 
 type Wardrobe = { culture: GeneratedCulture; bodies: readonly string[] } | { culture: 'elamite'; look: NpcLook };
@@ -43,12 +43,12 @@ export function npcProfile(fieldMapId: string, seed: string, person: {
 
 /** Deal compatible portraits to the entire visible group, retaining any committed identities. */
 export function dealNpcRoster(
-  map: string, seed: string, briefs: readonly NpcBrief[], nearby: readonly string[] = []
+  map: string, seed: string, briefs: readonly NpcBrief[], nearby: readonly string[] = [], journal?: NpcAppearanceJournal
 ) {
   const placeSeed = map === TWIN_MAP ? twinWorldSeed(seed) : seed;
   const options = briefs.map((brief) => {
     if ('look' in brief) return { locked: brief.look, eligible: [brief.look] };
-    const remembered = knownNpcKit(map, seed, brief.id);
+    const remembered = knownNpcKit(map, seed, brief.id, journal);
     const near = (look: NpcLook) => Number(nearby.includes(look.portraitId));
     const hash = (id: string) => tileHash(placeSeed, 0, 0, `npc-look:${map}:${brief.id}:${id}`);
     const eligible = APPEARANCE_KITS

@@ -10,7 +10,7 @@ import { readNpcAppearances, type NpcAppearanceJournal } from './content/npcAppe
 import { readExpeditionParty, type ExpeditionParty } from './content/expeditionParty';
 import { readExpeditionRecord, type ExpeditionRecord, type SomaFog } from './content/somaExpedition';
 import { DAY_MS } from './game/dayNight';
-import { JOURNEY_VERSION, journeyStorageKey as key } from './storageKeys';
+import { JOURNEY_VERSION, journeyStorageKey as key, type StorageScope } from './storageKeys';
 
 /** The current journey and its cached ground share a storage lifecycle. */
 export const SAVE_VERSION = JOURNEY_VERSION;
@@ -255,23 +255,29 @@ function readNodes(value: unknown): Nodes {
   return out;
 }
 
-export function loadJourney(seed: string): Journey {
+export function loadJourney(seed: string, scope?: StorageScope): Journey {
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(key(seed));
+    raw = localStorage.getItem(key(seed, scope));
   } catch {
     // Private browsing and blocked storage both throw here. The game still plays; it just forgets.
     return empty();
   }
   if (!raw) return empty();
+  const journey = decodeJourney(raw);
+  if (journey) return journey;
+  clearJourney(seed, scope);
+  return empty();
+}
 
+/** Validate a snapshot without writing to its source storage. */
+export function decodeJourney(raw: string): Journey | undefined {
   try {
     const parsed = JSON.parse(raw) as Partial<Journey>;
     if (parsed.version !== SAVE_VERSION || !Array.isArray(parsed.discovered) ||
         !parsed.progress || !parsed.collection || !parsed.satchel || !parsed.nodesByMap ||
         !Number.isFinite(parsed.travelled) || parsed.travelled! < 0) {
-      localStorage.removeItem(key(seed));
-      return empty();
+      return;
     }
     const travelled = parsed.travelled!;
     const flags = readIds(parsed.flags);
@@ -307,16 +313,17 @@ export function loadJourney(seed: string): Journey {
       encounters: readEncounters(parsed.encounters)
     };
   } catch {
-    clearJourney(seed);
-    return empty();
+    return;
   }
 }
 
-export function saveJourney(seed: string, journey: Omit<Journey, 'version'>): void {
+export function saveJourney(seed: string, journey: Omit<Journey, 'version'>, scope?: StorageScope): boolean {
   try {
-    localStorage.setItem(key(seed), JSON.stringify({ ...journey, version: SAVE_VERSION }));
+    localStorage.setItem(key(seed, scope), JSON.stringify({ ...journey, version: SAVE_VERSION }));
+    return true;
   } catch {
     // The current session remains playable if storage is blocked or full.
+    return false;
   }
 }
 
@@ -340,9 +347,9 @@ export function hasBegun(journey: Journey): boolean {
   return journey.discovered.length > 0 || journey.travelled > 0;
 }
 
-export function clearJourney(seed: string): void {
+export function clearJourney(seed: string, scope?: StorageScope): void {
   try {
-    localStorage.removeItem(key(seed));
+    localStorage.removeItem(key(seed, scope));
   } catch {
     /* nothing to do */
   }

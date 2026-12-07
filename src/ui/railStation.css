@@ -1,0 +1,93 @@
+.rail-station {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 580px);
+  max-height: 90dvh;
+  overflow: auto;
+}
+
+.rail-station > * { flex-shrink: 0; }
+
+.rail-station :is(h1, h2, h3, p, ul) { margin: 0; }
+.rail-station header, .rail-departures, .rail-departure, .rail-coaches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.rail-station header, .rail-departure { justify-content: space-between; }
+.rail-departures { flex-direction: column; align-items: stretch; }
+.rail-station :is(.offer, select) { min-height: 44px; }
+.rail-station a.offer { display: inline-flex; align-items: center; }
+.rail-platform {
+  position: relative;
+  width: min(100%, 576px, 52dvh);
+  aspect-ratio: 288 / 271;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #695c48;
+}
+
+.rail-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.rail-surface canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+
+.rail-platform:focus-visible { outline: 2px solid var(--ink, #5e472d); }
+
+.rail-exterior {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 878 / 118;
+  background: #f6ebd7;
+}
+
+.rail-exterior > * {
+  position: absolute;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.rail-exterior .rail-track-bed {
+  inset: 56.78% 0 auto;
+  height: 33.9%;
+  background-size: 13.212% 100%;
+  background-repeat: repeat-x;
+}
+
+.rail-locomotive { width: 24.716%; left: 8.428%; top: 3.39%; }
+.rail-coach-first, .rail-coach-second { width: 30.068%; top: 9.322%; }
+.rail-coach-first { left: 32.915%; }
+.rail-coach-second { left: 62.642%; }
+
+.rail-review {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 12px;
+  overflow: auto;
+  background: #44362a;
+}
+
+.rail-review .rail-station { max-height: none; }
+.rail-coaches { align-items: stretch; }
+.rail-coaches section {
+  flex: 1 1 140px;
+  padding: 10px;
+  min-height: 90px;
+  background: #edddbf;
+  border: 1px solid #ccb38b;
+  border-radius: 4px;
+}

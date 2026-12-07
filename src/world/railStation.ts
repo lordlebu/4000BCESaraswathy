@@ -1,5 +1,6 @@
-import type { RailAnchor } from '../content/railJourneyState';
+import { MERU_RAIL_SERVICE, type RailAnchor } from '../content/railJourneyState';
 import { MERU_BASE_CAMP, MERU_MAP } from '../content/meru';
+import { railServiceRecord } from '../content/places';
 import type { FieldMapWorld } from './fieldMap';
 import { isWalkable } from './generate';
 import { MERU_STATION_RESERVE } from './meruFoothills';
@@ -24,4 +25,12 @@ export function railStationLanding(station: RailAnchor, built: FieldMapWorld): P
     Math.abs(placed.at.x - approach.x) + Math.abs(placed.at.y - approach.y) === 1 &&
     !built.placed.some(({ at }) => at.x === approach.x && (at.y === approach.y || at.y === entrance.y)) &&
     meruEdgeAllowed(ground, path) && meruEdgeAllowed(path, gate)) return entrance;
+}
+
+export function railStationOn(built: FieldMapWorld) {
+  for (const { id, anchor } of railServiceRecord(MERU_RAIL_SERVICE)?.stations ?? []) {
+    const station = { id, map: built.fieldMap.id, poi: anchor };
+    const at = railStationLanding(station, built);
+    if (at) return { id, at };
+  }
 }

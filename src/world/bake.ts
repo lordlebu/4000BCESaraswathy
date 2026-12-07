@@ -26,7 +26,7 @@ import { MERU_MAP } from '../content/meru';
 // of `Tile[][]` and a localStorage budget of roughly 5 MB.
 
 import { poisOn, type FieldMap, type PointOfInterest } from '../content/places';
-import { worldStorageKey as key } from '../storageKeys';
+import { worldStorageKey as key, type StorageScope } from '../storageKeys';
 import { THRESHOLDS, band } from './classify';
 import { buildFieldMap, type FieldMapWorld, type PlacedPoi } from './fieldMap';
 import { reserveMeruStation } from './meruFoothills';
@@ -339,16 +339,17 @@ export function rebake(built: FieldMapWorld): FieldMapWorld | null {
  * The only function the scene needs. Storage failing -- private browsing, a full quota, a corrupt
  * payload -- costs nothing but the guarantee: the world is generated exactly as it always was.
  */
-export function worldFor(fieldMap: FieldMap, seed: string): FieldMapWorld {
+export function worldFor(fieldMap: FieldMap, seed: string, scope?: StorageScope): FieldMapWorld {
+  const storageKey = key(seed, fieldMap.id, scope);
   try {
-    const raw = localStorage.getItem(key(seed, fieldMap.id));
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
       const baked = JSON.parse(raw) as BakedWorld;
       const restored = restoreWorld(baked, fieldMap);
       if (restored && restored.world.seed === (fieldMap.id === TWIN_MAP ? twinWorldSeed(seed) : seed)) {
         if (fieldMap.id === MERU_MAP && reserveMeruStation(restored.world)) {
           try {
-            localStorage.setItem(key(seed, fieldMap.id), JSON.stringify(bakeWorld(restored)));
+            localStorage.setItem(storageKey, JSON.stringify(bakeWorld(restored)));
           } catch {
             // The reserve remains clear if storage is unavailable.
           }
@@ -356,7 +357,7 @@ export function worldFor(fieldMap: FieldMap, seed: string): FieldMapWorld {
         if (restored.placed.length > baked.placed.length) {
           const range = restored.placed.find(({ poi }) => poi.id === ARCHERY_POI)!;
           try {
-            localStorage.setItem(key(seed, fieldMap.id), JSON.stringify({
+            localStorage.setItem(storageKey, JSON.stringify({
               ...baked, placed: [...baked.placed, [ARCHERY_POI, range.at.x, range.at.y]]
             }));
           } catch {
@@ -367,7 +368,7 @@ export function worldFor(fieldMap: FieldMap, seed: string): FieldMapWorld {
       }
       // Unreadable, or written under an older format. Drop it rather than leaving it to fail
       // every load from here on.
-      localStorage.removeItem(key(seed, fieldMap.id));
+      localStorage.removeItem(storageKey);
     }
   } catch {
     // Fall through and generate.
@@ -375,7 +376,7 @@ export function worldFor(fieldMap: FieldMap, seed: string): FieldMapWorld {
 
   const built = buildFieldMap(fieldMap, { seed });
   try {
-    localStorage.setItem(key(seed, fieldMap.id), JSON.stringify(bakeWorld(built)));
+    localStorage.setItem(storageKey, JSON.stringify(bakeWorld(built)));
   } catch {
     // A world that cannot be stored is still a world that can be walked.
   }

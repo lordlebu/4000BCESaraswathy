@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import { Fallback } from './ui/Fallback';
@@ -10,28 +10,36 @@ import './ui/notebook.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root — index.html and main.tsx have drifted apart.');
 
+const url = new URL(window.location.href);
+const railwayReview = import.meta.env.DEV && url.searchParams.get('rail') === 'review';
+
 // The boundary wraps everything, because a throw anywhere below it used to blank the page --
 // React unmounts the whole tree when a render fails and nothing was catching it. Outside
 // `StrictMode` so it also catches a fault during the double-render StrictMode performs in
 // development, which is exactly where a new bug shows up first.
 let reset = false;
 try {
-  reset = eraseRetiredStorage(window.localStorage);
+  if (!railwayReview) reset = eraseRetiredStorage(window.localStorage);
 } catch {
   // A browser can forbid storage access entirely.
 }
-const url = new URL(window.location.href);
 if (url.searchParams.has('twinGen')) {
   url.searchParams.delete('twinGen');
   window.history.replaceState(null, '', url);
 }
-createRoot(root).render(
-  <Fallback seed={seedFromUrl()}>
+const app = createRoot(root);
+if (railwayReview) {
+  const RailwayReview = lazy(() => import('./ui/RailwayReview'));
+  app.render(<StrictMode>
+    <Suspense fallback={<p role="status">Opening the railway review…</p>}><RailwayReview /></Suspense>
+  </StrictMode>);
+} else {
+  app.render(<Fallback seed={seedFromUrl()}>
     <StrictMode>
       <App resetNotice={reset} />
     </StrictMode>
-  </Fallback>
-);
+  </Fallback>);
+}
 
 // Installable, and playable again without a connection -- see `tools/service-worker.js` for what it
 // keeps and why. Production only: in development there is no `sw.js` to find, and a worker caching
