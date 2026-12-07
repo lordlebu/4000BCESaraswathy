@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { changeExpeditionParty } from '../content/expeditionParty';
 import { fieldMap } from '../content/places';
-import { railServiceUnlocked, type RailAnchor, type RailDirection } from '../content/railJourneyState';
+import { type RailAnchor, type RailDirection } from '../content/railJourneyState';
 import { beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, RAIL_DAWN_MINUTE, railProgress, railTimetable, railwayService,
   returnToBoardingPlatform } from '../content/railway';
 import { DAY_MS } from '../game/dayNight';
@@ -24,14 +24,13 @@ const sameAnchor = (one: RailAnchor, other: RailAnchor) =>
 const clockMinute = (journey: Journey) =>
   (RAIL_DAWN_MINUTE + Math.floor(journey.travelled / (DAY_MS / 1440))) % 1440;
 
-/** The review can explicitly copy a qualifying snapshot. All writes thereafter use the review key. */
+/** The review can explicitly copy a saved snapshot. All writes thereafter use the review key. */
 export default function RailwayReview() {
   const query = new URLSearchParams(window.location.search);
   const seed = query.get('seed')?.trim() || 'railway-review';
   const [selected, selectStation] = useState(query.get('station'));
   const [journey, setJourney] = useState(() => loadJourney(seed, scope));
   const [status, setStatus] = useState('');
-  const unlocked = railServiceUnlocked(journey.diaryEvents ?? []);
   const run = journey.railJourney;
   const stations = service?.stations ?? [];
   const station = (run ? stations.find(candidate => sameAnchor(candidate, run.lastStop)) ??
@@ -40,9 +39,9 @@ export default function RailwayReview() {
   const map = station ? fieldMap(station.map) : undefined;
   const [verifiedStation, verifyStation] = useState<string>();
   useEffect(() => {
-    const landing = unlocked && station && map && railStationLanding(station, worldFor(map, seed, scope));
+    const landing = station && map && railStationLanding(station, worldFor(map, seed, scope));
     verifyStation(landing && station ? station.id : undefined);
-  }, [unlocked, station, map, seed]);
+  }, [station, map, seed]);
   const landing = !!station && station.id === verifiedStation;
   const progress = run && railProgress(journey, DAY_MS);
   const boarded = run && progress && run.checkpoint === 0;
@@ -69,7 +68,7 @@ export default function RailwayReview() {
     try {
       const raw = localStorage.getItem(journeyStorageKey(seed));
       const saved = raw && decodeJourney(raw);
-      if (saved && railServiceUnlocked(saved.diaryEvents ?? [])) {
+      if (saved) {
         for (const stop of stations) {
           const bake = localStorage.getItem(worldStorageKey(seed, stop.map));
           const reviewKey = worldStorageKey(seed, stop.map, scope);
@@ -81,13 +80,13 @@ export default function RailwayReview() {
     } catch {
       // Review never repairs or erases the source save.
     }
-    setStatus('This journey needs the saved Three Pressings entry before it can be copied.');
+    setStatus('No valid saved journey was found for this seed.');
   }
 
   function board(direction: RailDirection) {
     if (!service || !station || !landing) return;
     const current = loadJourney(seed, scope);
-    if (!railServiceUnlocked(current.diaryEvents ?? []) || current.travelled !== journey.travelled || current.railJourney) {
+    if (current.travelled !== journey.travelled || current.railJourney) {
       setJourney(current);
       setStatus('The review save changed. Check the departure before boarding.');
       return;
@@ -129,10 +128,7 @@ export default function RailwayReview() {
     <section className="diary rail-station">
       <header><h1>{boarded ? 'Carriage review' : station?.name ?? 'Railway review'}</h1>
         <a className="offer" href={`?${new URLSearchParams({ seed })}`}>Leave review</a></header>
-      {!unlocked ? <>
-        <p>Passenger service requires the saved Three Pressings Field Diary entry.</p>
-        <button type="button" className="offer" onClick={copyJourney}>Copy journey for review</button>
-      </> : run ? <>
+      {run ? <>
         {boarded && timeline ? <>
           <p>Boarded at {station?.name} · {railTime(minute)}</p>
           <Suspense fallback={<p role="status">Opening the carriage…</p>}>
@@ -144,6 +140,7 @@ export default function RailwayReview() {
           <button type="button" className="offer" disabled={!landing} onClick={stepBack}>Recover to platform</button>
         </>}
       </> : <>
+        <button type="button" className="offer" onClick={copyJourney}>Copy journey for review</button>
         <label>Review station <select value={station?.id} onChange={event => changeStation(event.target.value)}>
           {stations.map(stop => <option key={stop.id} value={stop.id}>{stop.name}</option>)}
         </select></label>

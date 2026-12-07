@@ -4,7 +4,6 @@ import { EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionP
 import type { NpcAppearanceJournal } from '../content/npcAppearance';
 import { DAY_MS } from '../game/dayNight';
 import { loadJourney, saveJourney } from '../save';
-import { railServiceUnlocked } from '../content/railJourneyState';
 import { beginRailJourney, RAIL_DAWN_MINUTE, MERU_RAIL_SERVICE, railBoardingOptions, railwayService } from '../content/railway';
 import type { RailDirection } from '../content/railJourneyState';
 import { characterFor, CHARACTERS } from '../game/characters';
@@ -124,8 +123,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
     }
     const current = loadJourney(seed);
     const option = railBoardingOptions(service, station, minute).find(o => o.direction === direction);
-    if (!option || current.travelled !== travelled || current.fieldMapId !== station.map ||
-        !railServiceUnlocked(current.diaryEvents ?? [])) {
+    if (!option || current.travelled !== travelled || current.fieldMapId !== station.map) {
       setError('The departure changed. Reopen the station to check the timetable.');
       return;
     }

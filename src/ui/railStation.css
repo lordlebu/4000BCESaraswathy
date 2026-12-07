@@ -82,3 +82,10 @@
 }
 
 .rail-review .rail-station { max-height: none; }
+
+.rail-turnover { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.rail-turnover span { image-rendering: pixelated; background-repeat: no-repeat; }
+@media (prefers-reduced-motion: no-preference) {
+  .rail-turnover span { animation: rail-platform-step .45s ease-out; }
+  @keyframes rail-platform-step { from { opacity: 0; transform: translateX(-8px); } }
+}

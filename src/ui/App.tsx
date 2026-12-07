@@ -1,5 +1,4 @@
 import { somaVigilResume } from '../content/somaVigilState';
-import { railServiceUnlocked } from '../content/railJourneyState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
@@ -1289,13 +1288,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       ...(soma?.action ? [soma.action] : []),
       ...(soma?.orders ? [soma.orders] : []),
       ...(arrival && arrival.fieldMapId === fieldMapId && stationLanding.current?.at.x === arrival.at.x &&
-        stationLanding.current.at.y === arrival.at.y && railServiceUnlocked(diaryEvents) ? [{
+        stationLanding.current.at.y === arrival.at.y ? [{
         id: 'rail-station',
         label: 'Enter passenger station',
         mark: '🚂',
         blocked: null,
         onDo: () => {
-          if (railServiceUnlocked(loadJourney(seed).diaryEvents ?? [])) setStationOpen(stationLanding.current?.id);
+          setStationOpen(stationLanding.current?.id);
         }
       }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
@@ -1417,7 +1416,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.action, soma?.orders, diaryEvents
+    soma?.action, soma?.orders
   ]);
 
   /**

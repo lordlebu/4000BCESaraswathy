@@ -86,14 +86,9 @@ async function measureRailFrames(page: Page, label: string) {
   console.log(`Railway frame intervals (${label})`, value);
 }
 
-test('the saved pressings open the passenger station without replacing the local line', async ({ page }, info) => {
-  await seedJourney(page, 'rail-locked', {});
-  await seedJourney(page, 'rail-unlocked', { diaryEvents: [completion] });
+test('a new journey can enter the passenger station without replacing the local line', async ({ page }, info) => {
   const stationAction = page.getByRole('button', { name: 'Enter passenger station' });
-  await page.goto(aravali('rail-locked'));
-  await expect(page.locator('.place h2')).toHaveText('The Rail-Head', { timeout: 25_000 });
-  await expect(stationAction).toHaveCount(0);
-  await page.goto(aravali('rail-unlocked'));
+  await page.goto(aravali('rail-public'));
   await expect(page.locator('.place h2')).toHaveText('The Rail-Head', { timeout: 25_000 });
   await expect(page.getByRole('button', { name: 'Ride the line' })).toBeVisible();
   await stationAction.click();
@@ -200,7 +195,7 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       const seed = 'rail-review-party';
       const ordinary = journeyStorageKey(seed);
       const review = journeyStorageKey(seed, 'rail-review');
-      await seedJourney(page, 'rail-review-locked', { flags: ['soma:vigil-started'] });
+      await seedJourney(page, 'rail-review-pre-soma', { flags: ['soma:vigil-started'] });
       await seedJourney(page, seed, { diaryEvents: [completion], travelled: 13 * hour, characterId: 'mithra',
         activeExpedition: { kind: 'regional', id: 'meru-soma', phase: 'preparing', revision: 4,
           cargo: { item_prepared_food: 2 }, issued: true },
@@ -208,10 +203,9 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
           { id: 'field_map_twins:archery-trainee-1', duty: 'supplies' }, { id: 'field_map_twins:archery-trainee-2', duty: 'archery' }
         ] }, satchel: { item_water_skin: 1 } });
       const saved = (key: string) => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), key);
-      await page.goto(`/?rail=review&station=${foothills}&seed=rail-review-locked`);
+      await page.goto(`/?rail=review&station=${foothills}&seed=rail-review-pre-soma`);
       await page.getByRole('button', { name: 'Copy journey for review' }).tap();
-      await expect(page.getByRole('status')).toContainText('needs the saved Three Pressings');
-      await expect(page.getByRole('application')).toHaveCount(0);
+      await expect(page.getByRole('application')).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await page.goto(`/?rail=review&station=${plateau}&seed=${seed}`);
       const before = await saved(ordinary);
       await page.getByRole('button', { name: 'Copy journey for review' }).tap();
@@ -331,7 +325,7 @@ for (const touch of [false, true]) {
       const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
       const button = (name: string) => page.getByRole('button', { name, exact: true });
       const platformDoor = button('Step onto platform');
-      await seedJourney(page, seed, { characterId: 'guyuk', diaryEvents: [completion], satchel: { item_water_skin: 1 },
+      await seedJourney(page, seed, { characterId: 'guyuk', diaryEvents: [], satchel: { item_water_skin: 1 },
         ...(touch && {
           expeditionParty: { duties: { varuna: 'leadership', mithra: 'scouting' },
             recruits: [{ id: 'field_map_twins:archery-trainee-1', duty: 'supplies' }] },
@@ -356,6 +350,12 @@ for (const touch of [false, true]) {
       await expect(coach).toHaveAttribute('data-passengers', seatedIds('meru-coach-a'));
       expect(boarded.railJourney.manifest.filter((p: { id: string }) => !p.id.startsWith('rail-rider/')).map((p: { id: string }) => p.id)).toEqual(
         touch ? ['varuna', 'mithra', 'field_map_twins:archery-trainee-1'] : ['guyuk']);
+      if (!touch) {
+        await expect(coach).toHaveAttribute('data-walking-passenger', /\d+/, { timeout: 25_000 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await expect(coach).not.toHaveAttribute('data-walking-passenger', /\d+/);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+      }
       await page.screenshot({ path: info.outputPath('public-carriage.png') });
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
       await walkCoach(coach, 30, 7, touch);
@@ -367,6 +367,7 @@ for (const touch of [false, true]) {
       await walkCoach(b, 3, 8, touch);
       await button('Enter Coach A').click();
       await button('Continue to next stop').click();
+      await expect(page.getByRole('status')).toContainText('stepped off at Narmada');
       await walkCoach(coach, 16, 11, touch);
       await platformDoor.click();
       await page.reload();
@@ -375,14 +376,19 @@ for (const touch of [false, true]) {
       if (!touch) {
         await button('Reboard train').click();
         await button('Depart after the two-hour stop').click();
+        await expect(page.getByRole('status')).toContainText('boarded at Narmada');
         expect((await saved()).travelled).toBe(boarded.travelled + 12 * hour);
         await button('Continue to next stop').click();
         await platformDoor.click();
       }
       await page.getByRole('button', { name: /^Leave for / }).click();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
+      await page.reload();
+      await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       const landed = await saved();
       expect(landed.railJourney).toBeUndefined();
+      expect(landed.diaryEvents).toEqual(boarded.diaryEvents);
+      expect(landed.flags).toEqual(boarded.flags);
       expect(landed.characterId).toBe('guyuk');
       expect(landed.expeditionParty).toEqual(boarded.expeditionParty);
       expect(landed.activeExpedition).toEqual(boarded.activeExpedition);

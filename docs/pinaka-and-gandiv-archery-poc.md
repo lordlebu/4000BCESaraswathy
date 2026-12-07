@@ -187,12 +187,11 @@ future vendor. Pre-coach development checkpoints recover at their last verified 
 The station resolver uses existing map anchors and bakes. The route rules
 are ready for a later carriage scene. The current player routes and narrated Soma transfer remain in use.
 
-S4B must unlock passenger service only after the player completes The Three Pressings and the
-Soma completion entry is saved in the Field Diary. The unlock must survive reload.
+Owner ruling (S4D.2): public railway access is independent of Soma progression.
 
 ### Stage S4B.1 — Station access and boarding
 
-The saved **The Three Pressings** diary entry opens the station action at the loaded Rail-Head,
+The station action is available at the loaded Rail-Head,
 University approach, and Meru foothill landing. The three station views reuse those entrances
 without editing the local maps. Walk the Phaser platforms with arrow keys, WASD, or click and
 tap on the ground. Footprints block the props and track bed. Prop foregrounds and the original
@@ -200,8 +199,8 @@ party sprites are sorted by their ground contact, and recruited members use thei
 Meru's entrance is the east approach to the 12×5 reserve. The full train is viewed separately so
 the foothills platform can show only the nearest coach at its shared scale.
 
-Use `?rail=review&seed=<completed-journey-seed>` on the development server, then **Copy journey
-for review**. The copy requires the saved diary entry. It retains the existing party and
+Use `?rail=review&seed=<journey-seed>` on the development server, then **Copy journey
+for review**. The copy requires a valid ordinary save. It retains the existing party and
 uses separate keys for the journey and world bakes. Use **Review station** to inspect all three
 anchors. The review clock reads the saved journey elapsed time from a 06:00 origin. The posted
 departure, wait, and both calendar days are visible before boarding. Walk to the marked coach
@@ -260,7 +259,7 @@ saved railway clock, manifest, inventory and timetable intact.
 
 ### Stage S4C.2 — Public passenger travel
 
-After The Three Pressings, enter a passenger station and walk to the marked door.
+Enter a passenger station and walk to the marked door.
 Boarding commits the displayed wait. Walk between coaches or view the exterior for as long
 as desired. **Continue to next stop** commits the scheduled leg. At Narmada, Coach A’s
 platform door gives access to the platform. Reboard the same train for onward travel,
@@ -280,3 +279,11 @@ two riders leave at Narmada. New riders join at departure and may occupy their v
 The manifest saves each coach and zero-based place. Places follow the carriage furniture in
 layout order. Coach B’s final place is reserved on the outbound Narmada–Meru segment.
 Runs saved before S4D.1 finish with their existing manifest.
+
+### S4D.2 — Public access and living passengers
+
+Walk to a verified station and its coach door to board at any stage of the journey.
+Rail travel uses the public timetable independently of Soma objectives. In the visible
+coach, one seated rider at a time can step toward the aisle, pause and return. Party
+movement takes priority. Narmada arrivals and departures briefly show the passengers
+who changed at that checkpoint. Reduced motion keeps the seated figures still.

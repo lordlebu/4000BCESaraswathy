@@ -59,6 +59,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       return passenger.coachId === coach && at && art ? [{ id: passenger.id, at, art }] : [];
     });
     return {
+      passengerClearance: [layout.entry, layout.fromGangway, layout.gangway],
       seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: COACH_ZOOM, art: art[coach], props: layout.props,
       windowView: { url: landscapes, attach: scene => attachRailWindowView(scene, coach, () => latestFrame.current()) },
       ground: layout.ground,

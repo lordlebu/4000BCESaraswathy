@@ -6,8 +6,7 @@ import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
 import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVICE, railProgress,
   railBoardingOptions, railTimetable, railwayService, returnToBoardingPlatform, waitForRailDawn } from '../src/content/railway';
-import { MERU_COACH_A, MERU_COACH_B, railServiceUnlocked, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
-import { SOMA_VIGIL_ENTRY } from '../src/content/somaVigilState';
+import { MERU_COACH_A, MERU_COACH_B, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { vehicles } from '../src/content/vehicles';
 import { DAY_MS } from '../src/game/dayNight';
 import { loadJourney, saveJourney } from '../src/save';
@@ -16,7 +15,7 @@ import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
 import { railPartyCells, stationGround, stationLayout } from '../src/world/railStationLayout';
-import { canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
+import { passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
 import { railPreviewFrame, railPreviewJumps, railPreviewTimeline, readRailPreviewElapsed } from '../src/world/railPreview';
 
 const service = railwayService(MERU_RAIL_SERVICE)!;
@@ -288,11 +287,8 @@ describe('regional passenger railway foundation', () => {
     expect(returnToBoardingPlatform(arrived, runId, narmada, DAY_MS)).toBeUndefined();
   });
 
-  it('requires the saved completion entry and keeps review saves and world bakes isolated', () => {
+  it('keeps review saves and world bakes isolated', () => {
     const initial = loadJourney(seed);
-    expect(railServiceUnlocked([])).toBe(false);
-    expect(railServiceUnlocked([{ eventId: 'another-pressing' }])).toBe(false);
-    expect(railServiceUnlocked([{ eventId: SOMA_VIGIL_ENTRY }])).toBe(true);
     saveJourney(seed, { ...initial, travelled: hour });
     saveJourney(seed, { ...initial, travelled: 2 * hour }, 'rail-review');
     expect(loadJourney(seed, 'rail-review').travelled).toBe(2 * hour);
@@ -375,4 +371,21 @@ it.each(['outbound', 'returning'] as const)('keeps through places and fills vaca
   const vacant = original.filter(p => p.destination === narmada.id).map(placeKey);
   expect(joined.some(p => vacant.includes(placeKey(p)))).toBe(true);
   expect(new Set(onboard.map(placeKey)).size).toBe(onboard.length);
+});
+
+
+it('keeps carriage excursions on nearby floor cells clear of doors and gangways', () => {
+  for (const coach of [MERU_COACH_A, MERU_COACH_B] as const) {
+    const layout = coachLayout(coach);
+    const markers = [layout.entry, layout.fromGangway, layout.gangway];
+    let safePlaces = 0;
+    for (const seat of layout.places) {
+      const cell = passengerWaypoint(seat, layout.ground.walkable, markers);
+      if (!cell) continue; // The first dining place faces the gangway landing.
+      safePlaces++;
+      expect(layout.ground.walkable(cell)).toBe(true);
+      expect(markers).not.toContainEqual(cell);
+    }
+    expect(safePlaces).toBeGreaterThan(0);
+  }
 });
