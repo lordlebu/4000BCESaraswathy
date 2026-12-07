@@ -5,12 +5,13 @@ from io import BytesIO
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets/source/railway-stations.png"
 COACH_SOURCE = ROOT / "assets/source/railway-coach-interiors.png"
+LANDSCAPE_SOURCE = ROOT / "assets/source/railway-landscape-concepts.png"
 OUTPUT = ROOT / "assets/railway"
 CROPS = {
     "rail-head": (10, 10, 586, 552),
@@ -20,6 +21,9 @@ CROPS = {
 LAYOUTS = ROOT / "data/rail-station-layouts.json"
 COACH_LAYOUTS = ROOT / "data/rail-coach-layouts.json"
 COACH_SIZE = (264, 112)
+LANDSCAPE_WIDTH = 160
+LANDSCAPE_HEIGHT = 10
+STATION_HEADROOM = 26
 
 
 def native(sheet, bounds):
@@ -94,18 +98,69 @@ def coach_artwork(sheet):
         yield f"{name}-window-mask", panes
 
 
+def preview_platforms(sheet):
+    """Restore just the baked rolling-stock area using adjacent approved verge and track pixels."""
+    track = native(sheet, CROPS["rail-head"]).crop((0, 36, 116, 76))
+    for name, first in (("rail-head", 172), ("plateau", 184), ("foothills", 222)):
+        plate = native(sheet, CROPS[name])
+        width, height = plate.size
+        verge = ImageOps.mirror(plate.crop((2 * first - width, 0, first, 36)))
+        plate.paste(verge, (first, 0))
+        tiled = Image.new("RGB", (width, track.height))
+        for x in range(0, width, track.width):
+            tiled.paste(track, (x, 0))
+        plate.paste(tiled.crop((first, 0, width, track.height)), (first, 36))
+        result = Image.new("RGB", (width, height + STATION_HEADROOM))
+        result.paste(plate, (0, STATION_HEADROOM))
+        result.paste(ImageOps.flip(plate.crop((0, 0, width, STATION_HEADROOM))), (0, 0))
+        yield f"{name}-animation", result
+
+
+def landscape_artwork(sheet):
+    """Extract three narrow, mirrored bands per region and lighting palette."""
+    width, height = LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT
+    atlas = Image.new("RGBA", (2 * width, 18 * height))
+    for region, (top, bottom) in enumerate(((140, 289), (319, 479), (507, 664))):
+        daytime = sheet.crop((198, top, 827, bottom)).resize((width, height), Image.Resampling.NEAREST)
+        for light, (left, right) in enumerate(((198, 827), (854, 1515))):
+            view = sheet.crop((left, top, right, bottom)).resize((width, height), Image.Resampling.NEAREST)
+            far = view.crop((0, 0, width, 6)).resize((width, height), Image.Resampling.NEAREST)
+            # Keep skyline, dark grass and tree tips from the approved pixels. Full lower rows
+            # overlap, so movement of the upper planes cannot expose holes.
+            for depth in range(3):
+                layer = Image.new("RGBA", (width, height))
+                if depth == 0:
+                    layer.paste(far, (0, 0))
+                else:
+                    band = 5 if depth == 1 else 8
+                    layer.paste(view.crop((0, band, width, height)), (0, band))
+                    for x in range(width):
+                        for y in (band - 2, band - 1):
+                            r, g, b = daytime.getpixel((x, y))[:3]
+                            luminance = (r * 2 + g * 3 + b) / 6
+                            if luminance < (139 if depth == 1 else 113):
+                                rgb = view.getpixel((x, y))[:3]
+                                layer.putpixel((x, y), (*rgb, 255))
+                row = ((region * 2 + light) * 3 + depth) * height
+                atlas.paste(layer, (0, row))
+                atlas.paste(ImageOps.mirror(layer), (width, row))
+    yield "window-landscapes", atlas
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify committed runtime plates")
     check = parser.parse_args().check
-    with Image.open(SOURCE) as sheet, Image.open(COACH_SOURCE) as coaches:
+    with Image.open(SOURCE) as sheet, Image.open(COACH_SOURCE) as coaches, Image.open(LANDSCAPE_SOURCE) as landscapes:
         if sheet.size != (1774, 887):
             raise SystemExit(f"Unexpected railway source dimensions: {sheet.size}")
         if coaches.size != (1254, 1254):
             raise SystemExit(f"Unexpected coach source dimensions: {coaches.size}")
+        if landscapes.size != (1536, 1024):
+            raise SystemExit(f"Unexpected landscape source dimensions: {landscapes.size}")
         if not check:
             OUTPUT.mkdir(parents=True, exist_ok=True)
-        for name, plate in (*artwork(sheet), *coach_artwork(coaches)):
+        for name, plate in (*artwork(sheet), *coach_artwork(coaches), *preview_platforms(sheet), *landscape_artwork(landscapes)):
             target = OUTPUT / f"{name}.webp"
             if check:
                 with Image.open(target) as stored:

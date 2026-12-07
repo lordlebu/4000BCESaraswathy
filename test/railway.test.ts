@@ -17,6 +17,7 @@ import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
 import { railPartyCells, stationGround, stationLayout } from '../src/world/railStationLayout';
 import { canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
+import { railPreviewFrame, railPreviewJumps, railPreviewTimeline, readRailPreviewElapsed } from '../src/world/railPreview';
 
 const service = railwayService(MERU_RAIL_SERVICE)!;
 const [aravali, narmada, meru] = service.stations;
@@ -28,6 +29,45 @@ const passenger = (id: string, from: RailAnchor, to: RailAnchor, role: RailPasse
 const request = { runId, direction: 'outbound' as const, boarding: aravali, localMinute: 360, passengers: [] };
 
 afterEach(() => localStorage.clear());
+
+describe('review-only railway animation', () => {
+  const stations = service.stations.map(({ id }) => id);
+  const preview = (direction: 'outbound' | 'returning', origin: RailAnchor) =>
+    railPreviewTimeline(railTimetable(service, direction), stations, direction, origin.id)!;
+
+  it('runs both terminal schedules in 48 seconds and keeps Narmada still for four', () => {
+    const outbound = preview('outbound', aravali);
+    const returning = preview('returning', meru);
+    for (const [run, stopAt, terminal] of [[outbound, 20_000, meru], [returning, 24_000, aravali]] as const) {
+      expect(run.duration).toBe(48_000);
+      expect(railPreviewFrame(run, stopAt)).toMatchObject({ station: narmada.id, route: 1, platformOffset: 0 });
+      expect(railPreviewFrame(run, stopAt + 4_000)).toMatchObject({ phase: 'Station stop', route: 1, platformOffset: 0 });
+      expect(railPreviewFrame(run, stopAt + 4_001).phase).toBe('Departing');
+      expect(railPreviewFrame(run, 48_000)).toMatchObject({ station: terminal.id, phase: 'Arrived', minute: 1800 });
+    }
+    expect(railPreviewFrame(outbound, 1000).platformOffset).toBeGreaterThan(0);
+    expect(railPreviewFrame(returning, 1000).platformOffset).toBeLessThan(0);
+    expect(railPreviewFrame(outbound, 18_000).platformOffset).toBeLessThan(0);
+    expect(railPreviewFrame(returning, 22_000).platformOffset).toBeGreaterThan(0);
+    const positions = [0, 500, 1000, 1500].map(at => railPreviewFrame(outbound, at).route);
+    expect(positions[3]! - positions[2]!).toBeGreaterThan(positions[1]! - positions[0]!);
+  });
+
+  it('starts at the boarded Narmada departure and restores only a valid cursor for the same run', () => {
+    const outbound = preview('outbound', narmada);
+    const returning = preview('returning', narmada);
+    expect(outbound).toMatchObject({ duration: 24_000, firstMinute: 1080 });
+    expect(returning).toMatchObject({ duration: 20_000, firstMinute: 1200 });
+    expect(railPreviewFrame(returning, 0, true)).toMatchObject({ phase: 'Parked', route: 1, reduced: true });
+    expect(railPreviewJumps(returning).map(jump => jump.label)).toEqual(['Departure', 'Night', 'Dawn', 'Arrival']);
+    const saved = JSON.stringify({ runId, elapsed: 12_345 });
+    expect(railPreviewFrame(outbound, readRailPreviewElapsed(saved, runId, outbound.duration)))
+      .toEqual(railPreviewFrame(outbound, 12_345));
+    expect(readRailPreviewElapsed(saved, 'another-run', outbound.duration)).toBe(0);
+    expect(readRailPreviewElapsed('{', runId, outbound.duration)).toBe(0);
+    expect(readRailPreviewElapsed(saved, runId, 1_000)).toBe(0);
+  });
+});
 
 describe('parked coach interiors', () => {
   it('keeps twelve places per coach with clear aisles and a reachable vendor bay', () => {
