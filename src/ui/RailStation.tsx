@@ -1,3 +1,4 @@
+import { somaVigilResume } from '../content/somaVigilState';
 import { useMemo, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
@@ -135,7 +136,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
       setError('The departure changed. Reopen the station to check the timetable.');
       return;
     }
-    if (current.somaVigil && current.somaVigil.stage !== 'dusk') {
+    if (somaVigilResume(current.somaVigil)) {
       setError('The vigil is in progress. Resume it at the Quiet Atelier before departing.');
       return;
     }

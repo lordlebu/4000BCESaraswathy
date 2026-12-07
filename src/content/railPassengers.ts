@@ -1,6 +1,7 @@
 import { createRandom } from '../world/rng';
 import type { RailAnchor, RailPassenger } from './railJourneyState';
 
+export const RAIL_VENDOR = 'rail-vendor/narmada-meru';
 const prefix = 'rail-rider/';
 const sheets = ['traveller-pilgrim', 'traveller-carrier', 'traveller-adult-f', 'traveller-adult-m', 'traveller-elder-f'] as const;
 
@@ -9,6 +10,7 @@ export function isRailRider(id: string) {
 }
 
 export function passengerArt(id: string) {
+  if (id === RAIL_VENDOR) return 'traveller-carrier';
   if (!isRailRider(id)) return;
   return sheets[Math.floor(createRandom(id)() * sheets.length)];
 }

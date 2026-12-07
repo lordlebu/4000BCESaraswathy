@@ -327,3 +327,38 @@ Dining and rest effects await a durable passenger fatigue or meal effect support
 the existing systems. Camp meals currently require a camp, use expedition cargo and
 advance the clock. Vendor trade awaits approved stock and exchange terms. The existing
 reserved place remains available. Generated passenger conversation awaits authored text.
+
+### S4H — Railway passenger experience
+
+Manual travel saves the next checkpoint, then shows the travel scene. Skip or let the
+scene finish to reveal the station and its passenger exchange. Reload opens the saved
+checkpoint immediately. Reduced motion goes directly to the arrival. Walking riders
+follow the visible floor route with depth ordering past the party and fade at the door.
+
+Walk beside a bench, table, passenger or window to see its actions. Sitting moves the
+leader to an available physical place for the visit. Standing or walking returns the
+leader to the floor. Rest and window observations are voluntary. At a dining table the
+traveller can inspect food and a water skin in their personal satchel. The ordinary meal
+effect eases walking fatigue in the regional scene. The public train therefore offers
+inspection only. Expedition cargo stays with the expedition.
+
+New continental departures from Plateau toward Meru take a travelling vendor in Coach B,
+place 12. Approach the vendor for conversation. Through runs acquire the vendor when
+they depart Plateau. Historical manifests keep the assignment after terminal arrival.
+Seats, sightings and conversations do not add elapsed travel time.
+
+#### Decisions for owner review
+
+- Retain the current guard on **new public boarding** during a decoded dawn, noon or
+  recovery vigil. The vigil requires its saved clock to match its current pressing and
+  resumes at the Quiet Atelier. Before a vigil begins and after a completed dusk,
+  public boarding remains available independently of Soma progression.
+- To enable vendor transactions, supply the existing item IDs and quantities given and
+  received per exchange, plus the stock limit or repeat rule per run. The existing
+  priced-dialogue/gift system requires authored terms. The road line about twine and
+  salt supplies conversation only.
+- Optional railway-specific passenger lines for approval: “I get off at Plateau. Will
+  you be staying aboard?” (Plateau-bound rider) and “We have time to stretch our legs
+  while they take on water.” (through rider at Plateau). Current conversations reuse
+  the authored road greeting and packing advice, and can disclose the speaker’s
+  destination from the manifest.

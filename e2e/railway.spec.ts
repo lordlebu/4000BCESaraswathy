@@ -350,6 +350,7 @@ for (const touch of [false, true]) {
       await expect(board).toBeDisabled();
       if (touch) await walkToDoor(platform, railHead, true);
       else await button('Walk to coach door').click();
+      const manualStarted = Date.now();
       await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
@@ -370,15 +371,41 @@ for (const touch of [false, true]) {
       }
       await page.screenshot({ path: info.outputPath('public-carriage.png') });
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
+      await walkCoach(coach, 10, 9, touch);
+      await button('Sit on bench').click();
+      await button('Rest here').click();
+      await expect(page.getByText('You rest on the bench as the journey continues.')).toBeVisible();
+      await button('Stand up').click();
       await walkCoach(coach, 30, 7, touch);
       await button('Enter Coach B').click();
       await page.reload();
       const b = page.getByRole('application', { name: 'Coach B interior' });
       await expect(b).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));
+      await walkCoach(b, 9, 8, touch);
+      await button('Sit at dining table').click();
+      await button('Check personal provisions').click();
+      await expect(page.getByText('Water skin × 1')).toBeVisible();
+      await button('Look through window').click();
+      await button('Speak to fellow traveller').click();
+      await button('Ask about their destination').click();
+      await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      expect((await saved()).satchel).toEqual(boarded.satchel);
+      expect((await saved()).travelled).toBe(boarded.travelled);
+      await button('Stand up').click();
       await walkCoach(b, 3, 8, touch);
       await button('Enter Coach A').click();
+      if (touch) await page.emulateMedia({ reducedMotion: 'reduce' });
       await button('Continue to Plateau Station (+24h)').click();
+      const skipScene = button('Skip travel scene');
+      if (touch) await expect(skipScene).toHaveCount(0);
+      else {
+        await expect(skipScene).toBeVisible();
+        await expect(platformDoor).toHaveCount(0);
+        await expect(page.getByText(/stepped off at Narmada/)).toHaveCount(0);
+        expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
+        await skipScene.click();
+      }
       await expect(page.getByRole('status')).toContainText('stepped off at Narmada');
       await walkCoach(coach, 16, 11, touch);
       await platformDoor.click();
@@ -390,8 +417,11 @@ for (const touch of [false, true]) {
         await button('Depart Plateau Station (+2h)').click();
         await expect(page.getByRole('status')).toContainText('boarded at Narmada');
         expect((await saved()).travelled).toBe(boarded.travelled + 26 * hour);
+        expect((await saved()).railJourney.manifest.filter((p: { role: string }) => p.role === 'vendor'))
+          .toMatchObject([{ coachId: 'meru-coach-b', place: 11 }]);
         await page.reload();
         await button('Continue to Meru Foothills Station (+22h)').click({ timeout: 25_000 });
+        await expect(skipScene).toBeVisible();
         await page.reload();
         await expect(platformDoor).toBeEnabled({ timeout: 25_000 });
         expect((await saved()).travelled).toBe(boarded.travelled + 48 * hour);
@@ -401,6 +431,7 @@ for (const touch of [false, true]) {
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       await page.reload();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
+      const manualMs = Date.now() - manualStarted;
       const landed = await saved();
       expect(landed.railJourney).toBeUndefined();
       expect(landed.diaryEvents).toEqual(boarded.diaryEvents);
@@ -432,8 +463,10 @@ for (const touch of [false, true]) {
       const reverse = await saved();
       expect(reverse.railJourney.direction).toBe('returning');
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      const expressStarted = Date.now();
       await button(`Skip remaining journey to The Rail-Head (+${touch ? 24 : 48}h)`).click();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
+      console.log(`::notice title=Railway timing::${touch ? 'Portrait' : 'Desktop'} manual ${manualMs} ms including scripted exploration and reloads; express ${Date.now() - expressStarted} ms including regional load`);
       expect((await saved()).railArrival).toBe(railHead);
       expect((await saved()).travelled).toBe(reverse.travelled + (touch ? 24 : 48) * hour);
     });

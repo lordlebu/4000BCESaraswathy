@@ -1,5 +1,5 @@
 import layouts from '../../data/rail-coach-layouts.json';
-import { MERU_COACH_A, MERU_COACH_B, type MeruCoachId, type RailInteriorPosition } from '../content/railJourneyState';
+import { MERU_COACH_A, MERU_COACH_B, type MeruCoachId, type RailInteriorPosition, type RailPassengerAssignment } from '../content/railJourneyState';
 import { atStationCell, railWalkingGround, stationCell, stationPixel } from './railStationLayout';
 import type { Point } from './types';
 
@@ -31,6 +31,24 @@ export const coachLayout = (id: MeruCoachId) => {
     vendorBay: 'vendorBay' in data ? cell(data.vendorBay) : undefined
   };
 };
+
+/** Interactions are measured from a settled floor cell to the existing furniture anchors. */
+export function nearbyCoachPlaces(layout: ReturnType<typeof coachLayout>, coach: MeruCoachId, at: Point,
+  onboard: readonly RailPassengerAssignment[], leader: string, reserved: boolean) {
+  const pixel = stationPixel(at);
+  const occupants = onboard.filter(p => p.coachId === coach);
+  const nearby = layout.places.map((seat, index) => ({
+    index, distance: Math.hypot(seat.x - pixel.x, seat.y - pixel.y),
+    occupant: occupants.find(p => p.place === index)
+  })).filter(p => p.distance <= 28).sort((a, b) => a.distance - b.distance);
+  return {
+    seat: occupants.some(p => p.place === undefined) ? undefined : nearby.find(p =>
+      (!p.occupant || p.occupant.id === leader) && !(reserved && coach === MERU_COACH_B && p.index === 11))?.index,
+    neighbour: nearby.find(p => p.occupant && (p.occupant.role === 'vendor' || p.occupant.role === 'passenger') && p.occupant.id !== leader)?.occupant,
+    table: coach === MERU_COACH_B && nearby.some(p => p.index < 8),
+    window: pixel.y <= 72 && layout.windows.some(([left, , width]) => Math.abs(pixel.x - (left! + width! / 2)) <= 12)
+  };
+}
 
 export function restoreCoachPosition(runId: string, saved?: RailInteriorPosition): RailInteriorPosition {
   if (saved?.runId === runId && groundFor(saved.coachId).walkable(saved.at)) return saved;

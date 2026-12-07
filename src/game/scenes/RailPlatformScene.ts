@@ -23,6 +23,7 @@ export interface RailWalkingSpace {
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
+  sittingAt?: () => Point | undefined;
   passengerClearance?: readonly Point[];
   turnover?: { id: string; art: string; path: Point[]; start: number }[];
   seated?: readonly { id: string; art: string; at: Point }[];
@@ -129,8 +130,10 @@ export class RailPlatformScene extends Phaser.Scene {
           const from = walk.path[i]!, to = walk.path[i + 1]!;
           const x = Math.round(from.x + (to.x - from.x) * (step - i));
           const y = Math.round(from.y + (to.y - from.y) * (step - i));
-          const clear = this.figures.every(f => Math.hypot(f.sprite.x - x, f.sprite.y - y) >= 12);
-          actor.setVisible(t >= 0 && clear && !this.motion.matches).setPosition(x, y).setDepth(10 + y);
+          // Depth lets party members pass in front. Fade only at the threshold crossed by this rider.
+          const entrance = Math.min(1, Math.max(0, t * 9));
+          const exit = Math.min(1, Math.max(0, (1 - t) * 9));
+          actor.setVisible(!this.motion.matches).setAlpha(seat ? entrance : exit).setPosition(x, y).setDepth(10 + y - .1);
           actor.play(animFor(walk.art, facingFromStep(to.x - from.x, to.y - from.y, 'down'), 'walk').key, true);
         }, onComplete: () => { actor.destroy(); seat?.setVisible(true); }
       });
@@ -204,6 +207,10 @@ export class RailPlatformScene extends Phaser.Scene {
     const next = keyboard ? { x: leader.cell.x + keyboard.dx, y: leader.cell.y + keyboard.dy } : this.route.shift();
     const { ground, zoom } = this.config.space;
     if (!next || !ground.walkable(next)) {
+      if (this.config.space.sittingAt) {
+        const pose = this.config.space.sittingAt() ?? stationPixel(leader.cell);
+        if (leader.sprite.x !== pose.x || leader.sprite.y !== pose.y) this.drawFigure(leader, pose);
+      }
       for (const figure of this.figures) this.animate(figure, false);
       return;
     }

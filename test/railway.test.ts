@@ -16,7 +16,7 @@ import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
 import { railPartyCells, stationPixel, stationGround, stationLayout } from '../src/world/railStationLayout';
-import { passengerExitPath, passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
+import { nearbyCoachPlaces, passengerExitPath, passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
 import { railPreviewFrame, railPreviewJumps, railPreviewTimeline, readRailPreviewElapsed } from '../src/world/railPreview';
 
 const service = railwayService(MERU_RAIL_SERVICE, 2)!; // Legacy saves and the isolated review.
@@ -62,6 +62,33 @@ describe('continental public service', () => {
     expect(travelRailCheckpoints({ ...start, railJourney: { ...start.railJourney!, onPlatform: true } },
       runId, 0, seed, () => true, DAY_MS, true)).toBeUndefined();
     expect(railProgress({ ...start, railJourney: { ...start.railJourney!, serviceVersion: 99 } }, DAY_MS)).toBeUndefined();
+  });
+
+  it('boards one vendor in the reserved place only for the outbound continental segment', () => {
+    for (const direction of ['outbound', 'returning'] as const) {
+      for (const timetable of [continental, service]) {
+        const started = beginRailJourney({ travelled: 0 }, timetable, { ...request, passengerSeed: seed, direction, boarding: narmada }, DAY_MS)!;
+        const vendors = railProgress(started, DAY_MS)!.onboard.filter(p => p.role === 'vendor');
+        if (direction === 'outbound' && timetable === continental) {
+          expect(vendors).toMatchObject([{ boardAt: narmada.id, destination: meru.id, coachId: MERU_COACH_B, place: 11 }]);
+        } else expect(vendors).toEqual([]);
+        const arrived = travelRailCheckpoints(started, runId, 0, seed, () => true, DAY_MS)!;
+        expect(railProgress(arrived, DAY_MS)!.onboard).toEqual([]);
+        expect(arrived.railJourney!.manifest.filter(p => p.role === 'vendor')).toEqual(vendors);
+      }
+    }
+  });
+
+  it('offers nearby furniture and excludes occupied, reserved and unknown legacy places', () => {
+    const b = coachLayout(MERU_COACH_B);
+    const at = { x: 9, y: 8 };
+    const occupant = { ...passenger('local', narmada, meru), place: 2, coachId: MERU_COACH_B };
+    const nearby = nearbyCoachPlaces(b, MERU_COACH_B, at, [occupant], 'hero', true);
+    expect(nearby).toMatchObject({ table: true, window: true, neighbour: occupant });
+    expect(nearby.seat).toBeDefined();
+    expect(nearby.seat).not.toBe(2);
+    expect(nearbyCoachPlaces(b, MERU_COACH_B, at, [{ ...occupant, place: undefined }], 'hero', true).seat).toBeUndefined();
+    expect(nearbyCoachPlaces(b, MERU_COACH_B, { x: 22, y: 9 }, [], 'hero', true).seat).not.toBe(11);
   });
 
   it('routes Coach B turnover through the gangway and the Coach A platform door', () => {

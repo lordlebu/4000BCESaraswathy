@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MERU_COACH_A, MERU_COACH_B, type RailInteriorPosition, type RailJourney } from '../content/railJourneyState';
+import dialogue from '../../data/npc-dialogue.json';
+import { nameOf } from '../content/making';
+import { affording, count, type Satchel } from '../content/satchel';
+import type { Point } from '../world/types';
 import { passengerArt } from '../content/railPassengers';
 import { RailWalkingGame } from '../game/RailPlatformGame';
 import type { GameToUi } from '../game/EventBus';
 import type { RailWalkingSpace, StationMember } from '../game/scenes/RailPlatformScene';
 import { EXTERIOR_HEIGHT, EXTERIOR_WIDTH, startRailExterior } from '../game/railExteriorView';
-import { attachRailWindowView } from '../game/railWindowView';
+import { attachRailWindowView, railPreviewLight } from '../game/railWindowView';
 import { coachLayout, canLeaveCoach, COACH_HEIGHT, COACH_WIDTH, COACH_ZOOM,
-  crossCoachGangway, restoreCoachPosition, passengerExitPath } from '../world/railCoachLayout';
+  crossCoachGangway, restoreCoachPosition, passengerExitPath, nearbyCoachPlaces } from '../world/railCoachLayout';
 import { atStationCell } from '../world/railStationLayout';
 import { type RailPreviewFrame } from '../world/railPreview';
 import aGround from '../../assets/railway/coach-a.webp?no-inline';
@@ -41,16 +45,21 @@ export interface PassengerTurnover {
 }
 
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel, onboard, turnover }: {
+  outside, children, doorLabel, onboard, turnover, satchel }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
+  satchel?: Satchel;
   onboard?: RailJourney['manifest']; turnover?: PassengerTurnover;
   outside: boolean; children?: React.ReactNode; doorLabel: string;
 }) {
   const [entry, setEntry] = useState(() => restoreCoachPosition(run.runId, saved));
   const [arrivalSequence] = useState(turnover); // Only the freshly committed checkpoint animates.
   const [atMarker, setMarker] = useState<string>();
+  const [standing, setStanding] = useState<Point>();
+  const [sitting, setSitting] = useState<number>();
+  const [activity, setActivity] = useState('');
+  const seatPose = useRef<Point | undefined>(undefined);
   const [trouble, setTrouble] = useState('');
   const position = useRef(entry);
   const persisted = useRef(saved);
@@ -58,8 +67,10 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   latestFrame.current = getFrame;
   const coach = entry.coachId;
   const other = coach === MERU_COACH_A ? MERU_COACH_B : MERU_COACH_A;
+  const layout = useMemo(() => coachLayout(coach), [coach]);
+  const near = standing && onboard && nearbyCoachPlaces(layout, coach, standing, onboard, members[0]!.id, run.direction === 'outbound');
+  const neighbour = near?.neighbour;
   const space = useMemo<RailWalkingSpace>(() => {
-    const layout = coachLayout(coach);
     const seated = (onboard ?? []).flatMap(passenger => {
       const art = passengerArt(passenger.id);
       const at = passenger.place === undefined ? undefined : layout.places[passenger.place];
@@ -73,6 +84,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
         return path.length > 1 ? [{ id: p.id, art, start: arrivalSequence.start + index * 100,
           path: arrivalSequence.action === 'boarded' ? path.reverse() : path }] : [];
       }),
+      sittingAt: onboard ? () => seatPose.current : undefined,
       passengerClearance: [layout.entry, layout.fromGangway, layout.gangway],
       seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: COACH_ZOOM, art: art[coach], props: layout.props,
       windowView: { url: landscapes, attach: scene => attachRailWindowView(scene, coach, () => latestFrame.current()) },
@@ -81,7 +93,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
         ? [{ id: 'gangway', at: layout.gangway }, { id: 'platform', at: layout.entry }]
         : [{ id: 'gangway', at: layout.gangway }]
     };
-  }, [coach, onboard, arrivalSequence]);
+  }, [coach, layout, onboard, arrivalSequence]);
 
   function persist(next: RailInteriorPosition) {
     if (!persistPosition(next)) {
@@ -95,7 +107,13 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
 
   function walked({ at, settled, marker }: GameToUi['rail-platform-state']) {
     setMarker(marker);
-    if (!settled) return;
+    setStanding(settled ? at : undefined);
+    if (!settled) {
+      seatPose.current = undefined;
+      setSitting(undefined);
+      setActivity('');
+      return;
+    }
     const next = { runId: run.runId, coachId: coach, at };
     position.current = next;
     if (persisted.current?.coachId !== coach || !atStationCell(persisted.current.at, at)) persist(next);
@@ -109,11 +127,19 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     setEntry(next);
   }
 
+  function sit(place?: number) {
+    seatPose.current = place === undefined ? undefined : layout.places[place];
+    setSitting(place);
+    setActivity('');
+  }
+
   function leave() {
     if (canReturn && atMarker === 'platform' && canLeaveCoach(position.current) && persist(position.current)) onReturn();
   }
 
   useEffect(() => {
+    sit(undefined);
+    setStanding(undefined);
     setEntry(position.current);
     setMarker(undefined);
   }, [outside]);
@@ -123,12 +149,35 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     {outside ? <RailExterior frameAt={getFrame} /> : <>
       <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`}
         members={members} onWalk={walked} />
-      <p id="rail-coach-controls">Click or tap the floor to walk. Use arrow keys or WASD when the map has focus.</p>
+      <p id="rail-coach-controls">Click or tap the floor to walk. Use arrow keys or WASD when the map has focus.{onboard && ' Walk beside furniture or a passenger to interact.'}</p>
       <div className="rail-coach-actions">
         <button type="button" className="offer" disabled={atMarker !== 'gangway'} onClick={cross}>Enter {title[other]}</button>
         {coach === MERU_COACH_A && <button type="button" className="offer"
           disabled={!canReturn || atMarker !== 'platform'} onClick={leave}>{doorLabel}</button>}
       </div>
+      {near && <div className="rail-coach-actions" aria-label="Nearby in the carriage">
+        {sitting !== undefined ? <>
+          <button className="offer" onClick={() => sit()}>Stand up</button>
+          {coach === MERU_COACH_A && <button className="offer" onClick={() => setActivity('You rest on the bench as the journey continues.')}>Rest here</button>}
+        </> : near.seat !== undefined && <button className="offer" onClick={() => sit(near.seat)}>
+          {coach === MERU_COACH_A ? 'Sit on bench' : near.seat < 8 ? 'Sit at dining table' : 'Take communal seat'}</button>}
+        {near.window && <button className="offer" onClick={() => {
+          const view = getFrame();
+          setActivity(canReturn ? `From the window you can see ${stationNames[run.lastStop.id]}.` :
+            `The landscape passes in the ${railPreviewLight(view.minute).sky.label} light on the line from ${stationNames[run.lastStop.id]}.`);
+        }}>Look through window</button>}
+        {near.table && satchel && <button className="offer" onClick={() => {
+          const provisions = [...new Set([...affording(satchel, 'eat'), ...(count(satchel, 'item_water_skin') ? ['item_water_skin'] : [])])];
+          setActivity(provisions.length ? provisions.map(id => `${nameOf(id)} × ${count(satchel, id)}`).join(' · ') : 'Your satchel holds no provisions.');
+        }}>Check personal provisions</button>}
+        {neighbour && <button className="offer" onClick={() => setActivity('conversation')}>
+          {neighbour.role === 'vendor' ? 'Speak to travelling vendor' : 'Speak to fellow traveller'}</button>}
+      </div>}
+      {activity && (activity === 'conversation' && neighbour ? <div>
+        <p>{dialogue.lines.find(line => line.id === 'first-road-greeting')!.text}</p>
+        <button className="offer" onClick={() => setActivity(`Your fellow traveller is bound for ${stationNames[neighbour.destination]}.`)}>Ask about their destination</button>
+        <button className="offer" onClick={() => setActivity(dialogue.lines.find(line => line.id === 'exchange')!.text)}>Ask about travelling light</button>
+      </div> : <p>{activity}</p>)}
       <details>
         <summary>Coach assignments</summary>
         <ul>{members.map(({ id, name }) => {

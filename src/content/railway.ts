@@ -1,5 +1,5 @@
 import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from './expeditionParty';
-import { isRailRider, stationPassengers } from './railPassengers';
+import { isRailRider, RAIL_VENDOR, stationPassengers } from './railPassengers';
 import { vehicles } from './making';
 import { fieldMap, poi, railServiceRecord } from './places';
 import { MERU_RAIL_SERVICE, type RailAnchor, type RailDirection, type RailJourney, type RailPassenger,
@@ -185,6 +185,15 @@ function assignCoaches(service: RailService, direction: RailDirection, manifest:
   return [...manifest, ...newAssignments];
 }
 
+function publicBoarders(service: RailService, direction: RailDirection, station: RailAnchor, seed: string, runId: string) {
+  const riders = stationPassengers(seed, runId, stationsFor(service, direction), station);
+  const vendor = service.profile.outboundVendor;
+  if (service.profile.version === 3 && direction === 'outbound' && station.id === vendor?.from) {
+    riders.push({ id: RAIL_VENDOR, role: 'vendor', boardAt: station.id, destination: vendor.to });
+  }
+  return riders;
+}
+
 /** The same patch supplies the journey writer with the committed clock and cursor. */
 export interface RailSave {
   travelled: number;
@@ -209,8 +218,7 @@ export function beginRailJourney(save: RailSave, service: RailService, request: 
   const members = request.expedition ? [...EXPEDITION_WALKERS, ...request.expedition.party.recruits.map(recruit => recruit.id)] : [];
   if (members.length > 4 || (request.expedition && !request.expedition.id)) return;
   const party = members.map(id => ({ id, role: 'party' as const, boardAt: origin.id, destination: destination.id }));
-  const riders = request.passengerSeed === undefined ? [] : stationPassengers(request.passengerSeed, request.runId,
-    stationsFor(service, request.direction), origin);
+  const riders = request.passengerSeed === undefined ? [] : publicBoarders(service, request.direction, origin, request.passengerSeed, request.runId);
   const manifest = assignCoaches(service, request.direction, [], [...party, ...request.passengers, ...riders]);
   if (!manifest || !Number.isSafeInteger(departure)) return;
   return { travelled: departure, railJourney: { serviceId: service.id, serviceVersion: service.profile.version,
@@ -256,7 +264,7 @@ export function advanceRailJourney(save: RailSave, request: {
   if (!progress || !next) return;
   const riders = next.event === 'departure' && request.passengerSeed !== undefined &&
     journey.manifest.some(p => isRailRider(p.id))
-    ? stationPassengers(request.passengerSeed, journey.runId, stationsFor(progress.service, journey.direction), next.station) : [];
+    ? publicBoarders(progress.service, journey.direction, next.station, request.passengerSeed, journey.runId) : [];
   const boarding = [...(request.boarding ?? []), ...riders];
   if (next.event === 'arrival') {
     if (!request.arrival || !sameStation(request.arrival, next.station) || boarding.length) return;
