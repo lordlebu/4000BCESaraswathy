@@ -9,7 +9,7 @@ import { passengerTrainArt } from '../game/railStationArt';
 import type { StationMember } from '../game/scenes/RailPlatformScene';
 import { stationLayout } from '../world/railStationLayout';
 import { Modal } from './Modal';
-import { RailPlatformGame } from './RailPlatformGame';
+import { RailPlatformGame } from '../game/RailPlatformGame';
 import './railStation.css';
 
 type Service = NonNullable<ReturnType<typeof railwayService>>;

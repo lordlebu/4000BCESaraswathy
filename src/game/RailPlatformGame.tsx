@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import Phaser from 'phaser';
-import { EventBus, type GameToUi } from '../game/EventBus';
-import { RailPlatformScene, type StationMember } from '../game/scenes/RailPlatformScene';
+import { EventBus, type GameToUi } from './EventBus';
+import { RailPlatformScene, type StationMember } from './scenes/RailPlatformScene';
 import { STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 
 export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding }: {
