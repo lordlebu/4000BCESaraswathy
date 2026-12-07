@@ -130,7 +130,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
       return;
     }
     const party = current.expeditionParty;
-    const patch = beginRailJourney(current, service, { runId: crypto.randomUUID(), direction, boarding: station,
+    const patch = beginRailJourney(current, service, { passengerSeed: seed, runId: crypto.randomUUID(), direction, boarding: station,
       localMinute: minute, expedition: party ? { id: current.activeExpedition?.id ?? 'passenger-party', party } : undefined,
       passengers: party ? [] : [{ role: 'passenger', id: character, boardAt: station.id, destination: option.destination.id }]
     }, DAY_MS);

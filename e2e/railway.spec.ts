@@ -348,7 +348,13 @@ for (const touch of [false, true]) {
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       const boarded = await saved();
-      expect(boarded.railJourney.manifest.map((p: { id: string }) => p.id)).toEqual(
+      const seatedIds = (coachId: string) => boarded.railJourney.manifest
+        .filter((p: { id: string; coachId: string }) => p.id.startsWith('rail-rider/') && p.coachId === coachId)
+        .map((p: { id: string }) => p.id).join('|');
+      expect(seatedIds('meru-coach-a')).toBeTruthy();
+      expect(seatedIds('meru-coach-b')).toBeTruthy();
+      await expect(coach).toHaveAttribute('data-passengers', seatedIds('meru-coach-a'));
+      expect(boarded.railJourney.manifest.filter((p: { id: string }) => !p.id.startsWith('rail-rider/')).map((p: { id: string }) => p.id)).toEqual(
         touch ? ['varuna', 'mithra', 'field_map_twins:archery-trainee-1'] : ['guyuk']);
       await page.screenshot({ path: info.outputPath('public-carriage.png') });
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
@@ -357,6 +363,7 @@ for (const touch of [false, true]) {
       await page.reload();
       const b = page.getByRole('application', { name: 'Coach B interior' });
       await expect(b).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
+      await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));
       await walkCoach(b, 3, 8, touch);
       await button('Enter Coach A').click();
       await button('Continue to next stop').click();

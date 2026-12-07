@@ -271,3 +271,12 @@ Reload resumes the saved checkpoint, coach position or platform visit. If a save
 cannot resume, **Recover to station** checks its last station and then its origin
 against the regional bake before clearing the run. The review playback controls remain
 available in the isolated development review.
+
+### Stage S4D.1 — Passenger places
+
+New public runs board four to six local passengers at each boarding station. Their identities
+and existing sprite appearances derive from the world seed, run and station. On a full route
+two riders leave at Narmada. New riders join at departure and may occupy their vacated places.
+The manifest saves each coach and zero-based place. Places follow the carriage furniture in
+layout order. Coach B’s final place is reserved on the outbound Narmada–Meru segment.
+Runs saved before S4D.1 finish with their existing manifest.

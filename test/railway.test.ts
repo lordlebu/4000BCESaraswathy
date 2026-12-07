@@ -175,7 +175,7 @@ describe('regional passenger railway foundation', () => {
       boarding: [vendor, { ...vendor, id: 'second-vendor' }] }, DAY_MS)).toBeUndefined();
     const away = advanceRailJourney(atStop, { runId, checkpoint: 1, boarding: [...boarding, vendor] }, DAY_MS)!;
     expect(railProgress(away, DAY_MS)?.onboard).toHaveLength(24);
-    expect(railProgress(away, DAY_MS)?.onboard.at(-1)).toEqual({ ...vendor, coachId: 'meru-coach-b' });
+    expect(railProgress(away, DAY_MS)?.onboard.at(-1)).toEqual({ ...vendor, coachId: 'meru-coach-b', place: 11 });
     const wrongCoach = { ...away, railJourney: { ...away.railJourney!, manifest: away.railJourney!.manifest.map(p =>
       p.id === vendor.id ? { ...p, coachId: 'meru-coach-a' } : p) } };
     expect(railProgress(wrongCoach, DAY_MS)).toBeUndefined();
@@ -352,4 +352,27 @@ describe('regional passenger railway foundation', () => {
     expect(saved.actor.art).toBe(kit.look.body);
     expect(saved.look).toEqual(kit.look);
   });
+});
+
+
+it.each(['outbound', 'returning'] as const)('keeps through places and fills vacated places going %s', direction => {
+  const boarding = direction === 'outbound' ? aravali : meru;
+  const options = { ...request, direction, boarding, passengerSeed: seed };
+  const started = beginRailJourney({ travelled: 0 }, service, options, DAY_MS)!;
+  expect(beginRailJourney({ travelled: 0 }, service, options, DAY_MS)).toEqual(started);
+  const original = started.railJourney!.manifest;
+  const placeKey = (p: typeof original[number]) => [p.coachId, p.place].join('/');
+  expect(new Set(original.map(p => p.coachId)).size).toBe(2);
+  expect(new Set(original.map(placeKey)).size).toBe(original.length);
+  const arrived = advanceRailJourney(started, { runId, checkpoint: 0, arrival: narmada }, DAY_MS)!;
+  saveJourney(seed, { ...loadJourney(seed), ...arrived });
+  const through = railProgress(loadJourney(seed), DAY_MS)!.onboard;
+  expect(through).toEqual(original.filter(p => p.destination !== narmada.id));
+  const left = advanceRailJourney(loadJourney(seed), { runId, checkpoint: 1, passengerSeed: seed }, DAY_MS)!;
+  const onboard = railProgress(left, DAY_MS)!.onboard;
+  expect(onboard.filter(p => p.boardAt !== narmada.id)).toEqual(through);
+  const joined = onboard.filter(p => p.boardAt === narmada.id);
+  const vacant = original.filter(p => p.destination === narmada.id).map(placeKey);
+  expect(joined.some(p => vacant.includes(placeKey(p)))).toBe(true);
+  expect(new Set(onboard.map(placeKey)).size).toBe(onboard.length);
 });
