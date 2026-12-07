@@ -979,7 +979,10 @@ export class WorldScene extends Phaser.Scene {
     const gate = rangeGateForMap(this.built.fieldMap.id);
     const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
-    this.at = arrival?.at ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
+    const railStation = railStationOn(this.built);
+    const savedStation = loadJourney(data.seed).railArrival;
+    const railAt = railStation && railStation.id === savedStation ? railStation.at : undefined;
+    this.at = railAt ?? arrival?.at ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.
@@ -1076,7 +1079,7 @@ export class WorldScene extends Phaser.Scene {
     EventBus.emitEvent('world-ready', {
       world: this.world,
       places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at })),
-      railStation: railStationOn(this.built)
+      railStation
     });
     this.arriveAt(this.at);
     if (data.regional && arrival) EventBus.emitEvent('regional-arrival', {

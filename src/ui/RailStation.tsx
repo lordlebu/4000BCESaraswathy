@@ -2,9 +2,12 @@ import { useMemo, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import type { NpcAppearanceJournal } from '../content/npcAppearance';
-import { MERU_RAIL_SERVICE, railBoardingOptions, railwayService } from '../content/railway';
+import { DAY_MS } from '../game/dayNight';
+import { loadJourney, saveJourney } from '../save';
+import { railServiceUnlocked } from '../content/railJourneyState';
+import { beginRailJourney, RAIL_DAWN_MINUTE, MERU_RAIL_SERVICE, railBoardingOptions, railwayService } from '../content/railway';
 import type { RailDirection } from '../content/railJourneyState';
-import { CHARACTERS } from '../game/characters';
+import { characterFor, CHARACTERS } from '../game/characters';
 import { passengerTrainArt } from '../game/railStationArt';
 import type { StationMember } from '../game/scenes/RailPlatformScene';
 import { stationLayout } from '../world/railStationLayout';
@@ -29,6 +32,12 @@ export function railStationParty(seed: string, character: string | undefined, pa
   return members;
 }
 
+export function publicRailMembers(seed: string, character: string | undefined, party?: ExpeditionParty, journal?: NpcAppearanceJournal) {
+  if (party) return railStationParty(seed, character, party, journal);
+  const lead = characterFor(character);
+  return [{ id: lead.key, art: lead.key, name: lead.name }];
+}
+
 export function railTime(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
@@ -49,13 +58,14 @@ function TrainExterior() {
   </div>;
 }
 
-export function RailPlatform({ service, station, members, minute, onBoard, boardedHere = false }: {
+export function RailPlatform({ service, station, members, minute, onBoard, onReboard, boardedHere = false }: {
   service: Service;
   station: Station;
   members: readonly StationMember[];
   minute?: number;
   onBoard?: (direction: RailDirection) => void;
   boardedHere?: boolean;
+  onReboard?: () => void;
 }) {
   const [atBoarding, setAtBoarding] = useState(false);
   const [trainOpen, showTrain] = useState(false);
@@ -68,7 +78,8 @@ export function RailPlatform({ service, station, members, minute, onBoard, board
     <p id="rail-platform-controls">Click or tap the ground to walk. Use arrow keys or WASD when the map has focus.</p>
     <section className="rail-departures" aria-label="Departures">
       {onBoard && <p>Party · {members.map(({ name }) => name).join(', ')}</p>}
-      {options.map(option => {
+      {onReboard && <button className="offer" disabled={!atBoarding} onClick={onReboard}>Reboard train</button>}
+      {!onReboard && options.map(option => {
         const destination = service.stations.find(stop => stop.id === option.destination.id)!;
         const arrival = option.minute + option.duration;
         return <div className="rail-departure" key={option.direction}>
@@ -89,7 +100,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, board
   </>;
 }
 
-export default function RailStation({ id, seed, character, party, journal, onClose, reviewHref }: {
+export default function RailStation({ id, seed, character, party, journal, onClose, reviewHref, travelled, beforeBoard, onBoarded }: {
   id: string;
   seed: string;
   character: string;
@@ -97,16 +108,41 @@ export default function RailStation({ id, seed, character, party, journal, onClo
   journal: NpcAppearanceJournal;
   onClose: () => void;
   reviewHref?: string;
+  travelled: number;
+  beforeBoard: () => boolean;
+  onBoarded: () => void;
 }) {
   const service = railwayService(MERU_RAIL_SERVICE);
   const station = service?.stations.find(stop => stop.id === id);
-  const members = useMemo(() => railStationParty(seed, character, party, journal), [seed, character, party, journal]);
+  const members = useMemo(() => publicRailMembers(seed, character, party, journal), [seed, character, party, journal]);
+  const [error, setError] = useState('');
+  const minute = (RAIL_DAWN_MINUTE + Math.floor(travelled / (DAY_MS / 1440))) % 1440;
+  function board(direction: RailDirection) {
+    if (!service || !station || !beforeBoard()) {
+      setError('The current journey could not be saved.');
+      return;
+    }
+    const current = loadJourney(seed);
+    const option = railBoardingOptions(service, station, minute).find(o => o.direction === direction);
+    if (!option || current.travelled !== travelled || current.fieldMapId !== station.map ||
+        !railServiceUnlocked(current.diaryEvents ?? [])) {
+      setError('The departure changed. Reopen the station to check the timetable.');
+      return;
+    }
+    const party = current.expeditionParty;
+    const patch = beginRailJourney(current, service, { runId: crypto.randomUUID(), direction, boarding: station,
+      localMinute: minute, expedition: party ? { id: current.activeExpedition?.id ?? 'passenger-party', party } : undefined,
+      passengers: party ? [] : [{ role: 'passenger', id: character, boardAt: station.id, destination: option.destination.id }]
+    }, DAY_MS);
+    if (patch && saveJourney(seed, { ...current, ...patch, railArrival: undefined })) onBoarded();
+    else setError('The whole party could not board this departure.');
+  }
   return <Modal open label={station?.name ?? 'Passenger station'} onClose={onClose}>
     <section className="diary rail-station">
       <header><h2>{station?.name ?? 'Passenger station'}</h2>
         <button type="button" className="offer" onClick={onClose}>Leave station</button></header>
-      {station && service && <RailPlatform service={service} station={station} members={members} />}
-      <p>Timetable preview</p>
+      {station && service && <RailPlatform service={service} station={station} members={members} minute={minute} onBoard={board} />}
+      {error && <p role="status">{error}</p>}
       {reviewHref && <a href={reviewHref} className="offer">Open boarding review</a>}
     </section>
   </Modal>;

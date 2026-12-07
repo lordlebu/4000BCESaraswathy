@@ -244,7 +244,7 @@ export function leaveRailJourney(save: RailSave, runId: string, canLand: (anchor
   const journey = save.railJourney;
   if (!journey || journey.runId !== runId) return;
   const progress = railProgress(save, dayMs);
-  if (!recover && (!progress || progress.next)) return;
+  if (!recover && (!progress || progress.current.event !== 'arrival')) return;
   const arrival = [journey.lastStop, ...(recover ? [journey.origin] : [])].find(canLand);
   if (arrival) return { travelled: save.travelled, railJourney: undefined, arrival };
 }

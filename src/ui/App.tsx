@@ -195,6 +195,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const initialJourney = useRef(loadJourney(seedFromUrl()));
   const [archeryOpen, setArcheryOpen] = useState(false);
   const [stationOpen, setStationOpen] = useState<string>();
+  const leavingForTrain = useRef(false);
+  const railArrival = useRef(initialJourney.current.railArrival);
   const stationLanding = useRef<GameToUi['world-ready']['railStation']>(undefined);
   useEffect(() => {
     if (!stationOpen) return;
@@ -206,7 +208,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const activeExpedition = useRef<ExpeditionRecord | undefined>(initialJourney.current.activeExpedition);
   const [party, setParty] = useState(expedition.current);
   const returnToArchery = useRef(initialJourney.current.returnToArcheryEntrance);
-  const flushJourney = useRef<() => void>(() => {});
+  const flushJourney = useRef<() => boolean>(() => false);
   /** Where this map's places landed, from the scene's `world-ready`. See `settling`. */
   const fieldPlaced = useRef<{ poiId: string; at: { x: number; y: number } }[]>([]);
   // Every stranger an event has introduced the player to. Up here rather than with the other event
@@ -354,7 +356,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
    */
   const [atTheDoor, setAtTheDoor] = useState(() => {
     const asked = new URLSearchParams(window.location.search).get('door');
-    if (asked === 'open') return false;
+    if (railArrival.current || asked === 'open') return false;
     if (asked === 'shut') return true;
     return !navigator.webdriver;
   });
@@ -455,9 +457,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Read once, so the scene and React boot on the same map even if the address changes later.
   const somaVigil = useRef(initialJourney.current.somaVigil);
   const railJourney = useRef(initialJourney.current.railJourney);
-  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
+  const bootSoma = useRef(railArrival.current || meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     somaResumePlace(initialJourney.current.activeExpedition));
-  const bootFieldMap = useRef(bootSoma.current?.map ?? fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const bootFieldMap = useRef((railArrival.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
   const committedMap = useRef(bootFieldMap.current);
   const setFieldMapId = useCallback((map: string) => { committedMap.current = map; setFieldMap(map); }, []);
@@ -576,6 +578,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setWorld(next);
     };
     const onTileEntered = (payload: Arrival) => {
+      if (railArrival.current && stationLanding.current &&
+        (payload.at.x !== stationLanding.current.at.x || payload.at.y !== stationLanding.current.at.y)) railArrival.current = undefined;
       setArrival(payload);
       setMemory('');
       if (!somaInFlight.current) travelledRef.current = payload.travelled;
@@ -663,8 +667,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const savedDiaryEvents = useRef(diaryEvents);
   useEffect(() => {
     const flush = () => {
-      if (latest.current.journeyEpoch !== journeyEpoch) return;
-      saveJourney(seed, {
+      if (leavingForTrain.current || latest.current.journeyEpoch !== journeyEpoch) return false;
+      return saveJourney(seed, {
         characterId,
         discovered: discovered.current,
         collection,
@@ -676,6 +680,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         somaFog: somaFog.current,
         somaVigil: somaVigil.current,
         railJourney: railJourney.current,
+        railArrival: railArrival.current,
         returnToArcheryEntrance: returnToArchery.current,
         expeditionParty: expedition.current,
         activeExpedition: activeExpedition.current,
@@ -835,6 +840,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     somaFog.current = loaded.somaFog;
     somaVigil.current = loaded.somaVigil;
     railJourney.current = loaded.railJourney;
+    railArrival.current = loaded.railArrival;
     somaInFlight.current = undefined;
     setSoma(undefined);
     // A new walk's day starts now, so its first night does not recount the old walk.
@@ -1845,6 +1851,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       </Modal>}>
         <RailStation id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
           onClose={() => setStationOpen(undefined)}
+          travelled={travelledRef.current} beforeBoard={() => stationLanding.current?.id === stationOpen && flushJourney.current()}
+          onBoarded={() => { leavingForTrain.current = true; window.location.reload(); }}
           reviewHref={import.meta.env.DEV ? `?${new URLSearchParams({ rail: 'review', seed, station: stationOpen })}` : undefined} />
       </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}

@@ -46,6 +46,7 @@ export interface RailJourney {
   lastStop: RailAnchor;
   manifest: readonly RailPassengerAssignment[];
   expeditionId?: string;
+  onPlatform?: true;
   needsRecovery?: true;
 }
 
@@ -92,6 +93,7 @@ export function readRailJourney(value: unknown): RailJourney | undefined {
     serviceId: raw.serviceId, runId: raw.runId, serviceVersion: whole(raw.serviceVersion) ? raw.serviceVersion : 0,
     direction: raw.direction === 'returning' ? 'returning' : 'outbound', checkpoint: whole(raw.checkpoint) ? raw.checkpoint : 0,
     departure: whole(raw.departure) ? raw.departure : 0, origin, lastStop: savedLastStop ?? origin, manifest,
+    onPlatform: raw.onPlatform === true ? true : undefined,
     expeditionId: text(raw.expeditionId) ? raw.expeditionId : undefined, needsRecovery: needsRecovery ? true : undefined
   };
 }

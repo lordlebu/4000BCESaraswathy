@@ -43,6 +43,7 @@ export interface Journey {
   somaVigil?: SomaVigil;
   railJourney?: RailJourney;
   railInterior?: RailInteriorPosition;
+  railArrival?: string;
   discovered: string[];
   /**
    * The flora and fauna met, keyed by species id.
@@ -294,7 +295,8 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
       railJourney,
-      railInterior: scope === 'rail-review' && railJourney?.checkpoint === 0
+      railArrival: typeof parsed.railArrival === 'string' ? parsed.railArrival : undefined,
+      railInterior: railJourney && (scope !== 'rail-review' || railJourney.checkpoint === 0)
         ? readRailInteriorPosition(parsed.railInterior, railJourney.runId) : undefined,
       somaFog: parsed.somaFog && {
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
@@ -324,7 +326,7 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
 export function saveJourney(seed: string, journey: Omit<Journey, 'version'>, scope?: StorageScope): boolean {
   try {
     localStorage.setItem(key(seed, scope), JSON.stringify({
-      ...journey, railInterior: scope === 'rail-review' ? journey.railInterior : undefined, version: SAVE_VERSION
+      ...journey, railInterior: journey.railJourney ? journey.railInterior : undefined, version: SAVE_VERSION
     }));
     return true;
   } catch {
