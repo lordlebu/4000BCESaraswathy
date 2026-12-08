@@ -1,6 +1,6 @@
 import type { CampHistory, CampState } from './expeditionCamp';
 import { readSomaCamp } from './somaCamp';
-import { readSomaFoot, type SomaFootState } from './somaFoot';
+import { readSomaFoot, type SomaController, type SomaFootState } from './somaFoot';
 import { readActiveExpedition, readExpeditionCargo, type ActiveExpedition } from './expedition';
 import { SOMA_EXPEDITION } from './expeditionDefinitions';
 import type { Satchel } from './satchel';
@@ -66,4 +66,4 @@ export function somaResumePlace(trip?: ExpeditionRecord) {
   if (trip.phase === 'outbound' || trip.phase === 'recovery' || trip.anchor === 'origin') return SOMA_EXPEDITION.origin;
 }
 
-export const somaController = (character: string) => character === 'mithra' ? 'mithra' : 'varuna';
+export const somaController = (character: string): SomaController => character === 'mithra' ? 'mithra' : 'varuna';
