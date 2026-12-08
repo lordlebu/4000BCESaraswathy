@@ -65,8 +65,6 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
       onWalkRef.current(view);
     };
     EventBus.onEvent('rail-platform-state', onPlatform);
-    const focus = () => node.focus({ preventScroll: true });
-    node.addEventListener('pointerdown', focus);
     const game = new Phaser.Game({
       type: Phaser.CANVAS,
       parent: surface,
@@ -80,6 +78,13 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
       input: { keyboard: { target: node }, touch: { capture: true } },
       scene: new RailPlatformScene({ space, entry, members, session, keyboardTarget: node })
     });
+    // A wrapping dock can move the canvas without resizing it. Refresh its page
+    // origin before Phaser translates this press into a walkable world cell.
+    const focus = () => {
+      if (game.isBooted) game.scale.updateBounds();
+      node.focus({ preventScroll: true });
+    };
+    node.addEventListener('pointerdown', focus, true);
     // Keep the buffer at the viewport size when the review card changes width.
     const observer = space.zoom && new ResizeObserver(() => {
       const { clientWidth: width, clientHeight: height } = surface;
@@ -91,7 +96,7 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
     return () => {
       if (observer) observer.disconnect();
       EventBus.offEvent('rail-platform-state', onPlatform);
-      node.removeEventListener('pointerdown', focus);
+      node.removeEventListener('pointerdown', focus, true);
       game.destroy(true);
       surface.remove();
       delete node.dataset.at;
