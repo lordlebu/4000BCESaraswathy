@@ -237,7 +237,7 @@ export class RailPlatformScene extends Phaser.Scene {
       for (const figure of this.figures) {
         if (figure === leader && pose) {
           figure.shadow.setVisible(false);
-          this.drawSeat(figure.sprite, pose, figure.art);
+          this.drawSeat(figure.sprite, pose, figure.member.art);
         } else {
           if (!figure.shadow.visible) this.drawFigure(figure, stationPixel(figure.cell));
           this.animate(figure, false);
@@ -305,10 +305,14 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   private drawSeat(sprite: Phaser.GameObjects.Sprite, pose: RailSeat, art: string) {
-    const { frame, flipX } = sitFrame(pose.facing);
+    const side = pose.facing === 'right' || pose.facing === 'left';
+    // Guyuk has two distinct authored profiles: frame 18 looks left and 19 looks right.
+    const { frame, flipX } = art === 'guyuk' && side
+      ? { frame: pose.facing === 'left' ? 18 : 19, flipX: false }
+      : sitFrame(pose.facing);
     const available = sprite.texture.has(String(frame));
     sprite.anims.stop();
-    sprite.setFrame(available ? frame : 0).setFlipX(available && flipX)
+    sprite.setFrame(available ? frame : { down: 0, up: 4, right: 8, left: 12 }[pose.facing]).setFlipX(available && flipX)
       .setPosition(pose.x, pose.y).setDepth(10 + pose.depth);
     // These two sheets reuse upright source frames for their sitting row.
     if (!available || art === 'traveller-carrier' || art === 'traveller-pilgrim') {

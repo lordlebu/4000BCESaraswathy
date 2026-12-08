@@ -35,6 +35,8 @@ it('maps each saved place to a distinct cushion and faces dining partners across
     expect(layout.cushions).toHaveLength(layout.places.length);
     expect(new Set(layout.cushions.map(p => `${p.x},${p.y}`)).size).toBe(12);
   }
+  const benches = [...coachLayout(MERU_COACH_A).cushions, ...coachLayout(MERU_COACH_B).cushions.slice(8)];
+  for (const seat of benches) expect(seat.facing).toBe(seat.y < 56 ? 'down' : 'up');
   const dining = coachLayout(MERU_COACH_B).cushions.slice(0, 8);
   for (const i of [0, 1, 4, 5]) {
     expect(dining[i]!.facing).toBe('right');

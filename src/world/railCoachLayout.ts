@@ -8,12 +8,12 @@ export const COACH_HEIGHT = 112;
 export const COACH_ZOOM = 2;
 
 export interface RailSeat extends Point {
-  facing: 'down' | 'left' | 'right';
+  facing: 'up' | 'down' | 'left' | 'right';
   depth: number;
 }
 
 // Render anchors only. Saved place IDs, approach cells and the walkable floor stay independent.
-const bench = (x: number, y: number, depth: number): RailSeat => ({ x, y, depth, facing: 'down' });
+const bench = (x: number, y: number, depth: number): RailSeat => ({ x, y, depth, facing: y < COACH_HEIGHT / 2 ? 'down' : 'up' });
 const dining = (x: number, facing: 'left' | 'right', y: number): RailSeat => ({ x, y, facing, depth: 59 + y / 100 });
 const cushions: Record<MeruCoachId, RailSeat[]> = {
   [MERU_COACH_A]: [93, 114, 146, 167, 201, 223].map(x => bench(x, 35, 38))
