@@ -6,22 +6,23 @@ import { stationArt } from './railStationArt';
 import { stationGround, stationLayout, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 import type { Point } from '../world/types';
 
-export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding }: {
+export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding, fullscreen }: {
   id: string;
   label: string;
   members: readonly StationMember[];
   returnToPlatform: boolean;
+  fullscreen?: boolean;
   onBoarding: (atBoarding: boolean) => void;
 }) {
   const station = useMemo(() => {
     const layout = stationLayout(id)!;
     const ground = stationGround(layout);
     const space: RailWalkingSpace = {
-      width: STATION_WIDTH, height: STATION_HEIGHT, ground, props: layout.props,
+      width: STATION_WIDTH, height: STATION_HEIGHT, zoom: fullscreen ? 3 : undefined, ground, props: layout.props,
       art: stationArt[layout.asset as keyof typeof stationArt], markers: [{ id: 'board', at: ground.boarding }]
     };
     return { space, entrance: ground.entrance, boarding: ground.boarding };
-  }, [id]);
+  }, [id, fullscreen]);
   return <RailWalkingGame space={station.space} entry={returnToPlatform ? station.boarding : station.entrance}
     label={label} members={members} onWalk={view => onBoarding(view.marker === 'board')} />;
 }
@@ -42,7 +43,7 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
     const node = host.current!;
     const surface = document.createElement('div');
     surface.className = 'rail-surface';
-    node.replaceChildren(surface);
+    node.prepend(surface);
     const session = `${reactId}:${++generation.current}`;
     const onPlatform = (view: GameToUi['rail-platform-state']) => {
       if (view.session !== session) return;
@@ -50,6 +51,7 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
       node.dataset.boarding = String(view.marker === 'board');
       node.dataset.members = view.members.join(',');
       node.dataset.settled = String(view.settled);
+      node.dataset.viewTop = String(view.viewTop);
       node.dataset.viewLeft = String(view.viewLeft);
       node.dataset.zoom = String(view.zoom);
       onWalkRef.current(view);
@@ -60,6 +62,7 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
     const game = new Phaser.Game({
       type: Phaser.CANVAS,
       parent: surface,
+      transparent: true,
       render: { pixelArt: true, antialias: false, roundPixels: true },
       // Phaser can reuse a station canvas with inline FIT dimensions from its pool.
       ...(space.zoom ? { canvasStyle: 'width: 100%; height: 100%; image-rendering: pixelated' } : {}),
@@ -92,8 +95,16 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
     };
   }, [space, entry, members, reactId]);
 
-  return <><div ref={host} className={space.zoom ? 'rail-platform rail-coach-surface' : 'rail-platform'}
-    role="application" aria-label={label} tabIndex={0} aria-describedby={space.zoom ? 'rail-coach-controls' : 'rail-platform-controls'} />
+  return <><div className="rail-stage"><div ref={host} className={space.windowView ? 'rail-platform rail-coach-surface' : 'rail-platform'}
+    role="application" aria-label={label} tabIndex={0} aria-describedby={space.windowView ? 'rail-coach-controls' : 'rail-platform-controls'}>
+    {(space.zoom ?? 0) >= 3 && space.markers.map(marker => <button key={marker.id} type="button"
+      className="offer rail-marker" data-marker={marker.id}
+      onClick={event => {
+        event.stopPropagation();
+        EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}`, marker: marker.id });
+        host.current?.focus({ preventScroll: true });
+      }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}
+    </div></div>
     {space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" onClick={() => {
       EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}` });
       host.current?.focus({ preventScroll: true });

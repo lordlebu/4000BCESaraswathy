@@ -75,10 +75,10 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
   if (!stationLayout(station.id)) return <p role="status">This platform is unavailable.</p>;
   const options = railBoardingOptions(service, station, minute ?? 0);
   return <>
-    <p>{station.description}</p>
-    <RailPlatformGame id={station.id} label={`${station.name} platform and approach`} members={members}
+    <details><summary>Station information</summary><p>{station.description}</p></details>
+    <RailPlatformGame fullscreen={publicBoarding || !!onReboard} id={station.id} label={`${station.name} platform and approach`} members={members}
       returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
-    <p id="rail-platform-controls">Click or tap the ground to walk. Use arrow keys or WASD when the map has focus.</p>
+    <div className="rail-station-dock"><p id="rail-platform-controls">Click or tap the ground to walk. Use arrow keys or WASD when the map has focus.</p>
     <section className="rail-departures" aria-label="Departures">
       {publicBoarding && minute !== undefined && <p>Station clock · {railTime(minute)}</p>}
       {onBoard && <p>Party · {members.map(({ name }) => name).join(', ')}</p>}
@@ -91,9 +91,9 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
             Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {railTime(option.minute)}
             {onBoard && <> · {waitLabel(option.wait)}</>}
             <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {railTime(arrival % 1440)}</small></p>
-          {publicBoarding && <ol aria-label="Itinerary">{option.stops.map(stop =>
+          {publicBoarding && <details><summary>Itinerary</summary><ol aria-label="Itinerary">{option.stops.map(stop =>
             <li key={stop.station.id + stop.event}>{stop.event === 'departure' ? 'Depart' : 'Arrive'} {service.stations.find(s => s.id === stop.station.id)?.name}
-              {' · '}{dayLabel(option.departureDay + Math.floor((option.minute + stop.offset) / 1440))} {railTime((option.minute + stop.offset) % 1440)}</li>)}</ol>}
+              {' · '}{dayLabel(option.departureDay + Math.floor((option.minute + stop.offset) / 1440))} {railTime((option.minute + stop.offset) % 1440)}</li>)}</ol></details>}
           {onBoard && <button type="button" className="offer" disabled={!atBoarding}
             onClick={() => onBoard(option.direction)}>{publicBoarding ? 'Wait and board next train to' : 'Board for'} {destination.name}</button>}
         </div>;
@@ -103,7 +103,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
     <button type="button" className="offer" aria-expanded={trainOpen} onClick={() => showTrain(!trainOpen)}>
       {trainOpen ? 'Hide train exterior' : 'View train exterior'}
     </button>
-    {trainOpen && <TrainExterior />}
+    {trainOpen && <TrainExterior />}</div>
   </>;
 }
 
@@ -155,7 +155,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
     else setError('Boarding could not be saved. You can retry at this door.');
   }
   return <Modal open label={station?.name ?? 'Passenger station'} onClose={onClose}>
-    <section className="diary rail-station">
+    <section className="diary rail-station rail-full">
       <header><h2>{station?.name ?? 'Passenger station'}</h2>
         <button type="button" className="offer" onClick={onClose}>Leave station</button></header>
       {station && service && <RailPlatform service={service} station={station} members={members} minute={minute} onBoard={board} publicBoarding />}

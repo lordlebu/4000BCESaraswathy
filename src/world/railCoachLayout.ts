@@ -7,6 +7,22 @@ export const COACH_WIDTH = 264;
 export const COACH_HEIGHT = 112;
 export const COACH_ZOOM = 2;
 
+export interface RailSeat extends Point {
+  facing: 'down' | 'left' | 'right';
+  depth: number;
+}
+
+// Render anchors only. Saved place IDs, approach cells and the walkable floor stay independent.
+const bench = (x: number, y: number, depth: number): RailSeat => ({ x, y, depth, facing: 'down' });
+const dining = (x: number, facing: 'left' | 'right', y: number): RailSeat => ({ x, y, facing, depth: 59 + y / 100 });
+const cushions: Record<MeruCoachId, RailSeat[]> = {
+  [MERU_COACH_A]: [93, 114, 146, 167, 201, 223].map(x => bench(x, 35, 38))
+    .concat([72, 96, 152, 174, 201, 225].map(x => bench(x, 92, 96))),
+  [MERU_COACH_B]: [40, 154].flatMap(x => [dining(x + 7, 'right', 40), dining(x + 7, 'right', 54),
+    dining(x + 48, 'left', 40), dining(x + 48, 'left', 54)])
+    .concat([58, 99, 141, 182].map(x => bench(x, 92, 98)))
+};
+
 const cell = ([x, y]: readonly number[]): Point => ({ x: x!, y: y! });
 
 function groundFor(id: MeruCoachId) {
@@ -20,6 +36,7 @@ export const coachLayout = (id: MeruCoachId) => {
   const data = layouts[id];
   return {
     ...data,
+    cushions: cushions[id],
     places: data.props.flatMap(prop => Array.from({ length: prop.places ?? 0 }, (_, index) => ({
       x: Math.round(prop.base[0]! + prop.base[2]! * (index + .5) / prop.places!),
       y: prop.base[1]! + prop.base[3]!

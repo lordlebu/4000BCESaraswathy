@@ -1,5 +1,18 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { it('maps each saved place to a distinct cushion and faces dining partners across the table', () => {
+  for (const coach of [MERU_COACH_A, MERU_COACH_B]) {
+    const layout = coachLayout(coach);
+    expect(layout.cushions).toHaveLength(layout.places.length);
+    expect(new Set(layout.cushions.map(p => `${p.x},${p.y}`)).size).toBe(12);
+  }
+  const dining = coachLayout(MERU_COACH_B).cushions.slice(0, 8);
+  for (const i of [0, 1, 4, 5]) {
+    expect(dining[i]!.facing).toBe('right');
+    expect(dining[i + 2]!).toMatchObject({ y: dining[i]!.y, facing: 'left' });
+  }
+});
+
+afterEach, describe, expect, it } from 'vitest';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
 import { exchangeWithRailVendor } from '../src/content/railVendor';
 import { rangePeople } from '../src/content/archeryPeople';
