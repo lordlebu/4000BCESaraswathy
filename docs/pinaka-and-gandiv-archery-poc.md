@@ -391,3 +391,14 @@ transaction. The six-second presentation is skippable and reduced motion reveals
 arrival immediately. Exterior observation reads the presentation frame only. During
 travel, the renderer scrolls a single approved landscape behind the faster track
 and alternates pixels inside one exposed driving wheel. Linked rods remain fixed.
+
+### S4K — Moving landscape and passenger poses
+
+The exterior separates the approved day and night paintings into distant ridges, middle
+ground and near vegetation. They move at 9%, 34% and 76% of track speed. Each has its own
+repeat length. Adjacent regions dissolve over the middle of each leg in either direction.
+The chimney plume and driving-wheel phases use the existing visual distance. Reduced
+motion keeps both still. Door and gangway labels sit below the playable surface.
+
+The pilgrim and carrier use four owner-approved seated frames per sheet. Their walking
+frames, manifest places and approach cells are preserved.

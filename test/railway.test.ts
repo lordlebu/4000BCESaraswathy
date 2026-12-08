@@ -10,6 +10,7 @@ import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVI
 import { MERU_COACH_A, MERU_COACH_B, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { vehicles } from '../src/content/vehicles';
 import { restUntilMorning } from '../src/game/fatigue';
+import { regionBlend } from '../src/game/railExteriorScenery';
 import { DAY_MS, hoursToPhase, phaseAt, railDepartureOrigin, stationClockMinutes } from '../src/game/dayNight';
 import { loadJourney, saveJourney } from '../src/save';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
@@ -28,6 +29,15 @@ const runId = 'meru-day-12-outbound';
 const passenger = (id: string, from: RailAnchor, to: RailAnchor, role: RailPassenger['role'] = 'passenger'): RailPassenger =>
   ({ id, role, boardAt: from.id, destination: to.id });
 const request = { runId, direction: 'outbound' as const, boarding: aravali, localMinute: 360, passengers: [] };
+
+it('blends adjacent regional paintings continuously in either travel direction', () => {
+  expect(regionBlend(0)).toEqual({ from: 0, to: 1, mix: 0 });
+  expect(regionBlend(.5).mix).toBeCloseTo(.5);
+  expect(regionBlend(.999).mix).toBe(1);
+  expect(regionBlend(1.001)).toEqual({ from: 1, to: 2, mix: 0 });
+  expect(regionBlend(1.5)).toMatchObject({ from: 1, to: 2 });
+  expect(regionBlend(2)).toEqual({ from: 2, to: 2, mix: 0 });
+});
 
 it('maps each saved place to a distinct cushion and faces dining partners across the table', () => {
   for (const coach of [MERU_COACH_A, MERU_COACH_B] as const) {

@@ -51,6 +51,13 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
     const node = host.current!;
     const surface = document.createElement('div');
     surface.className = 'rail-surface';
+    const status = space.windowView ? document.createElement('p') : undefined;
+    if (status) {
+      status.className = 'rail-surface-status';
+      status.setAttribute('role', 'status');
+      status.textContent = 'Loading carriage…';
+      surface.append(status);
+    }
     node.prepend(surface);
     const session = `${reactId}:${++generation.current}`;
     const onPlatform = (view: GameToUi['rail-platform-state']) => {
@@ -65,31 +72,49 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
       onWalkRef.current(view);
     };
     EventBus.onEvent('rail-platform-state', onPlatform);
-    const game = new Phaser.Game({
-      type: Phaser.CANVAS,
-      parent: surface,
-      transparent: true,
-      render: { pixelArt: true, antialias: false, roundPixels: true },
-      // Phaser can reuse a station canvas with inline FIT dimensions from its pool.
-      ...(space.zoom ? { canvasStyle: 'width: 100%; height: 100%; image-rendering: pixelated' } : {}),
-      scale: space.zoom ? {
-        mode: Phaser.Scale.NONE, width: surface.clientWidth, height: surface.clientHeight
-      } : { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: space.width, height: space.height },
-      input: { keyboard: { target: node }, touch: { capture: true } },
-      scene: new RailPlatformScene({ space, entry, members, session, keyboardTarget: node })
-    });
+    let game: Phaser.Game | undefined;
+    const fitSurface = () => {
+      const { clientWidth: width, clientHeight: height } = surface;
+      if (game && width && height && (game.scale.width !== width || game.scale.height !== height)) {
+        game.scale.resize(width, height);
+      }
+    };
+    const start = () => {
+      const { clientWidth: width, clientHeight: height } = surface;
+      if (space.zoom && (!width || !height)) return;
+      game = new Phaser.Game({
+        type: Phaser.CANVAS,
+        parent: surface,
+        transparent: true,
+        render: { pixelArt: true, antialias: false, roundPixels: true },
+        // Phaser can reuse a station canvas with inline FIT dimensions from its pool.
+        ...(space.zoom ? { canvasStyle: 'width: 100%; height: 100%; image-rendering: pixelated' } : {}),
+        scale: space.zoom ? {
+          mode: Phaser.Scale.NONE, width, height
+        } : { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: space.width, height: space.height },
+        input: { keyboard: { target: node }, touch: { capture: true } },
+        scene: new RailPlatformScene({ space, entry, members, session, keyboardTarget: node,
+          onFirstRender: status && (hasGround => {
+            if (hasGround) status.remove();
+            else status.textContent = 'Carriage artwork could not load.';
+          })
+        })
+      });
+    };
+    start();
     // A wrapping dock can move the canvas without resizing it. Refresh its page
     // origin before Phaser translates this press into a walkable world cell.
     const focus = () => {
-      if (game.isBooted) game.scale.updateBounds();
+      if (game?.isBooted) game.scale.updateBounds();
       node.focus({ preventScroll: true });
     };
     node.addEventListener('pointerdown', focus, true);
-    // Keep the buffer at the viewport size when the review card changes width.
+    // Resizing clears the canvas. Do it inside the next game frame so the scene redraws before paint.
     const observer = space.zoom && new ResizeObserver(() => {
-      const { clientWidth: width, clientHeight: height } = surface;
-      if (game.isBooted && width && height && (game.scale.width !== width || game.scale.height !== height)) {
-        game.scale.resize(width, height);
+      if (!game) start();
+      else {
+        game.events.off(Phaser.Core.Events.PRE_STEP, fitSurface);
+        game.events.once(Phaser.Core.Events.PRE_STEP, fitSurface);
       }
     });
     if (observer) observer.observe(surface);
@@ -97,7 +122,7 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
       if (observer) observer.disconnect();
       EventBus.offEvent('rail-platform-state', onPlatform);
       node.removeEventListener('pointerdown', focus, true);
-      game.destroy(true);
+      game?.destroy(true);
       surface.remove();
       delete node.dataset.at;
       delete node.dataset.boarding;
@@ -110,13 +135,13 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
 
   return <><div className="rail-stage"><div ref={host} className={space.windowView ? 'rail-platform rail-coach-surface' : 'rail-platform'}
     role="application" aria-label={label} tabIndex={0} aria-describedby={space.windowView ? 'rail-coach-controls' : 'rail-platform-controls'}>
-    {(space.zoom ?? 0) >= 3 && space.markers.map(marker => <button key={marker.id} type="button"
+    {(space.zoom ?? 0) >= 3 && <div className="rail-markers">{[...space.markers].sort((a, b) => a.at.x - b.at.x).map(marker => <button key={marker.id} type="button"
       className="offer rail-marker" data-marker={marker.id}
       onClick={event => {
         event.stopPropagation();
         EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}`, marker: marker.id });
         host.current?.focus({ preventScroll: true });
-      }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}
+      }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}</div>}
     </div></div>
     {space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" onClick={() => {
       EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}` });

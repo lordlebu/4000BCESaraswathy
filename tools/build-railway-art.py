@@ -159,15 +159,82 @@ def landscape_artwork(sheet):
                 atlas.paste(layer, (0, row))
                 atlas.paste(ImageOps.mirror(layer), (width, row))
     yield "window-landscapes", atlas
-    # Keep the complete approved field and skyline together. A small exterior-only
-    # atlas retains the source aspect ratio and avoids loading the concept sheet.
-    bands = Image.new("RGB", (400, 600))
-    for region, (top, bottom) in enumerate(((140, 289), (319, 479), (507, 664))):
+    yield "exterior-landscapes", exterior_planes(sheet)
+    # A cloud from the approved daytime panorama supplies the soft steam silhouette.
+    cloud = sheet.crop((207, 147, 288, 170)).convert("RGBA")
+    cloud.putalpha(Image.frombytes("L", cloud.size, bytes(
+        255 if r > b + 10 and r > 208 else 0 for r, g, b, _ in cloud.getdata())))
+    cloud = cloud.crop(cloud.getbbox()).resize((12, 4), Image.Resampling.NEAREST)
+    yield "steam", Image.alpha_composite(Image.new("RGBA", cloud.size), cloud)
+
+
+def exterior_planes(sheet):
+    """Separate the three painted distances at native aspect, shared by day and night."""
+    width, height = 600, 150
+    atlas = Image.new("RGBA", (width, 18 * height))
+    # Coordinates measured on a 400 x 100 reference. Trace the nearer terrain's skyline.
+    regions = [
+        (140, 289, (164, 0, 300, 49),
+         [(0,33),(27,39),(48,36),(77,32),(91,32),(92,30),(123,30),(146,37),
+          (174,46),(223,47),(263,49),(289,56),(327,56),(350,61),(399,63)]),
+        (319, 479, (67, 0, 183, 43),
+         [(0,41),(14,39),(25,42),(32,31),(43,27),(54,28),(62,33),(72,50),
+          (100,49),(113,40),(131,44),(145,49),(168,48),(179,42),(195,50),
+          (215,35),(253,33),(265,26),(280,26),(285,14),(314,13),(320,10),(399,7)]),
+        (507, 664, (278, 0, 399, 63),
+         [(0,28),(10,4),(18,26),(29,28),(38,8),(48,37),(61,22),(67,35),
+          (75,3),(86,32),(99,48),(110,25),(120,43),(127,30),(141,58),(153,51),
+          (165,32),(177,55),(187,43),(201,76),(219,59),(228,52),(238,72),
+          (253,56),(268,86),(284,94),(297,84),(305,69),(316,91),(399,96)])
+    ]
+    for region, (top, bottom, vista, skyline) in enumerate(regions):
+        terrain = Image.new("L", (width, height))
+        outline = [(round(x * 1.5), round(y * 1.5)) for x, y in skyline]
+        outline[-1] = (width - 1, outline[-1][1])
+        ImageDraw.Draw(terrain).polygon(outline + [(width-1,height),(0,height)], fill=255)
         for night, (left, right) in enumerate(((198, 827), (854, 1515))):
-            view = ImageOps.fit(sheet.crop((left, top, right, bottom)), (400, 100),
-                                method=Image.Resampling.NEAREST)
-            bands.paste(view, (0, (2 * region + night) * 100))
-    yield "exterior-landscapes", bands
+            view = ImageOps.fit(sheet.crop((left, top, right, bottom)), (width, height),
+                                method=Image.Resampling.NEAREST).convert("RGBA")
+            far = view.crop(tuple(round(v * 1.5) for v in vista))
+            # Enlarge uniformly, then reflect the available mountain vista across the panel.
+            span = round(far.width * height / far.height)
+            far = far.resize((span, height), Image.Resampling.NEAREST)
+            mountain = Image.new("RGBA", view.size)
+            for col in range(0, width, span):
+                mountain.paste(ImageOps.mirror(far) if (col // span) % 2 else far, (col, 0))
+            if not night:
+                # Isolate dark grass and leaf clusters along the near verge. The same
+                # alpha for both palettes prevents foliage crawling through the dusk blend.
+                edges = [
+                    [(0,66),(4,56),(15,57),(31,76),(54,73),(65,90),(91,83),(107,100),
+                     (114,100),(126,79),(142,74),(162,82),(183,99),(285,100),(309,83),
+                     (331,83),(344,100),(358,89),(383,75),(399,82)],
+                    [(0,72),(20,72),(39,81),(63,88),(82,94),(108,100),(137,93),
+                     (152,93),(178,100),(297,100),(318,88),(339,86),(351,73),(399,73)],
+                    [(0,65),(19,69),(37,79),(57,89),(95,98),(114,100),(304,100),
+                     (326,94),(348,89),(366,91),(386,77),(399,74)]
+                ]
+                foliage = Image.new("L", view.size)
+                edge = [(round(x*1.5), round(y*1.5)) for x, y in edges[region]]
+                edge[-1] = (width-1, edge[-1][1])
+                ImageDraw.Draw(foliage).polygon(edge + [(width-1,height),(0,height)], fill=255)
+                for y in range(height):
+                    for x in range(width):
+                        if foliage.getpixel((x, y)):
+                            r, g, b, _ = view.getpixel((x, y))
+                            if (r + 2*g + b) / 4 > 116 or g < .8 * r:
+                                foliage.putpixel((x, y), 0)
+                # Keep only rooted stems. This discards isolated dark terrain pixels.
+                for x in range(width):
+                    if foliage.getpixel((x,height-1)) == 255:
+                        ImageDraw.floodfill(foliage,(x,height-1),128)
+                foliage = foliage.point(lambda v: 255 if v == 128 else 0)
+            middle, near = view.copy(), view.copy()
+            middle.putalpha(terrain)
+            near.putalpha(foliage)
+            for depth, plane in enumerate((mountain, middle, near)):
+                atlas.alpha_composite(plane, (0, ((region * 2 + night) * 3 + depth) * height))
+    return atlas
 
 
 def main():
