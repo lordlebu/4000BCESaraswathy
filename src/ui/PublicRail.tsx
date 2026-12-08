@@ -5,13 +5,15 @@ import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
 import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor';
 import { passengerArt } from '../content/railPassengers';
-import { regionalExpedition } from '../content/somaExpedition';
+import { regionalExpedition, somaController } from '../content/somaExpedition';
 import { MERU_MAP } from '../content/meru';
 import { DAY_MS, railDepartureOrigin } from '../game/dayNight';
+import { planScene, somaSceneryFootprint } from '../game/scenePlan';
 import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
 import { railPreviewFrame, railPreviewTimeline } from '../world/railPreview';
 import { railStationLanding } from '../world/railStation';
+import { somaGatheringSpots } from '../world/somaGathering';
 import { RailCoach, RailExterior, type PassengerTurnover } from './RailCoach';
 import { RailPlatform, publicRailMembers, railTime } from './RailStation';
 
@@ -136,10 +138,18 @@ export default function PublicRail({ seed }: { seed: string }) {
     const fog = hasRegionalFog(from)
       ? { ...current.somaFog, [from]: [...new Set([...(current.somaFog?.[from] ?? []), ...current.discovered])] }
       : current.somaFog;
-    const trip = current.activeExpedition;
-    // The party has disembarked together. Its previous positions in the foothills are stale.
-    const activeExpedition = map === MERU_MAP && from !== map && regionalExpedition(trip) && trip.phase === 'arrived'
-      ? { ...trip, foot: undefined, footNeedsRecovery: undefined } : trip;
+    let activeExpedition = current.activeExpedition;
+    if (map === MERU_MAP && from !== map && regionalExpedition(activeExpedition) && activeExpedition.phase === 'arrived') {
+      const built = worldFor(fieldMap(map)!, seed);
+      const at = railStationLanding(patch.arrival, built)!;
+      const controller = somaController(current.characterId ?? '');
+      const companions = members.filter(member => member.id !== controller);
+      const spots = somaGatheringSpots(built, patch.arrival.poi, at, somaSceneryFootprint(planScene(built)), companions.length);
+      const foot = current.expeditionParty && spots.length === companions.length ? {
+        controller, at, companions: companions.map(({ id }, i) => ({ id, at: spots[i]!, order: 'follow' as const }))
+      } : undefined;
+      activeExpedition = { ...activeExpedition, foot, footNeedsRecovery: undefined };
+    }
     return { ...current, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
       activeExpedition, returnToArcheryEntrance: undefined, travelled: patch.travelled,
       railClockOrigin: current.railClockOrigin ?? (timeline ? railDepartureOrigin(timeline.firstMinute, run.departure) : 0),

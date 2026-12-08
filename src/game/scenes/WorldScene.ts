@@ -103,7 +103,7 @@ import {
   placeholderTileKey,
   traceFrameFor,
 } from '../tileTextures';
-import { SWAY_PERIOD, planScene, type Placement, type PlacementSheet } from '../scenePlan';
+import { SWAY_PERIOD, planScene, somaSceneryFootprint, type Placement, type PlacementSheet } from '../scenePlan';
 import { bustSite } from '../twinStoryArt';
 import { cavePose, caveSceneryTiles, cavePropFrames, planCaveWalks, type CaveWalk } from '../caveCamp';
 import { bustStage } from '../../content/twinStories';
@@ -1119,10 +1119,7 @@ export class WorldScene extends Phaser.Scene {
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
     const scenery = planScene(this.built, this.twinScenery);
-    this.solidSomaScenery = new Set(scenery.filter(item => !item.name?.startsWith('poi:') &&
-      (item.twinShadow === 'house' || ['huts', 'places', 'landmarks', 'monuments'].includes(item.sheet) ||
-        item.sheet === 'meruArt' && (item.twinShadow === 'tree' || item.name === 'meru:boulders')))
-      .map(item => `${item.x},${item.y}`));
+    this.solidSomaScenery = somaSceneryFootprint(scenery);
     for (const item of scenery) {
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan

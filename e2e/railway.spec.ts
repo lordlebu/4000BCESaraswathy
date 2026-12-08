@@ -596,15 +596,26 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const station = button('Enter passenger station');
+  // Capture the landing transaction before the regional scene can recreate the foot checkpoint.
+  await page.addInitScript(({ key, foothills }) => {
+    const save = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (save?.railArrival === foothills && !sessionStorage.getItem('meru-landing-save')) {
+      sessionStorage.setItem('meru-landing-save', JSON.stringify(save));
+    }
+  }, { key: journeyStorageKey(seed), foothills });
   await page.goto(`?seed=${seed}&door=open&title=skip&events=off&firsts=off`);
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
   await page.getByText('Express travel', { exact: true }).click();
   await button('Skip remaining journey to Meru Foothills Station (+48h)').click();
-  await expect.poll(saved).toMatchObject({ fieldMapId: meruMap, railArrival: foothills, travelled: 48 * hour,
-    expeditionParty: party, activeExpedition: { phase: 'arrived', cargo, foot: { at: { x: 24, y: 30 } } }, satchel, progress, flags });
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('meru-landing-save') ?? 'null')))
+    .toMatchObject({
+      fieldMapId: meruMap, railArrival: foothills, travelled: 48 * hour, expeditionParty: party,
+      activeExpedition: { phase: 'arrived', cargo, foot: { at: { x: 24, y: 30 } } }, satchel, progress, flags
+    });
   await page.reload();
   await expect(station).toBeVisible({ timeout: 25_000 });
   await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'varuna');
+  await expect(button('Party orders')).toBeVisible({ timeout: 25_000 });
   await step(page, 'ArrowUp');
   await expect(station).toHaveCount(0);
   await step(page, 'ArrowDown');

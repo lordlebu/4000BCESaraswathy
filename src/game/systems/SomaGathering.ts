@@ -78,9 +78,12 @@ export class SomaGathering {
     if (this.walking && this.saved) {
       this.recovery = !validateSomaFoot(this.built.world, this.blocked, this.home, this.saved, this.roster.map(row => row.id), this.stationAccess);
       if (!this.recovery) {
+        const leader = this.host.leader();
+        const restoreLeader = this.controller !== this.saved.controller ||
+          leader.x !== this.saved.at.x || leader.y !== this.saved.at.y;
         this.controller = this.saved.controller;
         for (const row of this.saved.companions) this.add(this.roster.find(member => member.id === row.id)!, row.at, row.order);
-        this.host.place(this.controller, this.saved.at);
+        if (restoreLeader) this.host.place(this.controller, this.saved.at);
       }
     }
     if (!this.members.length) this.assemble();

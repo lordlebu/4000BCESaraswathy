@@ -1275,6 +1275,13 @@ export function planMarkers(built: FieldMapWorld): Placement[] {
   return out;
 }
 
+export function somaSceneryFootprint(scenery: readonly Placement[]) {
+  return new Set(scenery.filter(item => !item.name?.startsWith('poi:') &&
+    (item.twinShadow === 'house' || ['huts', 'places', 'landmarks', 'monuments'].includes(item.sheet) ||
+      item.sheet === 'meruArt' && (item.twinShadow === 'tree' || item.name === 'meru:boulders')))
+    .map(item => `${item.x},${item.y}`));
+}
+
 /**
  * Everything that stands on the ground, in the order it should be created.
  *
