@@ -92,6 +92,10 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
     };
   }, [space, entry, members, reactId]);
 
-  return <div ref={host} className={space.zoom ? 'rail-platform rail-coach-surface' : 'rail-platform'}
-    role="application" aria-label={label} tabIndex={0} aria-describedby={space.zoom ? 'rail-coach-controls' : 'rail-platform-controls'} />;
+  return <><div ref={host} className={space.zoom ? 'rail-platform rail-coach-surface' : 'rail-platform'}
+    role="application" aria-label={label} tabIndex={0} aria-describedby={space.zoom ? 'rail-coach-controls' : 'rail-platform-controls'} />
+    {space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" onClick={() => {
+      EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}` });
+      host.current?.focus({ preventScroll: true });
+    }}>Walk to coach door</button>}</>;
 }

@@ -287,3 +287,93 @@ Rail travel uses the public timetable independently of Soma objectives. In the v
 coach, one seated rider at a time can step toward the aisle, pause and return. Party
 movement takes priority. Narmada arrivals and departures briefly show the passengers
 who changed at that checkpoint. Reduced motion keeps the seated figures still.
+
+### S4D.3 — Boarding the next public service
+
+Enter the marked regional station to see the map clock, the wait and each remaining
+timetable stop. The quote holds while the platform is open. Walk to the marked coach
+door manually or choose **Walk to coach door**, then **Wait and board next train**.
+Boarding saves the wait and departure together. The timetable runs daily, including
+both Narmada departures. At an arrival, use Coach A’s platform door to reboard or
+leave for the region. The railway clock resumes from the saved journey on landing.
+
+### S4E–S4G — Continental passenger travel
+
+New public runs use service version 3. Both terminals depart daily at 06:00. Outbound,
+Plateau Station receives the train at 06:00 on day two and releases it at 08:00.
+In reverse the stop is 04:00–06:00 on day two. Both terminals are reached at 06:00
+on day three. Travellers boarding at Plateau have 22 hours remaining toward Meru or
+24 toward Aravali. The initial platform wait is additional. These are game timetable
+choices. The locked service record specifies the route and train without a duration
+or kilometre scale. Version 2 runs and the isolated carriage review keep the S4A timetable.
+
+Continue one checkpoint at a time or skip from aboard the train to the final region.
+Both actions validate the saved run, station anchors, manifest and scheduled offsets.
+Skip stages the intervening arrival, two-hour stop, passenger exchange and landing
+before one save. An invalid transition leaves the previous save available for recovery.
+A full version 3 trip commits 7,200,000 journey-clock units plus the boarding wait.
+The coach clock shows committed time relative to boarding day. A six-second skippable
+scene follows a manually advanced leg. Reduced motion goes straight to the stop.
+Travellers can explore either coach for as long as they like.
+
+At Plateau, visible riders use carriage paths. Coach B reaches the platform through
+Coach A. Walking, camera changes and animations do not mutate the manifest. Through
+passengers keep their places. A verified regional landing also remembers subsequent
+walked tiles so reloading can resume exploration. The active Soma vigil retains its
+own clock and resume location. Rail checkpoints do not issue, consume or complete
+quest items, meals, camp activities or diary entries.
+
+Dining and rest effects await a durable passenger fatigue or meal effect supported by
+the existing systems. Camp meals currently require a camp, use expedition cargo and
+advance the clock. Vendor trade awaits approved stock and exchange terms. The existing
+reserved place remains available. Generated passenger conversation awaits authored text.
+
+### S4H — Railway passenger experience
+
+Manual travel saves the next checkpoint, then shows the travel scene. Skip or let the
+scene finish to reveal the station and its passenger exchange. Reload opens the saved
+checkpoint immediately. Reduced motion goes directly to the arrival. Walking riders
+follow the visible floor route with depth ordering past the party and fade at the door.
+
+Walk beside a bench, table, passenger or window to see its actions. Sitting moves the
+leader to an available physical place for the visit. Standing or walking returns the
+leader to the floor. Rest and window observations are voluntary. At a dining table the
+traveller can inspect food and a water skin in their personal satchel. The ordinary meal
+effect eases walking fatigue in the regional scene. The public train therefore offers
+inspection only. Expedition cargo stays with the expedition.
+
+New continental departures from Plateau toward Meru take a travelling vendor in Coach B,
+place 12. Approach the vendor for conversation. Through runs acquire the vendor when
+they depart Plateau. Historical manifests keep the assignment after terminal arrival.
+Seats, sightings and conversations do not add elapsed travel time.
+
+#### Decisions for owner review
+
+- Retain the current guard on **new public boarding** during a decoded dawn, noon or
+  recovery vigil. The vigil requires its saved clock to match its current pressing and
+  resumes at the Quiet Atelier. Before a vigil begins and after a completed dusk,
+  public boarding remains available independently of Soma progression.
+- To enable vendor transactions, supply the existing item IDs and quantities given and
+  received per exchange, plus the stock limit or repeat rule per run. The existing
+  priced-dialogue/gift system requires authored terms. The road line about twine and
+  salt supplies conversation only.
+- Optional railway-specific passenger lines for approval: “I get off at Plateau. Will
+  you be staying aboard?” (Plateau-bound rider) and “We have time to stretch our legs
+  while they take on water.” (through rider at Plateau). Current conversations reuse
+  the authored road greeting and packing advice, and can disclose the speaker’s
+  destination from the manifest.
+
+### S4I — Carriage transfers and vendor stock
+
+Crossing a gangway clears the sitting pose, conversation and nearby controls after the
+new carriage position is saved. The destination carriage offers interactions at its
+own settled floor cell. Passenger identities and assigned places continue to come
+from the checkpoint manifest.
+
+The vendor catalog accepts existing satchel items or materials. Each approved offer
+specifies what the traveller gives, what they receive, and its purchase limit per run.
+A successful exchange saves the personal satchel and purchase count together.
+Stale quotes, insufficient payment and exhausted stock leave the save intact. Damaged
+purchase counts disable trading for that run while allowing travel. A new run starts
+with its full allocation. The catalog awaits the owner's item quantities and limits.
+The two proposed S4H passenger lines and the boarding guard remain on the owner review list.

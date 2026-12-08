@@ -247,6 +247,7 @@ import { afloatAfter, canStepOnto, PADDLE_STEP, routeCost, shallowsOf } from '..
 import { glowStrength, roadAhead } from '../roadLight';
 import { boatOn, lentFromSearch } from '../../content/firsts';
 import { tileHash } from '../../world/rng';
+import { isWalkable } from '../../world/generate';
 import type { BiomeId, Point, Tile, World } from '../../world/types';
 
 /**
@@ -432,6 +433,7 @@ export class WorldScene extends Phaser.Scene {
    * A pip per person at each place's door, and which tile each set belongs to. See `drawPips`.
    * React's last answer is kept so a map change or a new discovery can redraw without asking again.
    */
+  private stationSign?: { key: string; text: Phaser.GameObjects.Text };
   private pips: { poiId: string; key: string; count: number; g: Phaser.GameObjects.Graphics }[] = [];
   private pipsWanted: UiToGame['people-at-places']['places'] = [];
 
@@ -759,6 +761,7 @@ export class WorldScene extends Phaser.Scene {
       playerHeight: () => scene.player.displayHeight,
       companion: () => scene.enkidu?.selection() ?? null
     });
+    this.stationSign = undefined;
     // The last map's pips went with its display list; the next map's arrive from React.
     this.pips = [];
     this.pipsWanted = [];
@@ -980,9 +983,21 @@ export class WorldScene extends Phaser.Scene {
     const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
-    const savedStation = loadJourney(data.seed).railArrival;
+    const { railArrival: savedStation, railWalkAt, railClockOrigin } = loadJourney(data.seed);
+    if (railStation && railClockOrigin !== undefined && !data.regional &&
+      (savedStation === railStation.id || !new URLSearchParams(window.location.search).has('hour'))) {
+      this.startPhase = railClockOrigin - this.time.now / DAY_MS;
+    }
+    if (railStation) {
+      const text = this.add.text((railStation.at.x + .5) * TILE_SIZE, railStation.at.y * TILE_SIZE, 'Station', {
+        fontSize: '9px', color: '#fff4d1', backgroundColor: '#493923'
+      }).setOrigin(.5, 0).setDepth(DEPTH_FOG - 1).setVisible(false);
+      this.stationSign = { key: `${railStation.at.x},${railStation.at.y}`, text };
+    }
     const railAt = railStation && railStation.id === savedStation ? railStation.at : undefined;
-    this.at = railAt ?? arrival?.at ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
+    const walkedTile = railAt && railWalkAt && this.world.tiles[railWalkAt.y]?.[railWalkAt.x];
+    const resumedAt = walkedTile && isWalkable(walkedTile) ? railWalkAt : railAt;
+    this.at = arrival?.at ?? resumedAt ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.
@@ -2253,6 +2268,7 @@ export class WorldScene extends Phaser.Scene {
   /** Pips show once their place is discovered, and not while the player stands on it. */
   private showPips(): void {
     const here = `${this.at.x},${this.at.y}`;
+    if (this.stationSign) this.stationSign.text.setVisible(this.discovered.has(this.stationSign.key));
     for (const pip of this.pips) pip.g.setVisible(this.discovered.has(pip.key) && pip.key !== here);
   }
 

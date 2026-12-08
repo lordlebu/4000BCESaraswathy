@@ -23,7 +23,9 @@ export interface RailWalkingSpace {
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
+  sittingAt?: () => Point | undefined;
   passengerClearance?: readonly Point[];
+  turnover?: { id: string; art: string; path: Point[]; start: number }[];
   seated?: readonly { id: string; art: string; at: Point }[];
   windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
@@ -74,7 +76,7 @@ export class RailPlatformScene extends Phaser.Scene {
     if (art.windowMask) this.load.image('coach-window-mask', art.windowMask);
     if (windowView) this.load.image('rail-window-landscapes', windowView.url);
     const sheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
-    for (const key of new Set([...this.config.members, ...(this.config.space.seated ?? [])].map(member => member.art))) {
+    for (const key of new Set([...this.config.members, ...(this.config.space.seated ?? []), ...(this.config.space.turnover ?? [])].map(member => member.art))) {
       const sheet = sheets.get(key);
       if (sheet) loadCharacterSheet(this, key, sheet.url, frameOf(key));
     }
@@ -86,9 +88,13 @@ export class RailPlatformScene extends Phaser.Scene {
     if (space.art.windowMask) this.add.image(0, 0, 'coach-window-mask').setOrigin(0).setDepth(1);
     if (space.art.windowFrames) this.add.image(0, 0, 'coach-window-frames').setOrigin(0).setDepth(2);
     this.drawWindows = space.windowView?.attach(this);
-    for (const { at } of space.markers) {
+    for (const { id, at } of space.markers) {
       const door = stationPixel(at);
-      this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
+      if (id === 'board') {
+        this.add.text(door.x, door.y - 11, 'Coach door', { fontSize: '9px', color: '#fff4ce', backgroundColor: '#493923' })
+          .setOrigin(.5, 1).setDepth(space.height + 20);
+      }
+      this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, id === 'board' ? .9 : .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
     }
     const texture = this.textures.get('station-foreground');
     space.props.forEach(({ base, outline }, index) => {
@@ -100,13 +106,37 @@ export class RailPlatformScene extends Phaser.Scene {
       this.add.image(x, y, texture.key, index).setOrigin(0).setDepth(10 + base[1]! + base[3]!);
     });
 
-    for (const { art, at } of space.seated ?? []) {
+    const seats = new Map<string, Phaser.GameObjects.Sprite>();
+    for (const { id, art, at } of space.seated ?? []) {
       const sprite = this.add.sprite(at.x, at.y, art, 0).setOrigin(.5, 1).setDepth(10 + at.y + .1);
+      seats.set(id, sprite);
       const target = passengerWaypoint(at, space.ground.walkable, space.passengerClearance ?? []);
       if (target) {
         createCharacterAnimations(this, art);
         this.riders.push({ sprite, seat: at, target, art });
       }
+    }
+    for (const walk of space.turnover ?? []) {
+      if (this.motion.matches || performance.now() >= walk.start + 2200) continue;
+      const seat = seats.get(walk.id);
+      const actor = this.add.sprite(0, 0, walk.art).setOrigin(.5, 1).setVisible(false);
+      createCharacterAnimations(this, walk.art);
+      seat?.setVisible(false);
+      this.tweens.addCounter({ from: 0, to: 1, duration: Math.max(1, walk.start + 2200 - performance.now()),
+        onUpdate: () => {
+          const t = (performance.now() - walk.start) / 2200;
+          const step = Math.max(0, Math.min(.99999, t)) * (walk.path.length - 1);
+          const i = Math.floor(step);
+          const from = walk.path[i]!, to = walk.path[i + 1]!;
+          const x = Math.round(from.x + (to.x - from.x) * (step - i));
+          const y = Math.round(from.y + (to.y - from.y) * (step - i));
+          // Depth lets party members pass in front. Fade only at the threshold crossed by this rider.
+          const entrance = Math.min(1, Math.max(0, t * 9));
+          const exit = Math.min(1, Math.max(0, (1 - t) * 9));
+          actor.setVisible(!this.motion.matches).setAlpha(seat ? entrance : exit).setPosition(x, y).setDepth(10 + y - .1);
+          actor.play(animFor(walk.art, facingFromStep(to.x - from.x, to.y - from.y, 'down'), 'walk').key, true);
+        }, onComplete: () => { actor.destroy(); seat?.setVisible(true); }
+      });
     }
     if (space.seated) this.config.keyboardTarget.dataset.passengers = space.seated.map(p => p.id).join('|');
     const party = space.zoom ? railPartyCells(entry, members.length, space.ground.walkable)
@@ -135,6 +165,14 @@ export class RailPlatformScene extends Phaser.Scene {
     const releaseKeys = () => keyboard?.resetKeys();
     this.config.keyboardTarget.addEventListener('blur', releaseKeys);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.config.keyboardTarget.removeEventListener('blur', releaseKeys));
+    const board = space.markers.find(marker => marker.id === 'board');
+    const walkToDoor = ({ session }: { session: string }) => {
+      if (board && session === this.config.session) {
+        this.route = space.ground.path(this.moves[0]?.to ?? this.figures[0]!.cell, board.at);
+      }
+    };
+    EventBus.onEvent('walk-to-rail-door', walkToDoor);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => EventBus.offEvent('walk-to-rail-door', walkToDoor));
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const leader = this.figures[0]!;
       const inFlight = this.moves[0]?.to;
@@ -169,6 +207,10 @@ export class RailPlatformScene extends Phaser.Scene {
     const next = keyboard ? { x: leader.cell.x + keyboard.dx, y: leader.cell.y + keyboard.dy } : this.route.shift();
     const { ground, zoom } = this.config.space;
     if (!next || !ground.walkable(next)) {
+      if (this.config.space.sittingAt) {
+        const pose = this.config.space.sittingAt() ?? stationPixel(leader.cell);
+        if (leader.sprite.x !== pose.x || leader.sprite.y !== pose.y) this.drawFigure(leader, pose);
+      }
       for (const figure of this.figures) this.animate(figure, false);
       return;
     }

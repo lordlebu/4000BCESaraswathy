@@ -308,6 +308,8 @@ export interface UiToGame {
   'soma-foot-time': { elapsed: number };
   'soma-vigil-dawn': { receive: (dawn: number, travelled: number) => void };
   'soma-vigil-clock': { travelled: number; hour: number; active: boolean };
+  'walk-to-rail-door': { session: string };
+  'read-rail-clock': { receive: (origin: number) => void };
   'rail-station-overlay': { open: boolean };
   'resume-journey': { seed: string; discovered: string[] };
   /**

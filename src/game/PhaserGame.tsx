@@ -184,6 +184,12 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       if (open) instance.scene.sleep('WorldScene');
       else instance.scene.wake('WorldScene');
     };
+    const readRailClock = ({ receive }: UiToGame['read-rail-clock']) => {
+      if (instance.scene.isActive('WorldScene')) {
+        receive((instance.scene.getScene('WorldScene') as WorldScene).expeditionPhaseOrigin());
+      }
+    };
+    EventBus.onEvent('read-rail-clock', readRailClock);
     EventBus.onEvent('rail-station-overlay', showStation);
 
     /**
@@ -225,6 +231,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       window.clearInterval(watchdog);
       EventBus.offEvent('zoom-changed', onZoom);
       EventBus.offEvent('enter-archery', enterArchery);
+      EventBus.offEvent('read-rail-clock', readRailClock);
       EventBus.offEvent('rail-station-overlay', showStation);
       EventBus.offEvent('exit-archery', exitArchery);
       EventBus.offEvent('enter-expedition', enterExpedition);

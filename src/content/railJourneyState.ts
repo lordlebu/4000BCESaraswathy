@@ -40,6 +40,8 @@ export interface RailJourney {
   lastStop: RailAnchor;
   manifest: readonly RailPassengerAssignment[];
   expeditionId?: string;
+  /** Omitted before the first exchange. Damaged receipts disable sales for this run. */
+  vendorSales?: Record<string, number> | null;
   onPlatform?: true;
   needsRecovery?: true;
 }
@@ -80,6 +82,9 @@ export function readRailJourney(value: unknown): RailJourney | undefined {
   const origin = savedOrigin ?? savedLastStop;
   if (!origin) return;
   const manifest = Array.isArray(raw.manifest) ? raw.manifest.flatMap(entry => passenger(entry) ?? []) : [];
+  const sales = object(raw.vendorSales);
+  const vendorSales = raw.vendorSales === undefined ? undefined :
+    sales && Object.values(sales).every(whole) ? sales as Record<string, number> : null;
   const needsRecovery = raw.needsRecovery === true || !savedOrigin || !savedLastStop ||
     (raw.direction !== 'outbound' && raw.direction !== 'returning') || !whole(raw.serviceVersion) ||
     !whole(raw.checkpoint) || !whole(raw.departure) || !Array.isArray(raw.manifest) || manifest.length !== raw.manifest.length;
@@ -87,7 +92,7 @@ export function readRailJourney(value: unknown): RailJourney | undefined {
     serviceId: raw.serviceId, runId: raw.runId, serviceVersion: whole(raw.serviceVersion) ? raw.serviceVersion : 0,
     direction: raw.direction === 'returning' ? 'returning' : 'outbound', checkpoint: whole(raw.checkpoint) ? raw.checkpoint : 0,
     departure: whole(raw.departure) ? raw.departure : 0, origin, lastStop: savedLastStop ?? origin, manifest,
-    onPlatform: raw.onPlatform === true ? true : undefined,
+    vendorSales, onPlatform: raw.onPlatform === true ? true : undefined,
     expeditionId: text(raw.expeditionId) ? raw.expeditionId : undefined, needsRecovery: needsRecovery ? true : undefined
   };
 }
