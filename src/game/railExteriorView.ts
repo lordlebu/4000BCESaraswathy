@@ -1,3 +1,5 @@
+import { drawExteriorScenery } from './railExteriorScenery';
+import steamUrl from '../../assets/railway/steam.webp?no-inline';
 import landscapeUrl from '../../assets/railway/exterior-landscapes.webp?no-inline';
 import railHead from '../../assets/railway/rail-head-animation.webp?no-inline';
 import plateau from '../../assets/railway/plateau-animation.webp?no-inline';
@@ -28,10 +30,14 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
   const coach = image(passengerTrainArt.coach);
   const landscapes = image(landscapeUrl);
   const track = image(passengerTrainArt.groundTrack);
-  const wheelPhase = document.createElement('canvas');
-  wheelPhase.width = wheelPhase.height = 17;
-  function prepareSpokes() {
-    const wheel = wheelPhase.getContext('2d')!;
+  const steam = image(steamUrl);
+  const regionBuffer = document.createElement('canvas').getContext('2d')!;
+  const spokes: HTMLCanvasElement[] = [];
+  function spokePhase(phase: number) {
+    if (spokes[phase]) return spokes[phase];
+    const patch = document.createElement('canvas');
+    patch.width = patch.height = 17;
+    const wheel = patch.getContext('2d')!;
     wheel.imageSmoothingEnabled = false;
     wheel.translate(8, 8);
     wheel.beginPath();
@@ -43,22 +49,54 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     wheel.rect(0, -8, 8, 16);
     wheel.rect(-8, -8, 8, 5);
     wheel.clip();
-    wheel.rotate(Math.PI / 8);
+    wheel.rotate(phase * Math.PI / 16);
     wheel.drawImage(engine, -129, -74);
+    spokes[phase] = patch;
+    return patch;
   }
-  let spokesReady = false;
   const plates = new Map<string, { art: HTMLImageElement; door: number }>();
   let request: number;
   let previous: RailPreviewFrame | undefined;
   const ready = ({ complete, naturalWidth }: HTMLImageElement) => complete && naturalWidth > 0;
 
+  function drawConsist(target: CanvasRenderingContext2D, frame: RailPreviewFrame, distance: number) {
+    const width = target.canvas.width;
+    const trackTop = 150;
+    for (let x = -((distance % track.width + track.width) % track.width); x < width; x += track.width)
+      target.drawImage(track, x, trackTop);
+    target.save();
+    // The near railhead is row 26 of the track tile. Both stock sprites end at the tyre.
+    target.translate(frame.direction === 1 ? width : 0, trackTop + 26);
+    target.scale(-frame.direction, 1);
+    target.drawImage(engine, 0, -engine.height);
+    if (!frame.reduced) {
+      const phase = Math.floor(Math.abs(distance) / 2) % 4;
+      if (phase) target.drawImage(spokePhase(phase), 121, 66 - engine.height);
+      if (ready(steam)) {
+        // Use the same visual distance as the wheels; no timers or particle simulation.
+        for (let i = 0; i < 3; i++) {
+          const t = ((Math.abs(distance) / 48 + i / 3) % 1);
+          const w = Math.round(4 + 13 * t);
+          target.globalAlpha = .6 * (1 - t);
+          target.drawImage(steam, 38 + Math.round(20*t*t), -engine.height - Math.round(14*t),
+            w, Math.max(2, Math.round(w / 3)));
+        }
+        target.globalAlpha = 1;
+      }
+    }
+    target.drawImage(coach, 215, -coach.height);
+    target.drawImage(coach, 215 + COACH_STRIDE, -coach.height);
+    target.restore();
+  }
+
   function draw() {
     request = requestAnimationFrame(draw);
     const frame = frameAt();
     const travelling = frame.phase === 'Travelling';
-    const wide = canvas.parentElement!.clientWidth > 650;
-    const width = travelling ? (wide ? 740 : 320) : EXTERIOR_WIDTH;
-    const height = travelling ? 138 : EXTERIOR_HEIGHT;
+    const host = canvas.parentElement!;
+    const zoom = Math.max(1, Math.round(host.clientHeight / 190));
+    const width = travelling ? Math.min(740, Math.max(224, Math.round(host.clientWidth / zoom))) : EXTERIOR_WIDTH;
+    const height = travelling ? 190 : EXTERIOR_HEIGHT;
     const distance = Math.round(frame.route * 1800 + (frame.windowOffset ?? 0));
     if (canvas.width === width && previous?.route === frame.route && previous.minute === frame.minute &&
       previous.reduced === frame.reduced && previous.windowOffset === frame.windowOffset) return;
@@ -81,34 +119,7 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     previous = frame;
     const { dark, sky, colour } = railPreviewLight(frame.minute);
     if (travelling) {
-      const region = Math.max(0, Math.min(2, Math.round(frame.route)));
-      const offset = frame.reduced ? 0 : Math.floor(distance / 5);
-      // Mirror alternate panels so each scrolling edge meets its own source edge.
-      for (let i = Math.floor(offset / 400); i * 400 - offset < width; i++) {
-        context.save();
-        context.translate(i * 400 - offset + (i % 2 ? 400 : 0), 0);
-        if (i % 2) context.scale(-1, 1);
-        for (const night of [0, 1]) {
-          context.globalAlpha = night ? dark : 1;
-          context.drawImage(landscapes, 0, (region * 2 + night) * 100, 400, 100, 0, 0, 400, 100);
-        }
-        context.restore();
-      }
-      const trackTop = 98;
-      for (let x = -((distance % track.width + track.width) % track.width); x < width; x += track.width)
-        context.drawImage(track, x, trackTop);
-      context.save();
-      // The near railhead is row 26 of the track tile. Both stock sprites end at the tyre.
-      context.translate(frame.direction === 1 ? width : 0, trackTop + 26);
-      context.scale(-frame.direction, 1);
-      context.drawImage(engine, 0, -engine.height);
-      if (!frame.reduced && (Math.floor(distance / 3) & 1)) {
-        if (!spokesReady) { prepareSpokes(); spokesReady = true; }
-        context.drawImage(wheelPhase, 121, 66 - engine.height);
-      }
-      context.drawImage(coach, 215, -coach.height);
-      context.drawImage(coach, 215 + COACH_STRIDE, -coach.height);
-      context.restore();
+      drawExteriorScenery(context, regionBuffer, landscapes, frame, distance, dark, drawConsist);
     } else {
       context.drawImage(plate.art, 0, 0);
       const offset = frame.reduced ? 0 : Math.round(frame.platformOffset * 865);

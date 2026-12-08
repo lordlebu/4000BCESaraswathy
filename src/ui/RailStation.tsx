@@ -79,7 +79,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
     <RailPlatformGame hidden={trainOpen} fullscreen={publicBoarding || !!onReboard} id={station.id} label={`${station.name} platform and approach`} members={members}
       returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
     {trainOpen && <div className="rail-stage"><TrainExterior /></div>}
-    <div className="rail-station-dock"><p id="rail-platform-controls">Click or tap the ground to walk. Use arrow keys or WASD when the map has focus.</p>
+    <div className="rail-station-dock"><p id="rail-platform-controls">Click or tap the ground to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>
     <section className="rail-departures" aria-label="Departures">
       {publicBoarding && minute !== undefined && <p>Station clock · {railTime(minute)}</p>}
       {onBoard && <p>Party · {members.map(({ name }) => name).join(', ')}</p>}

@@ -169,22 +169,11 @@ export class RailPlatformScene extends Phaser.Scene {
       this.cameras.main.setZoom(space.zoom).setBounds(0, 0, space.width, space.height);
       this.cameras.main.startFollow(this.figures[0]!.sprite, true);
     }
-    const labels = [...this.config.keyboardTarget.querySelectorAll<HTMLButtonElement>('.rail-marker')].flatMap(button => {
-      const marker = space.markers.find(m => m.id === button.dataset.marker);
-      return marker ? [{ button, at: stationPixel(marker.at) }] : [];
-    });
-    if (labels.length) this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
-      const camera = this.cameras.main;
-      const node = this.config.keyboardTarget;
-      const left = String(camera.worldView.x), top = String(camera.worldView.y);
-      if (node.dataset.viewLeft !== left) node.dataset.viewLeft = left;
-      if (node.dataset.viewTop !== top) node.dataset.viewTop = top;
-      for (const { button, at } of labels) {
-        const x = Math.round((at.x - camera.worldView.x) * camera.zoom);
-        const y = Math.round((at.y - camera.worldView.y) * camera.zoom);
-        const transform = `translate(${Phaser.Math.Clamp(x - 40, 0, camera.width - 80)}px, ${Phaser.Math.Clamp(y - 56, 0, camera.height - 48)}px)`;
-        if (button.style.transform !== transform) button.style.transform = transform;
-      }
+    if (this.config.keyboardTarget.querySelector('.rail-markers')) this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
+      const { worldView } = this.cameras.main;
+      const { dataset } = this.config.keyboardTarget;
+      if (dataset.viewLeft !== String(worldView.x)) dataset.viewLeft = String(worldView.x);
+      if (dataset.viewTop !== String(worldView.y)) dataset.viewTop = String(worldView.y);
     });
     const keyboard = this.input.keyboard;
     this.keys = keyboard ? directions.flatMap(({ arrow, letter }) => [keyboard.addKey(arrow), keyboard.addKey(letter)]) : [];
@@ -305,17 +294,22 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   private drawSeat(sprite: Phaser.GameObjects.Sprite, pose: RailSeat, art: string) {
-    const side = pose.facing === 'right' || pose.facing === 'left';
-    // Guyuk has two distinct authored profiles: frame 18 looks left and 19 looks right.
-    const { frame, flipX } = art === 'guyuk' && side
-      ? { frame: pose.facing === 'left' ? 18 : 19, flipX: false }
-      : sitFrame(pose.facing);
+    let { frame, flipX } = sitFrame(pose.facing);
+    if (pose.facing === 'left' || pose.facing === 'right') {
+      // These sheets contain both profiles. Guyuk's pair is packed in reverse order.
+      if (art === 'guyuk') {
+        frame = pose.facing === 'left' ? 18 : 19;
+        flipX = false;
+      } else if (art === 'traveller-pilgrim' || art === 'traveller-carrier') {
+        frame = pose.facing === 'right' ? 18 : 19;
+        flipX = false;
+      }
+    }
     const available = sprite.texture.has(String(frame));
     sprite.anims.stop();
     sprite.setFrame(available ? frame : { down: 0, up: 4, right: 8, left: 12 }[pose.facing]).setFlipX(available && flipX)
       .setPosition(pose.x, pose.y).setDepth(10 + pose.depth);
-    // These two sheets reuse upright source frames for their sitting row.
-    if (!available || art === 'traveller-carrier' || art === 'traveller-pilgrim') {
+    if (!available) {
       sprite.setPosition(pose.x, pose.y + 6).setCrop(0, 0, sprite.width, sprite.height - 7);
     }
   }

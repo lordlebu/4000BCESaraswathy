@@ -187,7 +187,9 @@ function main() {
     const walkOut = path.join(tmp, `${c.id}-walk.png`);
     const sitOut = path.join(tmp, `${c.id}-sit.png`);
     build(path.join(ROOT, c.walk.source), walkOut, cell, c.colours, c.walk.frames);
-    if (c.sit.keep) {
+    if (c.sit.nativeStrip) {
+      fs.copyFileSync(path.join(ROOT, c.sit.nativeStrip), sitOut);
+    } else if (c.sit.keep) {
       console.log(`  keeping ${c.sit.keep} sitting frame(s) from the built sheet`);
       keepFrames(out, sitOut, cell, c.sit.keep, c.sit.order);
     } else {

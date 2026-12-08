@@ -372,6 +372,14 @@ for (const touch of [false, true]) {
       await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
+      const sceneBounds = await coach.locator('canvas').boundingBox();
+      const markerBounds = await coach.getByRole('button', { name: 'Gangway' }).boundingBox();
+      expect(markerBounds!.y).toBeGreaterThanOrEqual(sceneBounds!.y + sceneBounds!.height - 1);
+      if (touch) {
+        await page.getByText('Walking controls', { exact: true }).click();
+        await expect(page.locator('#rail-coach-controls .rail-keyboard-hint')).toBeHidden();
+        await page.getByText('Walking controls', { exact: true }).click();
+      }
       const boarded = await saved();
       const seatedIds = (coachId: string) => boarded.railJourney.manifest
         .filter((p: { id: string; coachId: string }) => p.id.startsWith('rail-rider/') && p.coachId === coachId)
@@ -435,7 +443,7 @@ for (const touch of [false, true]) {
       await expect(button('Stand up')).toHaveCount(0);
       await button('View train exterior').click();
       await expect(page.getByRole('application')).toHaveCount(0);
-      await expect.poll(() => page.locator('.rail-exterior-animation').getAttribute('height')).toBe('138');
+      await expect.poll(() => page.locator('.rail-exterior-animation').getAttribute('height')).toBe('190');
       await capture('moving-exterior');
       expect((await saved()).travelled).toBe(boarded.travelled);
       await button('Coach view').click();

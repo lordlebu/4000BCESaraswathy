@@ -120,7 +120,7 @@
       "name": "A pilgrim",
       "colours": 12,
       "walk": { "source": "assets/source/traveller-pilgrim.png" },
-      "sit": { "source": "assets/source/traveller-pilgrim.png", "frames": [0, 4, 8, 12] }
+      "sit": { "nativeStrip": "assets/source/traveller-pilgrim-seated.png" }
     },
     {
       "$comment": [
@@ -153,18 +153,13 @@
         "these are drawn at half the player's size where the count is the least visible thing about",
         "them. `node tools/check-sprite.js` is the check.",
         "",
-        "sit: the walking source again, taking the first frame of each row. A traveller NEVER sits --",
-        "`updateTravellers` only ever plays 'walk' -- but the builder requires all twenty frames, and",
-        "four standing poses are the honest filler. Inventing a seated pose for a figure nothing ever",
-        "seats would be art nobody looks at. Replace it the day a traveller can be sat down.",
-        "",
         "No `frames` reorder: checked by eye at 9x, the rows arrive down, up, right, left."
       ],
       "id": "traveller-carrier",
       "name": "A carrier",
       "colours": 12,
       "walk": { "source": "assets/source/traveller-carrier.png" },
-      "sit": { "source": "assets/source/traveller-carrier.png", "frames": [0, 4, 8, 12] }
+      "sit": { "nativeStrip": "assets/source/traveller-carrier-seated.png" }
     },
     {
       "id": "malacite",

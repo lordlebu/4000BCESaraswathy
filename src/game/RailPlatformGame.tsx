@@ -110,13 +110,13 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
 
   return <><div className="rail-stage"><div ref={host} className={space.windowView ? 'rail-platform rail-coach-surface' : 'rail-platform'}
     role="application" aria-label={label} tabIndex={0} aria-describedby={space.windowView ? 'rail-coach-controls' : 'rail-platform-controls'}>
-    {(space.zoom ?? 0) >= 3 && space.markers.map(marker => <button key={marker.id} type="button"
+    {(space.zoom ?? 0) >= 3 && <div className="rail-markers">{[...space.markers].sort((a, b) => a.at.x - b.at.x).map(marker => <button key={marker.id} type="button"
       className="offer rail-marker" data-marker={marker.id}
       onClick={event => {
         event.stopPropagation();
         EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}`, marker: marker.id });
         host.current?.focus({ preventScroll: true });
-      }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}
+      }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}</div>}
     </div></div>
     {space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" onClick={() => {
       EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}` });

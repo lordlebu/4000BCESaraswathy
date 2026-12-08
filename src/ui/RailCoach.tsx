@@ -151,7 +151,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     {outside ? <div className="rail-stage"><RailExterior frameAt={getFrame} /></div> : <>
       <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`}
         members={members} onWalk={walked} />
-      <div className="rail-context"><details className="rail-help"><summary>Walking controls</summary><p id="rail-coach-controls">Click or tap the floor to walk. Use arrow keys or WASD when the map has focus.{onboard && ' Walk beside furniture or a passenger to interact.'}</p></details>
+      <div className="rail-context"><details className="rail-help"><summary>Walking controls</summary><p id="rail-coach-controls">Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span>{onboard && ' Walk beside furniture or a passenger to interact.'}</p></details>
       <div className="rail-coach-actions">
         <button type="button" className="offer" disabled={atMarker !== 'gangway'} onClick={cross}>Enter {title[other]}</button>
         {coach === MERU_COACH_A && <button type="button" className="offer"
