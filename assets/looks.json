@@ -33,9 +33,9 @@
     },
     "traveller-carrier": {
       "headwear": "wrap",
-      "skin": ["#dd793d", "#e17d41", "#e17c3e", "#dc793d", "#e17c3f", "#e48344"],
+      "skin": ["#dd793d", "#e17d41", "#e17c3e"],
       "cloth": ["#fcad24", "#fdb227"],
-      "second": ["#57583a", "#857942", "#857943"],
+      "second": ["#57583a", "#857942"],
       "face": { "headwear": "cloth", "shoulders": "second" }
     },
     "traveller-drover": {
@@ -54,7 +54,7 @@
     },
     "traveller-pilgrim": {
       "headwear": "hood",
-      "skin": ["#d57d43", "#d88246", "#d57c42", "#d88347"],
+      "skin": ["#d57d43", "#d88246"],
       "cloth": ["#323766", "#262747", "#2d325b", "#2a2d55"],
       "second": [],
       "face": { "headwear": "cloth", "shoulders": "cloth" }
