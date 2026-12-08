@@ -362,3 +362,18 @@ Seats, sightings and conversations do not add elapsed travel time.
   while they take on water.” (through rider at Plateau). Current conversations reuse
   the authored road greeting and packing advice, and can disclose the speaker’s
   destination from the manifest.
+
+### S4I — Carriage transfers and vendor stock
+
+Crossing a gangway clears the sitting pose, conversation and nearby controls after the
+new carriage position is saved. The destination carriage offers interactions at its
+own settled floor cell. Passenger identities and assigned places continue to come
+from the checkpoint manifest.
+
+The vendor catalog accepts existing satchel items or materials. Each approved offer
+specifies what the traveller gives, what they receive, and its purchase limit per run.
+A successful exchange saves the personal satchel and purchase count together.
+Stale quotes, insufficient payment and exhausted stock leave the save intact. Damaged
+purchase counts disable trading for that run while allowing travel. A new run starts
+with its full allocation. The catalog awaits the owner's item quantities and limits.
+The two proposed S4H passenger lines and the boarding guard remain on the owner review list.

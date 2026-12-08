@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MERU_COACH_A, MERU_COACH_B, type RailInteriorPosition, type RailJourney } from '../content/railJourneyState';
 import dialogue from '../../data/npc-dialogue.json';
+import { railVendorOffers } from '../content/railVendor';
 import { nameOf } from '../content/making';
 import { affording, count, type Satchel } from '../content/satchel';
 import type { Point } from '../world/types';
@@ -45,11 +46,11 @@ export interface PassengerTurnover {
 }
 
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel, onboard, turnover, satchel }: {
+  outside, children, doorLabel, onboard, turnover, satchel, trade }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
-  satchel?: Satchel;
+  satchel?: Satchel; trade?: (id: string, sold: number) => boolean;
   onboard?: RailJourney['manifest']; turnover?: PassengerTurnover;
   outside: boolean; children?: React.ReactNode; doorLabel: string;
 }) {
@@ -109,9 +110,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     setMarker(marker);
     setStanding(settled ? at : undefined);
     if (!settled) {
-      seatPose.current = undefined;
-      setSitting(undefined);
-      setActivity('');
+      sit(undefined);
       return;
     }
     const next = { runId: run.runId, coachId: coach, at };
@@ -122,6 +121,8 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   function cross() {
     const next = atMarker === 'gangway' && crossCoachGangway(position.current);
     if (!next || !persist(next)) return;
+    sit(undefined);
+    setStanding(undefined);
     position.current = next;
     setMarker(undefined);
     setEntry(next);
@@ -176,6 +177,16 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       {activity && (activity === 'conversation' && neighbour ? <div>
         <p>{dialogue.lines.find(line => line.id === 'first-road-greeting')!.text}</p>
         <button className="offer" onClick={() => setActivity(`Your fellow traveller is bound for ${stationNames[neighbour.destination]}.`)}>Ask about their destination</button>
+        {neighbour.role === 'vendor' && trade && satchel && run.vendorSales !== null && railVendorOffers.map(offer => {
+          const sold = run.vendorSales?.[offer.id] ?? 0;
+          return <button key={offer.id} className="offer" disabled={sold >= offer.limit || count(satchel, offer.payment.id) < offer.payment.quantity}
+            onClick={() => {
+              if (trade(offer.id, sold)) {
+                setEntry(position.current);
+                setActivity(`Received ${offer.goods.quantity} × ${nameOf(offer.goods.id)}.`);
+              }
+            }}>Give {offer.payment.quantity} × {nameOf(offer.payment.id)} for {offer.goods.quantity} × {nameOf(offer.goods.id)} ({offer.limit - sold} left)</button>;
+        })}
         <button className="offer" onClick={() => setActivity(dialogue.lines.find(line => line.id === 'exchange')!.text)}>Ask about travelling light</button>
       </div> : <p>{activity}</p>)}
       <details>

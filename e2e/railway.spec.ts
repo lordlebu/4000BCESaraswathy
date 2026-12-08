@@ -392,9 +392,15 @@ for (const touch of [false, true]) {
       await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
       expect((await saved()).satchel).toEqual(boarded.satchel);
       expect((await saved()).travelled).toBe(boarded.travelled);
-      await button('Stand up').click();
       await walkCoach(b, 3, 8, touch);
+      await expect(button('Stand up')).toHaveCount(0);
+      await button('Speak to fellow traveller').click();
+      await button('Ask about their destination').click();
+      await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
       await button('Enter Coach A').click();
+      await expect(coach).toHaveAttribute('data-settled', 'true');
+      await expect(page.getByText(/Your fellow traveller is bound for/)).toHaveCount(0);
+      await expect(button('Stand up')).toHaveCount(0);
       if (touch) await page.emulateMedia({ reducedMotion: 'reduce' });
       await button('Continue to Plateau Station (+24h)').click();
       const skipScene = button('Skip travel scene');

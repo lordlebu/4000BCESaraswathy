@@ -3,6 +3,7 @@ import type { RailAnchor, RailInteriorPosition } from '../content/railJourneySta
 import { travelRailCheckpoints, leaveRailJourney, MERU_RAIL_SERVICE, railProgress, railTimetable, railwayService } from '../content/railway';
 import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
+import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor';
 import { passengerArt } from '../content/railPassengers';
 import { DAY_MS, railDepartureOrigin } from '../game/dayNight';
 import { loadJourney, saveJourney, type Journey } from '../save';
@@ -145,6 +146,10 @@ export default function PublicRail({ seed }: { seed: string }) {
       return { ...current, railJourney: { ...current.railJourney!, onPlatform: onPlatform || undefined } };
     });
   }
+  function trade(id: string, quotedSold: number) {
+    const offer = railVendorOffers.find(candidate => candidate.id === id);
+    return !!offer && update(current => exchangeWithRailVendor(current, offer, quotedSold));
+  }
   function persistPosition(next: RailInteriorPosition) {
     return update(current => ({ ...current, railInterior: next }), false);
   }
@@ -185,7 +190,7 @@ export default function PublicRail({ seed }: { seed: string }) {
       <button className="offer" onClick={() => land()}>Leave for {currentStation.name}</button>
     </> : <>
       <p>{moving ? `Next stop · ${names[progress.next!.station.id]}` : 'To disembark, walk to the platform door in Coach A and step outside.'}</p>
-      <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
+      <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} />
       <button className="offer" onClick={() => setOutside(!outside)}>{outside ? 'Coach view' : 'View train exterior'}</button>

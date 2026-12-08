@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
+import { exchangeWithRailVendor } from '../src/content/railVendor';
 import { rangePeople } from '../src/content/archeryPeople';
 import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
@@ -77,6 +78,34 @@ describe('continental public service', () => {
         expect(arrived.railJourney!.manifest.filter(p => p.role === 'vendor')).toEqual(vendors);
       }
     }
+  });
+
+  it('commits one satchel exchange with its run receipt and rejects stale or invalid quotes', () => {
+    // Test terms only. The live vendor catalog requires an owner-approved offer.
+    const offer = { id: 'fixture', limit: 1, payment: { id: 'item_water_skin', quantity: 2 },
+      goods: { id: 'item_prepared_food', quantity: 1 } };
+    const baseline = { ...loadJourney(seed), travelled: hour, satchel: { item_water_skin: 2 },
+      flags: ['soma:invitation-accepted'] };
+    const board = (boarding: RailAnchor, id: string) => ({ ...baseline, ...beginRailJourney(baseline, continental,
+      { ...request, runId: id, boarding, passengerSeed: seed }, DAY_MS)! });
+    expect(exchangeWithRailVendor(board(aravali, runId), offer, 0)).toBeUndefined();
+    const atVendor = board(narmada, runId);
+    expect(exchangeWithRailVendor({ ...atVendor, satchel: { item_water_skin: 1 } }, offer, 0)).toBeUndefined();
+    expect(exchangeWithRailVendor(atVendor, { ...offer, payment: { ...offer.payment, quantity: -1 } }, 0)).toBeUndefined();
+    const result = exchangeWithRailVendor(atVendor, offer, 0)!;
+    expect(result).toEqual({ ...atVendor, satchel: { item_prepared_food: 1 },
+      railJourney: { ...atVendor.railJourney, vendorSales: { fixture: 1 } } });
+    expect(saveJourney(seed, result)).toBe(true);
+    const loaded = { ...loadJourney(seed), satchel: baseline.satchel };
+    expect(loaded.railJourney!.vendorSales).toEqual({ fixture: 1 });
+    expect(exchangeWithRailVendor(loaded, { ...offer, limit: 2 }, 0)).toBeUndefined();
+    expect(exchangeWithRailVendor(loaded, offer, 1)).toBeUndefined();
+    expect(exchangeWithRailVendor({ ...loaded, ...travelRailCheckpoints(loaded, runId, 0, seed, () => true, DAY_MS) }, offer, 1)).toBeUndefined();
+    expect(exchangeWithRailVendor(board(narmada, 'new journey'), offer, 0)).toBeDefined();
+    saveJourney(seed, { ...atVendor, railJourney: { ...atVendor.railJourney!, vendorSales: { fixture: -1 } } });
+    const damaged = loadJourney(seed);
+    expect(exchangeWithRailVendor(damaged, offer, 0)).toBeUndefined();
+    expect(railProgress(damaged, DAY_MS)).toBeDefined();
   });
 
   it('offers nearby furniture and excludes occupied, reserved and unknown legacy places', () => {
