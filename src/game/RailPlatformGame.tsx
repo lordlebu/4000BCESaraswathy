@@ -6,12 +6,13 @@ import { stationArt } from './railStationArt';
 import { stationGround, stationLayout, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 import type { Point } from '../world/types';
 
-export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding, fullscreen }: {
+export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding, fullscreen, hidden }: {
   id: string;
   label: string;
   members: readonly StationMember[];
   returnToPlatform: boolean;
   fullscreen?: boolean;
+  hidden?: boolean;
   onBoarding: (atBoarding: boolean) => void;
 }) {
   const station = useMemo(() => {
@@ -23,8 +24,15 @@ export function RailPlatformGame({ id, label, members, returnToPlatform, onBoard
     };
     return { space, entrance: ground.entrance, boarding: ground.boarding };
   }, [id, fullscreen]);
-  return <RailWalkingGame space={station.space} entry={returnToPlatform ? station.boarding : station.entrance}
-    label={label} members={members} onWalk={view => onBoarding(view.marker === 'board')} />;
+  const last = useRef<{ id: string; at: Point } | undefined>(undefined);
+  const initial = useMemo(() => last.current?.id === id ? last.current.at :
+    returnToPlatform ? station.boarding : station.entrance, [hidden, id, returnToPlatform, station]);
+  if (hidden) return null;
+  return <RailWalkingGame space={station.space} entry={initial}
+    label={label} members={members} onWalk={view => {
+      if (view.settled) last.current = { id, at: view.at };
+      onBoarding(view.marker === 'board');
+    }} />;
 }
 
 export function RailWalkingGame({ space, entry, label, members, onWalk }: {

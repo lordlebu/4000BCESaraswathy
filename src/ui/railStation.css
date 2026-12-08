@@ -108,7 +108,7 @@
   height: min(100%, 813px); width: min(100%, 864px); aspect-ratio: auto;
   background: transparent;
 }
-.rail-full .rail-coach-surface { height: min(100%, 448px); width: min(100%, 1056px); }
+.rail-full .rail-platform.rail-coach-surface { height: min(100%, 448px); width: min(100%, 1056px); }
 .rail-full :is(.rail-stage,.rail-montage) { display:flex; align-items:center; justify-content:center; }
 .rail-full .rail-exterior-animation { width:100%; height:100%; object-fit:contain; }
 .rail-full .rail-context,.rail-travel,.rail-station-dock {
@@ -137,3 +137,5 @@
   }
   .rail-full .rail-context:has(details[open]),.rail-full .rail-travel:has(details[open]) { flex-wrap:wrap; }
 }
+.rail-stage > .rail-exterior { width:100%; }
+.rail-full .rail-context .rail-coach-actions > button:disabled { display:none; }

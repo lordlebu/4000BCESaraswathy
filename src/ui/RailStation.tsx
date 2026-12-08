@@ -76,8 +76,9 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
   const options = railBoardingOptions(service, station, minute ?? 0);
   return <>
     <details><summary>Station information</summary><p>{station.description}</p></details>
-    <RailPlatformGame fullscreen={publicBoarding || !!onReboard} id={station.id} label={`${station.name} platform and approach`} members={members}
+    <RailPlatformGame hidden={trainOpen} fullscreen={publicBoarding || !!onReboard} id={station.id} label={`${station.name} platform and approach`} members={members}
       returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
+    {trainOpen && <div className="rail-stage"><TrainExterior /></div>}
     <div className="rail-station-dock"><p id="rail-platform-controls">Click or tap the ground to walk. Use arrow keys or WASD when the map has focus.</p>
     <section className="rail-departures" aria-label="Departures">
       {publicBoarding && minute !== undefined && <p>Station clock · {railTime(minute)}</p>}
@@ -103,7 +104,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
     <button type="button" className="offer" aria-expanded={trainOpen} onClick={() => showTrain(!trainOpen)}>
       {trainOpen ? 'Hide train exterior' : 'View train exterior'}
     </button>
-    {trainOpen && <TrainExterior />}</div>
+    </div>
   </>;
 }
 
