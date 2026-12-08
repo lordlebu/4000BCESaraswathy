@@ -86,6 +86,19 @@ async function coachLightPixels(coach: Locator) {
   });
 }
 
+async function expectCoachPainted(coach: Locator) {
+  const canvas = coach.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => canvas.evaluate((node: HTMLCanvasElement) => {
+    const { width, height, parentElement } = node;
+    if (!width || !height || width !== parentElement!.clientWidth || height !== parentElement!.clientHeight) return false;
+    const { data } = node.getContext('2d')!.getImageData(0, 0, width, height);
+    let opaque = 0;
+    for (let alpha = 3; alpha < data.length; alpha += 4) if (data[alpha]) opaque++;
+    return opaque > width * height / 2;
+  })).toBe(true);
+}
+
 async function measureRailFrames(page: Page, label: string) {
   if (!process.env.RAIL_PERF) return;
   const value = await page.evaluate(() => new Promise<{ median: number; p95: number }>(resolve => {
@@ -372,6 +385,7 @@ for (const touch of [false, true]) {
       await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
+      await expectCoachPainted(coach);
       const sceneBounds = await coach.locator('canvas').boundingBox();
       const markerBounds = await coach.getByRole('button', { name: 'Gangway' }).boundingBox();
       expect(markerBounds!.y).toBeGreaterThanOrEqual(sceneBounds!.y + sceneBounds!.height - 1);
@@ -411,6 +425,7 @@ for (const touch of [false, true]) {
       await page.reload();
       const b = page.getByRole('application', { name: 'Coach B interior' });
       await expect(b).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
+      await expectCoachPainted(b);
       await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));
       await walkCoach(b, 9, 8, touch);
       await button('Sit at dining table').click();
@@ -439,6 +454,7 @@ for (const touch of [false, true]) {
       await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
       await button('Enter Coach A').click();
       await expect(coach).toHaveAttribute('data-settled', 'true');
+      const coachCell = await coach.getAttribute('data-at');
       await expect(page.getByText(/Your fellow traveller is bound for/)).toHaveCount(0);
       await expect(button('Stand up')).toHaveCount(0);
       await button('View train exterior').click();
@@ -446,7 +462,14 @@ for (const touch of [false, true]) {
       await expect.poll(() => page.locator('.rail-exterior-animation').getAttribute('height')).toBe('190');
       await capture('moving-exterior');
       expect((await saved()).travelled).toBe(boarded.travelled);
+      if (touch) await page.setViewportSize({ width: 320, height: 390 });
       await button('Coach view').click();
+      await expect(coach).toHaveAttribute('data-at', coachCell!);
+      await expectCoachPainted(coach);
+      if (touch) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expectCoachPainted(coach);
+      }
       if (touch) await page.emulateMedia({ reducedMotion: 'reduce' });
       await button(touch ? 'Sleep until next station' : 'Wait until next station').click();
       const skipScene = button('Skip travel scene');
@@ -458,7 +481,7 @@ for (const touch of [false, true]) {
         expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
         await skipScene.click();
       }
-      await expect(page.getByRole('status')).toContainText('stepped off at Narmada');
+      await expect(page.getByRole('status').filter({ hasText: 'stepped off at Narmada' })).toBeVisible();
       await walkCoach(coach, 16, 11, touch);
       await platformDoor.click();
       await page.reload();
@@ -468,7 +491,7 @@ for (const touch of [false, true]) {
       if (!touch) {
         await button('Reboard train').click();
         await button('Depart Plateau Station (+2h)').click();
-        await expect(page.getByRole('status')).toContainText('boarded at Narmada');
+        await expect(page.getByRole('status').filter({ hasText: 'boarded at Narmada' })).toBeVisible();
         expect((await saved()).travelled).toBe(boarded.travelled + 26 * hour);
         expect((await saved()).railJourney.manifest.filter((p: { role: string }) => p.role === 'vendor'))
           .toMatchObject([{ coachId: 'meru-coach-b', place: 11 }]);

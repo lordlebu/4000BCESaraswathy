@@ -44,6 +44,16 @@
   image-rendering: pixelated;
 }
 
+.rail-surface-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+.rail-surface:has(.rail-surface-status) canvas { visibility: hidden; }
+
 .rail-platform:focus-visible { outline: 2px solid var(--ink, #5e472d); }
 
 .rail-exterior {
@@ -144,3 +154,8 @@
 }
 .rail-stage > .rail-exterior { width:100%; }
 .rail-full .rail-context .rail-coach-actions > button:disabled { display:none; }
+
+.rail-full:has(.rail-coach-surface) { overflow-y:auto; }
+.rail-full:has(.rail-coach-surface) .rail-context { flex-shrink:0; }
+/* Reserve 48px for the marker row and keep a usable slice of the carriage above it. */
+.rail-full .rail-stage:has(.rail-coach-surface) { min-height:176px; }

@@ -65,7 +65,7 @@ export class RailPlatformScene extends Phaser.Scene {
   private drawWindows?: () => void;
 
   constructor(private config: { space: RailWalkingSpace; entry: Point; session: string; members: readonly StationMember[];
-    keyboardTarget: HTMLElement }) {
+    keyboardTarget: HTMLElement; onFirstRender?: (hasGround: boolean) => void }) {
     super('RailPlatform');
   }
 
@@ -84,7 +84,8 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   create() {
-    const { space, entry, members } = this.config;
+    const { space, entry, members, onFirstRender } = this.config;
+    if (onFirstRender) this.events.once(Phaser.Scenes.Events.RENDER, () => onFirstRender(this.textures.exists('station-ground')));
     this.add.image(0, 0, 'station-ground').setOrigin(0);
     if (space.art.windowMask) this.add.image(0, 0, 'coach-window-mask').setOrigin(0).setDepth(1);
     if (space.art.windowFrames) this.add.image(0, 0, 'coach-window-frames').setOrigin(0).setDepth(2);
