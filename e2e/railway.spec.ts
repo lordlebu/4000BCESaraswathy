@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { step } from './walk';
-import { seedJourney } from './journey-fixture';
+import { journeyFixture, seedJourney } from './journey-fixture';
 
 const hour = 150_000;
 const railHead = 'station_aravali_rail_head';
@@ -568,4 +568,56 @@ test('recovers a damaged public run only at its verified origin', async ({ page 
   expect(saved).toMatchObject({ travelled, railArrival: railHead, fieldMapId: origin.map, characterId: 'mithra',
     satchel: { item_water_skin: 1 } });
   expect(saved.railJourney).toBeUndefined();
+});
+
+test('keeps the Soma expedition at a verified railway landing across reload and return', async ({ page }) => {
+  const seed = 'rail-soma-handoff';
+  const aravaliMap = 'field_map_aravali';
+  const meruMap = 'field_map_meru_foothills';
+  const origin = { id: railHead, map: aravaliMap, poi: 'poi_rail_head' };
+  const party = { duties: { varuna: 'leadership', mithra: 'scouting' } as const, recruits: [] };
+  const cargo = { item_prepared_food: 2, item_water_skin: 1 };
+  const satchel = { material_soma_stalk: 1, item_reed_mat: 1 };
+  const flags = ['soma:invitation-accepted', 'soma:specimen-permitted', 'soma:specimen-collected'];
+  const progress = { ...journeyFixture().progress, rungs: {
+    discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0
+  } };
+  await seedJourney(page, seed, { characterId: 'guyuk', fieldMapId: aravaliMap, expeditionParty: party,
+    satchel, flags, progress, somaFog: { [meruMap]: ['24,28'] },
+    activeExpedition: { kind: 'regional', id: 'meru-soma', phase: 'arrived', revision: 5, issued: true, cargo,
+      foot: { controller: 'varuna', at: { x: 24, y: 28 },
+        companions: [{ id: 'mithra', at: { x: 24, y: 27 }, order: 'hold' }] } },
+    railClockOrigin: 0,
+    railJourney: { serviceId: 'rail_service_aravali_meru', serviceVersion: 3, runId: seed, direction: 'outbound',
+      checkpoint: 0, departure: 0, origin, lastStop: origin, expeditionId: 'meru-soma',
+      manifest: ['varuna', 'mithra'].map((id, place) => ({ id, place, role: 'party', coachId: 'meru-coach-a',
+        boardAt: railHead, destination: foothills })) }
+  });
+  const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const station = button('Enter passenger station');
+  await page.goto(`?seed=${seed}&door=open&title=skip&events=off&firsts=off`);
+  await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
+  await page.getByText('Express travel', { exact: true }).click();
+  await button('Skip remaining journey to Meru Foothills Station (+48h)').click();
+  await expect.poll(saved).toMatchObject({ fieldMapId: meruMap, railArrival: foothills, travelled: 48 * hour,
+    expeditionParty: party, activeExpedition: { phase: 'arrived', cargo, foot: { at: { x: 24, y: 30 } } }, satchel, progress, flags });
+  await page.reload();
+  await expect(station).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'varuna');
+  await step(page, 'ArrowUp');
+  await expect(station).toHaveCount(0);
+  await step(page, 'ArrowDown');
+  await station.click();
+  await button('Walk to coach door').click();
+  await button('Wait and board next train to The Rail-Head').click();
+  const reverse = await saved();
+  expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0, expeditionId: 'meru-soma' });
+  await page.reload();
+  await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
+  await page.getByText('Express travel', { exact: true }).click();
+  await button('Skip remaining journey to The Rail-Head (+48h)').click();
+  await expect(station).toBeVisible({ timeout: 25_000 });
+  expect(await saved()).toMatchObject({ fieldMapId: aravaliMap, railArrival: railHead, travelled: reverse.travelled + 48 * hour,
+    expeditionParty: party, activeExpedition: { phase: 'arrived', cargo }, satchel, progress, flags });
 });

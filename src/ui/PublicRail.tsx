@@ -5,6 +5,8 @@ import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
 import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor';
 import { passengerArt } from '../content/railPassengers';
+import { regionalExpedition } from '../content/somaExpedition';
+import { MERU_MAP } from '../content/meru';
 import { DAY_MS, railDepartureOrigin } from '../game/dayNight';
 import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
@@ -134,8 +136,12 @@ export default function PublicRail({ seed }: { seed: string }) {
     const fog = hasRegionalFog(from)
       ? { ...current.somaFog, [from]: [...new Set([...(current.somaFog?.[from] ?? []), ...current.discovered])] }
       : current.somaFog;
+    const trip = current.activeExpedition;
+    // The party has disembarked together. Its previous positions in the foothills are stale.
+    const activeExpedition = map === MERU_MAP && from !== map && regionalExpedition(trip) && trip.phase === 'arrived'
+      ? { ...trip, foot: undefined, footNeedsRecovery: undefined } : trip;
     return { ...current, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
-      returnToArcheryEntrance: undefined, travelled: patch.travelled,
+      activeExpedition, returnToArcheryEntrance: undefined, travelled: patch.travelled,
       railClockOrigin: current.railClockOrigin ?? (timeline ? railDepartureOrigin(timeline.firstMinute, run.departure) : 0),
       discovered: map === current.fieldMapId ? current.discovered : (hasRegionalFog(map) && fog?.[map]) || [] };
   }

@@ -11,6 +11,8 @@ import { clearSomaFoot, connectedFootArea, somaFootStep, validateSomaFoot } from
 import { ExpeditionCampRoutine } from '../../world/expeditionCampRoutine';
 import { campPropTile, somaCampSite } from '../../world/somaCampLayout';
 import { somaGatheringSpots } from '../../world/somaGathering';
+import { railStationOn } from '../../world/railStation';
+import { MERU_STATION_RESERVE } from '../../world/meruFoothills';
 import type { Point, Tile } from '../../world/types';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
@@ -44,6 +46,7 @@ export class SomaGathering {
   private controller: SomaController;
   private requestedController?: SomaController;
   private readonly home: Point;
+  private readonly stationAccess: readonly Point[];
   private readonly roster: { id: string; art: string }[];
 
   constructor(private scene: Phaser.Scene, private built: FieldMapWorld, private blocked: ReadonlySet<string>,
@@ -66,12 +69,14 @@ export class SomaGathering {
       if (site) this.camps.set(id, site);
     }
     this.home = built.placed.find(place => place.poi.id === poi)?.at ?? host.leader();
+    const station = walking ? railStationOn(built) : undefined;
+    this.stationAccess = station ? [MERU_STATION_RESERVE.approach, station.at] : [];
     if (!walking) this.controller = character as SomaController;
   }
 
   start() {
     if (this.walking && this.saved) {
-      this.recovery = !validateSomaFoot(this.built.world, this.blocked, this.home, this.saved, this.roster.map(row => row.id));
+      this.recovery = !validateSomaFoot(this.built.world, this.blocked, this.home, this.saved, this.roster.map(row => row.id), this.stationAccess);
       if (!this.recovery) {
         this.controller = this.saved.controller;
         for (const row of this.saved.companions) this.add(this.roster.find(member => member.id === row.id)!, row.at, row.order);
@@ -139,7 +144,8 @@ export class SomaGathering {
   }
 
   passable(tile: Tile) {
-    return !this.walking || clearSomaFoot(tile, this.blocked) && !this.campBlocked.has(pointKey(tile));
+    return !this.walking || (this.stationAccess.some(at => at.x === tile.x && at.y === tile.y) || clearSomaFoot(tile, this.blocked)) &&
+      !this.campBlocked.has(pointKey(tile));
   }
 
   blocks(at: Point) {

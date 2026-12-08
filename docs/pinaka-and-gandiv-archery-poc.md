@@ -402,3 +402,23 @@ motion keeps both still. Door and gangway labels sit below the playable surface.
 
 The pilgrim and carrier use four owner-approved seated frames per sheet. Their walking
 frames, manifest places and approach cells are preserved.
+
+### S4L — Public railway and Soma expedition
+
+An active expedition can ride the public service in either direction. Its roster,
+committed provisions, field notes and specimen survive boarding, checkpoints and
+regional arrival. On a fresh rail arrival in Meru, Varuna or Mithra leads from the
+verified station entrance. Companions assemble by Base Camp and follow; reloading
+restores the new foot position. The party can walk back onto the station entrance
+to board a return train. The narrated Soma transfer carries the regional clock
+across the crossing as well as charging its existing travel time.
+
+Public travel remains separate from expedition settlement. The narrated return still
+returns the provisions and records whether fieldwork is ready to share with Ila. A
+dawn, noon or recovery vigil resumes at the Quiet Atelier and prevents new boarding.
+After dusk, public boarding is available again.
+
+Owner decisions still open are whether a public railway leg can substitute for the
+narrated expedition transfer, vendor exchange terms, the proposed passenger lines in
+S4H, and any onboard meal or rest effect. The differing canon accounts of Soma's
+duration remain as written.

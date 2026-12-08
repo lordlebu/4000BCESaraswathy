@@ -458,9 +458,12 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Read once, so the scene and React boot on the same map even if the address changes later.
   const somaVigil = useRef(initialJourney.current.somaVigil);
   const railJourney = useRef(initialJourney.current.railJourney);
+  const bootExpedition = initialJourney.current.activeExpedition;
   const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
-    (railArrival.current ? undefined : somaResumePlace(initialJourney.current.activeExpedition)));
+    (railArrival.current ? undefined : somaResumePlace(bootExpedition)));
   const bootFieldMap = useRef(bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const bootSomaParty = bootSoma.current?.map === MERU_MAP || (bootFieldMap.current === MERU_MAP &&
+    regionalExpedition(bootExpedition) && bootExpedition.phase === 'arrived');
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
   const committedMap = useRef(bootFieldMap.current);
   const setFieldMapId = useCallback((map: string) => {
@@ -1862,7 +1865,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           travelled={initialJourney.current.travelled}
           lent={lentVehicles(initialJourney.current.flags ?? [])}
           fieldMapId={bootFieldMap.current}
-          characterId={bootSoma.current?.map === MERU_MAP ? somaController(characterId) : characterId}
+          characterId={bootSomaParty ? somaController(characterId) : characterId}
           arrivalPoi={bootSoma.current?.poi}
         />
       )}

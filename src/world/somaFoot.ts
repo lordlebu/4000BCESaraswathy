@@ -13,13 +13,17 @@ export function clearSomaFoot(tile: Tile, scenery: ReadonlySet<string>): boolean
 }
 
 export function validateSomaFoot(world: World, scenery: ReadonlySet<string>, base: Point,
-  saved: SomaFootState, members: readonly string[]): boolean {
+  saved: SomaFootState, members: readonly string[], stationAccess: readonly Point[] = []): boolean {
   if (!members.includes(saved.controller) || saved.companions.length !== members.length - 1 ||
       saved.companions.some(member => !members.includes(member.id))) return false;
+  // The leader may wait on the station path. Companions stay off the protected reserve.
+  const access = new Set(stationAccess.map(pointKey));
   const reach = routeDistances(world.tiles, world.width, world.height, base,
-    tile => clearSomaFoot(tile, scenery), undefined, meruEdgeAllowed);
-  const keys = [saved.at, ...saved.companions.map(member => member.at)].map(pointKey);
-  return new Set(keys).size === keys.length && keys.every(key => reach.has(key));
+    tile => access.has(pointKey(tile)) || clearSomaFoot(tile, scenery), undefined, meruEdgeAllowed);
+  const leader = pointKey(saved.at);
+  const companions = saved.companions.map(member => pointKey(member.at));
+  return reach.has(leader) && new Set([leader, ...companions]).size === companions.length + 1 &&
+    companions.every(key => !access.has(key) && reach.has(key));
 }
 
 export function connectedFootArea(world: World, scenery: ReadonlySet<string>, anchor: Point, radius: number) {

@@ -380,6 +380,7 @@ const STEP_KEYS: Record<string, [number, number]> = {
 export interface WorldSceneData {
   arrivalPoi?: string;
   regional?: RegionalCrossing;
+  clockOrigin?: number;
   seed: string;
   discovered?: string[];
   /**
@@ -913,7 +914,7 @@ export class WorldScene extends Phaser.Scene {
       console.error('[world] could not open the map', error);
       if (data.regional) {
         EventBus.emitEvent('regional-arrival', { revision: data.regional.revision, failed: true });
-        this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from });
+        this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from, clockOrigin: data.clockOrigin });
         return;
       }
       this.scene.pause();
@@ -984,7 +985,9 @@ export class WorldScene extends Phaser.Scene {
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
     const { railArrival: savedStation, railWalkAt, railClockOrigin } = loadJourney(data.seed);
-    if (railStation && railClockOrigin !== undefined && !data.regional &&
+    if (data.clockOrigin !== undefined) {
+      this.startPhase = data.clockOrigin - this.time.now / DAY_MS;
+    } else if (railStation && railClockOrigin !== undefined && !data.regional &&
       (savedStation === railStation.id || !new URLSearchParams(window.location.search).has('hour'))) {
       this.startPhase = railClockOrigin - this.time.now / DAY_MS;
     }
@@ -2099,7 +2102,7 @@ export class WorldScene extends Phaser.Scene {
         EventBus.emitEvent('regional-arrival', { revision: regional.revision, failed: true });
         return;
       }
-      this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional });
+      this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional, clockOrigin: this.expeditionPhaseOrigin() });
       return;
     }
     // **The clock crosses with you.** It was left out, so `init` read `travelled ?? 0` and every
