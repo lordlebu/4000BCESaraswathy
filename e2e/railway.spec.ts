@@ -619,8 +619,19 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await step(page, 'ArrowUp');
   await expect(station).toHaveCount(0);
   await step(page, 'ArrowDown');
+  // Show the station while Phaser is still waiting for its ground plate.
+  let releaseGround!: () => void;
+  const groundReady = new Promise<void>(resolve => { releaseGround = resolve; });
+  await page.route(url => /\/foothills(?:-[\w-]+)?\.webp$/.test(url.pathname) && !url.searchParams.has('import'),
+    async route => { await groundReady; await route.continue(); }, { times: 1 });
   await station.click();
-  await button('Walk to coach door').click();
+  const walkToCoach = button('Walk to coach door');
+  try {
+    await expect(walkToCoach).toBeDisabled();
+  } finally {
+    releaseGround();
+  }
+  await walkToCoach.click();
   await button('Wait and board next train to The Rail-Head').click();
   const reverse = await saved();
   expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0, expeditionId: 'meru-soma' });
