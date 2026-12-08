@@ -148,7 +148,7 @@ export default function PublicRail({ seed }: { seed: string }) {
   }
   function trade(id: string, quotedSold: number) {
     const offer = railVendorOffers.find(candidate => candidate.id === id);
-    return !!offer && update(current => exchangeWithRailVendor(current, offer, quotedSold));
+    return !!offer && update(current => exchangeWithRailVendor(current, offer, quotedSold, DAY_MS));
   }
   function persistPosition(next: RailInteriorPosition) {
     return update(current => ({ ...current, railInterior: next }), false);

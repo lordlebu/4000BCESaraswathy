@@ -88,23 +88,23 @@ describe('continental public service', () => {
       flags: ['soma:invitation-accepted'] };
     const board = (boarding: RailAnchor, id: string) => ({ ...baseline, ...beginRailJourney(baseline, continental,
       { ...request, runId: id, boarding, passengerSeed: seed }, DAY_MS)! });
-    expect(exchangeWithRailVendor(board(aravali, runId), offer, 0)).toBeUndefined();
+    expect(exchangeWithRailVendor(board(aravali, runId), offer, 0, DAY_MS)).toBeUndefined();
     const atVendor = board(narmada, runId);
-    expect(exchangeWithRailVendor({ ...atVendor, satchel: { item_water_skin: 1 } }, offer, 0)).toBeUndefined();
-    expect(exchangeWithRailVendor(atVendor, { ...offer, payment: { ...offer.payment, quantity: -1 } }, 0)).toBeUndefined();
-    const result = exchangeWithRailVendor(atVendor, offer, 0)!;
+    expect(exchangeWithRailVendor({ ...atVendor, satchel: { item_water_skin: 1 } }, offer, 0, DAY_MS)).toBeUndefined();
+    expect(exchangeWithRailVendor(atVendor, { ...offer, payment: { ...offer.payment, quantity: -1 } }, 0, DAY_MS)).toBeUndefined();
+    const result = exchangeWithRailVendor(atVendor, offer, 0, DAY_MS)!;
     expect(result).toEqual({ ...atVendor, satchel: { item_prepared_food: 1 },
       railJourney: { ...atVendor.railJourney, vendorSales: { fixture: 1 } } });
     expect(saveJourney(seed, result)).toBe(true);
     const loaded = { ...loadJourney(seed), satchel: baseline.satchel };
     expect(loaded.railJourney!.vendorSales).toEqual({ fixture: 1 });
-    expect(exchangeWithRailVendor(loaded, { ...offer, limit: 2 }, 0)).toBeUndefined();
-    expect(exchangeWithRailVendor(loaded, offer, 1)).toBeUndefined();
-    expect(exchangeWithRailVendor({ ...loaded, ...travelRailCheckpoints(loaded, runId, 0, seed, () => true, DAY_MS) }, offer, 1)).toBeUndefined();
-    expect(exchangeWithRailVendor(board(narmada, 'new journey'), offer, 0)).toBeDefined();
+    expect(exchangeWithRailVendor(loaded, { ...offer, limit: 2 }, 0, DAY_MS)).toBeUndefined();
+    expect(exchangeWithRailVendor(loaded, offer, 1, DAY_MS)).toBeUndefined();
+    expect(exchangeWithRailVendor({ ...loaded, ...travelRailCheckpoints(loaded, runId, 0, seed, () => true, DAY_MS) }, offer, 1, DAY_MS)).toBeUndefined();
+    expect(exchangeWithRailVendor(board(narmada, 'new journey'), offer, 0, DAY_MS)).toBeDefined();
     saveJourney(seed, { ...atVendor, railJourney: { ...atVendor.railJourney!, vendorSales: { fixture: -1 } } });
     const damaged = loadJourney(seed);
-    expect(exchangeWithRailVendor(damaged, offer, 0)).toBeUndefined();
+    expect(exchangeWithRailVendor(damaged, offer, 0, DAY_MS)).toBeUndefined();
     expect(railProgress(damaged, DAY_MS)).toBeDefined();
   });
 
