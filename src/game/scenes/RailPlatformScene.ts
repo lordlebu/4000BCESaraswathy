@@ -110,7 +110,7 @@ export class RailPlatformScene extends Phaser.Scene {
     if (space.tableTops) {
       // The tabletop hides inward-facing knees, while people walking in the aisle pass in front.
       for (const x of space.tableTops) {
-        this.add.image(0, 0, 'station-ground').setOrigin(0).setCrop(x, 32, 25, 20).setDepth(70);
+        this.add.image(0, 0, 'station-ground').setOrigin(0).setCrop(x, 28, 26, 20).setDepth(70);
       }
     }
 

@@ -94,10 +94,12 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
         }
         context.restore();
       }
+      const trackTop = 98;
       for (let x = -((distance % track.width + track.width) % track.width); x < width; x += track.width)
-        context.drawImage(track, x, 98);
+        context.drawImage(track, x, trackTop);
       context.save();
-      context.translate(frame.direction === 1 ? width : 0, 112);
+      // The near railhead is row 26 of the track tile. Both stock sprites end at the tyre.
+      context.translate(frame.direction === 1 ? width : 0, trackTop + 26);
       context.scale(-frame.direction, 1);
       context.drawImage(engine, 0, -engine.height);
       if (!frame.reduced && (Math.floor(distance / 3) & 1)) {

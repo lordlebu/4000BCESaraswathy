@@ -406,6 +406,15 @@ for (const touch of [false, true]) {
       await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));
       await walkCoach(b, 9, 8, touch);
       await button('Sit at dining table').click();
+      if (touch) {
+        const dock = page.locator('.rail-context');
+        expect(await dock.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+        for (const control of [button('Check personal provisions'), dock.getByText('Coach assignments', { exact: true })]) {
+          await expect(control).toBeInViewport({ ratio: 1 });
+          const bounds = await control.boundingBox();
+          expect(Math.min(bounds!.width, bounds!.height)).toBeGreaterThanOrEqual(48);
+        }
+      }
       await capture('coach-b-seated');
       await button('Check personal provisions').click();
       await expect(page.getByText('Water skin × 1')).toBeVisible();

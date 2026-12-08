@@ -129,8 +129,8 @@ describe('continental public service', () => {
     const occupant = { ...passenger('local', narmada, meru), place: 2, coachId: MERU_COACH_B };
     const nearby = nearbyCoachPlaces(b, MERU_COACH_B, at, [occupant], 'hero', true);
     expect(nearby).toMatchObject({ table: true, window: true, neighbour: occupant });
-    expect(nearby.seat).toBeDefined();
-    expect(nearby.seat).not.toBe(2);
+    expect(nearby.seat).toBe(3); // Near-side chair at the right of the table.
+    expect(nearbyCoachPlaces(b, MERU_COACH_B, at, [], 'hero', true).seat).toBe(3);
     expect(nearbyCoachPlaces(b, MERU_COACH_B, at, [{ ...occupant, place: undefined }], 'hero', true).seat).toBeUndefined();
     expect(nearbyCoachPlaces(b, MERU_COACH_B, { x: 22, y: 9 }, [], 'hero', true).seat).not.toBe(11);
   });

@@ -16,11 +16,11 @@ export interface RailSeat extends Point {
 const bench = (x: number, y: number, depth: number): RailSeat => ({ x, y, depth, facing: y < COACH_HEIGHT / 2 ? 'down' : 'up' });
 const dining = (x: number, facing: 'left' | 'right', y: number): RailSeat => ({ x, y, facing, depth: 59 + y / 100 });
 const cushions: Record<MeruCoachId, RailSeat[]> = {
-  [MERU_COACH_A]: [93, 114, 146, 167, 201, 223].map(x => bench(x, 35, 38))
-    .concat([72, 96, 152, 174, 201, 225].map(x => bench(x, 92, 96))),
-  [MERU_COACH_B]: [40, 154].flatMap(x => [dining(x + 7, 'right', 40), dining(x + 7, 'right', 54),
-    dining(x + 48, 'left', 40), dining(x + 48, 'left', 54)])
-    .concat([58, 99, 141, 182].map(x => bench(x, 92, 98)))
+  [MERU_COACH_A]: [93, 114, 146, 167, 201, 223].map(x => bench(x, 37, 38))
+    .concat([72, 96, 152, 174, 201, 225].map(x => bench(x, 94, 96))),
+  [MERU_COACH_B]: [40, 154].flatMap(x => [dining(x + 9, 'right', 42), dining(x + 9, 'right', 55),
+    dining(x + 46, 'left', 42), dining(x + 46, 'left', 55)])
+    .concat([58, 99, 141, 182].map(x => bench(x, 94, 98)))
 };
 
 const cell = ([x, y]: readonly number[]): Point => ({ x: x!, y: y! });
@@ -58,9 +58,17 @@ export function nearbyCoachPlaces(layout: ReturnType<typeof coachLayout>, coach:
     index, distance: Math.hypot(seat.x - pixel.x, seat.y - pixel.y),
     occupant: occupants.find(p => p.place === index)
   })).filter(p => p.distance <= 28).sort((a, b) => a.distance - b.distance);
+  // The interaction is reachable from the table edge. Choose its nearest free
+  // cushion in two dimensions, including front/back chairs sharing an x position.
+  const available = nearby.filter(p => (!p.occupant || p.occupant.id === leader) &&
+    !(reserved && coach === MERU_COACH_B && p.index === 11));
+  const cushionDistance = (index: number) => {
+    const cushion = layout.cushions[index]!;
+    return Math.hypot(cushion.x - pixel.x, cushion.y - pixel.y);
+  };
   return {
-    seat: occupants.some(p => p.place === undefined) ? undefined : nearby.find(p =>
-      (!p.occupant || p.occupant.id === leader) && !(reserved && coach === MERU_COACH_B && p.index === 11))?.index,
+    seat: occupants.some(p => p.place === undefined) ? undefined :
+      available.sort((a, b) => cushionDistance(a.index) - cushionDistance(b.index))[0]?.index,
     neighbour: nearby.find(p => p.occupant && (p.occupant.role === 'vendor' || p.occupant.role === 'passenger') && p.occupant.id !== leader)?.occupant,
     table: coach === MERU_COACH_B && nearby.some(p => p.index < 8),
     window: pixel.y <= 72 && layout.windows.some(([left, , width]) => Math.abs(pixel.x - (left! + width! / 2)) <= 12)
