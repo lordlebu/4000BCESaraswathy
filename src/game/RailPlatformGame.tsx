@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { EventBus, type GameToUi } from './EventBus';
 import { RailPlatformScene, type RailWalkingSpace, type StationMember } from './scenes/RailPlatformScene';
@@ -47,7 +47,9 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
   useLayoutEffect(() => { onWalkRef.current = onWalk; }, [onWalk]);
   const generation = useRef(0);
   const reactId = useId();
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    setReady(false);
     const node = host.current!;
     const surface = document.createElement('div');
     surface.className = 'rail-surface';
@@ -69,6 +71,8 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
       node.dataset.viewTop = String(view.viewTop);
       node.dataset.viewLeft = String(view.viewLeft);
       node.dataset.zoom = String(view.zoom);
+      // The scene first reports after it has subscribed to door commands.
+      setReady(true);
       onWalkRef.current(view);
     };
     EventBus.onEvent('rail-platform-state', onPlatform);
@@ -136,14 +140,14 @@ export function RailWalkingGame({ space, entry, label, members, onWalk }: {
   return <><div className="rail-stage"><div ref={host} className={space.windowView ? 'rail-platform rail-coach-surface' : 'rail-platform'}
     role="application" aria-label={label} tabIndex={0} aria-describedby={space.windowView ? 'rail-coach-controls' : 'rail-platform-controls'}>
     {(space.zoom ?? 0) >= 3 && <div className="rail-markers">{[...space.markers].sort((a, b) => a.at.x - b.at.x).map(marker => <button key={marker.id} type="button"
-      className="offer rail-marker" data-marker={marker.id}
+      className="offer rail-marker" data-marker={marker.id} disabled={!ready}
       onClick={event => {
         event.stopPropagation();
         EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}`, marker: marker.id });
         host.current?.focus({ preventScroll: true });
       }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}</div>}
     </div></div>
-    {space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" onClick={() => {
+    {space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" disabled={!ready} onClick={() => {
       EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}` });
       host.current?.focus({ preventScroll: true });
     }}>Walk to coach door</button>}</>;

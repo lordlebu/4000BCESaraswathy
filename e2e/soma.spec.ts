@@ -15,6 +15,7 @@ const place = (page: Page) => page.locator('.place h2');
 
 test('Ila’s expedition settles both narrated legs once across reloads', async ({ page }, info) => {
   const seed = 'soma-desktop';
+  await page.clock.setFixedTime(new Date(2026, 0, 1, 22));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await seedJourney(page, seed, { characterId: 'guyuk', fieldMapId: aravali, discovered: ['0,0'],
@@ -56,12 +57,22 @@ test('Ila’s expedition settles both narrated legs once across reloads', async 
   await page.reload();
   await cards.getByRole('button', { name: 'Continue' }).click();
   await expect(cards.getByText('The party walks south', { exact: false })).toBeVisible();
+  // Drop the test's daylight override. The crossing should carry the live regional clock
+  // instead of taking its time of day from the wall clock on the incoming map.
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.delete('hour');
+    history.replaceState(null, '', url);
+  });
+  await expect.poll(async () => (await read(page, seed)).railClockOrigin).toBeGreaterThan((10 - 6) / 24);
+  const departureClock = (await read(page, seed)).railClockOrigin!;
   await cards.getByRole('button', { name: 'Skip' }).click();
   await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
   await expect.poll(async () => (await read(page, seed)).activeExpedition?.phase).toBe('arrived');
   await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'varuna');
   expect(await read(page, seed)).toMatchObject({ characterId: 'guyuk', fieldMapId: meru, travelled: 200 + legTime,
     activeExpedition: { cargo: { item_prepared_food: 3, item_water_skin: 1 } }, satchel: { item_reed_mat: 1 } });
+  expect((await read(page, seed)).railClockOrigin).toBeCloseTo(departureClock, 2);
   await prep.getByRole('button', { name: 'Close', exact: true }).click();
   await expect.poll(() => walker(page)).toMatchObject({ x: 24, y: 28, meru: { art: 'meru:foothills-art' }, somaMembers: [
     'mithra', 'field_map_twins:archery-trainee-1'

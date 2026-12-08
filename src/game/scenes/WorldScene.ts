@@ -103,7 +103,7 @@ import {
   placeholderTileKey,
   traceFrameFor,
 } from '../tileTextures';
-import { SWAY_PERIOD, planScene, type Placement, type PlacementSheet } from '../scenePlan';
+import { SWAY_PERIOD, planScene, somaSceneryFootprint, type Placement, type PlacementSheet } from '../scenePlan';
 import { bustSite } from '../twinStoryArt';
 import { cavePose, caveSceneryTiles, cavePropFrames, planCaveWalks, type CaveWalk } from '../caveCamp';
 import { bustStage } from '../../content/twinStories';
@@ -380,6 +380,7 @@ const STEP_KEYS: Record<string, [number, number]> = {
 export interface WorldSceneData {
   arrivalPoi?: string;
   regional?: RegionalCrossing;
+  clockOrigin?: number;
   seed: string;
   discovered?: string[];
   /**
@@ -913,7 +914,7 @@ export class WorldScene extends Phaser.Scene {
       console.error('[world] could not open the map', error);
       if (data.regional) {
         EventBus.emitEvent('regional-arrival', { revision: data.regional.revision, failed: true });
-        this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from });
+        this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from, clockOrigin: data.clockOrigin });
         return;
       }
       this.scene.pause();
@@ -984,7 +985,9 @@ export class WorldScene extends Phaser.Scene {
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
     const { railArrival: savedStation, railWalkAt, railClockOrigin } = loadJourney(data.seed);
-    if (railStation && railClockOrigin !== undefined && !data.regional &&
+    if (data.clockOrigin !== undefined) {
+      this.startPhase = data.clockOrigin - this.time.now / DAY_MS;
+    } else if (railStation && railClockOrigin !== undefined && !data.regional &&
       (savedStation === railStation.id || !new URLSearchParams(window.location.search).has('hour'))) {
       this.startPhase = railClockOrigin - this.time.now / DAY_MS;
     }
@@ -1116,10 +1119,7 @@ export class WorldScene extends Phaser.Scene {
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
     const scenery = planScene(this.built, this.twinScenery);
-    this.solidSomaScenery = new Set(scenery.filter(item => !item.name?.startsWith('poi:') &&
-      (item.twinShadow === 'house' || ['huts', 'places', 'landmarks', 'monuments'].includes(item.sheet) ||
-        item.sheet === 'meruArt' && (item.twinShadow === 'tree' || item.name === 'meru:boulders')))
-      .map(item => `${item.x},${item.y}`));
+    this.solidSomaScenery = somaSceneryFootprint(scenery);
     for (const item of scenery) {
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
@@ -2099,7 +2099,7 @@ export class WorldScene extends Phaser.Scene {
         EventBus.emitEvent('regional-arrival', { revision: regional.revision, failed: true });
         return;
       }
-      this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional });
+      this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional, clockOrigin: this.expeditionPhaseOrigin() });
       return;
     }
     // **The clock crosses with you.** It was left out, so `init` read `travelled ?? 0` and every

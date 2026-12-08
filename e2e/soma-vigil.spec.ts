@@ -73,12 +73,15 @@ test('Ila’s vigil advances one day’s pressings and settles once across reloa
 test('Ila can recover a malformed pressing without charging time or another specimen', async ({ page }) => {
   const seed = 'soma-vigil-recovery';
   await seedJourney(page, seed, { ...returned, satchel: { item_water_skin: 1 },
+    railArrival: 'station_aravali_rail_head', railClockOrigin: 0,
     somaVigil: { stage: 'noon', dawn: -1 } });
   const save = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}') as Journey, journeyStorageKey(seed));
   const vigil = page.getByRole('dialog', { name: 'The Three Pressings' });
   await page.goto(query(seed, 'poi_rail_head'));
   await expect(vigil.getByRole('status')).toHaveText('Vigil recovery', { timeout: 25_000 });
   await expect(page.locator('.place h2')).toHaveText('The Quiet Atelier');
+  const station = page.getByRole('button', { name: 'Enter passenger station' });
+  await expect(station).toHaveCount(0);
   expect((await save()).travelled).toBe(returned.travelled);
   await vigil.getByRole('button', { name: 'Resume the vigil' }).click();
   await expect(vigil.getByRole('status')).toHaveText('Noon');
@@ -93,6 +96,7 @@ test('Ila can recover a malformed pressing without charging time or another spec
   expect(done.diaryEvents?.filter(entry => entry.eventId === SOMA_VIGIL_ENTRY)).toHaveLength(1);
   await page.reload();
   await expect(page.locator('.place h2')).toHaveText('The Rail-Head', { timeout: 25_000 });
+  await expect(station).toBeEnabled();
   await expect(vigil).toHaveCount(0);
   expect((await save()).diaryEvents?.filter(entry => entry.eventId === SOMA_VIGIL_ENTRY)).toHaveLength(1);
 });
