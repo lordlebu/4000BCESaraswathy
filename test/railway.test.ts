@@ -29,6 +29,21 @@ const passenger = (id: string, from: RailAnchor, to: RailAnchor, role: RailPasse
   ({ id, role, boardAt: from.id, destination: to.id });
 const request = { runId, direction: 'outbound' as const, boarding: aravali, localMinute: 360, passengers: [] };
 
+it('maps each saved place to a distinct cushion and faces dining partners across the table', () => {
+  for (const coach of [MERU_COACH_A, MERU_COACH_B] as const) {
+    const layout = coachLayout(coach);
+    expect(layout.cushions).toHaveLength(layout.places.length);
+    expect(new Set(layout.cushions.map(p => `${p.x},${p.y}`)).size).toBe(12);
+  }
+  const benches = [...coachLayout(MERU_COACH_A).cushions, ...coachLayout(MERU_COACH_B).cushions.slice(8)];
+  for (const seat of benches) expect(seat.facing).toBe(seat.y < 56 ? 'down' : 'up');
+  const dining = coachLayout(MERU_COACH_B).cushions.slice(0, 8);
+  for (const i of [0, 1, 4, 5]) {
+    expect(dining[i]!.facing).toBe('right');
+    expect(dining[i + 2]!).toMatchObject({ y: dining[i]!.y, facing: 'left' });
+  }
+});
+
 afterEach(() => localStorage.clear());
 
 describe('continental public service', () => {
@@ -114,8 +129,8 @@ describe('continental public service', () => {
     const occupant = { ...passenger('local', narmada, meru), place: 2, coachId: MERU_COACH_B };
     const nearby = nearbyCoachPlaces(b, MERU_COACH_B, at, [occupant], 'hero', true);
     expect(nearby).toMatchObject({ table: true, window: true, neighbour: occupant });
-    expect(nearby.seat).toBeDefined();
-    expect(nearby.seat).not.toBe(2);
+    expect(nearby.seat).toBe(3); // Near-side chair at the right of the table.
+    expect(nearbyCoachPlaces(b, MERU_COACH_B, at, [], 'hero', true).seat).toBe(3);
     expect(nearbyCoachPlaces(b, MERU_COACH_B, at, [{ ...occupant, place: undefined }], 'hero', true).seat).toBeUndefined();
     expect(nearbyCoachPlaces(b, MERU_COACH_B, { x: 22, y: 9 }, [], 'hero', true).seat).not.toBe(11);
   });

@@ -377,3 +377,17 @@ Stale quotes, insufficient payment and exhausted stock leave the save intact. Da
 purchase counts disable trading for that run while allowing travel. A new run starts
 with its full allocation. The catalog awaits the owner's item quantities and limits.
 The two proposed S4H passenger lines and the boarding guard remain on the owner review list.
+
+### S4J — Full-screen railway
+
+Public travel uses a parchment playfield with a bounded follow camera. Door and gangway
+labels route the player to the verified floor cell. The actionable threshold and the
+saved standing cell remain separate from the rendered seat. Each coach has twelve
+cushion anchors. Dining partners face across the table. Pilgrim and carrier art uses
+the authored upright profile with the lower legs concealed at the cushion.
+
+Wait and Sleep both commit the next scheduled arrival through the same checkpoint
+transaction. The six-second presentation is skippable and reduced motion reveals the
+arrival immediately. Exterior observation reads the presentation frame only. During
+travel, the renderer scrolls a single approved landscape behind the faster track
+and alternates pixels inside one exposed driving wheel. Linked rods remain fixed.

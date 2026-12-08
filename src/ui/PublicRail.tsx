@@ -37,7 +37,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     const timer = window.setTimeout(() => setTurnover(undefined), 2400);
     return () => window.clearTimeout(timer);
   }, [turnover]);
-  const [montage, setMontage] = useState<{ start: number; from: number; to: number; arrivals?: PassengerTurnover }>();
+  const [montage, setMontage] = useState<{ sleep: boolean; start: number; from: number; to: number; arrivals?: PassengerTurnover }>();
   const revealArrival = useCallback(() => {
     if (montage?.arrivals) setTurnover({ ...montage.arrivals, start: performance.now() });
     setMontage(undefined);
@@ -69,7 +69,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     const rideTime = Math.max(0, performance.now() - start);
     // Approach the next stop visually while the player explores. Only their travel action commits arrival.
     const elapsed = moving && leg ? leg.start + (leg.end - leg.start) *
-      (reduced ? .5 : .96 * (1 - Math.exp(-rideTime / 12000))) :
+      (reduced ? .5 : .88 * (1 - Math.exp(-rideTime / 12000))) :
       timeline!.legs.find(l => ids[l.to] === run.lastStop.id)?.end ?? 0;
     const view = railPreviewFrame(timeline!, elapsed, reduced);
     if (moving && !reduced) view.windowOffset = view.direction * rideTime / 100;
@@ -104,7 +104,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     } else if (refresh) setJourney(next);
     return true;
   }
-  function advance(toTerminal = false) {
+  function advance(toTerminal = false, sleep = false) {
     const committed = update(current => {
       const patch = travelRailCheckpoints(current, run.runId, run.checkpoint, seed, anchor => verified(anchor, seed), DAY_MS, toTerminal);
       if (!patch) return;
@@ -122,7 +122,8 @@ export default function PublicRail({ seed }: { seed: string }) {
     }
     if (moving && leg && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setTurnover(undefined);
-      setMontage({ start: performance.now(), from: leg.start, to: leg.end, arrivals });
+      setOutside(false);
+      setMontage({ sleep, start: performance.now(), from: leg.start, to: leg.end, arrivals });
     } else setTurnover(arrivals);
   }
   function landing(current: Journey, recover = false) {
@@ -154,8 +155,8 @@ export default function PublicRail({ seed }: { seed: string }) {
     return update(current => ({ ...current, railInterior: next }), false);
   }
 
-  if (montage) return <main className="rail-review"><section className="diary rail-station">
-    <h1>On the railway</h1><RailExterior frameAt={montageFrame} />
+  if (montage) return <main className="rail-play"><section className="diary rail-station rail-full">
+    <h1>{montage.sleep ? 'Sleeping until the next station' : 'On the railway'}</h1><div className={montage.sleep ? 'rail-montage rail-sleep' : 'rail-montage'}><RailExterior frameAt={montageFrame} /></div>
     <button autoFocus className="offer" onClick={revealArrival}>Skip travel scene</button>
   </section></main>;
 
@@ -164,15 +165,15 @@ export default function PublicRail({ seed }: { seed: string }) {
     return `Day ${Math.floor(minute / 1440) + 1} · ${railTime(minute % 1440)}`;
   };
   const remaining = progress && (progress.terminal.offset - progress.current.offset) / 60;
-  return <main className="rail-review"><section className="diary rail-station">
-    <h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
+  return <main className="rail-play"><section className="diary rail-station rail-full">
+    <header className="rail-hud"><h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
     {progress && timeline && <details>
-      <summary>{service.name} · {scheduleTime(progress.current.offset)} · {remaining}h remaining</summary>
-      <p>{names[run.origin.id]} → {names[progress.terminal.station.id]} · arrival {scheduleTime(progress.terminal.offset)}</p>
+      <summary>Journey · {scheduleTime(progress.current.offset)}</summary>
+      <p>{service.name} · {remaining}h remaining</p><p>{names[run.origin.id]} → {names[progress.terminal.station.id]} · arrival {scheduleTime(progress.terminal.offset)}</p>
       {!moving && <p>{currentStation?.description}</p>}
       <progress aria-label="Journey progress" value={progress.current.offset} max={progress.terminal.offset} />
       {progress.next && <p>{progress.next.event === 'arrival' ? 'Arrive at' : 'Depart'} {names[progress.next.station.id]} · {scheduleTime(progress.next.offset)}</p>}
-    </details>}
+    </details>}</header>
     {turnover && <div key={turnover.action} className="rail-turnover" role="status">
       {turnover.passengers.map((passenger, index) => {
         const art = passengerArt(passenger.id)!;
@@ -189,15 +190,16 @@ export default function PublicRail({ seed }: { seed: string }) {
       <p>Leave here to enter the region, or return to the marked door to reboard.</p>
       <button className="offer" onClick={() => land()}>Leave for {currentStation.name}</button>
     </> : <>
-      <p>{moving ? `Next stop · ${names[progress.next!.station.id]}` : 'To disembark, walk to the platform door in Coach A and step outside.'}</p>
+      <p className="rail-destination">{moving ? `Next stop · ${names[progress.next!.station.id]}` : 'To disembark, walk to the platform door in Coach A and step outside.'}</p>
       <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} />
-      <button className="offer" onClick={() => setOutside(!outside)}>{outside ? 'Coach view' : 'View train exterior'}</button>
+      <nav className="rail-travel" aria-label="Journey actions"><button className="offer" onClick={() => setOutside(!outside)}>{outside ? 'Coach view' : 'View train exterior'}</button>
       {progress.next && <>
-        <button className="offer" onClick={() => advance()}>{moving ? 'Continue to' : 'Depart'} {names[progress.next.station.id]} (+{(progress.next.offset - progress.current.offset) / 60}h)</button>
-        <button className="offer" onClick={() => advance(true)}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
-      </>}
+        <button className="offer" onClick={() => advance()}>{moving ? 'Wait until next station' : `Depart ${names[progress.next.station.id]} (+${(progress.next.offset - progress.current.offset) / 60}h)`}</button>
+        {moving && <button className="offer" onClick={() => advance(false, true)}>Sleep until next station</button>}
+        <details><summary>Express travel</summary><button className="offer" onClick={() => advance(true)}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button></details>
+      </>}</nav>
 
     </>}
     {error && <p role="status">{error}</p>}

@@ -78,6 +78,20 @@ def coach_artwork(sheet):
     for layout in json.loads(COACH_LAYOUTS.read_text()).values():
         name = layout["asset"]
         plate = sheet.crop(layout["source"]).resize(COACH_SIZE, Image.Resampling.NEAREST).convert("RGBA")
+        # Only remove review-sheet paper connected to the boundary. Enclosed lamps,
+        # cushions and trim retain their original colours.
+        paper = Image.new("L", plate.size)
+        paper.putdata([255 if r >= 238 and g >= 223 and b >= 192 else 0
+                       for r, g, b, _ in plate.getdata()])
+        for x in range(plate.width):
+            for y in (0, plate.height - 1):
+                if paper.getpixel((x, y)) == 255:
+                    ImageDraw.floodfill(paper, (x, y), 128)
+        for y in range(plate.height):
+            for x in (0, plate.width - 1):
+                if paper.getpixel((x, y)) == 255:
+                    ImageDraw.floodfill(paper, (x, y), 128)
+        plate.paste((0, 0, 0, 0), mask=paper.point(lambda v: 255 if v == 128 else 0))
         if "alcoveCut" in layout:
             x, y, width, height = layout["alcoveCut"]
             # Replace the middle of the partition with the neighbouring approved floorboards.
@@ -145,6 +159,15 @@ def landscape_artwork(sheet):
                 atlas.paste(layer, (0, row))
                 atlas.paste(ImageOps.mirror(layer), (width, row))
     yield "window-landscapes", atlas
+    # Keep the complete approved field and skyline together. A small exterior-only
+    # atlas retains the source aspect ratio and avoids loading the concept sheet.
+    bands = Image.new("RGB", (400, 600))
+    for region, (top, bottom) in enumerate(((140, 289), (319, 479), (507, 664))):
+        for night, (left, right) in enumerate(((198, 827), (854, 1515))):
+            view = ImageOps.fit(sheet.crop((left, top, right, bottom)), (400, 100),
+                                method=Image.Resampling.NEAREST)
+            bands.paste(view, (0, (2 * region + night) * 100))
+    yield "exterior-landscapes", bands
 
 
 def main():

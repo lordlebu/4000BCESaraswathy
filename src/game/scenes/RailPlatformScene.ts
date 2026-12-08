@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { lookKey, type Look } from '../../content/looks';
-import { passengerWaypoint } from '../../world/railCoachLayout';
+import { passengerWaypoint, type RailSeat } from '../../world/railCoachLayout';
 import { pointKey } from '../../world/pathfind';
 import { atStationCell, railPartyCells, stationCell, stationPixel, type railWalkingGround,
   type RailWalkProp } from '../../world/railStationLayout';
 import type { Point } from '../../world/types';
 import { everySheet, frameOf } from '../characters';
 import { EventBus } from '../EventBus';
-import { animFor, createCharacterAnimations, dyeSheet, facingFromStep, loadCharacterSheet, type Facing } from '../player';
+import { animFor, createCharacterAnimations, dyeSheet, facingFromStep, sitFrame, loadCharacterSheet, type Facing } from '../player';
 
 export interface StationMember {
   id: string;
@@ -23,10 +23,11 @@ export interface RailWalkingSpace {
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
   art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
-  sittingAt?: () => Point | undefined;
+  tableTops?: readonly number[];
+  sittingAt?: () => RailSeat | undefined;
   passengerClearance?: readonly Point[];
   turnover?: { id: string; art: string; path: Point[]; start: number }[];
-  seated?: readonly { id: string; art: string; at: Point }[];
+  seated?: readonly { id: string; art: string; at: Point; pose: RailSeat }[];
   windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
   zoom?: number;
@@ -52,7 +53,7 @@ const directions = [
 
 export class RailPlatformScene extends Phaser.Scene {
   private figures: Figure[] = [];
-  private riders: { sprite: Phaser.GameObjects.Sprite; seat: Point; target: Point; art: string }[] = [];
+  private riders: { sprite: Phaser.GameObjects.Sprite; seat: RailSeat; target: Point; art: string }[] = [];
   private nextRider = 0;
   private riderTime = -5000;
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -90,7 +91,7 @@ export class RailPlatformScene extends Phaser.Scene {
     this.drawWindows = space.windowView?.attach(this);
     for (const { id, at } of space.markers) {
       const door = stationPixel(at);
-      if (id === 'board') {
+      if (id === 'board' && !space.zoom) {
         this.add.text(door.x, door.y - 11, 'Coach door', { fontSize: '9px', color: '#fff4ce', backgroundColor: '#493923' })
           .setOrigin(.5, 1).setDepth(space.height + 20);
       }
@@ -106,14 +107,22 @@ export class RailPlatformScene extends Phaser.Scene {
       this.add.image(x, y, texture.key, index).setOrigin(0).setDepth(10 + base[1]! + base[3]!);
     });
 
+    if (space.tableTops) {
+      // The tabletop hides inward-facing knees, while people walking in the aisle pass in front.
+      for (const x of space.tableTops) {
+        this.add.image(0, 0, 'station-ground').setOrigin(0).setCrop(x, 28, 26, 20).setDepth(70);
+      }
+    }
+
     const seats = new Map<string, Phaser.GameObjects.Sprite>();
-    for (const { id, art, at } of space.seated ?? []) {
+    for (const { id, art, at, pose } of space.seated ?? []) {
       const sprite = this.add.sprite(at.x, at.y, art, 0).setOrigin(.5, 1).setDepth(10 + at.y + .1);
+      this.drawSeat(sprite, pose, art);
       seats.set(id, sprite);
       const target = passengerWaypoint(at, space.ground.walkable, space.passengerClearance ?? []);
       if (target) {
         createCharacterAnimations(this, art);
-        this.riders.push({ sprite, seat: at, target, art });
+        this.riders.push({ sprite, seat: pose, target, art });
       }
     }
     for (const walk of space.turnover ?? []) {
@@ -160,13 +169,30 @@ export class RailPlatformScene extends Phaser.Scene {
       this.cameras.main.setZoom(space.zoom).setBounds(0, 0, space.width, space.height);
       this.cameras.main.startFollow(this.figures[0]!.sprite, true);
     }
+    const labels = [...this.config.keyboardTarget.querySelectorAll<HTMLButtonElement>('.rail-marker')].flatMap(button => {
+      const marker = space.markers.find(m => m.id === button.dataset.marker);
+      return marker ? [{ button, at: stationPixel(marker.at) }] : [];
+    });
+    if (labels.length) this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
+      const camera = this.cameras.main;
+      const node = this.config.keyboardTarget;
+      const left = String(camera.worldView.x), top = String(camera.worldView.y);
+      if (node.dataset.viewLeft !== left) node.dataset.viewLeft = left;
+      if (node.dataset.viewTop !== top) node.dataset.viewTop = top;
+      for (const { button, at } of labels) {
+        const x = Math.round((at.x - camera.worldView.x) * camera.zoom);
+        const y = Math.round((at.y - camera.worldView.y) * camera.zoom);
+        const transform = `translate(${Phaser.Math.Clamp(x - 40, 0, camera.width - 80)}px, ${Phaser.Math.Clamp(y - 56, 0, camera.height - 48)}px)`;
+        if (button.style.transform !== transform) button.style.transform = transform;
+      }
+    });
     const keyboard = this.input.keyboard;
     this.keys = keyboard ? directions.flatMap(({ arrow, letter }) => [keyboard.addKey(arrow), keyboard.addKey(letter)]) : [];
     const releaseKeys = () => keyboard?.resetKeys();
     this.config.keyboardTarget.addEventListener('blur', releaseKeys);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.config.keyboardTarget.removeEventListener('blur', releaseKeys));
-    const board = space.markers.find(marker => marker.id === 'board');
-    const walkToDoor = ({ session }: { session: string }) => {
+    const walkToDoor = ({ session, marker = 'board' }: { session: string; marker?: string }) => {
+      const board = space.markers.find(m => m.id === marker);
       if (board && session === this.config.session) {
         this.route = space.ground.path(this.moves[0]?.to ?? this.figures[0]!.cell, board.at);
       }
@@ -207,11 +233,16 @@ export class RailPlatformScene extends Phaser.Scene {
     const next = keyboard ? { x: leader.cell.x + keyboard.dx, y: leader.cell.y + keyboard.dy } : this.route.shift();
     const { ground, zoom } = this.config.space;
     if (!next || !ground.walkable(next)) {
-      if (this.config.space.sittingAt) {
-        const pose = this.config.space.sittingAt() ?? stationPixel(leader.cell);
-        if (leader.sprite.x !== pose.x || leader.sprite.y !== pose.y) this.drawFigure(leader, pose);
+      const pose = this.config.space.sittingAt?.();
+      for (const figure of this.figures) {
+        if (figure === leader && pose) {
+          figure.shadow.setVisible(false);
+          this.drawSeat(figure.sprite, pose, figure.member.art);
+        } else {
+          if (!figure.shadow.visible) this.drawFigure(figure, stationPixel(figure.cell));
+          this.animate(figure, false);
+        }
       }
-      for (const figure of this.figures) this.animate(figure, false);
       return;
     }
     this.trail.unshift(next);
@@ -255,7 +286,7 @@ export class RailPlatformScene extends Phaser.Scene {
       this.figures.some(f => beside(f.cell)) || this.moves.some(move => beside(move.to))) {
       delete this.config.keyboardTarget.dataset.walkingPassenger;
       sprite.anims.stop();
-      sprite.setFrame(0).setPosition(seat.x, seat.y).setDepth(10 + seat.y + .1);
+      this.drawSeat(sprite, seat, art);
       this.nextRider = (this.nextRider + 1) % this.riders.length;
       this.riderTime = -5000;
       return;
@@ -269,29 +300,48 @@ export class RailPlatformScene extends Phaser.Scene {
     const y = Math.round(seat.y + (end.y - seat.y) * fraction);
     const facing = facingFromStep(0, (end.y - seat.y) * (returning ? -1 : 1), 'down');
     sprite.setPosition(Math.round(seat.x + (end.x - seat.x) * fraction), y).setDepth(10 + y);
+    sprite.setCrop().setFlipX(false);
     sprite.play(animFor(art, facing, fraction === 1 ? 'idle' : 'walk').key, true);
   }
 
+  private drawSeat(sprite: Phaser.GameObjects.Sprite, pose: RailSeat, art: string) {
+    const side = pose.facing === 'right' || pose.facing === 'left';
+    // Guyuk has two distinct authored profiles: frame 18 looks left and 19 looks right.
+    const { frame, flipX } = art === 'guyuk' && side
+      ? { frame: pose.facing === 'left' ? 18 : 19, flipX: false }
+      : sitFrame(pose.facing);
+    const available = sprite.texture.has(String(frame));
+    sprite.anims.stop();
+    sprite.setFrame(available ? frame : { down: 0, up: 4, right: 8, left: 12 }[pose.facing]).setFlipX(available && flipX)
+      .setPosition(pose.x, pose.y).setDepth(10 + pose.depth);
+    // These two sheets reuse upright source frames for their sitting row.
+    if (!available || art === 'traveller-carrier' || art === 'traveller-pilgrim') {
+      sprite.setPosition(pose.x, pose.y + 6).setCrop(0, 0, sprite.width, sprite.height - 7);
+    }
+  }
+
   private drawFigure(figure: Figure, at: Point) {
-    figure.shadow.setPosition(Math.round(at.x), Math.round(at.y)).setDepth(9 + at.y);
+    figure.shadow.setVisible(true).setPosition(Math.round(at.x), Math.round(at.y)).setDepth(9 + at.y);
     figure.sprite.setPosition(Math.round(at.x), Math.round(at.y)).setDepth(10 + at.y);
   }
 
   private animate(figure: Figure, walking: boolean) {
     const { key } = animFor(figure.art, figure.facing, walking ? 'walk' : 'idle');
-    figure.sprite.play(key, true);
+    figure.sprite.setFlipX(false).setCrop().play(key, true);
   }
 
   private report() {
     const at = this.figures[0]!.cell;
     const settled = !this.moves.length;
     const { markers, width, zoom = 1 } = this.config.space;
+    const visibleHeight = this.cameras.main.height / zoom;
+    const viewTop = Math.max(0, Math.min(this.config.space.height - visibleHeight, stationPixel(at).y - visibleHeight / 2));
     const visibleWidth = this.cameras.main.width / zoom;
     const viewLeft = Math.max(0, Math.min(width - visibleWidth, stationPixel(at).x - visibleWidth / 2));
     EventBus.emitEvent('rail-platform-state', {
       session: this.config.session, at, settled,
       marker: settled ? markers.find(marker => atStationCell(at, marker.at))?.id : undefined,
-      members: this.figures.map(figure => figure.member.id), viewLeft, zoom
+      members: this.figures.map(figure => figure.member.id), viewLeft, viewTop, zoom
     });
   }
 }

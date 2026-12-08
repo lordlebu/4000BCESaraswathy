@@ -136,7 +136,7 @@ body {
 /* Paper grain: two very faint gradients at odd angles, so the texture does not read as stripes.
    Drawn on a pseudo-element rather than the panel's own background, which is already carrying
    the parchment colour and would have to become a stack to hold both. */
-.dock::before {
+.dock::before, .rail-full::before {
   content: '';
   position: absolute;
   inset: 0;

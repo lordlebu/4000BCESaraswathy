@@ -12,7 +12,7 @@ import type { RailWalkingSpace, StationMember } from '../game/scenes/RailPlatfor
 import { EXTERIOR_HEIGHT, EXTERIOR_WIDTH, startRailExterior } from '../game/railExteriorView';
 import { attachRailWindowView, railPreviewLight } from '../game/railWindowView';
 import { coachLayout, canLeaveCoach, COACH_HEIGHT, COACH_WIDTH, COACH_ZOOM,
-  crossCoachGangway, restoreCoachPosition, passengerExitPath, nearbyCoachPlaces } from '../world/railCoachLayout';
+  type RailSeat, crossCoachGangway, restoreCoachPosition, passengerExitPath, nearbyCoachPlaces } from '../world/railCoachLayout';
 import { atStationCell } from '../world/railStationLayout';
 import { type RailPreviewFrame } from '../world/railPreview';
 import aGround from '../../assets/railway/coach-a.webp?no-inline';
@@ -60,7 +60,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   const [standing, setStanding] = useState<Point>();
   const [sitting, setSitting] = useState<number>();
   const [activity, setActivity] = useState('');
-  const seatPose = useRef<Point | undefined>(undefined);
+  const seatPose = useRef<RailSeat | undefined>(undefined);
   const [trouble, setTrouble] = useState('');
   const position = useRef(entry);
   const persisted = useRef(saved);
@@ -75,7 +75,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     const seated = (onboard ?? []).flatMap(passenger => {
       const art = passengerArt(passenger.id);
       const at = passenger.place === undefined ? undefined : layout.places[passenger.place];
-      return passenger.coachId === coach && at && art ? [{ id: passenger.id, at, art }] : [];
+      return passenger.coachId === coach && at && art ? [{ id: passenger.id, at, pose: layout.cushions[passenger.place!]!, art }] : [];
     });
     return {
       turnover: arrivalSequence?.passengers.flatMap((p, index) => {
@@ -85,9 +85,10 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
         return path.length > 1 ? [{ id: p.id, art, start: arrivalSequence.start + index * 100,
           path: arrivalSequence.action === 'boarded' ? path.reverse() : path }] : [];
       }),
+      tableTops: coach === MERU_COACH_B ? [55, 169] : undefined,
       sittingAt: onboard ? () => seatPose.current : undefined,
       passengerClearance: [layout.entry, layout.fromGangway, layout.gangway],
-      seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: COACH_ZOOM, art: art[coach], props: layout.props,
+      seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: onboard ? 4 : COACH_ZOOM, art: art[coach], props: layout.props,
       windowView: { url: landscapes, attach: scene => attachRailWindowView(scene, coach, () => latestFrame.current()) },
       ground: layout.ground,
       markers: coach === MERU_COACH_A
@@ -129,7 +130,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   }
 
   function sit(place?: number) {
-    seatPose.current = place === undefined ? undefined : layout.places[place];
+    seatPose.current = place === undefined ? undefined : layout.cushions[place];
     setSitting(place);
     setActivity('');
   }
@@ -146,11 +147,11 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   }, [outside]);
 
   return <div className="rail-coach-review">
-    <h2>{outside ? stationNames[getFrame().station] : title[coach]}</h2>
-    {outside ? <RailExterior frameAt={getFrame} /> : <>
+    <h2>{outside ? 'Train exterior' : title[coach]}</h2>
+    {outside ? <div className="rail-stage"><RailExterior frameAt={getFrame} /></div> : <>
       <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`}
         members={members} onWalk={walked} />
-      <p id="rail-coach-controls">Click or tap the floor to walk. Use arrow keys or WASD when the map has focus.{onboard && ' Walk beside furniture or a passenger to interact.'}</p>
+      <div className="rail-context"><details className="rail-help"><summary>Walking controls</summary><p id="rail-coach-controls">Click or tap the floor to walk. Use arrow keys or WASD when the map has focus.{onboard && ' Walk beside furniture or a passenger to interact.'}</p></details>
       <div className="rail-coach-actions">
         <button type="button" className="offer" disabled={atMarker !== 'gangway'} onClick={cross}>Enter {title[other]}</button>
         {coach === MERU_COACH_A && <button type="button" className="offer"
@@ -196,7 +197,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
           return assigned === MERU_COACH_A || assigned === MERU_COACH_B
             ? <li key={id}>{name} · {title[assigned]}</li> : null;
         })}</ul>
-      </details>
+      </details></div>
     </>}
     {children}
     {trouble && <p role="status">{trouble}</p>}
