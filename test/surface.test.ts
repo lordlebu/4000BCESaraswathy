@@ -58,7 +58,17 @@ describe('what has the screen', () => {
       { type: 'toggle', surface: 'collection' },
       { type: 'toggle', surface: 'collection' }
     );
-    expect(state.surface).toBeNull();
+    expect(state.surface).toBe('here');
+  });
+
+  it('restores the same field view after browsing Records', () => {
+    const place = run({ type: 'standing-on', poiId: 'poi_lothal_tower' });
+    const actions: SurfaceAction[] = [
+      { type: 'show', surface: 'progress' }, { type: 'show', surface: 'collection' }, { type: 'close' }
+    ];
+    const browse = (state: SurfaceState) => actions.reduce(surfaceReducer, state);
+    expect(browse(place)).toMatchObject({ surface: 'here', placeOpen: true, dockHeight: 'read' });
+    expect(browse(run({ type: 'toggle', surface: 'here' })).surface).toBeNull();
   });
 
   /**
@@ -167,7 +177,7 @@ describe('showing a surface outright', () => {
 
   it('leaves the toggle alone, which still closes what it opens', () => {
     const state = run({ type: 'toggle', surface: 'progress' }, { type: 'toggle', surface: 'progress' });
-    expect(state.surface).toBeNull();
+    expect(state.surface).toBe('here');
   });
 });
 

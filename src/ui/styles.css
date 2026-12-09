@@ -810,6 +810,15 @@ button.ghost:hover:not(:disabled) {
   display: none;
 }
 
+.tile-action-mark:empty { display: none; }
+
+.dock-activity-status {
+  flex: none;
+  margin: 0;
+  padding: 3px 14px;
+  font-size: .85rem;
+}
+
 /* **The reason waits for reading height; the row never does.**
  *
  * A blocked chip is on screen at peek, greyed and unpressable, because `TileActions` requires every

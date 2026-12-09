@@ -80,6 +80,11 @@ test('the second thing arrives only when asked for', async ({ page }) => {
 
   // And the first is still there -- half these lines are the only place a word is explained.
   await expect(beats.first()).toBeVisible();
+  const firstBeat = await beats.first().textContent();
+  await openRecords(page);
+  await page.keyboard.press('Escape');
+  await expect(beats).toHaveCount(2);
+  await expect(beats.first()).toHaveText(firstBeat!);
 });
 
 test('walking out does not lose what you were told', async ({ page }) => {

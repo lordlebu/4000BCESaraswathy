@@ -1699,7 +1699,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Whether the player is typing, in which case the world must not read the keyboard at all.
+   * Whether a form control or modal owns the keyboard instead of the world.
    *
    * **Reported from play: searching the album for a plant with an "a" or a "w" in it walked the
    * traveller across the map instead of typing.** The scene binds WASD on the document, so every
@@ -1720,11 +1720,12 @@ export class WorldScene extends Phaser.Scene {
   /** Switch the game's keyboard off while a text field has focus. See `bindInput`. */
   private watchFocus: (() => void) | null = null;
 
-  private typing(): boolean {
+  private keyboardOwnedByUi(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
     const tag = el.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable ||
+      el.closest('[aria-modal="true"]') !== null;
   }
 
   private bindInput(): void {
@@ -1756,7 +1757,7 @@ export class WorldScene extends Phaser.Scene {
     // `stopImmediatePropagation` rather than `stopPropagation`, because Phaser's listener is on
     // an ancestor *and* other handlers may sit on the same node.
     this.swallowWhileTyping = (event: KeyboardEvent) => {
-      if (!this.typing()) return;
+      if (!this.keyboardOwnedByUi()) return;
       if (!STEP_KEYS[event.code] && ZOOM_KEYS[event.code] === undefined) return;
       event.stopImmediatePropagation();
     };
@@ -1771,7 +1772,7 @@ export class WorldScene extends Phaser.Scene {
     // and `resetKeys` on each change drops anything recorded before. This is the usual rule for a game
     // canvas beside a form: the form owns the keys while it has focus, whatever the keys report.
     this.watchFocus = () => {
-      keyboard.enabled = !this.typing();
+      keyboard.enabled = !this.keyboardOwnedByUi();
       keyboard.resetKeys();
     };
     document.addEventListener('focusin', this.watchFocus);
@@ -1846,16 +1847,7 @@ export class WorldScene extends Phaser.Scene {
     // falls between two ticks and the traveller simply does not move. Listening for the event as
     // well means every press is remembered until the next frame can act on it.
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (event: KeyboardEvent) => {
-      // Typing is not walking. See `typing()` -- this is the half a player notices, and the poll
-      // in `update` is the half that would still have moved them a frame later.
-      if (this.typing()) {
-      // Settle first. Focusing the album's search field mid-step would otherwise leave the walk
-      // cycle running: the step completes, `moving` goes false, and this guard returns before
-      // anything decides what the traveller should be doing instead -- so he jogs on the spot for
-      // as long as the player is typing.
-      this.updateAnimation();
-      return;
-    }
+      if (this.keyboardOwnedByUi()) return;
       const zoom = ZOOM_KEYS[event.code];
       if (zoom !== undefined) {
         this.onZoom({ step: zoom });
@@ -3002,7 +2994,7 @@ export class WorldScene extends Phaser.Scene {
     // A held key must be ignored while typing too, or holding "a" to repeat a letter walks west
     // for as long as the key is down. Checked separately from the listener above because the two
     // paths are independent: one catches a tap too short for a frame, the other a key still held.
-    if (this.typing()) {
+    if (this.keyboardOwnedByUi()) {
       // Settle first. Focusing the album's search field mid-step would otherwise leave the walk
       // cycle running: the step completes, `moving` goes false, and this guard returns before
       // anything decides what the traveller should be doing instead -- so he jogs on the spot for

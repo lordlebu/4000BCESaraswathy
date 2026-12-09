@@ -121,8 +121,11 @@ The tracked art plates rebuild with `python tools/build-archery-art.py`. Verify 
 ### Stage S3B — Living foothill party
 
 The Meru field party follows the same walkable slopes and blocked cliff edges as the protagonist.
-The compact Party orders action supports individual commands, explicit All companions selection
-and Regroup all. The expedition ledger keeps provisions, camp activities and field notes.
+**Party orders** opens a live sheet beside the scene with individual commands, explicit All
+companions selection and Regroup all. **Expedition details** opens the roster and supply ledger.
+Base Camp keeps provision transfers and the return confirmation there. At the protected habitats
+and Base Camp, **Soma fieldwork** opens notes, permissions and specimen collection as appropriate.
+The place's existing observation still opens its event card.
 Varuna and Mithra can exchange control in Meru. The journey still returns to the saved overworld
 protagonist. Settled positions and orders resume on reload. Invalid positions ask the player to
 regroup at Base Camp before the new positions are saved. Regroup status uses reachable terrain
@@ -132,9 +135,9 @@ The two Path Clearings reuse the expedition camp routines and clock. Camp setup,
 and rest commit by revision. Existing shelter, bags and hearth art appears as companions finish
 each setup task and is removed as they pack each station. Layouts retain walking room around the
 clearing marker, keep major props off the trails and preserve work routes with resting stations occupied.
-Cancel an unfinished activity before leaving and pack before
-departing Meru. Base Camp allows provision transfers against the same satchel ledger and offers
-its existing land-based facilities.
+Pitch or cancel an unfinished activity directly from the dock. An established clearing opens
+**Camp activities** for meals, rest and packing, with the phase shown in the field dock. Pack
+before departing Meru. Base Camp retains its existing land-based facilities.
 
 Soma is limited to its two authored habitats and excluded from ordinary flora and gathering
 pools. Existing notebook entries count. Once both habitats are recorded and Ila's permission has

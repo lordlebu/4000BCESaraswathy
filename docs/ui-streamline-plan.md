@@ -662,6 +662,11 @@ management surfaces opened on demand. Reuse `ActionDock`, `TileActions`, `MenuSh
   Keep the scene visible above the exchange where the existing reading budget permits.
 - **Expedition camp** gives current camp actions and party orders clear entry points. Use the camp
   phase and nearby companion to determine context, and keep cancellation and recovery reachable.
+- **Soma foothills** uses the field dock for camp, fieldwork, live party orders and expedition
+  details. Habitat observations still use the place's event card. Camp activities and the supply
+  ledger open on demand, and the party sheet stays beside the scene while moving. Arrival opens
+  onto Base Camp. Preparation, narrated crossings, checkpoint recovery and the vigil keep their
+  dedicated screens for confirmation, recovery or staged narrative.
 - **Archery range** keeps the actor and target selectors, shot and stance controls, movement inputs
   and Global ceasefire reachable during practice. Use the existing order surfaces for details.
 
@@ -669,6 +674,7 @@ Each activity keeps its own controls and layout within the existing viewport and
 Keep required blocked actions discoverable at peek and their reasons available through the existing
 read or detail surfaces. Preserve keyboard and touch input, the existing 44px target minimum,
 modal focus entry and trap, Escape, focus restoration and background inertness. Keep scene input,
-projection and camera behavior in
-Phaser and DOM presentation in React, using `EventBus` at the boundary. Verify the existing
-viewport floors and action reachability on desktop, portrait and landscape before merging.
+projection and camera behavior in Phaser and DOM presentation in React, using `EventBus` at the
+boundary. Modal keys belong to the sheet. Live order sheets leave scene input available outside
+their form controls. Railway booking, crossing cards and range training retain their own controls.
+Verify the existing viewport floors and action reachability on desktop, portrait and landscape.

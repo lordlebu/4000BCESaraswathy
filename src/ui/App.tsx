@@ -1305,8 +1305,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn)?.id === expeditionTravel.trip.id;
     return [
-      ...(soma?.action ? [soma.action] : []),
-      ...(soma?.orders ? [soma.orders] : []),
+      ...(soma?.actions ?? []),
       ...(arrival && arrival.fieldMapId === fieldMapId && stationLanding.current?.at.x === arrival.at.x &&
         stationLanding.current.at.y === arrival.at.y ? [{
         id: 'rail-station',
@@ -1439,7 +1438,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.action, soma?.orders
+    soma?.actions
   ]);
 
   /**
@@ -1454,7 +1453,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
    * E and R, because W A S D are the walk and the arrows are captured for it. They are also the
    * genre's own keys -- E interacts nearly everywhere -- and this game has no other letter bound.
    *
-   * `typing()` in `WorldScene` guards the walk the same way and states the reason: searching the
+   * `keyboardOwnedByUi()` in `WorldScene` guards the walk the same way: searching the
    * album for a plant with an "a" in it used to walk the traveller across the map. A hotkey on the
    * document has exactly that hazard, so the check is repeated here rather than assumed.
    */
@@ -1466,7 +1465,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       // A modal is open: it owns the keyboard, and Space is its own. Acting on the map underneath
       // something the player is reading is how a stray press loses a run.
-      if (activity || stationOpen || soma?.vigilOpen || archeryOpen || expeditionTravel.open || expeditionTravel.preparing) return;
+      if (document.getElementById('root')?.inert || activity || stationOpen || soma?.vigilOpen || archeryOpen ||
+        expeditionTravel.open || expeditionTravel.preparing) return;
 
       const wanted =
         e.code === 'KeyE'
@@ -1803,7 +1803,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // it was the only thing down there; it is one of two occupants of a slot today, so standing in a
   // place would have reported nothing covering the map and let the camera centre the traveller
   // underneath the panel they were reading.
-  const hasNotes = Boolean(arrival) && surface === 'here';
+  // Keep Records over the same dock, including its camera inset and any exchange in progress.
+  const fieldDockOpen = surface === 'here' || (surface !== null && ui.underRecords === 'here');
+  const hasNotes = Boolean(arrival) && fieldDockOpen;
   useEffect(() => {
     const stage = document.querySelector('.stage');
     if (!stage) return;
@@ -1893,15 +1895,6 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       </Suspense>}
       {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
 
-      {fieldSession && !meruReviewEnabled() && (fieldMapId === MERU_MAP || fieldMapId === SOMA_EXPEDITION.origin.map) &&
-        <Suspense fallback={null}><SomaSession key={journeyEpoch} actions={somaActions} report={setSoma}
-          ready={!atTheDoor && !titleUp && Boolean(arrival)} satchel={satchel} party={party}
-          world={world} map={fieldMapId} poi={standingOn}
-          scope={{ record: activeExpedition, party: expedition, flags: journeyFlags, fog: somaFog, vigil: somaVigil, latest,
-            discovered, travelled: travelledRef, flush: flushJourney, crossing, characterId, seed,
-            inFlight: somaInFlight, onSatchel: setSatchel, onDiary: setDiaryEvents, onRegion: setFieldMapId,
-            formParty: () => { updateParty({ type: 'form' }); }, onFailure: setMemory }} />
-        </Suspense>}
       {journey && fieldMap(journey.from) && fieldMap(journey.to) && (
         <Suspense fallback={<Modal open label="The road" onClose={stepDown}><p role="status">Taking the road…</p></Modal>}>
         <Journey
@@ -2000,7 +1993,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           because the bar wraps to two rows on a narrow phone. */}
       {/* The canvas is attached before Phaser reports the first tile. Controls that can open
           activities must wait for that tile so a click has a place to act on. */}
-      {!atTheDoor && underfoot && <div className="controls-stack">
+      <div className="controls-stack">
+      {!atTheDoor && underfoot && <>
       <Controls
         seed={seed}
         onGenerate={generate}
@@ -2048,7 +2042,17 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             onHide={() => dispatch({ type: 'toggle-satchel-ribbon' })}
           />
         )}
-      </div>}
+      </>}
+      {fieldSession && !meruReviewEnabled() && (fieldMapId === MERU_MAP || fieldMapId === SOMA_EXPEDITION.origin.map) &&
+        <Suspense fallback={null}><SomaSession key={journeyEpoch} actions={somaActions} report={setSoma}
+          ready={!atTheDoor && !titleUp && Boolean(arrival)} satchel={satchel} party={party}
+          world={world} map={fieldMapId} poi={standingOn} fieldVisible={surface === 'here' && !talkingTo}
+          scope={{ record: activeExpedition, party: expedition, flags: journeyFlags, fog: somaFog, vigil: somaVigil, latest,
+            discovered, travelled: travelledRef, flush: flushJourney, crossing, characterId, seed,
+            inFlight: somaInFlight, onSatchel: setSatchel, onDiary: setDiaryEvents, onRegion: setFieldMapId,
+            formParty: () => { updateParty({ type: 'form' }); }, onFailure: setMemory }} />
+        </Suspense>}
+      </div>
 
       {/* One door, three tabs. The panels are unchanged -- each keeps its own escape handling and
           focus behaviour, because they were right before this and consolidating surfaces is not a
@@ -2239,7 +2243,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {/* One surface, two layers: the notes are the floor, a place sits over them, and canon
           is a section inside the notes rather than a panel of its own. */}
       <Here
-        open={surface === 'here'}
+        open={fieldDockOpen}
+        activityStatus={soma?.campStatus}
         location={standingPlace ? { id: standingPlace.id, name: standingPlace.name } : undefined}
         height={dockHeight}
         onHeight={() => dispatch({ type: 'dock-toggle' })}

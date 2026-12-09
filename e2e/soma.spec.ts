@@ -73,15 +73,16 @@ test('Ila’s expedition settles both narrated legs once across reloads', async 
   expect(await read(page, seed)).toMatchObject({ characterId: 'guyuk', fieldMapId: meru, travelled: 200 + legTime,
     activeExpedition: { cargo: { item_prepared_food: 3, item_water_skin: 1 } }, satchel: { item_reed_mat: 1 } });
   expect((await read(page, seed)).railClockOrigin).toBeCloseTo(departureClock, 2);
-  await prep.getByRole('button', { name: 'Close', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Soma expedition details' });
+  await expect(details).toHaveCount(0);
   await expect.poll(() => walker(page)).toMatchObject({ x: 24, y: 28, meru: { art: 'meru:foothills-art' }, somaMembers: [
     'mithra', 'field_map_twins:archery-trainee-1'
   ] });
   await page.screenshot({ path: info.outputPath('base-camp-party.png') });
   await page.reload();
   await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
-  await page.getByRole('button', { name: 'Soma expedition headquarters' }).click();
-  await prep.getByRole('button', { name: 'Confirm return to The Rail-Head' }).click();
+  await page.getByRole('button', { name: 'Expedition details', exact: true }).click();
+  await details.getByRole('button', { name: 'Confirm return to The Rail-Head' }).click();
   await expect(cards).toBeVisible();
   await page.reload();
   await cards.getByRole('button', { name: 'Continue' }).click();

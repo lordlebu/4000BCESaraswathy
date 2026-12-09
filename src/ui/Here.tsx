@@ -62,6 +62,7 @@ export interface HereProps {
   /** The place, which takes the slot while it is being read. */
   place: PlacePanelProps;
   location?: { id: string; name: string };
+  activityStatus?: string;
   /**
    * Somebody talking, when a person has been chosen.
    *
@@ -131,6 +132,7 @@ export function Here({
   notes,
   place,
   location,
+  activityStatus,
   conversation,
   canon,
   standing,
@@ -198,6 +200,7 @@ export function Here({
           which of the two a height wants is a fact about the layout and `surface.ts` already owns
           how tall the dock is. */}
       <StandingRow {...standing} />
+      {activityStatus && <p className="dock-activity-status" role="status">{activityStatus}</p>}
 
       {/* The pinned recipe, at every height: it is the reason the player is out gathering. */}
       {discoveryNotice ? <DiscoveryNotice {...discoveryNotice} /> : coach ? (

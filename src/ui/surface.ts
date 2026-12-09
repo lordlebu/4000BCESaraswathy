@@ -69,6 +69,8 @@ export type DockHeight = 'peek' | 'read' | 'full';
 
 export interface SurfaceState {
   surface: Surface;
+  /** Whether the field dock was showing when Records opened. */
+  underRecords: 'here' | null;
   /**
    * How much room the dock has.
    *
@@ -173,6 +175,7 @@ export type SurfaceAction =
  */
 export const initialSurface: SurfaceState = {
   surface: 'here',
+  underRecords: null,
   // **Peek, not read, and this is the whole of stage 3 in one word.** The notes are still the
   // resting state -- see the note above, which is why this is not `null` -- but the resting state
   // is now where you are and what you can do, rather than a full-bleed page of prose on every step
@@ -192,20 +195,17 @@ export const initialSurface: SurfaceState = {
 export function surfaceReducer(state: SurfaceState, action: SurfaceAction): SurfaceState {
   switch (action.type) {
     case 'toggle':
-      return {
-        ...state,
-        surface: state.surface === action.surface ? null : action.surface
-      };
-
-    case 'show':
-      return { ...state, surface: action.surface };
+    case 'show': {
+      const { surface } = action;
+      if (action.type === 'toggle' && state.surface === surface) {
+        return { ...state, surface: surface === 'here' ? null : state.underRecords };
+      }
+      const underRecords = state.surface === 'here' || state.surface === null ? state.surface : state.underRecords;
+      return { ...state, surface, underRecords };
+    }
 
     case 'close':
-      // Closing the diary or the album returns to the field notes, not to a bare map. They are
-      // the resting state, and under the old booleans they were simply still there underneath
-      // -- closing something on top of them was never a way to end up with nothing. Only an
-      // explicit `toggle` of `here` puts the notes away.
-      return { ...state, surface: 'here', placeOpen: false };
+      return { ...state, surface: state.underRecords };
 
     case 'toggle-place': {
       // Reading a place implies being on the `here` surface: it is the layer above the notes,

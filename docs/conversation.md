@@ -209,3 +209,7 @@ continue and leave controls. Use `Conversation` and `Dialogue` for paced exchang
 event card for topic encounters. Where an exchange opens a `Modal`, keep its focus, Escape and
 background-inert behavior. Preserve beat completion, `keepOnLeave`, and the existing heard-line and
 diary triggers. Cues and opening the interface award no progression by themselves.
+Records keep an active exchange mounted and return to the same beat when closed.
+Meru keeps its habitat observation event cards and Ila's conversation entry points. The fieldwork
+and expedition sheets leave those encounters where they already belong. The staged Three Pressings
+continues in its own ritual screen.
