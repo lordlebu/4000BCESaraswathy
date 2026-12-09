@@ -1,4 +1,4 @@
-import { drawExteriorScenery } from './railExteriorScenery';
+import { drawExteriorScenery, railPreviewLight, railSceneryDistance } from './railExteriorScenery';
 import steamUrl from '../../assets/railway/steam.webp?no-inline';
 import landscapeUrl from '../../assets/railway/exterior-landscapes.webp?no-inline';
 import railHead from '../../assets/railway/rail-head-animation.webp?no-inline';
@@ -7,7 +7,6 @@ import foothills from '../../assets/railway/foothills-animation.webp?no-inline';
 import { passengerTrainArt } from './railStationArt';
 import { stationLayout, stationPixel, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 import type { RailPreviewFrame } from '../world/railPreview';
-import { railPreviewLight } from './railWindowView';
 
 const platforms: Readonly<Partial<Record<string, string>>> = { 'rail-head': railHead, plateau, foothills };
 const HEADROOM = 26;
@@ -97,7 +96,7 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     const zoom = Math.max(1, Math.round(host.clientHeight / 190));
     const width = travelling ? Math.min(740, Math.max(224, Math.round(host.clientWidth / zoom))) : EXTERIOR_WIDTH;
     const height = travelling ? 190 : EXTERIOR_HEIGHT;
-    const distance = Math.round(frame.route * 1800 + (frame.windowOffset ?? 0));
+    const distance = railSceneryDistance(frame);
     if (canvas.width === width && previous?.route === frame.route && previous.minute === frame.minute &&
       previous.reduced === frame.reduced && previous.windowOffset === frame.windowOffset) return;
     let plate = plates.get(frame.station);

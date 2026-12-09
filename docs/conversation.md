@@ -192,3 +192,10 @@ tab having been talked to.
 
 **`sarv` draws nothing.** `PersonPortrait` defines an ink for it; the string appears nowhere in
 canon — no speaker, no word. Kept as a spare rather than deleted, and noted at the constant.
+
+## On the railway
+
+A nearby passenger or vendor opens the same modal event card and topics used by road encounters.
+Railway topics use the authored road greeting and packing advice, plus the passenger's saved
+destination. Vendor exchanges use their existing stock, eligibility and transaction. Railway talk
+keeps its presentation-only behavior and waits for a future owner decision on additional lines or portraits.

@@ -12,6 +12,10 @@ import { passengerTrainArt } from '../game/railStationArt';
 import type { StationMember } from '../game/scenes/RailPlatformScene';
 import { stationLayout } from '../world/railStationLayout';
 import { Modal } from './Modal';
+import { RailSurroundings } from './RailSurroundings';
+import { RailDock, railAction } from './RailDock';
+import { MenuSheet } from './MenuSheet';
+import type { RailPreviewFrame } from '../world/railPreview';
 import { RailPlatformGame } from '../game/RailPlatformGame';
 import './railStation.css';
 
@@ -60,7 +64,7 @@ function TrainExterior() {
   </div>;
 }
 
-export function RailPlatform({ service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false }: {
+export function RailPlatform({ service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
   service: Service;
   station: Station;
   members: readonly StationMember[];
@@ -69,42 +73,70 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
   boardedHere?: boolean;
   onReboard?: () => void;
   publicBoarding?: boolean;
+  leaveRegion?: () => void;
 }) {
   const [atBoarding, setAtBoarding] = useState(false);
   const [trainOpen, showTrain] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   if (!stationLayout(station.id)) return <p role="status">This platform is unavailable.</p>;
+  const immersive = publicBoarding || !!onReboard;
   const options = railBoardingOptions(service, station, minute ?? 0);
+  const backdrop = () => {
+    const route = service.stations.findIndex(stop => stop.id === station.id);
+    const frame: RailPreviewFrame = { minute: minute ?? 360, route, direction: 1,
+      phase: 'Parked', station: station.id, platformOffset: 0, reduced: true };
+    return <RailSurroundings frameAt={() => frame} />;
+  };
+  const exterior = () => showTrain(!trainOpen);
+  const exteriorLabel = trainOpen ? 'Hide train exterior' : 'View train exterior';
+  const waitingForDoor = atBoarding ? null : 'Walk to the marked coach door to board.';
+  const controls = <p id="rail-platform-controls">Click or tap the ground to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>;
+  const departures = <section className="rail-departures" aria-label="Departures">
+    {minute !== undefined && <p>Station clock · {railTime(minute)}</p>}
+    <p>Party · {members.map(({ name }) => name).join(', ')}</p>
+    {options.map(option => {
+      const destination = service.stations.find(stop => stop.id === option.destination.id)!;
+      const arrival = option.minute + option.duration;
+      return <div className="rail-departure" key={option.direction}>
+        <p><strong>{destination.name}</strong><br />
+          Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {railTime(option.minute)}
+          {onBoard && <> · {waitLabel(option.wait)}</>}
+          <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {railTime(arrival % 1440)}</small></p>
+        {immersive && <details><summary>Itinerary</summary><ol aria-label="Itinerary">{option.stops.map(stop =>
+          <li key={stop.station.id + stop.event}>{stop.event === 'departure' ? 'Depart' : 'Arrive'} {service.stations.find(s => s.id === stop.station.id)?.name}
+            {' · '}{dayLabel(option.departureDay + Math.floor((option.minute + stop.offset) / 1440))} {railTime((option.minute + stop.offset) % 1440)}</li>)}</ol></details>}
+        {onBoard && !immersive && <button type="button" className="offer" disabled={!atBoarding}
+          onClick={() => onBoard(option.direction)}>Board for {destination.name}</button>}
+      </div>;
+    })}
+  </section>;
   return <>
-    <details><summary>Station information</summary><p>{station.description}</p></details>
-    <RailPlatformGame hidden={trainOpen} fullscreen={publicBoarding || !!onReboard} id={station.id} label={`${station.name} platform and approach`} members={members}
-      returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
-    {trainOpen && <div className="rail-stage"><TrainExterior /></div>}
-    <div className="rail-station-dock"><p id="rail-platform-controls">Click or tap the ground to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>
-    <section className="rail-departures" aria-label="Departures">
-      {publicBoarding && minute !== undefined && <p>Station clock · {railTime(minute)}</p>}
-      {onBoard && <p>Party · {members.map(({ name }) => name).join(', ')}</p>}
-      {onReboard && <button className="offer" disabled={!atBoarding} onClick={onReboard}>Reboard train</button>}
-      {!onReboard && options.map(option => {
-        const destination = service.stations.find(stop => stop.id === option.destination.id)!;
-        const arrival = option.minute + option.duration;
-        return <div className="rail-departure" key={option.direction}>
-          <p><strong>{destination.name}</strong><br />
-            Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {railTime(option.minute)}
-            {onBoard && <> · {waitLabel(option.wait)}</>}
-            <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {railTime(arrival % 1440)}</small></p>
-          {publicBoarding && <details><summary>Itinerary</summary><ol aria-label="Itinerary">{option.stops.map(stop =>
-            <li key={stop.station.id + stop.event}>{stop.event === 'departure' ? 'Depart' : 'Arrive'} {service.stations.find(s => s.id === stop.station.id)?.name}
-              {' · '}{dayLabel(option.departureDay + Math.floor((option.minute + stop.offset) / 1440))} {railTime((option.minute + stop.offset) % 1440)}</li>)}</ol></details>}
-          {onBoard && <button type="button" className="offer" disabled={!atBoarding}
-            onClick={() => onBoard(option.direction)}>{publicBoarding ? 'Wait and board next train to' : 'Board for'} {destination.name}</button>}
-        </div>;
-      })}
-      {onBoard && !atBoarding && <p>Walk to the marked coach door to board.</p>}
-    </section>
-    <button type="button" className="offer" aria-expanded={trainOpen} onClick={() => showTrain(!trainOpen)}>
-      {trainOpen ? 'Hide train exterior' : 'View train exterior'}
-    </button>
-    </div>
+    <RailPlatformGame hidden={trainOpen} fullscreen={immersive} id={station.id} label={`${station.name} platform and approach`} members={members}
+      surroundings={immersive && backdrop()} returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
+    {trainOpen && <div className="rail-stage">{immersive && backdrop()}<TrainExterior /></div>}
+    {immersive ? <>
+      <div className="rail-walking-help">{!menuOpen && controls}</div>
+      <RailDock label="Station" actions={[
+        railAction('rail-departures', 'Departures', () => setMenuOpen(true)),
+        railAction('rail-platform-exterior', exteriorLabel, exterior),
+        ...(leaveRegion ? [railAction('rail-leave-region', `Leave for ${station.name}`, leaveRegion)] : []),
+        ...(onReboard ? [railAction('rail-reboard', 'Reboard train', onReboard, waitingForDoor)] :
+          onBoard ? options.map(option => railAction(`rail-board-${option.direction}`,
+            `Wait and board next train to ${service.stations.find(stop => stop.id === option.destination.id)!.name}`,
+            () => onBoard(option.direction), waitingForDoor)) : [])
+      ]}>{waitingForDoor}</RailDock>
+      {menuOpen && <MenuSheet title="Station information" onClose={() => setMenuOpen(false)}>
+        <p>{station.description}</p>
+        {departures}
+        {controls}
+      </MenuSheet>}
+    </> : <div className="rail-station-dock">
+      <details><summary>Station information</summary><p>{station.description}</p></details>
+      {controls}
+      {departures}
+      {onBoard && waitingForDoor && <p>{waitingForDoor}</p>}
+      <button type="button" className="offer" aria-expanded={trainOpen} onClick={exterior}>{exteriorLabel}</button>
+    </div>}
   </>;
 }
 
@@ -157,7 +189,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
   }
   return <Modal open label={station?.name ?? 'Passenger station'} onClose={onClose}>
     <section className="diary rail-station rail-full">
-      <header><h2>{station?.name ?? 'Passenger station'}</h2>
+      <header className="rail-hud"><h2>{station?.name ?? 'Passenger station'}</h2>
         <button type="button" className="offer" onClick={onClose}>Leave station</button></header>
       {station && service && <RailPlatform service={service} station={station} members={members} minute={minute} onBoard={board} publicBoarding />}
       {error && <p role="status">{error}</p>}

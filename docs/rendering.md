@@ -361,3 +361,11 @@ built lazily at scene start and then drawn as ordinary images.
   *and* leave cleared ground clear. The real fix is a single `RenderTexture` filled once and
   **erased** through a soft brush — erasing subtracts instead of accumulating — which is a bigger
   change than a texture swap and has not been done.
+
+## Railway surroundings
+
+The carriage and station use the Soma foothills composition principle. Decorative layers surround
+the playable footprint and have no collision or navigation role. Railway surroundings, the
+window strips and the exterior use the same preview frame, regional blend and motion direction.
+The coaches keep their orthogonal camera, native artwork and walk grid. Platforms use the
+station region at a fixed position and the local station light.

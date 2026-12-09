@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { RailAnchor, RailInteriorPosition } from '../content/railJourneyState';
+import { MERU_COACH_A, type RailAnchor, type RailInteriorPosition } from '../content/railJourneyState';
 import { travelRailCheckpoints, leaveRailJourney, MERU_RAIL_SERVICE, railProgress, railTimetable, railwayService } from '../content/railway';
 import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
@@ -12,6 +12,9 @@ import { planScene, somaSceneryFootprint } from '../game/scenePlan';
 import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
 import { railPreviewFrame, railPreviewTimeline } from '../world/railPreview';
+import { EXPEDITION_DUTIES } from '../content/expeditionParty';
+import { MenuSheet } from './MenuSheet';
+import { railAction } from './RailDock';
 import { railStationLanding } from '../world/railStation';
 import { somaGatheringSpots } from '../world/somaGathering';
 import { RailCoach, RailExterior, type PassengerTurnover } from './RailCoach';
@@ -56,6 +59,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     return () => { window.clearTimeout(end); reduced.removeEventListener('change', changed); };
   }, [montage, revealArrival]);
   const [outside, setOutside] = useState(false);
+  const [journeyOpen, setJourneyOpen] = useState(false);
   const run = journey.railJourney!;
   const progress = useMemo(() => railProgress(journey, DAY_MS), [journey]);
   const currentStation = service.stations.find(s => s.id === run.lastStop.id);
@@ -182,14 +186,10 @@ export default function PublicRail({ seed }: { seed: string }) {
   };
   const remaining = progress && (progress.terminal.offset - progress.current.offset) / 60;
   return <main className="rail-play"><section className="diary rail-station rail-full">
-    <header className="rail-hud"><h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
-    {progress && timeline && <details>
-      <summary>Journey · {scheduleTime(progress.current.offset)}</summary>
-      <p>{service.name} · {remaining}h remaining</p><p>{names[run.origin.id]} → {names[progress.terminal.station.id]} · arrival {scheduleTime(progress.terminal.offset)}</p>
-      {!moving && <p>{currentStation?.description}</p>}
-      <progress aria-label="Journey progress" value={progress.current.offset} max={progress.terminal.offset} />
-      {progress.next && <p>{progress.next.event === 'arrival' ? 'Arrive at' : 'Depart'} {names[progress.next.station.id]} · {scheduleTime(progress.next.offset)}</p>}
-    </details>}</header>
+    <header className="rail-hud">
+      <h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
+      {progress && timeline && <span>{scheduleTime(progress.current.offset)}</span>}
+    </header>
     {turnover && <div key={turnover.action} className="rail-turnover" role="status">
       {turnover.passengers.map((passenger, index) => {
         const art = passengerArt(passenger.id)!;
@@ -202,21 +202,37 @@ export default function PublicRail({ seed }: { seed: string }) {
       <p>This journey needs a verified station to resume.</p>
       <button className="offer" onClick={() => land(true)}>Recover to station</button>
     </> : run.onPlatform ? <>
-      <RailPlatform service={service} station={currentStation} members={members} boardedHere onReboard={() => platform(false)} />
-      <p>Leave here to enter the region, or return to the marked door to reboard.</p>
-      <button className="offer" onClick={() => land()}>Leave for {currentStation.name}</button>
+      <RailPlatform service={service} station={currentStation} members={members} minute={Math.floor((timeline.firstMinute + progress.current.offset) % 1440)} boardedHere onReboard={() => platform(false)} leaveRegion={() => land()} />
     </> : <>
-      <p className="rail-destination">{moving ? `Next stop · ${names[progress.next!.station.id]}` : 'To disembark, walk to the platform door in Coach A and step outside.'}</p>
       <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
-        outside={outside} persistPosition={persistPosition} />
-      <nav className="rail-travel" aria-label="Journey actions"><button className="offer" onClick={() => setOutside(!outside)}>{outside ? 'Coach view' : 'View train exterior'}</button>
-      {progress.next && <>
-        <button className="offer" onClick={() => advance()}>{moving ? 'Wait until next station' : `Depart ${names[progress.next.station.id]} (+${(progress.next.offset - progress.current.offset) / 60}h)`}</button>
-        {moving && <button className="offer" onClick={() => advance(false, true)}>Sleep until next station</button>}
-        <details><summary>Express travel</summary><button className="offer" onClick={() => advance(true)}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button></details>
-      </>}</nav>
-
+        outside={outside} persistPosition={persistPosition} journeyActions={[
+          railAction('rail-journey', 'Journey', () => setJourneyOpen(true)),
+          railAction('rail-view', outside ? 'Coach view' : 'View train exterior', () => setOutside(!outside)),
+          ...(progress.next ? [railAction('rail-next', moving ? 'Wait until next station' :
+            `Depart ${names[progress.next.station.id]} (+${(progress.next.offset - progress.current.offset) / 60}h)`, () => advance())] : [])
+        ]} />
+      {journeyOpen && <MenuSheet title="Journey" onClose={() => setJourneyOpen(false)}>
+        <p>{service.name} · {remaining}h remaining</p>
+        <p>{names[run.origin.id]} → {names[progress.terminal.station.id]} · arrival {scheduleTime(progress.terminal.offset)}</p>
+        {!moving && <p>{currentStation.description}</p>}
+        <progress aria-label="Journey progress" value={progress.current.offset} max={progress.terminal.offset} />
+        {progress.next && <p>{progress.next.event === 'arrival' ? 'Arrive at' : 'Depart'} {names[progress.next.station.id]} · {scheduleTime(progress.next.offset)}</p>}
+        <details><summary>Coach assignments</summary><ul>{members.map(({ id, name }) => {
+          const assignment = run.manifest.find(passenger => passenger.id === id);
+          const party = journey.expeditionParty;
+          const duty = id === 'varuna' || id === 'mithra' ? party?.duties[id] : party?.recruits.find(recruit => recruit.id === id)?.duty;
+          return assignment && <li key={id}>{name} · {assignment.coachId === MERU_COACH_A ? 'Coach A' : 'Coach B'}{duty && ` · ${EXPEDITION_DUTIES[duty]}`}</li>;
+        })}</ul></details>
+        <details><summary>Walking controls</summary>
+          <p>Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span> Walk beside seats, tables or passengers to interact.</p>
+          {!moving && <p>To disembark, walk to the platform door in Coach A and step outside.</p>}
+        </details>
+        {moving && <button className="offer" onClick={() => { setJourneyOpen(false); advance(false, true); }}>Sleep until next station</button>}
+        {progress.next && <details><summary>Express travel</summary>
+          <button className="offer" onClick={() => { setJourneyOpen(false); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
+        </details>}
+      </MenuSheet>}
     </>}
     {error && <p role="status">{error}</p>}
     {error && progress && <button className="offer" onClick={() => land(true)}>Recover at last verified station</button>}

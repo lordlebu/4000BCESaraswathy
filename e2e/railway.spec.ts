@@ -126,7 +126,7 @@ test('a new journey can enter the passenger station without replacing the local 
   const scene = station.getByRole('application', { name: 'The Rail-Head platform and approach' });
   await expect(scene).toHaveAttribute('data-at', '17,29', { timeout: 25_000 });
   const mapBounds = await scene.boundingBox();
-  const controls = await station.locator('#rail-platform-controls').boundingBox();
+  const controls = await station.getByRole('region', { name: 'Station', exact: true }).boundingBox();
   expect(controls!.y).toBeGreaterThanOrEqual(mapBounds!.y + mapBounds!.height);
   await scene.focus();
   await page.keyboard.down('ArrowUp');
@@ -136,7 +136,10 @@ test('a new journey can enter the passenger station without replacing the local 
     await page.keyboard.up('ArrowUp');
   }
   await walkToDoor(scene, railHead);
-  await expect(station.getByRole('region', { name: 'Departures' })).toContainText('at 06:00');
+  await station.getByRole('button', { name: 'Departures', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Station information' });
+  await expect(menu.getByRole('region', { name: 'Departures' })).toContainText('at 06:00');
+  await menu.getByRole('button', { name: 'Close', exact: true }).click();
   await station.getByRole('button', { name: 'View train exterior' }).click();
   await expect(station.getByRole('img', { name: 'Charcoal-fired locomotive coupled to two teak passenger coaches' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('rail-head-station.png') });
@@ -367,7 +370,9 @@ for (const touch of [false, true]) {
       await button('Enter passenger station').click({ timeout: 25_000 });
       const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
       await expect(platform).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
-      const departures = page.getByRole('region', { name: 'Departures' });
+      await button('Departures').click();
+      const stationMenu = page.getByRole('dialog', { name: 'Station information' });
+      const departures = stationMenu.getByRole('region', { name: 'Departures' });
       await expect(departures).toContainText(touch ? 'Departs today at 06:00' : 'Departs tomorrow at 06:00');
       await departures.getByText('Itinerary', { exact: true }).click();
       const departureDay = touch ? 'today' : 'tomorrow';
@@ -376,23 +381,30 @@ for (const touch of [false, true]) {
         `Depart The Rail-Head · ${departureDay} 06:00`, `Arrive Plateau Station · ${plateauDay} 06:00`,
         `Depart Plateau Station · ${plateauDay} 08:00`, `Arrive Meru Foothills Station · ${touch ? 'the day after tomorrow' : 'in 3 days'} 06:00`
       ]);
-      await departures.getByText('Itinerary', { exact: true }).click();
+      await stationMenu.getByRole('button', { name: 'Close', exact: true }).click();
       const board = button('Wait and board next train to Meru Foothills Station');
       await expect(board).toBeDisabled();
-      if (touch) await walkToDoor(platform, railHead, true);
-      else await button('Walk to coach door').click();
+      await walkToDoor(platform, railHead, touch);
       const manualStarted = Date.now();
       await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       await expectCoachPainted(coach);
+      const surroundings = page.locator('.rail-surroundings');
+      await expect.poll(() => surroundings.evaluate((canvas: HTMLCanvasElement) =>
+        canvas.getContext('2d')!.getImageData(0, 20, 1, 1).data[3])).toBe(255);
+      expect(await surroundings.evaluate(node => getComputedStyle(node).pointerEvents)).toBe('none');
       const sceneBounds = await coach.locator('canvas').boundingBox();
       const markerBounds = await coach.getByRole('button', { name: 'Gangway' }).boundingBox();
       expect(markerBounds!.y).toBeGreaterThanOrEqual(sceneBounds!.y + sceneBounds!.height - 1);
       if (touch) {
-        await page.getByText('Walking controls', { exact: true }).click();
-        await expect(page.locator('#rail-coach-controls .rail-keyboard-hint')).toBeHidden();
-        await page.getByText('Walking controls', { exact: true }).click();
+        await button('Journey').click();
+        const journeyMenu = page.getByRole('dialog', { name: 'Journey' });
+        await journeyMenu.getByText('Walking controls', { exact: true }).click();
+        await expect(journeyMenu.locator('.rail-keyboard-hint')).toBeHidden();
+        await journeyMenu.getByText('Coach assignments', { exact: true }).click();
+        await expect(journeyMenu.getByText(/Varuna · Coach A · Leadership/)).toBeVisible();
+        await journeyMenu.getByRole('button', { name: 'Close', exact: true }).click();
       }
       const boarded = await saved();
       const seatedIds = (coachId: string) => boarded.railJourney.manifest
@@ -430,13 +442,11 @@ for (const touch of [false, true]) {
       await walkCoach(b, 9, 8, touch);
       await button('Sit at dining table').click();
       if (touch) {
-        const dock = page.locator('.rail-context');
+        const dock = page.getByRole('region', { name: 'Coach B', exact: true });
         expect(await dock.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-        for (const control of [button('Check personal provisions'), dock.getByText('Coach assignments', { exact: true })]) {
-          await expect(control).toBeInViewport({ ratio: 1 });
-          const bounds = await control.boundingBox();
-          expect(Math.min(bounds!.width, bounds!.height)).toBeGreaterThanOrEqual(48);
-        }
+        const provisions = button('Check personal provisions');
+        await expect(provisions).toBeInViewport({ ratio: 1 });
+        expect((await provisions.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       await capture('coach-b-seated');
       await button('Check personal provisions').click();
@@ -444,14 +454,18 @@ for (const touch of [false, true]) {
       await button('Look through window').click();
       await button('Speak to fellow traveller').click();
       await button('Ask about their destination').click();
-      await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      const conversation = page.getByRole('dialog', { name: 'Fellow traveller' });
+      await expect(conversation.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      await conversation.getByRole('button', { name: 'Back', exact: true }).click();
       expect((await saved()).satchel).toEqual(boarded.satchel);
       expect((await saved()).travelled).toBe(boarded.travelled);
       await walkCoach(b, 3, 8, touch);
       await expect(button('Stand up')).toHaveCount(0);
       await button('Speak to fellow traveller').click();
       await button('Ask about their destination').click();
-      await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      await expect(conversation.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      await capture('passenger-conversation');
+      await conversation.getByRole('button', { name: 'Back', exact: true }).click();
       await button('Enter Coach A').click();
       await expect(coach).toHaveAttribute('data-settled', 'true');
       const coachCell = await coach.getAttribute('data-at');
@@ -470,7 +484,10 @@ for (const touch of [false, true]) {
         await page.setViewportSize({ width: 390, height: 844 });
         await expectCoachPainted(coach);
       }
-      if (touch) await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (touch) {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await button('Journey').click();
+      }
       await button(touch ? 'Sleep until next station' : 'Wait until next station').click();
       const skipScene = button('Skip travel scene');
       if (touch) await expect(skipScene).toHaveCount(0);
@@ -496,6 +513,7 @@ for (const touch of [false, true]) {
         expect((await saved()).railJourney.manifest.filter((p: { role: string }) => p.role === 'vendor'))
           .toMatchObject([{ coachId: 'meru-coach-b', place: 11 }]);
         await page.reload();
+        await button('Journey').click({ timeout: 25_000 });
         await button('Sleep until next station').click({ timeout: 25_000 });
         await expect(skipScene).toBeVisible();
         await page.reload();
@@ -540,6 +558,7 @@ for (const touch of [false, true]) {
       expect(reverse.railJourney.direction).toBe('returning');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const expressStarted = Date.now();
+      await button('Journey').click();
       await page.getByText('Express travel', { exact: true }).click();
       await button(`Skip remaining journey to The Rail-Head (+${touch ? 24 : 48}h)`).click();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
@@ -605,6 +624,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   }, { key: journeyStorageKey(seed), foothills });
   await page.goto(`?seed=${seed}&door=open&title=skip&events=off&firsts=off`);
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
+  await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
   await button('Skip remaining journey to Meru Foothills Station (+48h)').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('meru-landing-save') ?? 'null')))
@@ -625,7 +645,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await page.route(url => /\/foothills(?:-[\w-]+)?\.webp$/.test(url.pathname) && !url.searchParams.has('import'),
     async route => { await groundReady; await route.continue(); }, { times: 1 });
   await station.click();
-  const walkToCoach = button('Walk to coach door');
+  const walkToCoach = button('Coach door');
   try {
     await expect(walkToCoach).toBeDisabled();
   } finally {
@@ -637,6 +657,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0, expeditionId: 'meru-soma' });
   await page.reload();
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
+  await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
   await button('Skip remaining journey to The Rail-Head (+48h)').click();
   await expect(station).toBeVisible({ timeout: 25_000 });

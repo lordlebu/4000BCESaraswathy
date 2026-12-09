@@ -70,6 +70,12 @@ A later production version can move to Godot, Phaser, or another engine if anima
 - Add sound/music placeholders.
 - Add first pass of cute hand-drawn-style placeholder tiles.
 
+### Scene-first encounters
+
+Use the public railway as the first reusable example of a walkable scene, contextual action rail
+and shared sheets. Apply the same architecture to archery ranges and campsites in later work.
+Combat expansion, new weapons and crafting changes remain deferred.
+
 ## Design Questions To Resolve
 - Should the map represent a single region, an island, or a broader subcontinent-scale journey?
 - Should time of day and monsoon seasons affect routes and creature sightings?

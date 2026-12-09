@@ -640,3 +640,10 @@ That the game's problem is not its writing, its art, its rules or its accessibil
 which are in good shape — but that **a player standing in the most interesting place in the game can
 see 17% of it through a window showing 29% of what it has to say.** Every stage above is in service
 of those two numbers, and stage 3 carries almost all of it.
+
+## Railway application
+
+The shared dock holds the nearby railway actions and the next travel choice. Journey and station
+sheets hold the timetable, walking help and party roster. Boarding, crossing between coaches and
+speaking to riders still depend on where the player is standing. The same dock and sheet pattern
+can later support archery ranges and campsites.

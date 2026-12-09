@@ -422,3 +422,18 @@ Owner decisions still open are whether a public railway leg can substitute for t
 narrated expedition transfer, vendor exchange terms, the proposed passenger lines in
 S4H, and any onboard meal or rest effect. The differing canon accounts of Soma's
 duration remain as written.
+
+### S4M — Railway interface and surroundings
+
+The coach and station use the shared dock and action rail. Timetables, help and coach assignments
+are in the journey or station sheet. The player still walks to the door, gangway, seat, table or
+rider before using the relevant action. Party duties and assignments can be inspected aboard.
+The existing expedition roster is where party composition and duties can be changed.
+
+The approved regional scenery extends beyond the carriage and platform plates. It shares the
+window and exterior preview frame and stays separate from the playable grid. The exterior and
+coach keep the original orthogonal art, cameras and animation. Passenger and vendor conversations
+use the shared event card, with the original lines, destinations and trade rules.
+
+This architecture is intended for later use at archery ranges and campsites. Combat, new weapons,
+crafting changes, additional artwork and new vendor or dialogue content are separate decisions.

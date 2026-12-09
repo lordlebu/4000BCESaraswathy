@@ -23,6 +23,7 @@ export interface AmbientTopic {
 }
 
 type Context = {
+  allowedLines?: readonly string[];
   map?: string;
   occupation?: string;
   familiar?: boolean;
@@ -135,6 +136,7 @@ export function ambientTopics(
   const age = (line: Line) => day - (dateOf(line.id) ?? -Infinity);
   const rank = (id: string, at = 0) => tileHash(speaker, at, 0, id);
   const applicable = (line: Line, heard: typeof dateOf) =>
+    (!context.allowedLines || context.allowedLines.includes(line.id)) &&
     (line.scope === scope || line.scope === 'regional' || (line.scope === 'resident' && !context.road)) &&
     (line.topic !== 'greeting' || context.road || context.familiar !== false) &&
     (!line.when || fits(line.when, context, speaker, heard)) &&

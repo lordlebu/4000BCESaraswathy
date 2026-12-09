@@ -736,6 +736,10 @@ never seen. `page.touchscreen` is single-touch; use CDP's `Input.dispatchTouchEv
 at four device sizes, resting and standing in a place. Its floors are set from what was measured,
 not from what was hoped — change the layout and read the failure before changing the number.
 
+The public railway uses the shared action dock, menu sheets and passenger event cards.
+Keep coach and platform controls beside the walkable scene. Put journey details, party assignments
+and help in the shared menu. See [the railway implementation record](docs/pinaka-and-gandiv-archery-poc.md#s4m--railway-interface-and-surroundings).
+
 ### Settling: camps, cart points and homesteads
 
 The Settling In plan, built 27 September 2026; `docs/settling-in.md` is the record and the

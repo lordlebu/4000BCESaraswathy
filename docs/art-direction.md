@@ -419,3 +419,10 @@ patterned, not bright flat mint. The owner selected muted sage; lichen and olive
 [twin terrain softening](twin-terrain-softening.md). Keep broad NES clusters, no fine texture
 or checkerboard dithering. This code-native terrain treatment does not edit accepted raster
 assets, buildings, characters or painted cards.
+
+## Railway composition
+
+Keep the approved orthogonal coach and platform plates, sprite scale and playable footprint.
+The surroundings reuse the approved regional parallax atlas behind those plates. The expedition's
+separation of terrain, actors and decorative layers is the architectural reference. Commission
+any additional station-specific painting through the existing owner art review.
