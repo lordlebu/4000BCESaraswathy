@@ -1757,6 +1757,9 @@ export class WorldScene extends Phaser.Scene {
     // `stopImmediatePropagation` rather than `stopPropagation`, because Phaser's listener is on
     // an ancestor *and* other handlers may sit on the same node.
     this.swallowWhileTyping = (event: KeyboardEvent) => {
+      // The field keyboard is disabled while a modal has focus. Let the modal's own controls
+      // and interactive scenes receive their events.
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]')) return;
       if (!this.keyboardOwnedByUi()) return;
       if (!STEP_KEYS[event.code] && ZOOM_KEYS[event.code] === undefined) return;
       event.stopImmediatePropagation();
