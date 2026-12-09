@@ -142,7 +142,9 @@ test('desktop courtyard supports cardinal and diagonal shots and returns to the 
   await button(page, 'Select instructor').click();
   await button(page, 'Talk to instructor').click();
   await page.getByRole('combobox', { name: 'Training drill' }).selectOption({ label: 'Group volley' });
-  await expect(page.getByRole('region', { name: 'Training conversation' })).toContainText('assign a target', { timeout: 12_000 });
+  const training = page.getByRole('region', { name: 'Training conversation' });
+  await training.getByRole('button', { name: 'Go on', exact: true }).click();
+  await expect(training).toContainText('assign a target', { timeout: 12_000 });
   await button(page, 'Close training').click();
 
   const traineeAmmo = page.getByTestId('archery-trainee-2-ammo');

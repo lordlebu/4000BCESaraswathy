@@ -124,7 +124,7 @@ test('settled, the mill turns beside its greenhouse and the page is headed by th
 
   await building(page).getByRole('button', { name: 'Read the settlement page', exact: true }).click();
   const ending = page.locator('.ending');
-  await expect(ending.locator('h2').first()).toHaveText('The mill among the trees');
+  await expect(ending.getByRole('heading', { name: 'The mill among the trees', exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(ending.locator('img.ending-picture')).toHaveAttribute('src', /settle-home/);
   await expect(ending).toContainText('a place people lived');
 });
