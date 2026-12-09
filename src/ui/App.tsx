@@ -786,6 +786,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     () => (standingOn ? whoIsHere(standingOn, fieldMapId, arrival?.day ?? 0, travellerStates) : null),
     [standingOn, fieldMapId, arrival?.day, travellerStates]
   );
+  const standingPlace = standingOn ? poi(standingOn) : null;
 
   const currentCreature = useMemo(() => {
     if (!world || !arrival) return null;
@@ -1084,9 +1085,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     EventBus.emitEvent('people-at-places', {
       places: peopleAtPlaces(fieldMapId, arrival?.day ?? 0, travellerStates, (id) =>
         hasSomethingNew(progress, id)
-      )
+      ),
+      talkAt: surface === 'here' && !talkingTo && presence?.here.length ? standingOn : null
     });
-  }, [world, fieldMapId, arrival?.day, travellerStates, progress]);
+  }, [world, fieldMapId, arrival?.day, travellerStates, progress, surface, talkingTo, presence, standingOn]);
 
   /**
    * Everything that can be done on the tile under foot, in one list.
@@ -1808,7 +1810,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
 
     const report = () => {
       const bounds = stage.getBoundingClientRect();
-      const notes = document.querySelector('.dock')?.getBoundingClientRect();
+      const notes = stage.querySelector('.field-dock')?.getBoundingClientRect();
 
       EventBus.emitEvent('viewport-insets', {
         right: 0,
@@ -1819,7 +1821,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     report();
     const observer = new ResizeObserver(report);
     observer.observe(stage);
-    for (const panel of document.querySelectorAll('.dock')) observer.observe(panel);
+    const dock = stage.querySelector('.field-dock');
+    if (dock) observer.observe(dock);
     window.addEventListener('orientationchange', report);
 
     // And again once the scene exists. Phaser boots asynchronously, so the first report can go out
@@ -2032,7 +2035,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         hints={hints}
         onToggleHints={() => setHints((h) => !h)}
         roster={roster}
-        placeName={standingOn ? poi(standingOn)?.name ?? null : null}
+        placeName={standingPlace?.name ?? null}
         placeOpen={placeOpen}
         onRecoverExpedition={soma?.recover ?? (
           expeditionTravel.trip?.phase === 'recovery' ? expeditionTravel.recover : undefined)}
@@ -2237,6 +2240,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           is a section inside the notes rather than a panel of its own. */}
       <Here
         open={surface === 'here'}
+        location={standingPlace ? { id: standingPlace.id, name: standingPlace.name } : undefined}
         height={dockHeight}
         onHeight={() => dispatch({ type: 'dock-toggle' })}
         notes={{

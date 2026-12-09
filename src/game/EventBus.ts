@@ -355,7 +355,7 @@ export interface UiToGame {
    * diary lives in React. `peopleAtPlaces` in `content/presence.ts` builds it; the scene draws a pip
    * per person and holds no opinion about who. The whole state each time, so nothing stale survives.
    */
-  'people-at-places': { places: { poiId: string; people: { npcId: string; fresh: boolean }[] }[] };
+  'people-at-places': { places: { poiId: string; people: { npcId: string; fresh: boolean }[] }[]; talkAt?: string | null };
   /**
    * The homestead on this map: the place whose ground it stands beside, and how many of its stages
    * stand. Null place, or nought stages, draws nothing. React holds the journey's flags and asks

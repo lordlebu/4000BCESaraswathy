@@ -435,7 +435,7 @@ export class WorldScene extends Phaser.Scene {
    * React's last answer is kept so a map change or a new discovery can redraw without asking again.
    */
   private stationSign?: { key: string; text: Phaser.GameObjects.Text };
-  private pips: { poiId: string; key: string; count: number; g: Phaser.GameObjects.Graphics }[] = [];
+  private pips: { poiId: string; key: string; count: number; g: Phaser.GameObjects.Graphics; cue?: Phaser.GameObjects.Graphics }[] = [];
   private pipsWanted: UiToGame['people-at-places']['places'] = [];
 
   /** The animals walking their own ground. See `systems/WandererView.ts`. */
@@ -2223,9 +2223,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Who is at each place, from React. Drawn at once and kept for the next redraw. */
-  private onPeopleAtPlaces = ({ places }: UiToGame['people-at-places']): void => {
+  private onPeopleAtPlaces = ({ places, talkAt }: UiToGame['people-at-places']): void => {
     this.pipsWanted = places;
-    this.drawPips();
+    this.drawPips(talkAt);
   };
 
   /**
@@ -2241,8 +2241,11 @@ export class WorldScene extends Phaser.Scene {
    * At most five, drawn in front of the building on its own row, and hidden until the place has
    * been seen, so the map never tells a player about a place before the fog does.
    */
-  private drawPips(): void {
-    for (const pip of this.pips) pip.g.destroy();
+  private drawPips(talkAt?: string | null): void {
+    for (const pip of this.pips) {
+      pip.g.destroy();
+      pip.cue?.destroy();
+    }
     this.pips = [];
     if (!this.built) return;
     const r = Math.max(4, Math.round(TILE_SIZE * 0.07));
@@ -2260,16 +2263,32 @@ export class WorldScene extends Phaser.Scene {
       });
       g.setDepth(depthFor(at.y, ROW_SLOT.canopy + 1));
       g.setName(`pips:${poiId}`);
-      this.pips.push({ poiId, key: `${at.x},${at.y}`, count: people.length, g });
+      const cue = talkAt === poiId ? this.drawTalkCue(at) : undefined;
+      this.pips.push({ poiId, key: `${at.x},${at.y}`, count: people.length, g, cue });
     }
     this.showPips();
+  }
+
+  private drawTalkCue(at: Point): Phaser.GameObjects.Graphics {
+    const x = (at.x + .83) * TILE_SIZE, y = at.y * TILE_SIZE - 5;
+    const cue = this.add.graphics().setDepth(depthFor(at.y, ROW_SLOT.canopy + 1)).setName('place-talk-cue');
+    cue.fillStyle(PIP_INK, 1).fillRoundedRect(x - 13, y - 10, 26, 17, 5);
+    cue.fillTriangle(x - 6, y + 4, x + 2, y + 4, x - 6, y + 11);
+    cue.fillStyle(0xffeed4, 1).fillRoundedRect(x - 11, y - 8, 22, 13, 4);
+    cue.fillStyle(PIP_INK, 1);
+    for (const offset of [-5, 0, 5]) cue.fillCircle(x + offset, y - 1, 1.2);
+    return cue;
   }
 
   /** Pips show once their place is discovered, and not while the player stands on it. */
   private showPips(): void {
     const here = `${this.at.x},${this.at.y}`;
     if (this.stationSign) this.stationSign.text.setVisible(this.discovered.has(this.stationSign.key));
-    for (const pip of this.pips) pip.g.setVisible(this.discovered.has(pip.key) && pip.key !== here);
+    for (const pip of this.pips) {
+      const seen = this.discovered.has(pip.key);
+      pip.g.setVisible(seen && pip.key !== here);
+      pip.cue?.setVisible(seen && pip.key === here);
+    }
   }
 
   private onShelterBuilt = ({ built }: UiToGame['shelter-built']): void => {

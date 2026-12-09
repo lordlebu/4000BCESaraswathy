@@ -17,6 +17,9 @@ import { resolveExpedition } from '../content/expeditionDefinitions';
 import { Artwork } from './Artwork';
 import { strangerFaceBinding } from './StrangerFace';
 import { bindingCandidates } from './visualBinding';
+import { ActionDock } from './ActionDock';
+import { MenuSheet, SheetPanel } from './MenuSheet';
+import type { TileAction } from './TileActions';
 import './archery.css';
 import './expedition.css';
 
@@ -91,10 +94,15 @@ const walkKeys: Record<string, GroundPoint> = {
 };
 
 export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }: { trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
-  const dock = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const held = useRef(new Map<string | number, GroundPoint>());
   const [roster, showRoster] = useState(false);
+  const [campMenu, showCampMenu] = useState(false);
+  const closeRoster = () => {
+    showRoster(false);
+    dock.current?.querySelector<HTMLButtonElement>('button[aria-controls="expedition-party"]')?.focus();
+  };
   const [recipient, setRecipient] = useState<ExpeditionRecipient | null>(null);
   const companions = view?.walkers.filter(actor => actor.id !== view.controlled) ?? [];
   if (recipient?.type === 'individual' && !companions.some(actor => actor.id === recipient.actorId)) setRecipient(null);
@@ -120,7 +128,8 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const vector = walkKeys[event.code];
-      if (!vector || event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!vector || event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey || event.altKey ||
+        document.querySelector('[aria-modal="true"]')) return;
       event.preventDefault();
       held.current.set(event.code, vector);
       publishMovement();
@@ -164,15 +173,69 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
     ? view?.walkers.find(actor => actor.activity && actor.activity !== 'Resting' && !actor.order)?.activity ??
       'Waiting for an available companion' : undefined;
   const mealAvailable = inCamp && camp.stage === 'established' && !camp.activity && !camp.ate;
+  const choice = (label: string, onDo: () => void, blocked: string | null = null): TileAction =>
+    ({ id: `expedition-${label.toLowerCase().replaceAll(' ', '-')}`, label, onDo, blocked, mark: null });
+  const readyCamp = inCamp && camp.stage === 'established' && !camp.activity;
+  const actions: TileAction[] = [];
+  if (inCamp) {
+    if (camp.stage === 'establishing') actions.push(choice('Cancel camp setup', () => send({ type: 'cancel-camp-setup' })));
+    if (camp.stage === 'packing') actions.push(choice('Pack and regroup', () => send({ type: 'pack-and-regroup' })));
+    if (camp.stage === 'established' && camp.activity) {
+      actions.push(choice('Cancel activity', () => send({ type: 'cancel-activity' })));
+    }
+    if (readyCamp) {
+      if (mealAvailable) actions.push(choice('Communal meal', () => send({ type: 'camp-activity', activity: 'meal' }),
+        shortfall > 0 ? 'The party needs more prepared food.' : null));
+      actions.push(choice('Camp', () => {
+        held.current.clear();
+        publishMovement();
+        showCampMenu(true);
+      }));
+    }
+  } else {
+    const waitingToForm = Boolean(camp && !view?.formedUp);
+    const roadBlock = blocked ? 'The route is blocked.' : waitingToForm ? 'The party is still forming up.' : null;
+    actions.push(
+      choice('Continue journey', () => send({ type: 'continue' }), !view ? 'The road is opening.' :
+        arrived ? 'The party has arrived.' : view.state === 'Travelling' ? 'The party is already travelling.' : roadBlock),
+      choice('Halt', () => send({ type: 'halt' }), view && ['Travelling', 'Waiting for the party'].includes(view.state)
+        ? null : 'The party is already halted.'),
+      choice('Regroup party', () => send({ type: 'order', order: 'regroup', recipient: { type: 'all' } }),
+        !view || blocked ? 'Regrouping is unavailable here.' : null)
+    );
+    if (!blocked && !arrived && campsite) actions.push(campsite.atStop
+      ? choice('Make camp', () => send({ type: 'make-camp' }), campsite.canPitch ? null : 'Regroup near the cart and keep the clearing open.')
+      : choice('Halt at campsite', () => send({ type: 'halt-at-campsite' }),
+        campsite.guiding ? 'The party is already approaching camp.' : roadBlock));
+    if (trip?.phase !== 'returning') actions.push(choice('Return', () => send({ type: 'return' }), !view ? 'The road is opening.' : roadBlock));
+    if (arrived && definition && !trip.delivered) actions.push(choice(definition.objective.action, () => send({ type: 'deliver' }),
+      count(trip.cargo, definition.objective.cargo) < definition.objective.quantity ? 'There is not enough cargo to deliver.' : null));
+  }
+  if (blocked && definition) actions.push(choice(`Recover at ${definition.origin.name}`, onRecover));
+  actions.push({ ...choice('Party and orders', () => showRoster(value => !value)),
+    disclosure: { expanded: roster, controls: 'expedition-party' } });
+
+  const walker = view?.walkers.find(actor => actor.id === view.controlled);
+  const nearby = inCamp && walker && !walker.moving
+    ? companions.find(actor => !actor.moving && Math.hypot(actor.x - walker.x, actor.d - walker.d) <= 2)
+    : undefined;
+  const campCommand = (command: TravelCommand) => {
+    showCampMenu(false);
+    send(command);
+  };
   return (
     <section className="archery-controls expedition-controls" aria-label="Expedition travel">
-      <header ref={header} className="archery-header"><h1>{definition && (trip?.phase === 'returning' ? `Returning to ${definition.origin.name}` : definition.destination.name)}</h1></header>
+      <header ref={header} className="archery-header">
+        <h1>{inCamp ? 'Expedition camp' : definition && (trip?.phase === 'returning' ? `Returning to ${definition.origin.name}` : definition.destination.name)}</h1>
+        {campStatus && view?.clock && <time>{view.clock}</time>}
+      </header>
       {view?.controlled && <div className="archery-movement" role="group" aria-label="Expedition movement">
         {directions.map(([direction, arrow, vector]) => <button type="button" key={direction} data-direction={direction}
           aria-label={`Move ${direction}`} onPointerDown={event => begin(event, vector)} onPointerUp={end}
           onPointerCancel={end} onLostPointerCapture={end}>{arrow}</button>)}
       </div>}
-      <div ref={dock} className="archery-dock expedition-dock">
+      <ActionDock ref={dock} label="Expedition dock" height="peek" occupant="expedition"
+        className="archery-dock expedition-dock scene-dock" actions={actions}>
         <p className="archery-result" role="status">
           <strong>{resolved?.transport.name}</strong> <span data-testid="cart-state">{view?.state === 'At destination' ? definition?.arrivalLabel ?? view.state : view?.state ?? 'Opening the road…'}</span>
           {trip && <span data-testid="expedition-progress">Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
@@ -184,7 +247,6 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
           {blocked ? 'Bring the party home to recover the remaining cargo.' : campStatus}
           {!blocked && transitionTask && <span>{transitionTask}</span>}
           {inCamp && camp.ate && <span>Communal meal completed</span>}
-          {campStatus && view?.clock && <time>{view.clock}</time>}
           {!campStatus && campsite?.guiding && <span>Halting at campsite {campsite.checkpoint}</span>}
           {!campStatus && view && definition?.camping && !campsite && <span>No suitable roadside campsite on this trip.</span>}
         </p>
@@ -192,44 +254,15 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
           <p className="archery-result">The party needs {shortfall} more prepared {shortfall === 1 ? 'meal' : 'meals'}.</p>}
         {campsite?.atStop && !campsite.canPitch && !inCamp && !blocked &&
           <p className="archery-result">Regroup near the cart and keep the clearing open.</p>}
-        <div className="archery-actions">
-          {inCamp ? <>
-            {camp.stage === 'establishing' && <button type="button"
-              onClick={() => send({ type: 'cancel-camp-setup' })}>Cancel camp setup</button>}
-            {camp.stage === 'packing' && <button type="button"
-              onClick={() => send({ type: 'pack-and-regroup' })}>Pack and regroup</button>}
-            {camp.stage === 'established' && (camp.activity ?
-              <button type="button" onClick={() => send({ type: 'cancel-activity' })}>Cancel activity</button> : <>
-                {mealAvailable && <button type="button" disabled={shortfall > 0}
-                  onClick={() => send({ type: 'camp-activity', activity: 'meal' })}>Communal meal</button>}
-                <button type="button" onClick={() => send({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
-                <button type="button" onClick={() => send({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
-                <button type="button" onClick={() => send({ type: 'pack-camp' })}>Pack camp</button>
-              </>)}
-          </> : <>
-            <button type="button" disabled={!view || arrived || view.state === 'Travelling' || blocked || Boolean(camp && !view.formedUp)}
-              onClick={() => send({ type: 'continue' })}>Continue journey</button>
-            <button type="button" disabled={!view || !['Travelling', 'Waiting for the party'].includes(view.state)}
-              onClick={() => send({ type: 'halt' })}>Halt</button>
-            <button type="button" disabled={!view || blocked} onClick={() => send({ type: 'order', order: 'regroup', recipient: { type: 'all' } })}>
-              Regroup party
-            </button>
-            {!blocked && !arrived && campsite && (campsite.atStop ?
-              <button type="button" disabled={!campsite.canPitch} onClick={() => send({ type: 'make-camp' })}>Make camp</button> :
-              <button type="button" disabled={campsite.guiding || Boolean(camp && !view?.formedUp)}
-                onClick={() => send({ type: 'halt-at-campsite' })}>Halt at campsite</button>)}
-            {trip?.phase !== 'returning' && <button type="button" disabled={!view || blocked || Boolean(camp && !view.formedUp)}
-              onClick={() => send({ type: 'return' })}>Return</button>}
-            {arrived && definition && (trip.delivered ? <span role="status">{definition.objective.completed}</span> :
-              <button type="button" disabled={count(trip.cargo, definition.objective.cargo) < definition.objective.quantity}
-                onClick={() => send({ type: 'deliver' })}>
-                {definition.objective.action}
-              </button>)}
-          </>}
-          {blocked && definition && <button type="button" onClick={onRecover}>Recover at {definition.origin.name}</button>}
-          <button type="button" aria-expanded={roster} onClick={() => showRoster(value => !value)}>Party and orders</button>
-        </div>
-        {roster && view && <div className="expedition-order-panel">
+        {!inCamp && arrived && trip.delivered && definition && <span role="status">{definition.objective.completed}</span>}
+      </ActionDock>
+      {campMenu && readyCamp && <MenuSheet title="Camp activities" onClose={() => showCampMenu(false)}>
+        <button type="button" className="offer" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
+        <button type="button" className="offer" onClick={() => campCommand({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
+        <button type="button" className="offer" onClick={() => campCommand({ type: 'pack-camp' })}>Pack camp</button>
+      </MenuSheet>}
+      {roster && view && <SheetPanel title="Party and orders" label="Party and orders" id="expedition-party"
+        onClose={closeRoster} className="expedition-order-panel expedition-roster">
           <ul className="expedition-members" aria-label="Travelling party">
             {view.walkers.map(actor => <li key={actor.id} className="expedition-member">
               {actor.portraitId && <Artwork sources={bindingCandidates(strangerFaceBinding(actor.portraitId))}
@@ -238,6 +271,9 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
                 actor.id === view.controlled ? 'In control' : actor.order ?? actor.activity ?? (actor.moving ? 'Walking' : 'Waiting')}</p></div>
             </li>)}
           </ul>
+          {nearby && <button type="button" className="offer" onClick={() => setRecipient({ type: 'individual', actorId: nearby.id })}>
+            Orders for {nearby.name}
+          </button>}
           <div className="archery-actions">
             <select aria-label="Travel controller" value={view.controlled ?? ''} onChange={event => {
               const id = event.currentTarget.value;
@@ -263,8 +299,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
               {inCamp && <option value="resume-duties">Resume duties</option>}
             </select>
           </div>
-        </div>}
-      </div>
+      </SheetPanel>}
     </section>
   );
 }

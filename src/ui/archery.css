@@ -20,21 +20,23 @@
 
 .archery-header {
   display: flex;
-  align-items: start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--paper);
 }
 
 .archery-header h1 {
   margin: 0;
   padding: 6px 10px;
-  border-radius: 7px;
-  background: var(--paper);
   font-family: Georgia, serif;
   font-size: clamp(16px, 3vw, 23px);
 }
 
 .archery-header h1:focus { outline: none; }
+.archery-header time { padding: 6px 10px; font-variant-numeric: tabular-nums; }
 
 .archery-dock {
   grid-row: 3;
@@ -52,6 +54,23 @@
   box-sizing: border-box;
   pointer-events: auto;
 }
+
+.dock.scene-dock[data-height='peek'] {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  display: grid;
+  mask-image: none;
+  transition: none;
+}
+
+.scene-dock::before { display: none; }
+
+.scene-dock .tile-actions { padding: 3px 0 0; }
+.scene-dock .tile-action-mark:empty { display: none; }
 
 .archery-result,
 .archery-actions {
@@ -106,6 +125,10 @@
   .archery-controls button,
   .archery-controls select { min-height: 44px; }
 
+  .archery-practice { column-gap: 4px; }
+  .archery-practice button,
+  .archery-practice select { padding-inline: 5px; }
+
   .archery-movement {
     display: grid;
     grid-row: 2;
@@ -131,9 +154,11 @@
 }
 
 .archery-roster {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 8px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .archery-companion button {
@@ -141,23 +166,18 @@
 }
 
 .archery-training {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  padding-top: 5px;
+  border-top: 1px solid var(--edge);
   max-height: 32vh;
   overflow: auto;
 }
 
-@media (any-pointer: coarse) {
-  .archery-companion button { min-height: 44px; }
-}
+.archery-training img { border-radius: 5px; flex: none; }
+.archery-training select { max-width: 100%; }
 
 @media (any-pointer: coarse) {
-  .archery-roster {
-    display: flex;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
+  .archery-companion button { min-height: 44px; }
 
   .archery-companion {
     flex: 0 0 95px;

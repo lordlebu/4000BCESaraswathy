@@ -36,6 +36,7 @@ import { StandingRow, type StandingRowProps } from './StandingRow';
 import { PinnedRecipe, type PinnedRecipeProps } from './PinnedRecipe';
 import type { TileAction } from './TileActions';
 import { ActionDock } from './ActionDock';
+import { PlaceTalk } from './PlacePeople';
 import type { DockHeight } from './surface';
 
 /**
@@ -60,6 +61,7 @@ export interface HereProps {
   notes: JournalPanelProps;
   /** The place, which takes the slot while it is being read. */
   place: PlacePanelProps;
+  location?: { id: string; name: string };
   /**
    * Somebody talking, when a person has been chosen.
    *
@@ -128,6 +130,7 @@ export function Here({
   open,
   notes,
   place,
+  location,
   conversation,
   canon,
   standing,
@@ -146,15 +149,20 @@ export function Here({
   // The reducer has already decided all of this -- `talkingTo` and `poiId` carry it -- so the whole
   // of the arbitration on this side is picking one of three and rendering nothing else.
   const reading = place.poiId !== null;
+  const people = place.presence?.here ?? [];
 
   return (
-    <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'}
+    <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'} className="field-dock"
       actions={actions}>
       {/* The grip row: a handle in the middle and the hour at the end.
           A grip, and a real control. The dock can be opened and shut by dragging on a touch screen,
           but a drag is not discoverable and is not available to a keyboard -- so the same thing is
           a button that says what it does. */}
       <div className="dock-head">
+        {location && !conversation && <div className="dock-place-context">
+          {!reading && <strong>{location.name}</strong>}
+          {people.length > 0 && <PlaceTalk key={location.id} people={people} onTalk={place.onTalkTo} />}
+        </div>}
         <button
           type="button"
           className="dock-handle"

@@ -23,7 +23,7 @@ const AT_NIGHT = `/?seed=${SEED}&hour=0&at=9,40`;
  * once; a place now lists who is here and one of them takes the dock when chosen. Every assertion
  * below is unchanged — the exchange itself did not move — and they all now happen one press later.
  */
-async function walkToThrali(page: Page) {
+async function walkToThrali(page: Page, fromDock = false) {
   await page.goto(AT_NIGHT);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
@@ -34,7 +34,8 @@ async function walkToThrali(page: Page) {
   // Nobody is mid-sentence yet, which is the fault this stage fixed.
   await expect(page.locator('.dialogue-beat')).toHaveCount(0);
 
-  await page.locator('.who', { hasText: 'Thrali' }).click();
+  if (fromDock) await page.getByRole('button', { name: 'Talk', exact: true }).click();
+  else await page.locator('.who', { hasText: 'Thrali' }).click();
   await expect(page.locator('.person')).toHaveCount(1, { timeout: 10_000 });
 }
 
@@ -96,7 +97,7 @@ test('walking out does not lose what you were told', async ({ page }) => {
 });
 
 test('the person you are talking to has a face beside the words', async ({ page }) => {
-  await walkToThrali(page);
+  await walkToThrali(page, true);
 
   const person = page.locator('.person').first();
   const portrait = person.locator('.person-portrait').first();

@@ -655,6 +655,21 @@ button.ghost:hover:not(:disabled) {
   transform: translateY(-50%);
 }
 
+.field-dock:not(:has(.place .sub)) .dock-head:has(.dock-place-context .offer) { min-height: 44px; }
+.field-dock:has(.place .sub) .dock-place-context .offer { display: none; }
+
+.dock-place-context {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(50% - 38px);
+}
+
+.dock-place-context strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-place-context .offer { min-height: 44px; padding: 4px 12px; border-radius: 999px; }
+
 /* The grip. A real button, because a drag is not discoverable and is not available to a keyboard;
    it is drawn as the bar people expect to pull because that is what it is. */
 .dock-handle {
@@ -2391,11 +2406,14 @@ button.ghost:hover:not(:disabled) {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 1rem;
-  border-bottom: 2px solid var(--ink);
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.9rem;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.6rem;
 }
+
+.conversation-head p { margin: 0.15rem 0 0; font-size: 0.85rem; }
+.conversation-head .diary-close { flex: none; min-height: 44px; }
 
 .conversation-ask {
   margin-top: 0.9rem;

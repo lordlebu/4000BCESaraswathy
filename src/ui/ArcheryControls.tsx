@@ -8,6 +8,7 @@ import { bindingCandidates } from './visualBinding';
 import { trainingDrills } from '../content/archeryPeople';
 import { ARCHERY_RANGES } from '../world/archeryLayout';
 import { ExpeditionRoster, type ExpeditionRosterProps } from './ExpeditionRoster';
+import { ActionDock } from './ActionDock';
 import './archery.css';
 
 const send = (command: RangeCommand) => EventBus.emitEvent('archery-command', command);
@@ -31,7 +32,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
   const drills = trainingDrills(layout);
   const header = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const dock = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLElement>(null);
   const held = useRef(new Map<number | string, GroundPoint>());
   const [pickingPoint, setPickingPoint] = useState(false);
   const [drill, setDrill] = useState<number | null>(null);
@@ -160,14 +161,14 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
             onPointerDown={event => hold(DIRECTION[direction], event)} onPointerUp={release}
             onPointerCancel={release} onLostPointerCapture={release}>{arrow}</button>)}
       </div>
-      <div ref={dock} className="archery-dock">
+      <ActionDock ref={dock} label="Range dock" height="peek" occupant="archery" className="archery-dock scene-dock">
         <p className="archery-result" role="status">
           <strong>{player?.name ?? 'Archer'}</strong>
           <span data-testid={`${player?.id}-status`}>{view?.playerStatus ?? 'Entering'}</span>
           <span data-testid={`${player?.id}-ammo`}>{view?.arrows ?? '–'} arrows</span>
           {view?.result && <span className="archery-outcome">{view.result}</span>}
         </p>
-        <div className="archery-actions" role="group" aria-label="Practice actions">
+        <div className="archery-actions archery-practice" role="group" aria-label="Practice actions">
           <select aria-label="Practice target" value={view?.target ?? layout.defaultTarget}
             onChange={event => send({ type: 'target', target: event.currentTarget.value })}>
             {layout.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
@@ -266,22 +267,24 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
           </div>
         )}
         {talking && instructor && (
-          <div className="archery-training" role="region" aria-label="Training conversation">
-            <div className="archery-actions">
-              {instructor.portraitId && (
-                <Artwork sources={bindingCandidates(strangerFaceBinding(instructor.portraitId))} width={40} height={40} alt="" />
-              )}
-              <strong>{instructor.name}</strong>
-              <button type="button" onClick={() => setTalking(false)}>Close training</button>
+          <div className="archery-training person-speaking" role="region" aria-label="Training conversation">
+            {instructor.portraitId && (
+              <Artwork sources={bindingCandidates(strangerFaceBinding(instructor.portraitId))} width={56} height={56} alt="" />
+            )}
+            <div className="person-words">
+              <div className="archery-actions">
+                <strong>{instructor.name}</strong>
+                <button type="button" onClick={() => setTalking(false)}>Close training</button>
+              </div>
+              <select aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
+                <option value="" disabled>Choose a drill</option>
+                {drills.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
+              </select>
+              {drill !== null && <Dialogue beats={drills[drill]!.beats} onDone={() => setDrill(null)} />}
             </div>
-            <select aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
-              <option value="" disabled>Choose a drill</option>
-              {drills.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
-            </select>
-            {drill !== null && <Dialogue beats={drills[drill]!.beats} onDone={() => setDrill(null)} />}
           </div>
         )}
-      </div>
+      </ActionDock>
       {showParty && offersParty && view && (
         <ExpeditionRoster {...expedition} view={view} onClose={closeParty} />
       )}

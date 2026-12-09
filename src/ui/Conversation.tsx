@@ -75,6 +75,7 @@ function Person({
   progress,
   satchel,
   onListen,
+  onClose,
   flags = []
 }: {
   person: Npc;
@@ -82,6 +83,7 @@ function Person({
   progress: Progress;
   satchel: Satchel;
   onListen: (npcId: string, lineIndex: number) => void;
+  onClose: () => void;
 }) {
   const available = linesFor(progress, person.id, satchel, flags);
   const spent = (l: Line) => lineIsSpent(progress, l);
@@ -145,9 +147,10 @@ function Person({
           <PersonPortrait person={person} size={PORTRAIT_SIZE} speaking={talking} />
         </ProfileButton>
         <div className="person-words">
-          <h4>
-            {person.name} <span className="muted">· {person.role}</span>
-          </h4>
+          <header className="conversation-head">
+            <div><h2>{person.name}</h2><p className="muted">{person.role}</p></div>
+            <button type="button" className="diary-close" onClick={onClose}>Back</button>
+          </header>
           {talking ? (
             <Dialogue
               key={given ? given.line.text : 'opening'}
@@ -252,13 +255,6 @@ export function Conversation({
 
   return (
     <section className="conversation" aria-live="polite">
-      <header className="conversation-head">
-        <h2>{person.name}</h2>
-        <button type="button" className="diary-close" onClick={onClose}>
-          Back
-        </button>
-      </header>
-
       {/* **What the mount would have said, said instead.** Nobody's cart or bird is drawn under
           them on the map, and the call was that a stranger on a road is better described than
           illustrated: where they are going, what they are, what they speak. A readout and not a
@@ -275,7 +271,7 @@ export function Conversation({
         </ul>
       )}
 
-      <Person person={person} progress={progress} satchel={satchel} onListen={onListen} flags={flags} />
+      <Person person={person} progress={progress} satchel={satchel} onListen={onListen} onClose={onClose} flags={flags} />
 
       {person.id === 'npc_ila' && shareSomaNotes &&
         <button type="button" className="offer" onClick={shareSomaNotes}>Share the field notes</button>}
