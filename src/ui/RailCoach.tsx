@@ -52,7 +52,7 @@ export interface PassengerTurnover {
 }
 
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel, onboard, turnover, satchel, trade, journeyActions = [], journeyMenu }: {
+  outside, children, doorLabel, onboard, turnover, satchel, trade, journeyActions = [], journeyMenu, onSkipArrival }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
@@ -60,6 +60,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   onboard?: RailJourney['manifest']; turnover?: PassengerTurnover;
   outside: boolean; children?: React.ReactNode; doorLabel: string; journeyActions?: readonly TileAction[];
   journeyMenu?: (close: () => void) => ReactNode;
+  onSkipArrival?: () => void;
 }) {
   const [entry, setEntry] = useState(() => restoreCoachPosition(run.runId, saved));
   const [arrivalSequence] = useState(turnover); // Only the freshly committed checkpoint animates.
@@ -120,6 +121,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   }
 
   function walked({ at, settled, marker }: GameToUi['rail-platform-state']) {
+    if (onSkipArrival) return;
     setMarker(marker);
     setStanding(settled ? at : undefined);
     if (!settled) {
@@ -197,7 +199,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     closeJourney();
     action.onDo();
   } }));
-  const dockActions = journeyMenu ? [
+  const dockActions = onSkipArrival ? [railAction('rail-skip-arrival', 'Skip travel scene', onSkipArrival)] : journeyMenu ? [
     ...(primary ? [{ ...primary, label: shortLabels[primary.id]! }] : []),
     railAction('rail-journey', 'Journey', () => setJourneyOpen(true)), ...journeyActions
   ] : [...actions, ...journeyActions];
@@ -205,7 +207,8 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   return <div className="rail-coach-review">
     {!onboard && <h2>{outside ? 'Train exterior' : title[coach]}</h2>}
     {outside ? <div className="rail-stage"><RailSurroundings frameAt={getFrame} /><RailExterior frameAt={getFrame} /></div> :
-      <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`} members={members} onWalk={walked} />}
+      <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`} members={members}
+        onWalk={walked} inert={!!onSkipArrival} />}
     {!outside && <p id="rail-coach-controls" className="rail-walking-help">Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>}
     <RailDock label={outside ? 'Train exterior' : title[coach]} actions={dockActions} compact={!!journeyMenu}>
       {(activity || trouble) && <span role="status">{trouble || activity}</span>}

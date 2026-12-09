@@ -11,7 +11,8 @@ import { DAY_MS, railDepartureOrigin } from '../game/dayNight';
 import { planScene, somaSceneryFootprint } from '../game/scenePlan';
 import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
-import { railPreviewFrame, railPreviewTimeline } from '../world/railPreview';
+import { RAIL_ARRIVAL_MS, railPreviewFrame, railPreviewTimeline, railPublicArrival,
+  railPublicRide, type RailArrivalMotion } from '../world/railPreview';
 import { EXPEDITION_DUTIES } from '../content/expeditionParty';
 import { railAction } from './RailDock';
 import { railStationLanding } from '../world/railStation';
@@ -43,21 +44,25 @@ export default function PublicRail({ seed }: { seed: string }) {
     const timer = window.setTimeout(() => setTurnover(undefined), 2400);
     return () => window.clearTimeout(timer);
   }, [turnover]);
-  const [montage, setMontage] = useState<{ sleep: boolean; start: number; from: number; to: number; offset: number; arrivals?: PassengerTurnover }>();
+  const [montage, setMontage] = useState<{ sleep: boolean; inside: boolean; start: number;
+    motion: RailArrivalMotion; arrivals?: PassengerTurnover }>();
+  const [sceneryStop, setSceneryStop] = useState<{ runId: string; position: number }>();
+  const [outside, setOutside] = useState(false);
   const revealArrival = useCallback(() => {
     if (montage?.arrivals) setTurnover({ ...montage.arrivals, start: performance.now() });
+    setJourney(loadJourney(seed));
+    setOutside(false);
     setMontage(undefined);
-  }, [montage]);
+  }, [montage, seed]);
   useEffect(() => {
     if (!montage) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const end = window.setTimeout(revealArrival, 6000);
+    const end = window.setTimeout(revealArrival, RAIL_ARRIVAL_MS);
     const changed = () => { if (reduced.matches) revealArrival(); };
     reduced.addEventListener('change', changed);
     changed();
     return () => { window.clearTimeout(end); reduced.removeEventListener('change', changed); };
   }, [montage, revealArrival]);
-  const [outside, setOutside] = useState(false);
   const run = journey.railJourney!;
   const progress = useMemo(() => railProgress(journey, DAY_MS), [journey]);
   const currentStation = service.stations.find(s => s.id === run.lastStop.id);
@@ -70,26 +75,16 @@ export default function PublicRail({ seed }: { seed: string }) {
   const leg = timeline?.legs.find(l => ids[l.from] === run.lastStop.id);
   const moving = progress?.current.event === 'departure';
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
-  const visualRide = useCallback((reduced: boolean) => {
-    const rideTime = Math.max(0, performance.now() - start);
-    // Approach the next stop visually while the player explores. Only their travel action commits arrival.
-    const elapsed = moving && leg ? leg.start + (leg.end - leg.start) *
-      (reduced ? .5 : .88 * (1 - Math.exp(-rideTime / 12000))) :
-      timeline!.legs.find(l => ids[l.to] === run.lastStop.id)?.end ?? 0;
-    const offset = moving && !reduced ? timeline!.direction * 70 * (1 - Math.exp(-rideTime / 60000)) : 0;
-    return { elapsed, offset };
-  }, [moving, leg, timeline, run.lastStop.id, start]);
+  const sceneryPosition = sceneryStop?.runId === run.runId ? sceneryStop.position : undefined;
+  const visualRide = useCallback((reduced: boolean) => moving && timeline && leg
+    ? railPublicRide(timeline, leg, performance.now() - start, reduced, sceneryPosition) : undefined,
+  [moving, leg, timeline, start, sceneryPosition]);
   const frame = useCallback(() => {
+    if (montage) return railPublicArrival(timeline!, montage.motion, performance.now() - montage.start);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const { elapsed, offset } = visualRide(reduced);
-    return { ...railPreviewFrame(timeline!, elapsed, reduced), windowOffset: offset };
-  }, [timeline, visualRide]);
-
-  const montageFrame = useCallback(() => {
-    const fraction = Math.min(1, (performance.now() - montage!.start) / 6000);
-    return { ...railPreviewFrame(timeline!, montage!.from + fraction * (montage!.to - montage!.from),
-      matchMedia('(prefers-reduced-motion: reduce)').matches), windowOffset: montage!.offset * (1 - fraction) ** 2 };
-  }, [montage, timeline]);
+    const stopped = timeline!.legs.find(l => ids[l.to] === run.lastStop.id)?.end ?? 0;
+    return visualRide(reduced)?.frame ?? { ...railPreviewFrame(timeline!, stopped, reduced), sceneryPosition };
+  }, [montage, timeline, visualRide, run.lastStop.id, sceneryPosition]);
 
   function update(change: (current: Journey) => Journey | undefined, refresh = true) {
     const current = loadJourney(seed);
@@ -116,13 +111,13 @@ export default function PublicRail({ seed }: { seed: string }) {
   }
   function advance(toTerminal = false, sleep = false) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const ride = moving && leg && !toTerminal && !reduced ? visualRide(false) : undefined;
+    const ride = !toTerminal && !reduced ? visualRide(false) : undefined;
     const committed = update(current => {
       const patch = travelRailCheckpoints(current, run.runId, run.checkpoint, seed, anchor => verified(anchor, seed), DAY_MS, toTerminal);
       if (!patch) return;
       const advanced = { ...current, ...patch };
       return toTerminal ? landing(advanced) : advanced;
-    });
+    }, !ride);
     if (!committed || toTerminal) return;
     let arrivals: PassengerTurnover | undefined;
     if (progress?.next?.station.id === 'station_narmada_plateau') {
@@ -132,10 +127,12 @@ export default function PublicRail({ seed }: { seed: string }) {
       const passengers = manifest.filter(p => passengerArt(p.id) && (leaving ? p.destination : p.boardAt) === event.station.id);
       if (passengers.length) arrivals = { action: leaving ? 'stepped off' : 'boarded', passengers, start: performance.now() };
     }
-    if (ride && leg) {
+    if (ride && leg && timeline) {
+      const motion = { from: ride.elapsed, to: leg.end, position: ride.frame.sceneryPosition, speed: ride.speed };
       setTurnover(undefined);
-      setOutside(false);
-      setMontage({ sleep, start: performance.now(), from: ride.elapsed, to: leg.end, offset: ride.offset, arrivals });
+      setSceneryStop({ runId: run.runId, position: railPublicArrival(timeline, motion, RAIL_ARRIVAL_MS).sceneryPosition });
+      // Hold the rendered departure checkpoint until arrival. The save already has the new checkpoint.
+      setMontage({ sleep, inside: !sleep && !outside, start: performance.now(), motion, arrivals });
     } else setTurnover(arrivals);
   }
   function landing(current: Journey, recover = false) {
@@ -179,8 +176,8 @@ export default function PublicRail({ seed }: { seed: string }) {
     return update(current => ({ ...current, railInterior: next }), false);
   }
 
-  if (montage) return <main className="rail-play"><section className="diary rail-station rail-full">
-    <h1>{montage.sleep ? 'Sleeping until the next station' : 'On the railway'}</h1><div className={montage.sleep ? 'rail-montage rail-sleep' : 'rail-montage'}><RailExterior frameAt={montageFrame} /></div>
+  if (montage && !montage.inside) return <main className="rail-play"><section className="diary rail-station rail-full">
+    <h1>{montage.sleep ? 'Sleeping until the next station' : 'On the railway'}</h1><div className={montage.sleep ? 'rail-montage rail-sleep' : 'rail-montage'}><RailExterior frameAt={frame} /></div>
     <button autoFocus className="offer" onClick={revealArrival}>Skip travel scene</button>
   </section></main>;
 
@@ -210,7 +207,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     </> : <>
       <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
-        outside={outside} persistPosition={persistPosition} journeyActions={[
+        outside={outside} persistPosition={persistPosition} onSkipArrival={montage && revealArrival} journeyActions={[
           railAction('rail-view', outside ? 'Coach view' : 'View exterior', () => setOutside(!outside)),
           ...(progress.next ? [railAction('rail-next', moving ? 'Wait' : 'Depart', () => advance())] : [])
         ]} journeyMenu={close => <>

@@ -115,7 +115,7 @@ export function attachRailCutaway(scene: Phaser.Scene, coach: MeruCoachId, frame
     const engineTop = rail - 102;
     if (!frame.reduced && frame.phase !== 'Parked' && frame.phase !== 'Station stop' && frame.phase !== 'Arrived') {
       for (let i = 0; i < 5; i++) {
-        const age = ((distance / 63 + i / 5) % 1 + 1) % 1;
+        const age = ((frame.direction * distance / 63 + i / 5) % 1 + 1) % 1;
         const width = Math.round(11 + age * 22);
         world.globalAlpha = .9 * (1 - age);
         world.drawImage(steam, engineX + 17 + Math.round(57 * age * age),

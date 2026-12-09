@@ -498,9 +498,35 @@ for (const touch of [false, true]) {
       const coachCell = await coach.getAttribute('data-at');
       await expect(page.getByText(/Your fellow traveller is bound for/)).toHaveCount(0);
       await expect(button('Stand')).toHaveCount(0);
+      if (!touch) {
+        await page.evaluate(async () => {
+          const now = performance.now.bind(performance);
+          performance.now = () => now() + 2 * 60 * 60 * 1000;
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        });
+        const coachPixels = (window: boolean) => coach.locator('canvas').evaluate((canvas: HTMLCanvasElement, window) => {
+          const { viewLeft, viewTop, zoom } = canvas.closest<HTMLElement>('[data-cutaway]')!.dataset;
+          const x = window ? Math.round((89 - Number(viewLeft)) * Number(zoom)) : 12;
+          const y = Math.round(((window ? 10 : 146) - Number(viewTop)) * Number(zoom));
+          return Array.from(canvas.getContext('2d')!.getImageData(x, y, window ? 18 : 80, 4).data);
+        }, window);
+        const [track, view] = await Promise.all([coachPixels(false), coachPixels(true)]);
+        await expect.poll(() => coachPixels(false)).not.toEqual(track);
+        await expect.poll(() => coachPixels(true)).not.toEqual(view);
+        expect((await saved()).travelled).toBe(boarded.travelled);
+        expect((await saved()).railJourney.checkpoint).toBe(boarded.railJourney.checkpoint);
+      }
       await button('View exterior').click();
       await expect(page.getByRole('application')).toHaveCount(0);
-      await expect.poll(() => page.locator('.rail-exterior-animation').getAttribute('height')).toBe('190');
+      const exterior = page.locator('.rail-exterior-animation');
+      await expect.poll(() => exterior.getAttribute('height')).toBe('190');
+      if (!touch) {
+        const railPixels = () => exterior.evaluate((canvas: HTMLCanvasElement) => {
+          return Array.from(canvas.getContext('2d')!.getImageData(12, 181, 80, 4).data);
+        });
+        const track = await railPixels();
+        await expect.poll(railPixels).not.toEqual(track);
+      }
       await capture('moving-exterior');
       expect((await saved()).travelled).toBe(boarded.travelled);
       if (touch) await page.setViewportSize({ width: 320, height: 390 });
@@ -520,6 +546,7 @@ for (const touch of [false, true]) {
       if (touch) await expect(skipScene).toHaveCount(0);
       else {
         await expect(skipScene).toBeVisible();
+        await expect(page.locator('[data-cutaway="meru-coach-a"] canvas')).toBeVisible();
         await expect(platformDoor).toHaveCount(0);
         await expect(page.getByText(/stepped off at Narmada/)).toHaveCount(0);
         expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);

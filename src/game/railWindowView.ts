@@ -60,7 +60,7 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
 
   function draw() {
     const frame = frameAt();
-    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.windowOffset === frame.windowOffset) return;
+    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.sceneryPosition === frame.sceneryPosition) return;
     lastFrame = frame;
     const { from: region, to: nextRegion, mix: regionMix } = regionBlend(frame.route);
     const coachOffset = !cutaway && coach === MERU_COACH_B ? -frame.direction * COACH_WIDTH : 0;

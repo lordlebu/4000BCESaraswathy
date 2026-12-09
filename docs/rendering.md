@@ -371,9 +371,10 @@ Both orientations keep a 264 × 112 interior and the same display zoom. A narrow
 the player and can reveal the adjoining stock past either end. The coach plates, character scale
 relative to the interior and walk grid are shared across viewports.
 
-The cutaway, windows and exterior share the preview clock and route distance. Coach position sets
-the window and backdrop sample origin. Track and wheel contact share a rail datum, and track,
-wheel and steam movement stop at a halt. Platforms use the station region and its local light.
+The cutaway, windows and exterior share a cosmetic scenery distance independent of the saved
+railway timetable. It keeps advancing aboard, eases to a halt during arrival and holds there until
+departure. Coach position sets the window and backdrop sample origin. Track and wheel contact share
+a rail datum. Platforms use the station region and its local light.
 
 The rear wall overlays the original top trim below the window and furniture layers. All running
 gear uses one front-rail contact point and a separate spoke cycle. The door leaders project the

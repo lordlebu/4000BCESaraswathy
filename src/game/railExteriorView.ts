@@ -69,12 +69,12 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     target.scale(-frame.direction, 1);
     target.drawImage(engine, 0, -engine.height);
     if (!frame.reduced) {
-      const phase = railWheelPhase(frame, distance);
+      const phase = railWheelPhase(frame, -frame.direction * distance);
       if (phase) target.drawImage(spokePhase(phase), 121, 66 - engine.height);
       if (ready(steam)) {
         // Use the same visual distance as the wheels; no timers or particle simulation.
         for (let i = 0; i < 3; i++) {
-          const t = ((Math.abs(distance) / 48 + i / 3) % 1);
+          const t = ((frame.direction * distance / 48 + i / 3) % 1 + 1) % 1;
           const w = Math.round(4 + 13 * t);
           target.globalAlpha = .6 * (1 - t);
           target.drawImage(steam, 38 + Math.round(20*t*t), -engine.height - Math.round(14*t),
@@ -98,7 +98,7 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     const height = travelling ? 190 : EXTERIOR_HEIGHT;
     const distance = railSceneryDistance(frame);
     if (canvas.width === width && previous?.route === frame.route && previous.minute === frame.minute &&
-      previous.reduced === frame.reduced && previous.windowOffset === frame.windowOffset) return;
+      previous.reduced === frame.reduced && previous.sceneryPosition === frame.sceneryPosition) return;
     let plate = plates.get(frame.station);
     if (!plate) {
       const layout = stationLayout(frame.station);

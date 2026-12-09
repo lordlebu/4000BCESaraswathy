@@ -1,6 +1,6 @@
 import landscapeUrl from '../../assets/railway/exterior-landscapes.webp?no-inline';
 import { hoursToPhase, skyAt } from './dayNight';
-import type { RailPreviewFrame } from '../world/railPreview';
+import { RAIL_SCENERY_REGION_WIDTH, type RailPreviewFrame } from '../world/railPreview';
 
 const TILE = 600;
 const HEIGHT = 150;
@@ -14,7 +14,7 @@ const walkingBands = [[0, HEIGHT], [0, 190], [40, HEIGHT]] as const;
 const portraitBands = [[-72, HEIGHT], [12, 178], [40, HEIGHT]] as const;
 
 export function railSceneryDistance(frame: RailPreviewFrame, coachOffset = 0) {
-  return Math.round(frame.route * 1800 + (frame.windowOffset ?? 0) + coachOffset);
+  return Math.round((frame.sceneryPosition ?? frame.route * RAIL_SCENERY_REGION_WIDTH) + coachOffset);
 }
 
 export function railPreviewLight(minute: number) {

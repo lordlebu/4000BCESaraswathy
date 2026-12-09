@@ -10,6 +10,8 @@ export function drawRailTrack(target: CanvasRenderingContext2D, track: HTMLImage
 }
 
 export function railWheelPhase(frame: RailPreviewFrame, distance: number) {
-  if (frame.reduced || frame.phase === 'Parked' || frame.phase === 'Station stop' || frame.phase === 'Arrived') return 0;
+  if (frame.reduced) return 0;
+  if (frame.sceneryPosition === undefined &&
+    (frame.phase === 'Parked' || frame.phase === 'Station stop' || frame.phase === 'Arrived')) return 0;
   return ((Math.floor(distance / 2) % 4) + 4) % 4;
 }
