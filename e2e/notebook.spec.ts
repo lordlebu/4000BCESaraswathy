@@ -45,6 +45,9 @@ for (const view of [
     await expect(page.getByRole('region', { name: 'Take it with you' })).toBeVisible();
     await diary.locator('.diary-close').click();
     await expect(page.getByRole('button', { name: /^Records/ })).toBeFocused();
+    const place = page.locator('.place');
+    await expect(place).toBeVisible();
+    await place.getByRole('button', { name: 'Leave', exact: true }).click();
     const handle = page.getByRole('button', { name: 'Open the field notes', exact: true });
     if (await handle.isVisible()) await handle.click();
     await expect(page.locator('.journal')).toBeVisible();

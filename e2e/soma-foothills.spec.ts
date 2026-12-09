@@ -140,12 +140,14 @@ test.describe('portrait protected habitat', () => {
     });
     const before = await read();
     let framing = await camera();
+    let settledSamples = 0;
     await expect.poll(async () => {
       const current = await camera();
       const drift = Math.hypot(current.screen.x - framing.screen.x, current.screen.y - framing.screen.y);
       framing = current;
-      return drift;
-    }).toBeLessThan(0.25);
+      settledSamples = drift < 0.25 ? settledSamples + 1 : 0;
+      return settledSamples;
+    }, { timeout: 15_000, intervals: [250] }).toBeGreaterThanOrEqual(3);
     const detailsEntry = page.getByRole('button', { name: 'Expedition details', exact: true });
     for (const action of await page.locator('.field-dock .tile-actions-rail button').all()) {
       await expect(action).toBeInViewport({ ratio: 1 });
