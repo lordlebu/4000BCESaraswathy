@@ -85,7 +85,7 @@ export function SomaPartyOrders({ foot, party, seed, onClose }: {
   const trainees = party?.recruits.length ? rangePeople(seed) : [];
   const name = (id: string) => trainees.find(({ profile }) => profile.key === id)?.actor.name ?? characterFor(id).name;
   return <SheetPanel title="Party orders" label="Party orders" id="soma-party-orders"
-    className="soma-live-orders" onClose={onClose}>
+    className="soma-live-orders" bodyClassName="soma-live-orders-body" onClose={onClose}>
     <FootOrders foot={foot} name={name} />
     {foot.campDuties && <ul aria-label="Camp duties">
       {Object.entries(foot.campDuties).map(([id, duty]) => <li key={id}>{name(id)} · {duty}</li>)}

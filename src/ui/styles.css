@@ -313,6 +313,18 @@ button.ghost:hover:not(:disabled) {
   }
 }
 
+/* Touch portraits have no zoom cluster to clear. Keep every label and the 44px targets. */
+@media (orientation: portrait) and (max-width: 34rem) and (hover: none) and (pointer: coarse) {
+  .controls-stack { right: var(--safe-right); }
+  .controls { gap: 6px; }
+  .controls .control { gap: 4px; padding-inline: 8px; }
+  .controls .control-on { background: color-mix(in srgb, var(--paper), var(--accent) 15%); }
+}
+
+@media (orientation: portrait) and (max-width: 28rem) and (hover: none) and (pointer: coarse) {
+  .controls:has(> .control:nth-child(5)) .control > [aria-hidden='true'] { display: none; }
+}
+
 .zoom {
   position: absolute;
   top: var(--safe-top);
@@ -2436,6 +2448,16 @@ button.ghost:hover:not(:disabled) {
    under it is `.person`, unchanged from when it was a section of the place panel. */
 .conversation {
   padding: 4px clamp(0.9rem, 2.6vw, 1.5rem) 14px;
+}
+
+.conversation-field-actions { flex: none; }
+.conversation-field-toggle { display: none; }
+
+@media (orientation: portrait) and (max-width: 34rem) {
+  .conversation-field-actions { border-top: 1px solid var(--edge); }
+  .conversation-field-toggle { display: block; min-height: 44px; margin: 0 14px; }
+  .conversation-field-toggle[aria-expanded='false'] + .conversation-field-list { display: none; }
+  .conversation-field-list { max-height: min(30dvh, 16rem); overflow: auto; overscroll-behavior: contain; }
 }
 
 .conversation-head {

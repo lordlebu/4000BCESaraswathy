@@ -58,10 +58,22 @@
   align-self: flex-start;
   width: min(24rem, 100%);
   max-height: min(40dvh, 20rem);
-  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: visible;
+}
+
+/* Keep the scrollport inside the paper. Chromium can paint a black strip over the map
+   when the shadowed outer sheet is itself a scrollport. */
+.soma-live-orders-body {
   display: grid;
   gap: .35rem;
   padding: .55rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
 }
 
 .soma-live-orders :is(h2, p, ul) { margin: 0; }
