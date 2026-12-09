@@ -199,3 +199,17 @@ A nearby passenger or vendor opens the same modal event card and topics used by 
 Railway topics use the authored road greeting and packing advice, plus the passenger's saved
 destination. Vendor exchanges use their existing stock, eligibility and transaction. Railway talk
 keeps its presentation-only behavior and waits for a future owner decision on additional lines or portraits.
+
+## Scene-first presentation
+
+Use the railway's nearby-speaker entry point as the reference for [contextual UI](ui-streamline-plan.md#seamless-ui-integration).
+Settlement and camp cues follow existing visibility, targeting and call-out rules. The contact sheet
+places a single exchange below the visible scene, with the existing portrait, current beat and
+continue and leave controls. Use `Conversation` and `Dialogue` for paced exchanges and the existing
+event card for topic encounters. Where an exchange opens a `Modal`, keep its focus, Escape and
+background-inert behavior. Preserve beat completion, `keepOnLeave`, and the existing heard-line and
+diary triggers. Cues and opening the interface award no progression by themselves.
+Records keep an active exchange mounted and return to the same beat when closed.
+Meru keeps its habitat observation event cards and Ila's conversation entry points. The fieldwork
+and expedition sheets leave those encounters where they already belong. The staged Three Pressings
+continues in its own ritual screen.

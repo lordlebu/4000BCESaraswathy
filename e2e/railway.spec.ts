@@ -696,11 +696,12 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   // Show the station while Phaser is still waiting for its ground plate.
   let releaseGround!: () => void;
   const groundReady = new Promise<void>(resolve => { releaseGround = resolve; });
-  await page.route(url => /\/foothills(?:-[\w-]+)?\.webp$/.test(url.pathname) && !url.searchParams.has('import'),
-    async route => { await groundReady; await route.continue(); }, { times: 1 });
-  await station.click();
   const walkToCoach = button('Coach door');
+  // The foreground and animated surroundings load concurrently with the ground plate.
+  const isGround = (url: URL) => /\/foothills(?:-[\w-]{8})?\.webp$/.test(url.pathname) && !url.searchParams.has('import');
+  await page.route(isGround, async route => { await groundReady; await route.continue(); }, { times: 1 });
   try {
+    await Promise.all([page.waitForRequest(request => isGround(new URL(request.url()))), station.click()]);
     await expect(walkToCoach).toBeDisabled();
   } finally {
     releaseGround();

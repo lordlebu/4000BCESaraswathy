@@ -435,7 +435,7 @@ export class WorldScene extends Phaser.Scene {
    * React's last answer is kept so a map change or a new discovery can redraw without asking again.
    */
   private stationSign?: { key: string; text: Phaser.GameObjects.Text };
-  private pips: { poiId: string; key: string; count: number; g: Phaser.GameObjects.Graphics }[] = [];
+  private pips: { poiId: string; key: string; count: number; g: Phaser.GameObjects.Graphics; cue?: Phaser.GameObjects.Graphics }[] = [];
   private pipsWanted: UiToGame['people-at-places']['places'] = [];
 
   /** The animals walking their own ground. See `systems/WandererView.ts`. */
@@ -1699,7 +1699,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Whether the player is typing, in which case the world must not read the keyboard at all.
+   * Whether a form control or modal owns the keyboard instead of the world.
    *
    * **Reported from play: searching the album for a plant with an "a" or a "w" in it walked the
    * traveller across the map instead of typing.** The scene binds WASD on the document, so every
@@ -1720,11 +1720,15 @@ export class WorldScene extends Phaser.Scene {
   /** Switch the game's keyboard off while a text field has focus. See `bindInput`. */
   private watchFocus: (() => void) | null = null;
 
-  private typing(): boolean {
+  private editingField(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
     const tag = el.tagName;
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
+  private keyboardOwnedByUi(): boolean {
+    return this.editingField() || Boolean(document.activeElement?.closest('[aria-modal="true"]'));
   }
 
   private bindInput(): void {
@@ -1756,7 +1760,9 @@ export class WorldScene extends Phaser.Scene {
     // `stopImmediatePropagation` rather than `stopPropagation`, because Phaser's listener is on
     // an ancestor *and* other handlers may sit on the same node.
     this.swallowWhileTyping = (event: KeyboardEvent) => {
-      if (!this.typing()) return;
+      // Protect form keys from Phaser's global capture, including inside a modal. Interactive
+      // scenes inside a modal still get their own key events.
+      if (!this.editingField()) return;
       if (!STEP_KEYS[event.code] && ZOOM_KEYS[event.code] === undefined) return;
       event.stopImmediatePropagation();
     };
@@ -1771,7 +1777,7 @@ export class WorldScene extends Phaser.Scene {
     // and `resetKeys` on each change drops anything recorded before. This is the usual rule for a game
     // canvas beside a form: the form owns the keys while it has focus, whatever the keys report.
     this.watchFocus = () => {
-      keyboard.enabled = !this.typing();
+      keyboard.enabled = !this.keyboardOwnedByUi();
       keyboard.resetKeys();
     };
     document.addEventListener('focusin', this.watchFocus);
@@ -1846,16 +1852,7 @@ export class WorldScene extends Phaser.Scene {
     // falls between two ticks and the traveller simply does not move. Listening for the event as
     // well means every press is remembered until the next frame can act on it.
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (event: KeyboardEvent) => {
-      // Typing is not walking. See `typing()` -- this is the half a player notices, and the poll
-      // in `update` is the half that would still have moved them a frame later.
-      if (this.typing()) {
-      // Settle first. Focusing the album's search field mid-step would otherwise leave the walk
-      // cycle running: the step completes, `moving` goes false, and this guard returns before
-      // anything decides what the traveller should be doing instead -- so he jogs on the spot for
-      // as long as the player is typing.
-      this.updateAnimation();
-      return;
-    }
+      if (this.keyboardOwnedByUi()) return;
       const zoom = ZOOM_KEYS[event.code];
       if (zoom !== undefined) {
         this.onZoom({ step: zoom });
@@ -2223,9 +2220,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Who is at each place, from React. Drawn at once and kept for the next redraw. */
-  private onPeopleAtPlaces = ({ places }: UiToGame['people-at-places']): void => {
+  private onPeopleAtPlaces = ({ places, talkAt }: UiToGame['people-at-places']): void => {
     this.pipsWanted = places;
-    this.drawPips();
+    this.drawPips(talkAt);
   };
 
   /**
@@ -2241,8 +2238,11 @@ export class WorldScene extends Phaser.Scene {
    * At most five, drawn in front of the building on its own row, and hidden until the place has
    * been seen, so the map never tells a player about a place before the fog does.
    */
-  private drawPips(): void {
-    for (const pip of this.pips) pip.g.destroy();
+  private drawPips(talkAt?: string | null): void {
+    for (const pip of this.pips) {
+      pip.g.destroy();
+      pip.cue?.destroy();
+    }
     this.pips = [];
     if (!this.built) return;
     const r = Math.max(4, Math.round(TILE_SIZE * 0.07));
@@ -2260,16 +2260,32 @@ export class WorldScene extends Phaser.Scene {
       });
       g.setDepth(depthFor(at.y, ROW_SLOT.canopy + 1));
       g.setName(`pips:${poiId}`);
-      this.pips.push({ poiId, key: `${at.x},${at.y}`, count: people.length, g });
+      const cue = talkAt === poiId ? this.drawTalkCue(at) : undefined;
+      this.pips.push({ poiId, key: `${at.x},${at.y}`, count: people.length, g, cue });
     }
     this.showPips();
+  }
+
+  private drawTalkCue(at: Point): Phaser.GameObjects.Graphics {
+    const x = (at.x + .83) * TILE_SIZE, y = at.y * TILE_SIZE - 5;
+    const cue = this.add.graphics().setDepth(depthFor(at.y, ROW_SLOT.canopy + 1)).setName('place-talk-cue');
+    cue.fillStyle(PIP_INK, 1).fillRoundedRect(x - 13, y - 10, 26, 17, 5);
+    cue.fillTriangle(x - 6, y + 4, x + 2, y + 4, x - 6, y + 11);
+    cue.fillStyle(0xffeed4, 1).fillRoundedRect(x - 11, y - 8, 22, 13, 4);
+    cue.fillStyle(PIP_INK, 1);
+    for (const offset of [-5, 0, 5]) cue.fillCircle(x + offset, y - 1, 1.2);
+    return cue;
   }
 
   /** Pips show once their place is discovered, and not while the player stands on it. */
   private showPips(): void {
     const here = `${this.at.x},${this.at.y}`;
     if (this.stationSign) this.stationSign.text.setVisible(this.discovered.has(this.stationSign.key));
-    for (const pip of this.pips) pip.g.setVisible(this.discovered.has(pip.key) && pip.key !== here);
+    for (const pip of this.pips) {
+      const seen = this.discovered.has(pip.key);
+      pip.g.setVisible(seen && pip.key !== here);
+      pip.cue?.setVisible(seen && pip.key === here);
+    }
   }
 
   private onShelterBuilt = ({ built }: UiToGame['shelter-built']): void => {
@@ -2983,7 +2999,7 @@ export class WorldScene extends Phaser.Scene {
     // A held key must be ignored while typing too, or holding "a" to repeat a letter walks west
     // for as long as the key is down. Checked separately from the listener above because the two
     // paths are independent: one catches a tap too short for a frame, the other a key still held.
-    if (this.typing()) {
+    if (this.keyboardOwnedByUi()) {
       // Settle first. Focusing the album's search field mid-step would otherwise leave the walk
       // cycle running: the step completes, `moving` goes false, and this guard returns before
       // anything decides what the traveller should be doing instead -- so he jogs on the spot for

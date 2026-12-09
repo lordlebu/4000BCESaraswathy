@@ -59,7 +59,7 @@ for (const kind of ['empty', 'words', 'questions', 'dense'] as const) {
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await page.getByRole('combobox', { name: 'Reading size' }).selectOption('compact');
     expect(await page.locator('.field-diary').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await expect(page.locator('.diary-close')).toBeVisible();
+    await expect(diary.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   });
 }
 

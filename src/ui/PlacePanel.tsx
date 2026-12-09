@@ -20,7 +20,7 @@ import {
 import { discovery, offeredAt } from '../content/knowledge';
 import { poi } from '../content/places';
 import { awayLine, type Presence } from '../content/presence';
-import { PersonPortrait } from './PersonPortrait';
+import { PlacePeople } from './PlacePeople';
 import { placeCandidates } from './places';
 import { Artwork } from './Artwork';
 import { StationBoard } from './StationBoard';
@@ -32,9 +32,6 @@ import type { RecordOutcomeArt } from './EventCard';
 
 import ExamineWindow from './ExamineWindow';
 import { NotebookMark } from './NotebookMark';
-
-/** The face beside a name in the list of who is here. Small: this is an index, not a meeting. */
-const FACE_SIZE = 44;
 
 // `handOver` moved to `Conversation.tsx` with the person who says it. `test/panels.test.tsx` and
 // `test/conversation.test.ts` import it from there.
@@ -207,21 +204,7 @@ export function PlacePanel({
             <h3>Who is here</h3>
             {/* **Names and faces, not three people talking at once.** Choosing somebody opens them
                 in the dock at full height -- see `Conversation.tsx` for what that fixed. */}
-            {people.length > 0 ? (
-              <ul className="who-list">
-                {people.map((n) => (
-                  <li key={n.id}>
-                    <button type="button" className="who" onClick={() => onTalkTo(n.id)}>
-                      <PersonPortrait person={n} size={FACE_SIZE} />
-                      <span className="who-words">
-                        <span className="who-name">{n.name}</span>
-                        <span className="who-role">{n.role}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
+            {people.length > 0 ? <PlacePeople people={people} onTalk={onTalkTo} /> : (
               <p className="who-away">Nobody is here just now.</p>
             )}
             {away && <p className="who-away">{away}</p>}

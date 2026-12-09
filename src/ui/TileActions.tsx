@@ -57,6 +57,7 @@ export interface TileAction {
    * press and the hint would be noise.
    */
   key?: string;
+  disclosure?: { expanded: boolean; controls?: string };
   onDo: () => void;
 }
 
@@ -114,6 +115,8 @@ function Row({ action }: { action: TileAction }): ReactNode {
         type="button"
         onClick={action.onDo}
         disabled={blocked}
+        aria-expanded={action.disclosure?.expanded}
+        aria-controls={action.disclosure?.controls}
         // The reason reaches a screen reader as the accessible description rather than only as
         // grey text, because "why is this off" is exactly the thing a disabled control usually
         // fails to communicate.

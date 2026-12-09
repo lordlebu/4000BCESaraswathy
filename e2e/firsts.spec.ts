@@ -13,7 +13,8 @@ import { step } from './walk';
 // Thrali stands at the drowned dockyard, two steps south of `at=9,40` on this seed -- the walk
 // `talking.spec.ts` makes, and at night, when Thrali is there.
 const SEED = 'dock-8';
-const AT_THE_DOCK = `/?seed=${SEED}&hour=0&at=9,40&firsts=on`;
+// Enable the first-loan card while keeping ambient road encounters out of the approach.
+const AT_THE_DOCK = `/?seed=${SEED}&hour=0&at=9,40&firsts=on&events=off`;
 const DAY_MS = Number(/export const DAY_MS = ([\d *]+);/.exec(readFileSync('src/game/dayNight.ts', 'utf8'))![1]!.split('*').reduce((a, n) => a * Number(n), 1));
 const SAVE = journeyStorageKey(SEED);
 
@@ -27,14 +28,6 @@ async function walkToThrali(page: Page, url = AT_THE_DOCK) {
   await step(page, 'ArrowDown');
   await step(page, 'ArrowDown');
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
-  // A journey a few days old can meet an ordinary event on arriving -- the dockyard's cairn, say.
-  // It is the game working, not the thing under test, so answer it and go on.
-  const happening = page.locator('.modal-portal .activity-choice').first();
-  const appeared = await happening.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false);
-  if (appeared) {
-    await happening.click();
-    await page.locator('.modal-portal').getByRole('button', { name: 'Go on', exact: true }).click();
-  }
   await page.locator('.who', { hasText: 'Thrali' }).click();
   await expect(page.locator('.person')).toHaveCount(1, { timeout: 10_000 });
 }

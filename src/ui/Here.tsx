@@ -15,8 +15,7 @@
 // **The actions sit in the dock, not in the occupant, and that is not tidiness.** Folding the
 // notes and the place into one slot would otherwise hide every verb the moment you stood
 // somewhere: no taking a reed, no unrolling the bedding, until you pressed Leave. They are pinned
-// below whatever is showing, at every height, which is the plan's action rail arriving a stage
-// early because this stage is what makes it necessary.
+// below whatever is showing. In a portrait conversation the same rail opens from Field actions.
 //
 // Canon comes in as a section rather than a panel. It answers the same question the notes do --
 // what is here -- from a source that is usually absent, and a floating panel for something that
@@ -27,15 +26,16 @@
 // Node.
 
 import { DiscoveryNotice, type DiscoveryNoticeProps } from './DiscoveryNotice';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
 import type { ConversationProps } from './Conversation';
 import { JournalPanel, type JournalPanelProps } from './JournalPanel';
 import { PlacePanel, type PlacePanelProps } from './PlacePanel';
 import { SkyDial } from './SkyDial';
 import { StandingRow, type StandingRowProps } from './StandingRow';
 import { PinnedRecipe, type PinnedRecipeProps } from './PinnedRecipe';
-import type { TileAction } from './TileActions';
+import { TileActions, type TileAction } from './TileActions';
 import { ActionDock } from './ActionDock';
+import { PlaceTalk } from './PlacePeople';
 import type { DockHeight } from './surface';
 
 /**
@@ -53,6 +53,20 @@ const HANDLE_LABEL: Record<DockHeight, string> = {
 
 const Conversation = lazy(() => import('./Conversation').then(({ Conversation }) => ({ default: Conversation })));
 
+function ConversationFieldActions({ actions }: { actions: readonly TileAction[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  if (actions.length === 0) return null;
+
+  return <div className="conversation-field-actions">
+    <button type="button" className="offer conversation-field-toggle" aria-expanded={expanded}
+      aria-controls={id} onClick={() => setExpanded(value => !value)}>Field actions</button>
+    <div id={id} className="conversation-field-list">
+      <TileActions actions={actions} variant="rail" />
+    </div>
+  </div>;
+}
+
 export interface HereProps {
   /** Whether the surface holds the screen at all. */
   open: boolean;
@@ -60,6 +74,9 @@ export interface HereProps {
   notes: JournalPanelProps;
   /** The place, which takes the slot while it is being read. */
   place: PlacePanelProps;
+  location?: { id: string; name: string };
+  activityStatus?: string;
+  compactRail?: boolean;
   /**
    * Somebody talking, when a person has been chosen.
    *
@@ -128,6 +145,9 @@ export function Here({
   open,
   notes,
   place,
+  location,
+  activityStatus,
+  compactRail,
   conversation,
   canon,
   standing,
@@ -146,15 +166,21 @@ export function Here({
   // The reducer has already decided all of this -- `talkingTo` and `poiId` carry it -- so the whole
   // of the arbitration on this side is picking one of three and rendering nothing else.
   const reading = place.poiId !== null;
+  const people = place.presence?.here ?? [];
 
   return (
     <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'}
-      actions={actions}>
+      className={compactRail ? 'field-dock field-dock-compact' : 'field-dock'}
+      actions={conversation ? undefined : actions}>
       {/* The grip row: a handle in the middle and the hour at the end.
           A grip, and a real control. The dock can be opened and shut by dragging on a touch screen,
           but a drag is not discoverable and is not available to a keyboard -- so the same thing is
           a button that says what it does. */}
       <div className="dock-head">
+        {location && !conversation && <div className="dock-place-context">
+          {!reading && <strong>{location.name}</strong>}
+          {people.length > 0 && <PlaceTalk key={location.id} people={people} onTalk={place.onTalkTo} />}
+        </div>}
         <button
           type="button"
           className="dock-handle"
@@ -190,6 +216,7 @@ export function Here({
           which of the two a height wants is a fact about the layout and `surface.ts` already owns
           how tall the dock is. */}
       <StandingRow {...standing} />
+      {activityStatus && <p className="dock-activity-status" role="status">{activityStatus}</p>}
 
       {/* The pinned recipe, at every height: it is the reason the player is out gathering. */}
       {discoveryNotice ? <DiscoveryNotice {...discoveryNotice} /> : coach ? (
@@ -214,6 +241,7 @@ export function Here({
         )
       ) : null}
 
+      {conversation && <ConversationFieldActions key={conversation.npcId} actions={actions} />}
     </ActionDock>
   );
 }

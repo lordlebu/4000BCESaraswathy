@@ -106,7 +106,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       live.current.onSatchel(result.satchel);
       flush.current();
       crossing.current = false;
-      setOpen(!result.incomplete);
+      setOpen(false);
       if (result.incomplete) live.current.onFailure(broughtSample
         ? 'Back at The Rail-Head with the field notes and sample. The ceremony remains ahead.'
         : 'Back at The Rail-Head. The foothill fieldwork remains incomplete.');

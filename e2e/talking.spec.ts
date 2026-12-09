@@ -23,7 +23,7 @@ const AT_NIGHT = `/?seed=${SEED}&hour=0&at=9,40`;
  * once; a place now lists who is here and one of them takes the dock when chosen. Every assertion
  * below is unchanged — the exchange itself did not move — and they all now happen one press later.
  */
-async function walkToThrali(page: Page) {
+async function walkToThrali(page: Page, fromDock = false) {
   await page.goto(AT_NIGHT);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
@@ -34,7 +34,8 @@ async function walkToThrali(page: Page) {
   // Nobody is mid-sentence yet, which is the fault this stage fixed.
   await expect(page.locator('.dialogue-beat')).toHaveCount(0);
 
-  await page.locator('.who', { hasText: 'Thrali' }).click();
+  if (fromDock) await page.getByRole('button', { name: 'Talk', exact: true }).click();
+  else await page.locator('.who', { hasText: 'Thrali' }).click();
   await expect(page.locator('.person')).toHaveCount(1, { timeout: 10_000 });
 }
 
@@ -79,6 +80,11 @@ test('the second thing arrives only when asked for', async ({ page }) => {
 
   // And the first is still there -- half these lines are the only place a word is explained.
   await expect(beats.first()).toBeVisible();
+  const firstBeat = await beats.first().textContent();
+  await openRecords(page);
+  await page.keyboard.press('Escape');
+  await expect(beats).toHaveCount(2);
+  await expect(beats.first()).toHaveText(firstBeat!);
 });
 
 test('walking out does not lose what you were told', async ({ page }) => {
@@ -96,7 +102,7 @@ test('walking out does not lose what you were told', async ({ page }) => {
 });
 
 test('the person you are talking to has a face beside the words', async ({ page }) => {
-  await walkToThrali(page);
+  await walkToThrali(page, true);
 
   const person = page.locator('.person').first();
   const portrait = person.locator('.person-portrait').first();
@@ -112,6 +118,49 @@ test('the person you are talking to has a face beside the words', async ({ page 
   const said = await person.locator('.dialogue-beat').first().boundingBox();
   expect(said, 'a beat should have a box').not.toBeNull();
   expect(said!.x).toBeGreaterThan(face!.x + face!.width - 1);
+});
+
+test.describe('touch portrait', () => {
+  test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+
+  test('conversation keeps field actions available and the labelled navigation on one row', async ({ page }) => {
+    await page.goto('/?seed=road-company&map=field_map_lothal&hour=12&at=poi_lothal_camp&door=open&title=skip&events=off&firsts=off');
+    const talk = page.getByRole('button', { name: 'Talk', exact: true });
+    await expect(talk).toBeVisible({ timeout: 25_000 });
+    await talk.tap();
+    const speakers = page.getByRole('dialog', { name: 'Who is here' });
+    if (await speakers.isVisible()) await speakers.getByRole('button', { name: /Uma/ }).tap();
+
+    const beat = page.locator('.dialogue-beat');
+    await expect(beat).toBeVisible();
+    const nav = page.locator('.controls .control');
+    await expect(nav).toHaveCount(5);
+    const boxes = await nav.evaluateAll(buttons => buttons.map(button => {
+      const { y, width, height } = button.getBoundingClientRect();
+      return { y, width, height };
+    }));
+    expect(new Set(boxes.map(box => box.y)).size).toBe(1);
+    for (const [index, box] of boxes.entries()) {
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      await expect(nav.nth(index).locator('.control-label')).toBeVisible();
+    }
+
+    const disclosure = page.getByRole('button', { name: 'Field actions' });
+    const rail = page.locator('.conversation-field-list .tile-actions-rail');
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    await expect(rail).toBeHidden();
+    await disclosure.focus();
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    await expect(rail.getByRole('button', { name: 'Enter Archery Ground' })).toBeInViewport();
+    await expect(rail.getByRole('button', { name: 'Take what is here' }))
+      .toHaveAccessibleDescription('Nothing on this ground to take.');
+    await disclosure.tap();
+    await expect(rail).toBeHidden();
+    await expect(beat).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Enter Archery Ground' })).toBeVisible();
+  });
 });
 
 test('the People tab keeps a record of who you have met', async ({ page }) => {

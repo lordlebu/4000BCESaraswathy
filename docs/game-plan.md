@@ -72,9 +72,11 @@ A later production version can move to Godot, Phaser, or another engine if anima
 
 ### Scene-first encounters
 
-Use the public railway as the first reusable example of a walkable scene, contextual action rail
-and shared sheets. Apply the same architecture to archery ranges and campsites in later work.
-Combat expansion, new weapons and crafting changes remain deferred.
+Use the merged public railway as the reference for [scene-first UI integration](ui-streamline-plan.md#seamless-ui-integration).
+Settlements, conversations, expedition camps, Meru fieldwork and archery ranges share presentation
+primitives while keeping their own controls and reading space. Preserve camera behavior, action discovery and diary
+progression. This milestone changes presentation only. Crafting, weapons, combat, inventory rules,
+archery mechanics, environmental art and lore stay outside its scope.
 
 ## Design Questions To Resolve
 - Should the map represent a single region, an island, or a broader subcontinent-scale journey?

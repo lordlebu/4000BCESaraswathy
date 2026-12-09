@@ -21,7 +21,7 @@
 .expedition-cargo :is(th, td) { padding: 3px 4px; }
 .expedition-cargo tbody tr { border-top: 1px solid #d9c9a8; }
 .expedition-cargo tbody th { font-weight: normal; }
-.expedition-cargo .archery-actions { gap: 3px; }
+.expedition-cargo .archery-actions { display: flex; flex-wrap: wrap; gap: 3px; }
 
 .expedition-order-panel { display: grid; gap: 6px; max-height: 36dvh; overflow: auto; }
 
@@ -39,9 +39,8 @@
 .conversation-ask[aria-label="Soma expedition invitation"] .offer {
   min-height: 44px;
 }
-.soma-preparation .archery-actions {
-  flex-wrap: wrap;
-}
+.soma-preparation .archery-actions,
+.soma-foot-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
 
 .soma-foot-orders label {
   display: inline-flex;
@@ -55,9 +54,30 @@
   font: inherit;
 }
 
-.soma-quick-orders {
-  width: min(25rem, calc(100% - 1.5rem));
+.soma-live-orders {
+  align-self: flex-start;
+  width: min(24rem, 100%);
+  max-height: min(40dvh, 20rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: visible;
 }
+
+/* Keep the scrollport inside the paper. Chromium can paint a black strip over the map
+   when the shadowed outer sheet is itself a scrollport. */
+.soma-live-orders-body {
+  display: grid;
+  gap: .35rem;
+  padding: .55rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+}
+
+.soma-live-orders :is(h2, p, ul) { margin: 0; }
+.soma-live-orders h2 { font-size: 1rem; }
 
 .soma-botanical-plate {
   display: block;

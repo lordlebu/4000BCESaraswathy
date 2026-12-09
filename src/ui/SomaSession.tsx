@@ -8,13 +8,14 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import type { Satchel } from '../content/satchel';
 import { EventBus, type GameToUi } from '../game/EventBus';
 import type { World } from '../world/types';
-import { SomaExpeditionPanel, SomaPartyOrders } from './SomaExpeditionPanel';
+import { SomaCampActivities, SomaExpeditionPanel, SomaFieldwork, SomaPartyOrders } from './SomaExpeditionPanel';
 import type { TileAction } from './TileActions';
 import { useSomaExpedition, type SomaScope } from './useSomaExpedition';
 
 export type SomaView = {
-  action?: TileAction;
-  orders?: TileAction;
+  actions?: readonly TileAction[];
+  compactRail?: boolean;
+  campStatus?: string;
   shareNotes?: () => void;
   vigilOpen?: boolean;
   recover?: () => void;
@@ -26,7 +27,7 @@ export interface SomaActions {
 
 const { origin, destination } = SOMA_EXPEDITION;
 
-export function SomaSession({ scope, ready, party, satchel, actions, report, world, map, poi }: {
+export function SomaSession({ scope, ready, party, satchel, actions, report, world, map, poi, fieldVisible }: {
   scope: SomaScope;
   ready: boolean;
   party?: ExpeditionParty;
@@ -36,10 +37,12 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
   world: World | null;
   map: string;
   poi: string | null;
+  fieldVisible: boolean;
 }) {
   const [foot, setFoot] = useState<SomaFootView>();
   const [ordersOpen, setOrdersOpen] = useState(false);
-  const canOrder = !!foot && !foot.recovery;
+  const [fieldSheet, setFieldSheet] = useState<'fieldwork' | 'camp'>();
+  const ordersTrigger = useRef<HTMLElement | null>(null);
   const { record, flush } = scope;
   const soma = useSomaExpedition(scope, foot);
   const live = useRef(soma);
@@ -50,34 +53,66 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
   shareNotes.current = vigil.shareNotes;
   const canShareNotes = !!vigil.shareNotes;
   const phase = soma.trip?.phase;
+  const atOrigin = map === origin.map && poi === origin.poi;
+  const atCamp = map === destination.map && poi === destination.poi;
+  const exploring = map === destination.map && phase === 'arrived' && !foot?.recovery;
+  const canOrder = exploring && !!foot;
+  const showOrders = canOrder && fieldVisible && ordersOpen;
+  const habitat = protectedSomaHabitat(map, poi);
+  const camp = soma.trip?.camp;
+  const clearSite = Boolean(foot?.campSite && !camp);
+  const canUseCamp = camp?.stage === 'established' && !camp.activity && foot?.campSite === camp.siteId;
+  const regrouped = foot?.regrouped;
+  const campStatus = camp?.activity === 'meal' ? 'Sharing a meal' : camp?.activity ? 'Resting'
+    : camp?.stage === 'establishing' ? 'Setting up camp' : camp?.stage === 'packing' ? 'Packing camp'
+      : camp?.ate ? 'Camp ready · Communal meal completed.' : camp ? 'Camp ready' : undefined;
   const character = scope.characterId;
   useImperativeHandle(actions, () => ({ leftOrigin: soma.leftOrigin }), [soma.leftOrigin]);
   useEffect(() => {
-    const atOrigin = map === origin.map && poi === origin.poi;
-    const atCamp = map === destination.map && poi === destination.poi;
-    const action = canShareNotes ? {
-      id: 'soma-vigil', label: 'Arrange the vigil with Ila', mark: '🕯', blocked: null,
-      onDo: () => shareNotes.current?.()
-    } : atOrigin && accepted && text && phase !== 'recovery' ? {
-      id: 'soma-expedition', label: phase === 'preparing' ? 'Resume Soma preparation' : 'Prepare the Soma expedition',
-      mark: '🧺', blocked: null, onDo: () => live.current.prepare()
-    } : map === destination.map && phase === 'arrived' ? {
-      id: 'soma-expedition', label: atCamp ? 'Soma expedition headquarters' : protectedSomaHabitat(map, poi) ? 'Soma fieldwork' : 'Soma expedition party',
-      mark: '🧺', blocked: null, onDo: () => live.current.headquarters()
-    } : undefined;
+    if (!exploring || fieldSheet === 'camp' && !canUseCamp || fieldSheet === 'fieldwork' && !atCamp && !habitat) {
+      setFieldSheet(undefined);
+    }
+  }, [exploring, fieldSheet, canUseCamp, atCamp, habitat]);
+  useEffect(() => {
+    const choices: TileAction[] = [];
+    const offer = (id: string, label: string, onDo: () => void, blocked: string | null = null) =>
+      choices.push({ id, label, onDo, blocked, mark: null });
+    if (canShareNotes) {
+      offer('soma-vigil', 'Arrange the vigil with Ila', () => shareNotes.current?.());
+    } else if (atOrigin && accepted && text && phase !== 'recovery') {
+      offer('soma-preparation', phase === 'preparing' ? 'Resume Soma preparation' : 'Prepare the Soma expedition', () => live.current.prepare());
+    } else if (exploring) {
+      if (camp && (camp.stage !== 'established' || camp.activity)) {
+        offer('soma-camp-cancel', 'Cancel unfinished activity', () => live.current.campAction('cancel'));
+      } else if (canUseCamp) {
+        offer('soma-camp', 'Camp activities', () => setFieldSheet('camp'));
+      } else if (clearSite) {
+        offer('soma-camp-pitch', 'Pitch camp', () => live.current.campAction('pitch'), regrouped ? null : 'Bring the party together first.');
+      }
+      if (atCamp || habitat) offer('soma-fieldwork', 'Soma fieldwork', () => setFieldSheet('fieldwork'));
+      if (canOrder) choices.push({
+        id: 'soma-quick-orders', label: 'Party orders', mark: null, blocked: null,
+        disclosure: { expanded: showOrders, controls: 'soma-party-orders' },
+        onDo: () => {
+          ordersTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          setOrdersOpen(open => !open);
+        }
+      });
+      offer('soma-expedition', 'Expedition details', () => live.current.headquarters());
+    }
     report({
-      action,
+      actions: choices,
+      compactRail: exploring,
+      campStatus: exploring ? campStatus : undefined,
       vigilOpen: vigil.open,
       shareNotes: canShareNotes ? () => shareNotes.current?.() : undefined,
-      orders: canOrder && map === destination.map && phase === 'arrived' ? {
-        id: 'soma-quick-orders', label: 'Party orders', mark: '⚑', blocked: null, onDo: () => setOrdersOpen(true)
-      } : undefined,
       recover: atOrigin && phase === 'recovery' ? () => live.current.recover() : undefined,
       invitation: text && map === origin.map && (atOrigin || poi === 'poi_quiet_atelier')
         ? { accepted, accept: () => live.current.accept(poi) } : undefined
     });
     return () => report({});
-  }, [accepted, text, phase, report, map, poi, canOrder, canShareNotes, vigil.open]);
+  }, [accepted, text, phase, report, map, poi, atOrigin, atCamp, exploring, habitat, canOrder,
+    showOrders, camp, campStatus, canUseCamp, clearSite, regrouped, canShareNotes, vigil.open]);
   useEffect(() => {
     const update = (view: SomaFootView) => {
       const current = record.current;
@@ -99,7 +134,6 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       footNeedsRecovery: regionalExpedition(current) ? current.footNeedsRecovery : undefined } : null);
     return () => { EventBus.emitEvent('soma-gathering', null); };
   }, [world, party, phase, map, character, record]);
-  const camp = soma.trip?.camp;
   const revision = soma.trip?.revision;
   const cargo = soma.trip?.cargo;
   const campHistory = soma.trip?.campHistory;
@@ -108,8 +142,17 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     EventBus.emitEvent('soma-foot-camp', camp && cargo ? { camp, revision, cargo, campHistory } : undefined);
   }, [world, map, phase, camp, revision, cargo, campHistory]);
   if (vigil.panel) return vigil.panel;
-  if (ready && ordersOpen && canOrder && foot && phase === 'arrived') return <SomaPartyOrders
-    foot={foot} party={party} seed={scope.seed} onClose={() => setOrdersOpen(false)} />;
-  return ready && (soma.open || soma.leg || foot?.recovery) ?
-    <SomaExpeditionPanel soma={soma} satchel={satchel} party={party} seed={scope.seed} character={character} foot={foot} atCamp={poi === destination.poi} habitat={protectedSomaHabitat(map, poi)} openOrders={() => setOrdersOpen(true)} /> : null;
+  if (!ready) return null;
+  return <>
+    {showOrders && foot && <SomaPartyOrders foot={foot} party={party} seed={scope.seed} onClose={() => {
+      setOrdersOpen(false);
+      ordersTrigger.current?.focus();
+    }} />}
+    {soma.open || soma.leg || foot?.recovery ? <SomaExpeditionPanel soma={soma} satchel={satchel} party={party}
+      seed={scope.seed} character={character} foot={foot} atCamp={atCamp} />
+      : exploring && fieldSheet === 'fieldwork' && (atCamp || habitat) ? <SomaFieldwork soma={soma}
+        atCamp={atCamp} habitat={habitat} onClose={() => setFieldSheet(undefined)} />
+      : exploring && fieldSheet === 'camp' && canUseCamp ? <SomaCampActivities soma={soma} foot={foot}
+        total={2 + (party?.recruits.length ?? 0)} onClose={() => setFieldSheet(undefined)} /> : null}
+  </>;
 }

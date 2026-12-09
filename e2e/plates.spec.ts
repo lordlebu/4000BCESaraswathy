@@ -85,14 +85,16 @@ async function bootWithCollection(page: Page) {
 async function openTheAlbum(page: Page) {
   await openRecords(page);
   await page.locator('.records-tab', { hasText: 'Met' }).first().click();
-  await expect(page.locator('.met-entry').first()).toBeVisible({ timeout: 10_000 });
+  const album = page.getByRole('dialog', { name: 'Collection' });
+  await expect(album.locator('.met-entry').first()).toBeVisible({ timeout: 10_000 });
+  return album;
 }
 
 test('a plate in the album opens the painting, in front of the album', async ({ page }) => {
   await bootWithCollection(page);
-  await openTheAlbum(page);
+  const album = await openTheAlbum(page);
 
-  const opener = page.locator('.plate-open').first();
+  const opener = album.locator('.plate-open').first();
   await expect(opener, 'no plate control in the album — did the save seed fail?').toBeVisible();
   await opener.click();
 
@@ -115,10 +117,11 @@ test('a plate in the album opens the painting, in front of the album', async ({ 
 test('the painting is drawn far larger than the thumbnail that opened it', async ({ page }) => {
   // The whole point. A plate is a 384-pixel file that was never drawn above 38 in the album.
   await bootWithCollection(page);
-  await openTheAlbum(page);
+  const album = await openTheAlbum(page);
 
-  const thumb = (await page.locator('.plate-open img').first().boundingBox())!;
-  await page.locator('.plate-open').first().click();
+  const opener = album.locator('.plate-open').first();
+  const thumb = (await opener.locator('img').boundingBox())!;
+  await opener.click();
   await expect(page.locator('.plate-card-image')).toBeVisible({ timeout: 10_000 });
   const full = (await page.locator('.plate-card-image').boundingBox())!;
 
@@ -128,15 +131,15 @@ test('the painting is drawn far larger than the thumbnail that opened it', async
 
 test('Escape puts the plate down and leaves the album open', async ({ page }) => {
   await bootWithCollection(page);
-  await openTheAlbum(page);
+  const album = await openTheAlbum(page);
 
-  await page.locator('.plate-open').first().click();
+  await album.locator('.plate-open').first().click();
   await expect(page.locator('.plate-card-image')).toBeVisible({ timeout: 10_000 });
 
   await page.keyboard.press('Escape');
   await expect(page.locator('.plate-card-image')).toBeHidden({ timeout: 5_000 });
   await expect(
-    page.locator('.met-entry').first(),
+    album.locator('.met-entry').first(),
     'the album closed too — the wrong modal answered Escape'
   ).toBeVisible();
 });
@@ -145,9 +148,9 @@ test('the keyboard cannot leave the plate while it is open', async ({ page }) =>
   // The album underneath is a long scrolling list of controls. Two modals deep is exactly where a
   // trap that only handles one would let go.
   await bootWithCollection(page);
-  await openTheAlbum(page);
+  const album = await openTheAlbum(page);
 
-  await page.locator('.plate-open').first().click();
+  await album.locator('.plate-open').first().click();
   await expect(page.locator('.plate-card-image')).toBeVisible({ timeout: 10_000 });
 
   let escaped = 0;
