@@ -131,7 +131,16 @@ test.describe('touch portrait', () => {
       const { x, y, cell } = (window as unknown as { __walker: () => { x: number; y: number; cell: number } }).__walker();
       return { x, y, cell, height: document.querySelector('.field-dock')?.getAttribute('data-height') };
     });
-    const before = await framing();
+    // The field camera eases to its initial zoom after the place first appears.
+    let sample = await framing();
+    let stableSamples = 0;
+    await expect.poll(async () => {
+      const next = await framing();
+      stableSamples = next.cell === sample.cell ? stableSamples + 1 : 0;
+      sample = next;
+      return stableSamples;
+    }, { intervals: [250], timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+    const before = sample;
     await talk.tap();
     const speakers = page.getByRole('dialog', { name: 'Who is here' });
     if (await speakers.isVisible()) await speakers.getByRole('button', { name: /Uma/ }).tap();
@@ -153,7 +162,10 @@ test.describe('touch portrait', () => {
     const dialog = page.getByRole('dialog', { name: 'Conversation' });
     await expect(dialog.locator('.dialogue-beat')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Enter Archery Ground' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Enter Archery Ground' })).toHaveCount(0);
+    await expect(page.locator('#root')).toHaveJSProperty('inert', true);
+    const entry = page.locator('.field-dock button').filter({ hasText: 'Enter Archery Ground' });
+    await entry.evaluate(button => (button as HTMLButtonElement).focus());
+    expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Equal');
     expect(await framing()).toEqual(before);
