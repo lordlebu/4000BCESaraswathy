@@ -25,7 +25,7 @@ import type { ArtSelection } from './art';
 import { bindingCandidates, bindingRefs } from './visualBinding';
 import { Artwork } from './Artwork';
 import { eventArtBinding, outcomeArtBinding } from './eventArt';
-import { Modal } from './Modal';
+import { ConversationWindow } from './ConversationWindow';
 import { StrangerFace } from './StrangerFace';
 import { ProfileButton } from './Profile';
 
@@ -50,9 +50,9 @@ export type RecordOutcomeArt = (art: ArtSelection) => void;
 
 export function EventCard(props: EventCardProps) {
   return (
-    <Modal open label={props.event.title} onClose={props.onClose} veilClassName="diary-veil activity-veil">
+    <ConversationWindow label={props.event.title} onClose={props.onClose}>
       <EventCardBody key={`${props.event.id}:${props.event.subjectId ?? ''}:${props.event.art}`} {...props} />
-    </Modal>
+    </ConversationWindow>
   );
 }
 

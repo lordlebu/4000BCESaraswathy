@@ -136,7 +136,7 @@ test('the Asura-Tainted Princess walks up and says hi', async ({ page }) => {
     .toBe(true);
 
   // Her conversation opens once she has walked over, with her own portrait and her own first line.
-  const dock = page.locator('.dock[data-occupant="conversation"]');
+  const dock = page.getByRole('dialog', { name: 'Conversation', exact: true });
   await expect(dock).toBeVisible({ timeout: 15_000 });
   await expect(dock).toContainText('The Asura-Tainted Princess');
   await expect(dock).toContainText('Hi.', { timeout: 15_000 });

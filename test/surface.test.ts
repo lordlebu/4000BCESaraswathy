@@ -354,11 +354,10 @@ describe('listening to somebody', () => {
     expect(run(...atAPlace()).talkingTo).toBeNull();
   });
 
-  it('takes the dock at full height', () => {
+  it('preserves the underlying dock height', () => {
     const state = run(...atAPlace(), { type: 'talk-to', npcId: 'npc_uma' });
     expect(state.talkingTo).toBe('npc_uma');
-    // Full, because this is the one thing in the game that is nothing but reading.
-    expect(state.dockHeight).toBe('full');
+    expect(state.dockHeight).toBe(run(...atAPlace()).dockHeight);
     expect(state.surface).toBe('here');
   });
 

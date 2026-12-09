@@ -167,10 +167,7 @@
 
 .archery-training {
   display: flex;
-  padding-top: 5px;
-  border-top: 1px solid var(--edge);
-  max-height: 32vh;
-  overflow: auto;
+  gap: .5rem;
 }
 
 .archery-training img { border-radius: 5px; flex: none; }

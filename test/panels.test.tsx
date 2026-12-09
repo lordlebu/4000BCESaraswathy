@@ -521,14 +521,14 @@ describe('here', () => {
     // The label is the whole explanation of shelter -- no tooltip, no legend. A roof, a camp and
     // the bedroll each say what sort of night this will be before the player commits to it.
     const { unmount } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }}
             actions={restAction('Sleep under the roof', null)} />
     );
     expect(screen.getByRole('button', { name: /roof/i })).toBeTruthy();
     unmount();
 
     const bed = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }}
             actions={restAction('Unroll the bedding here', null)} />
     );
     expect(screen.getByRole('button', { name: /bedding/i })).toBeTruthy();
@@ -537,7 +537,7 @@ describe('here', () => {
     // **Blocked, not gone.** The row stays and says why, which is the convention the whole
     // surface is built on: a vanished button teaches a player nothing about the mechanic.
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }}
             actions={restAction('Unroll the bedding here', 'Not yet -- there is daylight left.')} />
     );
     const button = screen.getByRole('button', { name: /bedding/i }) as HTMLButtonElement;
@@ -548,21 +548,21 @@ describe('here', () => {
   it('shows a tiredness line only when there is one', () => {
     // Null covers both "the flag is off" and "nothing worth saying", which is most of a session.
     const { unmount } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes, fatigue: 'You have been walking a while.' }}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes, fatigue: 'You have been walking a while.' }}
             place={{ ...place }} actions={[]} />
     );
     expect(screen.getByText('You have been walking a while.')).toBeTruthy();
     unmount();
 
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes, fatigue: null }} place={{ ...place }} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes, fatigue: null }} place={{ ...place }} actions={[]} />
     );
     expect(baseElement.querySelector('.status-tired')).toBeNull();
   });
 
   it('keeps journey bearings and revealed-tile tallies out of the local field notes', () => {
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={notes} place={{ ...place }} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={notes} place={{ ...place }} actions={[]} />
     );
     expect(screen.queryByText(notes.hint)).toBeNull();
     expect(baseElement.textContent).not.toContain('places discovered');
@@ -571,7 +571,7 @@ describe('here', () => {
   });
 
   it('shows the field notes with no place to stand in', () => {
-    render(<Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }} actions={[]} />);
+    render(<Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }} actions={[]} />);
     expect(screen.getByText('Salt flats')).toBeTruthy();
   });
 
@@ -589,52 +589,25 @@ describe('here', () => {
    * end it was written for cannot come back.
    */
   it('gives the slot to the place while it is being read', () => {
-    render(<Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place, poiId: 'poi_caravan_camp' }} actions={[]} />);
+    render(<Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place, poiId: 'poi_caravan_camp' }} actions={[]} />);
     expect(screen.getByRole('button', { name: 'Leave' })).toBeTruthy();
     expect(screen.queryByText('Salt flats'), 'the notes are sharing the slot again').toBeNull();
   });
 
-  it('says which of the three has the slot, so the stylesheet can ask', () => {
-    // `data-occupant` is what lets a conversation be sized to its content while the notes and the
-    // place are not -- nothing in an exchange changes without a press, so it may grow, and at full
-    // height a short one is otherwise 620 pixels of parchment holding one sentence.
+  it('identifies the current field dock occupant', () => {
     const dock = () => document.querySelector('.dock')!.getAttribute('data-occupant');
 
     const { unmount } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }} actions={[]} />
     );
     expect(dock()).toBe('notes');
     unmount();
 
     const second = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place, poiId: 'poi_caravan_camp' }} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place, poiId: 'poi_caravan_camp' }} actions={[]} />
     );
     expect(dock()).toBe('place');
     second.unmount();
-
-    render(
-      <Here
-        standing={bare}
-        sky={null}
-        conversation={{
-          npcId: 'npc_uma',
-          progress: emptyProgress(),
-          satchel: emptySatchel(),
-          traits: null,
-          onListen: noop,
-          onClose: noop
-        }}
-        height="full"
-        onHeight={() => {}}
-        open
-        notes={{ ...notes }}
-        place={{ ...place, poiId: 'poi_caravan_camp' }}
-        actions={[]}
-      />
-    );
-    // And a conversation takes the slot over the place it is happening in, rather than beside it.
-    expect(dock()).toBe('conversation');
-    expect(document.querySelectorAll('.place').length).toBe(0);
   });
 
   it('keeps the actions in reach while a place is being read', () => {
@@ -642,7 +615,7 @@ describe('here', () => {
     // somewhere would hide every verb until you pressed Leave. The actions are the dock's, not the
     // occupant's, so they survive the swap.
     render(
-      <Here standing={bare} sky={null} conversation={null}
+      <Here standing={bare} sky={null}
         height="read"
         onHeight={() => {}}
         open
@@ -664,7 +637,7 @@ describe('here', () => {
 
   it('renders nothing at all when the surface is closed', () => {
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open={false} notes={{ ...notes }} place={{ ...place, poiId: 'poi_caravan_camp' }} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open={false} notes={{ ...notes }} place={{ ...place, poiId: 'poi_caravan_camp' }} actions={[]} />
     );
     expect(baseElement.textContent).toBe('');
   });
@@ -675,7 +648,7 @@ describe('here', () => {
    */
   it('carries canon inside the notes when a service is listening', () => {
     render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }} canon={<p>Canon says something.</p>} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={{ ...notes }} place={{ ...place }} canon={<p>Canon says something.</p>} actions={[]} />
     );
     expect(screen.getByText('Canon says something.')).toBeTruthy();
   });
@@ -954,7 +927,7 @@ describe('field notes display named species', () => {
     // *creature* id and still gets none, because the panel decides on `kind` rather than on
     // whether a file happens to exist. Plants being emoji is a decision, not an unpainted queue.
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}}
         open
         notes={note({
           flora: {
@@ -978,7 +951,7 @@ describe('field notes display named species', () => {
   it('draws nothing where there is nothing to draw', () => {
     const empty = { name: null, note: 'No creature signs yet.', species: null };
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={note({ creature: empty, flora: empty })} place={{ poiId: null } as never} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={note({ creature: empty, flora: empty })} place={{ poiId: null } as never} actions={[]} />
     );
     expect(baseElement.querySelectorAll('.species-emoji')).toHaveLength(0);
   });
@@ -987,7 +960,7 @@ describe('field notes display named species', () => {
     // The heading already names the place; a screen reader announcing "flower, Wetland at 28, 29"
     // is worse than one announcing the place alone.
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}} open notes={note()} place={{ poiId: null } as never} actions={[]} />
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}} open notes={note()} place={{ poiId: null } as never} actions={[]} />
     );
     const mark = baseElement.querySelector('.journal-mark');
     expect(mark).not.toBeNull();
@@ -1031,7 +1004,7 @@ describe('a painted plate matches the named species', () => {
 
   it('draws the plate, and drops the silhouette, when one exists', () => {
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}}
         open
         notes={notes({ id: 'scythian-wild-ass', name: 'Scythian Wild Ass' })}
         place={{ poiId: null } as never}
@@ -1050,7 +1023,7 @@ describe('a painted plate matches the named species', () => {
 
   it('shows the name without a mark when no plate exists', () => {
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}}
         open
         notes={notes({ id: 'a-species-nobody-has-painted', name: 'Unpainted Thing' })}
         place={{ poiId: null } as never}
@@ -1063,7 +1036,7 @@ describe('a painted plate matches the named species', () => {
 
   it('marks the plate decorative, since the name already says what it is', () => {
     const { baseElement } = render(
-      <Here standing={bare} sky={null} conversation={null} height="read" onHeight={() => {}}
+      <Here standing={bare} sky={null} height="read" onHeight={() => {}}
         open
         notes={notes({ id: 'scythian-wild-ass', name: 'Scythian Wild Ass' })}
         place={{ poiId: null } as never}

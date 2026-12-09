@@ -658,9 +658,9 @@ management surfaces opened on demand. Reuse `ActionDock`, `TileActions`, `MenuSh
 
 - **Settlement** keeps Talk, Here and Travel discoverable through existing entry points. Show a cue
   for an eligible speaker and open the exchange through the existing selection or call-out flow.
-- **Conversation** shows one speaker, portrait, current beat and continuation or exit controls.
-  Keep the scene visible above the exchange where the existing reading budget permits. In narrow
-  portrait view, Field actions opens the regular contextual rail without interrupting the exchange.
+- **Conversation** opens the independent encounter window. The field dock keeps its current
+  occupant and height beneath it. The speaker's portrait, beats, choices and services are in
+  the window. Closing returns input to the scene. This supersedes the Stage 5 dock layout.
 - **Expedition camp** gives current camp actions and party orders clear entry points. Use the camp
   phase and nearby companion to determine context, and keep cancellation and recovery reachable.
 - **Soma foothills** uses the field dock for camp, fieldwork, live party orders and expedition

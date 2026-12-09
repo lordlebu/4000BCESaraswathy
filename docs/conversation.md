@@ -203,13 +203,32 @@ keeps its presentation-only behavior and waits for a future owner decision on ad
 ## Scene-first presentation
 
 Use the railway's nearby-speaker entry point as the reference for [contextual UI](ui-streamline-plan.md#seamless-ui-integration).
-Settlement and camp cues follow existing visibility, targeting and call-out rules. The contact sheet
-places a single exchange below the visible scene, with the existing portrait, current beat and
-continue and leave controls. Use `Conversation` and `Dialogue` for paced exchanges and the existing
-event card for topic encounters. Where an exchange opens a `Modal`, keep its focus, Escape and
-background-inert behavior. Preserve beat completion, `keepOnLeave`, and the existing heard-line and
-diary triggers. Cues and opening the interface award no progression by themselves.
-Records keep an active exchange mounted and return to the same beat when closed.
+Settlement and camp cues follow existing visibility, targeting and call-out rules. Opening a
+conversation keeps the field dock in place. Portrait inspection can open above the exchange
+and returns to the current beat. The shared window and progression contracts are listed below.
 Meru keeps its habitat observation event cards and Ila's conversation entry points. The fieldwork
 and expedition sheets leave those encounters where they already belong. The staged Three Pressings
 continues in its own ritual screen.
+
+## Independent NPC conversation window
+
+Every NPC conversation uses `ConversationWindow`, the activity-card modal used by road
+encounters. The window owns presentation and focus. Each controller retains its eligibility
+checks, seeded selection, progression callbacks and exit rules. Named dialogue still records
+a granting turn at its last beat and uses the existing `Dialogue.keepOnLeave` cleanup when
+dismissed. Opening the shell runs no narrative or transaction callback.
+
+| Entry and eligibility | Presentation and choices | Progression and exit |
+| --- | --- | --- |
+| Settlement resident picker, nearby named traveller, eligible call-out or NPC approach | Named Conversation with portrait, first or repeat meeting, contextual questions and priced lines | Person calls the existing listen handler on completed turns. Back or Escape restores the field dock. |
+| Road stranger, repeat acquaintance, camp leader or resident | EventCardBody with seeded greeting, available topics and encounter choices | useRoadTalk and useHappenings retain meeting history, topic history, exchanges and outcome acknowledgement. |
+| Named quests, including Kang's commission, Ila's invitation and shared notes | Named questions and offers hand off to the existing quest card or expedition controller | The original answer, handover, decline and acceptance callbacks own flags and costs. |
+| Enkidu encounter and other authored NPC events | Authored event choices and outcome card | Existing event resolution owns recruiting, rewards and diary entries. |
+| Claim holder during settlement negotiation | Negotiation renders available answers and worries | Its controller records attempted answers and resolved worries. Leaving preserves partial progress. |
+| Occupied coach with nearby passenger or vendor | EventCardBody presents destination topics and existing vendor services | Existing service handlers own purchases and charges. Back returns to the same coach. |
+| Selected range instructor | Existing portrait, drill selector and paced Dialogue | Finishing a drill returns to selection. Close training returns to practice. |
+| Formed expedition party, roster member or available trainee | Member portrait and Dialogue unlock assignments, invitations and dismissal | Choices call updateParty. An unfinished beat grants no choice on exit. Back returns to the roster. |
+
+Nearby camp orders, written Soma permission at Base Camp, expedition preparation, recovery and
+the Three Pressings keep their activity screens. These actions issue commands, acknowledge a
+document or run staged sequences. They do not initiate an NPC exchange.

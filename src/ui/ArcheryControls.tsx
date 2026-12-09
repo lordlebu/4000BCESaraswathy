@@ -1,3 +1,4 @@
+import { ConversationWindow } from './ConversationWindow';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { EventBus } from '../game/EventBus';
 import type { ActorId, GroundPoint, RangeCommand, RangeView } from '../world/archery';
@@ -98,6 +99,8 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
     EventBus.onEvent('archery-point-picked', picked);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]') ||
+          document.querySelector('.conversation-veil')) return;
       if (event.ctrlKey || event.altKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
       const direction = moveKeys[event.code];
       const action = actionKeys[event.code];
@@ -266,8 +269,10 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
             <button type="button" onClick={() => selectPoint(false)}>Cancel</button>
           </div>
         )}
+      </ActionDock>
         {talking && instructor && (
-          <div className="archery-training person-speaking" role="region" aria-label="Training conversation">
+          <ConversationWindow label={instructor.name} onClose={() => setTalking(false)}>
+          <section className="activity-card"><div className="activity-body archery-training person-speaking" role="region" aria-label="Training conversation">
             {instructor.portraitId && (
               <Artwork sources={bindingCandidates(strangerFaceBinding(instructor.portraitId))} width={56} height={56} alt="" />
             )}
@@ -282,11 +287,11 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
               </select>
               {drill !== null && <Dialogue beats={drills[drill]!.beats} onDone={() => setDrill(null)} />}
             </div>
-          </div>
+          </div></section>
+          </ConversationWindow>
         )}
-      </ActionDock>
       {showParty && offersParty && view && (
-        <ExpeditionRoster {...expedition} view={view} onClose={closeParty} />
+        <ExpeditionRoster {...expedition} view={view} onClose={closeParty} onStartConversation={clearMovement} />
       )}
     </section>
   );

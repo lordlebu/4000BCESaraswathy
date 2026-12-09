@@ -1,3 +1,4 @@
+import { ConversationWindow } from './ConversationWindow';
 import { somaVigilResume } from '../content/somaVigilState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
@@ -27,6 +28,7 @@ import { SHELTER_LABEL } from './JournalPanel';
 import type { TileAction } from './TileActions';
 import type { Step } from '../content/making-chain';
 import { diaryCount } from '../content/discoveryChanges';
+const Conversation = lazy(() => import('./Conversation').then(({ Conversation }) => ({ default: Conversation })));
 const Ending = lazy(() => import('./Ending').then(module => ({default: module.Ending})));
 import { initialSurface, surfaceReducer } from './surface';
 import { readShowing, writeShowing, type ReadingSize } from './preferences';
@@ -1226,7 +1228,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     happens,
     dispatch,
     talkFor,
-    cardOpen,
+    cardOpen: cardOpen || Boolean(talkingTo),
     cardOpenRef,
     bumpedNamed,
     speakFirst,
@@ -2242,6 +2244,20 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
 
       {/* One surface, two layers: the notes are the floor, a place sits over them, and canon
           is a section inside the notes rather than a panel of its own. */}
+      {talkingTo && <ConversationWindow label="Conversation" onClose={() => dispatch({ type: 'stop-talking' })}>
+        <section className="activity-card"><div className="activity-body">
+          <Suspense fallback={<p role="status">Opening conversation…</p>}>
+            <Conversation key={talkingTo} npcId={talkingTo} flags={journeyFlags.current}
+              progress={progress} satchel={satchel} traits={travellerTraits} onListen={listen}
+              onClose={() => dispatch({ type: 'stop-talking' })} asks={asks}
+              somaInvitation={soma?.invitation} shareSomaNotes={soma?.shareNotes ? () => {
+                dispatch({ type: 'stop-talking' });
+                soma.shareNotes?.();
+              } : undefined} />
+          </Suspense>
+        </div></section>
+      </ConversationWindow>}
+
       <Here
         open={fieldDockOpen}
         activityStatus={soma?.campStatus}
@@ -2313,25 +2329,6 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             dispatch({ type: 'close-place' });
           }
         }}
-        conversation={
-          talkingTo
-            ? {
-                npcId: talkingTo,
-                flags: journeyFlags.current,
-                progress,
-                satchel,
-                traits: travellerTraits,
-                onListen: listen,
-                onClose: () => dispatch({ type: 'stop-talking' }),
-                somaInvitation: soma?.invitation,
-                shareSomaNotes: soma?.shareNotes ? () => {
-                  dispatch({ type: 'stop-talking' });
-                  soma.shareNotes?.();
-                } : undefined,
-                asks
-              }
-            : null
-        }
         canon={canon.lore && place ? <Suspense fallback={null}>
           <CanonPanel place={place} status={canon} />
         </Suspense> : null}

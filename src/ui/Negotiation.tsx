@@ -25,7 +25,7 @@ import { npc } from '../content/places';
 import { bindingCandidates } from './visualBinding';
 import { negotiationBinding } from './journeyArt';
 import { Artwork } from './Artwork';
-import { Modal } from './Modal';
+import { ConversationWindow } from './ConversationWindow';
 import { PersonPortrait } from './PersonPortrait';
 import { ProfileButton } from './Profile';
 
@@ -106,7 +106,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
   };
 
   return (
-    <Modal open label={`${ground.name}: talking it through`} onClose={onClose} veilClassName="diary-veil activity-veil">
+    <ConversationWindow label={`${ground.name}: talking it through`} onClose={onClose}>
       <section className="activity-card negotiation">
         <Artwork sources={pictures} className="activity-scene" aria-hidden="true" />
         <div className="activity-body">
@@ -174,6 +174,6 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
           </div>
         </div>
       </section>
-    </Modal>
+    </ConversationWindow>
   );
 }

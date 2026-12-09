@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { ConversationWindow } from './ConversationWindow';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import {
   EXPEDITION_DUTIES, EXPEDITION_TRAINEES, EXPEDITION_WALKERS,
@@ -19,6 +20,7 @@ export interface ExpeditionRosterProps {
   party: ExpeditionParty | undefined;
   updateParty: (change: ExpeditionChange, look?: NpcLook) => boolean;
   onClose: () => void;
+  onStartConversation?: () => void;
   prepareExpedition?: () => void;
 }
 
@@ -35,13 +37,20 @@ function MemberFace({ actor }: { actor: ActorView }) {
   }} />;
 }
 
-export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prepareExpedition }: ExpeditionRosterProps) {
+export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prepareExpedition, onStartConversation }: ExpeditionRosterProps) {
   const people = useMemo(() => rangePeople(seed), [seed]);
   const [contactId, setContactId] = useState<ExpeditionMemberId | null>(null);
   const [choicesVisible, setChoicesVisible] = useState(false);
   const [recipient, setRecipient] = useState<ExpeditionRecipient | null>(null);
   const [reply, setReply] = useState('');
-  const closeButton = useRef<HTMLButtonElement>(null);
+  const roster = useRef<HTMLElement>(null);
+  const lastContact = useRef<ExpeditionMemberId | null>(null);
+  useEffect(() => {
+    if (!contactId && lastContact.current) {
+      roster.current?.querySelector<HTMLButtonElement>(`[data-contact="${lastContact.current}"]`)?.focus();
+    }
+    lastContact.current = contactId;
+  }, [contactId]);
   const actors = new Map(view.actors.map(actor => [actor.id, actor]));
   const walkers = EXPEDITION_WALKERS.flatMap(id => {
     const actor = actors.get(id);
@@ -64,38 +73,78 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
   const trainee = trainees.find(({ id }) => id === contactId);
 
   const openConversation = (id: ExpeditionMemberId) => {
+    onStartConversation?.();
     setChoicesVisible(false);
     setReply('');
     setContactId(id);
   };
-  const closeConversation = () => {
-    setContactId(null);
-    closeButton.current?.focus();
-  };
+  const closeConversation = () => setContactId(null);
 
   return (
-    <section className="expedition-roster" aria-labelledby="expedition-heading" onKeyDown={event => {
-      if (event.key !== 'Escape') return;
+    <section ref={roster} className="expedition-roster" aria-labelledby="expedition-heading" onKeyDown={event => {
+      if (event.key !== 'Escape' || contact) return;
       event.preventDefault();
       event.stopPropagation();
-      if (contact) closeConversation();
-      else onClose();
+      onClose();
     }}>
       <header className="archery-actions expedition-heading">
         <h2 id="expedition-heading">Expedition party</h2>
-        <button ref={closeButton} type="button" onClick={onClose} autoFocus>Close party</button>
+        <button type="button" onClick={onClose} autoFocus>Close party</button>
       </header>
       {!party ? (
         <>
           <p>Assemble with Varuna and Mithra. Two Harappa trainees are available to invite.</p>
           <button type="button" onClick={() => updateParty({ type: 'form' })}>Form expedition party</button>
         </>
-      ) : contact ? (
+      ) : (
         <>
+          <ul className="expedition-members" aria-label="Party members">
+            {members.map(({ id, actor, duty }) => (
+              <li key={id} className="expedition-member" aria-label={actor.name}>
+                <MemberFace actor={actor} />
+                <div>
+                  <button type="button" data-contact={id} aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
+                  <p>{EXPEDITION_DUTIES[duty]} · {actor.id === view.controlledId ? 'In control' : actor.status}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="archery-actions" role="group" aria-label="Expedition orders">
+            <select aria-label="Order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
+              onChange={event => {
+                const actorId = event.currentTarget.value;
+                setRecipient(actorId === 'all' ? { type: 'all' } : actorId ? { type: 'individual', actorId } : null);
+              }}>
+              <option value="">Choose recipient</option>
+              <option value="all">All companions</option>
+              {companions.map(({ id, actor }) => <option key={id} value={actor.id}>{actor.name}</option>)}
+            </select>
+            <select aria-label="Expedition position order" value="" disabled={!recipient} onChange={event => {
+              const next = positionOrders.find(([order]) => order === event.currentTarget.value);
+              if (next && recipient) EventBus.emitEvent('archery-command', { type: 'expedition-order', order: next[0], recipient });
+            }}>
+              <option value="">Position order</option>
+              {positionOrders.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </div>
+          {prepareExpedition && <button type="button" onClick={prepareExpedition}>Prepare expedition</button>}
+          {trainees.some(({ duty }) => !duty) && (
+            <div className="archery-actions" role="group" aria-label="Available to invite">
+              <span>Available to invite</span>
+              {trainees.filter(({ duty }) => !duty).map(({ id, actor }) => (
+                <button key={id} type="button" data-contact={id} aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {contact && (
+        <ConversationWindow label={contact.actor.name} onClose={closeConversation}>
+          <section className="activity-card"><div className="activity-body">
           <div className="expedition-member">
             <MemberFace actor={contact.actor} />
             <strong>{contact.actor.name}</strong>
-            <button type="button" onClick={closeConversation} autoFocus>Back to roster</button>
+            <button type="button" onClick={closeConversation}>Back to roster</button>
           </div>
           <Dialogue key={contact.id} beats={[
             contact.duty ? 'What shall I do for the expedition?' : 'I have time between rounds. Did you want a hand with the expedition?'
@@ -130,48 +179,8 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
               ))}
             </div>
           )}
-        </>
-      ) : (
-        <>
-          <ul className="expedition-members" aria-label="Party members">
-            {members.map(({ id, actor, duty }) => (
-              <li key={id} className="expedition-member" aria-label={actor.name}>
-                <MemberFace actor={actor} />
-                <div>
-                  <button type="button" aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
-                  <p>{EXPEDITION_DUTIES[duty]} · {actor.id === view.controlledId ? 'In control' : actor.status}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="archery-actions" role="group" aria-label="Expedition orders">
-            <select aria-label="Order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
-              onChange={event => {
-                const actorId = event.currentTarget.value;
-                setRecipient(actorId === 'all' ? { type: 'all' } : actorId ? { type: 'individual', actorId } : null);
-              }}>
-              <option value="">Choose recipient</option>
-              <option value="all">All companions</option>
-              {companions.map(({ id, actor }) => <option key={id} value={actor.id}>{actor.name}</option>)}
-            </select>
-            <select aria-label="Expedition position order" value="" disabled={!recipient} onChange={event => {
-              const next = positionOrders.find(([order]) => order === event.currentTarget.value);
-              if (next && recipient) EventBus.emitEvent('archery-command', { type: 'expedition-order', order: next[0], recipient });
-            }}>
-              <option value="">Position order</option>
-              {positionOrders.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </div>
-          {prepareExpedition && <button type="button" onClick={prepareExpedition}>Prepare expedition</button>}
-          {trainees.some(({ duty }) => !duty) && (
-            <div className="archery-actions" role="group" aria-label="Available to invite">
-              <span>Available to invite</span>
-              {trainees.filter(({ duty }) => !duty).map(({ id, actor }) => (
-                <button key={id} type="button" aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
-              ))}
-            </div>
-          )}
-        </>
+          </div></section>
+        </ConversationWindow>
       )}
       {reply && <p role="status">{reply}</p>}
     </section>

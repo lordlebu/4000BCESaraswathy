@@ -1728,7 +1728,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private keyboardOwnedByUi(): boolean {
-    return this.editingField() || Boolean(document.activeElement?.closest('[aria-modal="true"]'));
+    // A choice can remove the focused button while its modal is still open.
+    return this.editingField() || Boolean(document.getElementById('root')?.inert ||
+      document.activeElement?.closest('[aria-modal="true"]'));
   }
 
   private bindInput(): void {

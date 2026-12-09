@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ambientTopics } from '../content/npcDialogue';
 import type { RailPassenger } from '../content/railJourneyState';
 import { EventCardBody } from './EventCard';
-import { Modal } from './Modal';
+import { ConversationWindow } from './ConversationWindow';
 
 export function RailPassengerConversation({ passenger, destination, day, onClose, children }: {
   passenger: RailPassenger;
@@ -18,7 +18,7 @@ export function RailPassengerConversation({ passenger, destination, day, onClose
   }, day, {}, { id: 'rail-destination', text: `Your fellow traveller is bound for ${destination}.` })
     .map(topic => ({ ...topic, label: topic.id === 'news' ? 'Ask about their destination'
       : topic.id === 'work' ? 'Ask about travelling light' : topic.label }));
-  return <Modal open label={title} onClose={onClose} veilClassName="diary-veil activity-veil">
+  return <ConversationWindow label={title} onClose={onClose}>
     <EventCardBody
       event={{
         id: 'rail-passenger-talk', subjectId: passenger.id, title, occasion: 'road', prose: '',
@@ -31,5 +31,5 @@ export function RailPassengerConversation({ passenger, destination, day, onClose
         <button type="button" className="activity-choice" onClick={onClose}>Back</button>
       </div>}
     />
-  </Modal>;
+  </ConversationWindow>;
 }

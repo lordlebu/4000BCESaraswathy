@@ -81,7 +81,7 @@ test('the second thing arrives only when asked for', async ({ page }) => {
   // And the first is still there -- half these lines are the only place a word is explained.
   await expect(beats.first()).toBeVisible();
   const firstBeat = await beats.first().textContent();
-  await openRecords(page);
+  await page.getByRole('button', { name: /open profile/ }).click();
   await page.keyboard.press('Escape');
   await expect(beats).toHaveCount(2);
   await expect(beats.first()).toHaveText(firstBeat!);
@@ -127,6 +127,11 @@ test.describe('touch portrait', () => {
     await page.goto('/?seed=road-company&map=field_map_lothal&hour=12&at=poi_lothal_camp&door=open&title=skip&events=off&firsts=off');
     const talk = page.getByRole('button', { name: 'Talk', exact: true });
     await expect(talk).toBeVisible({ timeout: 25_000 });
+    const framing = () => page.evaluate(() => {
+      const { x, y, cell } = (window as unknown as { __walker: () => { x: number; y: number; cell: number } }).__walker();
+      return { x, y, cell, height: document.querySelector('.field-dock')?.getAttribute('data-height') };
+    });
+    const before = await framing();
     await talk.tap();
     const speakers = page.getByRole('dialog', { name: 'Who is here' });
     if (await speakers.isVisible()) await speakers.getByRole('button', { name: /Uma/ }).tap();
@@ -145,20 +150,18 @@ test.describe('touch portrait', () => {
       await expect(nav.nth(index).locator('.control-label')).toBeVisible();
     }
 
-    const disclosure = page.getByRole('button', { name: 'Field actions' });
-    const rail = page.locator('.conversation-field-list .tile-actions-rail');
-    await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
-    await expect(rail).toBeHidden();
-    await disclosure.focus();
-    await page.keyboard.press('Enter');
-    await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-    await expect(rail.getByRole('button', { name: 'Enter Archery Ground' })).toBeInViewport();
-    await expect(rail.getByRole('button', { name: 'Take what is here' }))
+    const dialog = page.getByRole('dialog', { name: 'Conversation' });
+    await expect(dialog.locator('.dialogue-beat')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Enter Archery Ground' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enter Archery Ground' })).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Equal');
+    expect(await framing()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(await framing()).toEqual(before);
+    await expect(page.getByRole('button', { name: 'Take what is here' }))
       .toHaveAccessibleDescription('Nothing on this ground to take.');
-    await disclosure.tap();
-    await expect(rail).toBeHidden();
-    await expect(beat).toBeVisible();
-    await page.getByRole('button', { name: 'Back', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Enter Archery Ground' })).toBeVisible();
   });
 });

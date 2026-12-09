@@ -227,7 +227,7 @@ test('Harappa expedition forms, rehearses, restores duties and dismisses a train
   const portrait = await member.locator('img').getAttribute('src');
   await expect.poll(() => member.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await talk.click();
-  await roster.getByRole('combobox', { name: 'Assign duty' }).selectOption('supplies');
+  await page.getByRole('dialog', { name: trainee, exact: true }).getByRole('combobox', { name: 'Assign duty' }).selectOption('supplies');
   await button(page, 'Back to roster').click();
   await expect(member).toContainText('Supply handling');
 
