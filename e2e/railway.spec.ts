@@ -45,13 +45,14 @@ async function walkToDoor(platform: Locator, id: string, touch = false) {
 async function walkCoach(coach: Locator, targetX: number, targetY: number, touch = false) {
   const canvas = coach.locator('canvas');
   const marker = targetX === 30 || targetX === 3 ? 'Gangway' : targetX === 16 && targetY === 11 ? 'Coach door' : '';
-  if (marker && await coach.getByRole('button', { name: marker }).count()) {
-    await coach.getByRole('button', { name: marker }).click();
-    await expect(coach).toHaveAttribute('data-at', `${targetX},${targetY}`, { timeout: 12_000 });
-    return;
-  }
   for (let step = 0; step < 8; step++) {
     await expect(coach).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
+    const door = coach.getByRole('button', { name: marker, exact: true });
+    if (marker && await door.isVisible()) {
+      await door.click();
+      await expect(coach).toHaveAttribute('data-at', `${targetX},${targetY}`, { timeout: 12_000 });
+      return;
+    }
     const bounds = await canvas.boundingBox();
     const left = Number(await coach.getAttribute('data-view-left'));
     expect(bounds).not.toBeNull();
@@ -60,10 +61,12 @@ async function walkCoach(coach: Locator, targetX: number, targetY: number, touch
     const farEdge = Math.floor((left + bounds!.width / zoom - 8) / 8);
     const nearEdge = Math.ceil((left + 8) / 8);
     const x = Math.max(nearEdge, Math.min(farEdge, targetX));
-    const position = { x: (x * 8 + 4 - left) * zoom, y: (targetY * 8 + 4 - top) * zoom };
+    // The boarding steps are a spur off the aisle, so approach along the aisle while cropped.
+    const y = marker === 'Coach door' && x !== targetX ? 7 : targetY;
+    const position = { x: (x * 8 + 4 - left) * zoom, y: (y * 8 + 4 - top) * zoom };
     if (touch) await canvas.tap({ position });
     else await canvas.click({ position });
-    await expect(coach).toHaveAttribute('data-at', `${x},${targetY}`, { timeout: 12_000 });
+    await expect(coach).toHaveAttribute('data-at', `${x},${y}`, { timeout: 12_000 });
     if (x === targetX) return;
   }
   throw new Error(`The coach camera did not bring ${targetX},${targetY} into reach.`);
@@ -126,7 +129,7 @@ test('a new journey can enter the passenger station without replacing the local 
   const scene = station.getByRole('application', { name: 'The Rail-Head platform and approach' });
   await expect(scene).toHaveAttribute('data-at', '17,29', { timeout: 25_000 });
   const mapBounds = await scene.boundingBox();
-  const controls = await station.locator('#rail-platform-controls').boundingBox();
+  const controls = await station.getByRole('region', { name: 'Station', exact: true }).boundingBox();
   expect(controls!.y).toBeGreaterThanOrEqual(mapBounds!.y + mapBounds!.height);
   await scene.focus();
   await page.keyboard.down('ArrowUp');
@@ -136,7 +139,10 @@ test('a new journey can enter the passenger station without replacing the local 
     await page.keyboard.up('ArrowUp');
   }
   await walkToDoor(scene, railHead);
-  await expect(station.getByRole('region', { name: 'Departures' })).toContainText('at 06:00');
+  await station.getByRole('button', { name: 'Departures', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Station information' });
+  await expect(menu.getByRole('region', { name: 'Departures' })).toContainText('at 06:00');
+  await menu.getByRole('button', { name: 'Close', exact: true }).click();
   await station.getByRole('button', { name: 'View train exterior' }).click();
   await expect(station.getByRole('img', { name: 'Charcoal-fired locomotive coupled to two teak passenger coaches' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('rail-head-station.png') });
@@ -354,7 +360,22 @@ for (const touch of [false, true]) {
       const seed = touch ? 'rail-passenger-touch' : 'rail-passenger-desktop';
       const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
       const button = (name: string) => page.getByRole('button', { name, exact: true });
-      const platformDoor = button('Step onto platform');
+      const platformDoor = button('Platform');
+      const journeyMenu = page.getByRole('dialog', { name: 'Journey' });
+      const nearby = async (full: string, short?: string) => {
+        if (short && await button(short).isVisible()) return button(short).click();
+        await button('Journey').click();
+        await journeyMenu.getByRole('button', { name: full, exact: true }).click();
+      };
+      const expectDoorAnchor = async (owner: Locator, marker: string, x: number, y: number) => {
+        const anchor = owner.locator(`[data-door-label="${marker}"]`);
+        await expect(anchor.getByRole('button')).toBeVisible();
+        await expect.poll(() => anchor.evaluate((node: HTMLElement, point) => {
+          const { viewLeft, viewTop, zoom } = node.closest<HTMLElement>('[data-cutaway]')!.dataset;
+          return Math.max(Math.abs(node.offsetLeft - (point.x - Number(viewLeft)) * Number(zoom)),
+            Math.abs(node.offsetTop - (point.y - Number(viewTop)) * Number(zoom)));
+        }, { x, y })).toBeLessThanOrEqual(1);
+      };
       await seedJourney(page, seed, { characterId: 'guyuk', diaryEvents: [], satchel: { item_water_skin: 1 },
         ...(touch && {
           expeditionParty: { duties: { varuna: 'leadership', mithra: 'scouting' },
@@ -367,7 +388,9 @@ for (const touch of [false, true]) {
       await button('Enter passenger station').click({ timeout: 25_000 });
       const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
       await expect(platform).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
-      const departures = page.getByRole('region', { name: 'Departures' });
+      await button('Departures').click();
+      const stationMenu = page.getByRole('dialog', { name: 'Station information' });
+      const departures = stationMenu.getByRole('region', { name: 'Departures' });
       await expect(departures).toContainText(touch ? 'Departs today at 06:00' : 'Departs tomorrow at 06:00');
       await departures.getByText('Itinerary', { exact: true }).click();
       const departureDay = touch ? 'today' : 'tomorrow';
@@ -376,23 +399,30 @@ for (const touch of [false, true]) {
         `Depart The Rail-Head · ${departureDay} 06:00`, `Arrive Plateau Station · ${plateauDay} 06:00`,
         `Depart Plateau Station · ${plateauDay} 08:00`, `Arrive Meru Foothills Station · ${touch ? 'the day after tomorrow' : 'in 3 days'} 06:00`
       ]);
-      await departures.getByText('Itinerary', { exact: true }).click();
+      await stationMenu.getByRole('button', { name: 'Close', exact: true }).click();
       const board = button('Wait and board next train to Meru Foothills Station');
       await expect(board).toBeDisabled();
-      if (touch) await walkToDoor(platform, railHead, true);
-      else await button('Walk to coach door').click();
+      await walkToDoor(platform, railHead, touch);
       const manualStarted = Date.now();
       await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
+      await expect(coach).toHaveAttribute('data-cutaway', 'meru-coach-a');
       await expectCoachPainted(coach);
+      await expect(coach).toHaveAttribute('data-zoom', '3');
+      const initialView = Number(await coach.getAttribute('data-view-left'));
       const sceneBounds = await coach.locator('canvas').boundingBox();
-      const markerBounds = await coach.getByRole('button', { name: 'Gangway' }).boundingBox();
-      expect(markerBounds!.y).toBeGreaterThanOrEqual(sceneBounds!.y + sceneBounds!.height - 1);
+      await expectDoorAnchor(coach, 'platform', 128, 109);
+      if (touch) await expect(coach.getByRole('button', { name: 'Gangway' })).toHaveCount(0);
+      else await expectDoorAnchor(coach, 'gangway', 244, 60);
+      expect(touch ? sceneBounds!.width < 264 * 3 : sceneBounds!.width > 264 * 3).toBe(true);
       if (touch) {
-        await page.getByText('Walking controls', { exact: true }).click();
-        await expect(page.locator('#rail-coach-controls .rail-keyboard-hint')).toBeHidden();
-        await page.getByText('Walking controls', { exact: true }).click();
+        await button('Journey').click();
+        await journeyMenu.getByText('Walking controls', { exact: true }).click();
+        await expect(journeyMenu.locator('.rail-keyboard-hint')).toBeHidden();
+        await journeyMenu.getByText('Coach assignments', { exact: true }).click();
+        await expect(journeyMenu.getByText(/Varuna · Coach A · Leadership/)).toBeVisible();
+        await journeyMenu.getByRole('button', { name: 'Close', exact: true }).click();
       }
       const boarded = await saved();
       const seatedIds = (coachId: string) => boarded.railJourney.manifest
@@ -409,57 +439,94 @@ for (const touch of [false, true]) {
         await expect(coach).not.toHaveAttribute('data-walking-passenger', /\d+/);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
       }
-      await page.screenshot({ path: info.outputPath('public-carriage.png') });
+      if (!touch) await page.screenshot({ path: info.outputPath('public-carriage.png') });
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
       await walkCoach(coach, 10, 9, touch);
-      await button('Sit on bench').click();
+      await button('Sit').click();
       const capture = async (view: string) => info.attach(`${view}-${touch ? 'portrait' : 'desktop'}`, {
         body: await page.screenshot(), contentType: 'image/png'
       });
       await capture('coach-a-seated');
-      await button('Rest here').click();
+      const seatedViewport = await coach.locator('canvas').boundingBox();
+      await nearby('Rest here');
       await expect(page.getByText('You rest on the bench as the journey continues.')).toBeVisible();
-      await button('Stand up').click();
+      expect((await coach.locator('canvas').boundingBox())!.height).toBe(seatedViewport!.height);
+      await button('Stand').click();
       await walkCoach(coach, 30, 7, touch);
-      await button('Enter Coach B').click();
-      await page.reload();
+      if (touch) expect(Number(await coach.getAttribute('data-view-left'))).toBeGreaterThan(initialView);
+      await expectDoorAnchor(coach, 'gangway', 244, 60);
+      await button('Coach B').click();
       const b = page.getByRole('application', { name: 'Coach B interior' });
+      await expect(b).toHaveAttribute('data-cutaway', 'meru-coach-b');
+      if (touch) await page.screenshot({ path: info.outputPath('public-carriage.png') });
+      await page.reload();
       await expect(b).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await expectCoachPainted(b);
       await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));
       await walkCoach(b, 9, 8, touch);
-      await button('Sit at dining table').click();
+      await button('Sit').click();
       if (touch) {
-        const dock = page.locator('.rail-context');
+        const dock = page.getByRole('region', { name: 'Coach B', exact: true });
         expect(await dock.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-        for (const control of [button('Check personal provisions'), dock.getByText('Coach assignments', { exact: true })]) {
-          await expect(control).toBeInViewport({ ratio: 1 });
-          const bounds = await control.boundingBox();
-          expect(Math.min(bounds!.width, bounds!.height)).toBeGreaterThanOrEqual(48);
+        expect(await dock.getByRole('button').evaluateAll(buttons =>
+          new Set(buttons.map(item => (item as HTMLElement).offsetTop)).size)).toBe(1);
+        for (const button of await dock.getByRole('button').all()) {
+          await expect(button).toBeInViewport({ ratio: 1 });
+          expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         }
       }
       await capture('coach-b-seated');
-      await button('Check personal provisions').click();
+      await nearby('Check personal provisions');
       await expect(page.getByText('Water skin × 1')).toBeVisible();
-      await button('Look through window').click();
-      await button('Speak to fellow traveller').click();
+      await nearby('Look through window');
+      await nearby('Speak to fellow traveller', 'Talk');
       await button('Ask about their destination').click();
-      await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      const conversation = page.getByRole('dialog', { name: 'Fellow traveller' });
+      await expect(conversation.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      await conversation.getByRole('button', { name: 'Back', exact: true }).click();
       expect((await saved()).satchel).toEqual(boarded.satchel);
       expect((await saved()).travelled).toBe(boarded.travelled);
       await walkCoach(b, 3, 8, touch);
-      await expect(button('Stand up')).toHaveCount(0);
-      await button('Speak to fellow traveller').click();
+      await expect(button('Stand')).toHaveCount(0);
+      await nearby('Speak to fellow traveller', 'Talk');
       await button('Ask about their destination').click();
-      await expect(page.getByText(/Your fellow traveller is bound for/)).toBeVisible();
-      await button('Enter Coach A').click();
+      await expect(conversation.getByText(/Your fellow traveller is bound for/)).toBeVisible();
+      await capture('passenger-conversation');
+      await conversation.getByRole('button', { name: 'Back', exact: true }).click();
+      await button('Coach A').click();
       await expect(coach).toHaveAttribute('data-settled', 'true');
       const coachCell = await coach.getAttribute('data-at');
       await expect(page.getByText(/Your fellow traveller is bound for/)).toHaveCount(0);
-      await expect(button('Stand up')).toHaveCount(0);
-      await button('View train exterior').click();
+      await expect(button('Stand')).toHaveCount(0);
+      if (!touch) {
+        await page.evaluate(async () => {
+          const now = performance.now.bind(performance);
+          performance.now = () => now() + 2 * 60 * 60 * 1000;
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        });
+        const coachPixels = (window: boolean) => coach.locator('canvas').evaluate((canvas: HTMLCanvasElement, window) => {
+          const { viewLeft, viewTop, zoom } = canvas.closest<HTMLElement>('[data-cutaway]')!.dataset;
+          const x = window ? Math.round((89 - Number(viewLeft)) * Number(zoom)) : 12;
+          const y = Math.round(((window ? 10 : 146) - Number(viewTop)) * Number(zoom));
+          return Array.from(canvas.getContext('2d')!.getImageData(x, y, window ? 18 : 80, 4).data);
+        }, window);
+        const [track, view] = await Promise.all([coachPixels(false), coachPixels(true)]);
+        await expect.poll(() => coachPixels(false)).not.toEqual(track);
+        await expect.poll(() => coachPixels(true)).not.toEqual(view);
+        expect((await saved()).travelled).toBe(boarded.travelled);
+        expect((await saved()).railJourney.checkpoint).toBe(boarded.railJourney.checkpoint);
+      }
+      await button('View exterior').click();
       await expect(page.getByRole('application')).toHaveCount(0);
-      await expect.poll(() => page.locator('.rail-exterior-animation').getAttribute('height')).toBe('190');
+      const exterior = page.locator('.rail-exterior-animation');
+      await expect.poll(() => exterior.getAttribute('height')).toBe('190');
+      if (!touch) {
+        const railPixels = () => exterior.evaluate((canvas: HTMLCanvasElement) => {
+          return Array.from(canvas.getContext('2d')!.getImageData(12, 181, 80, 4).data);
+        });
+        const track = await railPixels();
+        await expect.poll(railPixels).not.toEqual(track);
+      }
       await capture('moving-exterior');
       expect((await saved()).travelled).toBe(boarded.travelled);
       if (touch) await page.setViewportSize({ width: 320, height: 390 });
@@ -470,12 +537,16 @@ for (const touch of [false, true]) {
         await page.setViewportSize({ width: 390, height: 844 });
         await expectCoachPainted(coach);
       }
-      if (touch) await page.emulateMedia({ reducedMotion: 'reduce' });
-      await button(touch ? 'Sleep until next station' : 'Wait until next station').click();
+      if (touch) {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await button('Journey').click();
+      }
+      await button(touch ? 'Sleep until next station' : 'Wait').click();
       const skipScene = button('Skip travel scene');
       if (touch) await expect(skipScene).toHaveCount(0);
       else {
         await expect(skipScene).toBeVisible();
+        await expect(page.locator('[data-cutaway="meru-coach-a"] canvas')).toBeVisible();
         await expect(platformDoor).toHaveCount(0);
         await expect(page.getByText(/stepped off at Narmada/)).toHaveCount(0);
         expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
@@ -490,12 +561,13 @@ for (const touch of [false, true]) {
       expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
       if (!touch) {
         await button('Reboard train').click();
-        await button('Depart Plateau Station (+2h)').click();
+        await button('Depart').click();
         await expect(page.getByRole('status').filter({ hasText: 'boarded at Narmada' })).toBeVisible();
         expect((await saved()).travelled).toBe(boarded.travelled + 26 * hour);
         expect((await saved()).railJourney.manifest.filter((p: { role: string }) => p.role === 'vendor'))
           .toMatchObject([{ coachId: 'meru-coach-b', place: 11 }]);
         await page.reload();
+        await button('Journey').click({ timeout: 25_000 });
         await button('Sleep until next station').click({ timeout: 25_000 });
         await expect(skipScene).toBeVisible();
         await page.reload();
@@ -540,6 +612,7 @@ for (const touch of [false, true]) {
       expect(reverse.railJourney.direction).toBe('returning');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const expressStarted = Date.now();
+      await button('Journey').click();
       await page.getByText('Express travel', { exact: true }).click();
       await button(`Skip remaining journey to The Rail-Head (+${touch ? 24 : 48}h)`).click();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
@@ -605,6 +678,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   }, { key: journeyStorageKey(seed), foothills });
   await page.goto(`?seed=${seed}&door=open&title=skip&events=off&firsts=off`);
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
+  await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
   await button('Skip remaining journey to Meru Foothills Station (+48h)').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('meru-landing-save') ?? 'null')))
@@ -625,7 +699,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await page.route(url => /\/foothills(?:-[\w-]+)?\.webp$/.test(url.pathname) && !url.searchParams.has('import'),
     async route => { await groundReady; await route.continue(); }, { times: 1 });
   await station.click();
-  const walkToCoach = button('Walk to coach door');
+  const walkToCoach = button('Coach door');
   try {
     await expect(walkToCoach).toBeDisabled();
   } finally {
@@ -637,6 +711,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0, expeditionId: 'meru-soma' });
   await page.reload();
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
+  await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
   await button('Skip remaining journey to The Rail-Head (+48h)').click();
   await expect(station).toBeVisible({ timeout: 25_000 });

@@ -1877,6 +1877,13 @@ button.ghost:hover:not(:disabled) {
 }
 
 /* Denser as it fills. An empty diary is mostly paper; a full one crowds up. */
+.menu-sheet {
+  width: min(100%, 34rem);
+  max-height: min(75dvh, 37rem);
+  overflow: auto;
+}
+.menu-sheet :is(summary, button) { min-height: 44px; }
+.menu-sheet summary { cursor: pointer; align-content: center; }
 .diary-sparse { line-height: 1.85; }
 .diary-filling { line-height: 1.7; }
 .diary-dense { line-height: 1.55; }

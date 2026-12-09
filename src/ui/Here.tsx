@@ -34,7 +34,8 @@ import { PlacePanel, type PlacePanelProps } from './PlacePanel';
 import { SkyDial } from './SkyDial';
 import { StandingRow, type StandingRowProps } from './StandingRow';
 import { PinnedRecipe, type PinnedRecipeProps } from './PinnedRecipe';
-import { TileActions, type TileAction } from './TileActions';
+import type { TileAction } from './TileActions';
+import { ActionDock } from './ActionDock';
 import type { DockHeight } from './surface';
 
 /**
@@ -147,15 +148,8 @@ export function Here({
   const reading = place.poiId !== null;
 
   return (
-    <section
-      className="dock"
-      data-height={height}
-      // Which of the three has the slot, stated on the element. The stylesheet needs it -- a
-      // conversation is sized to its content where the other two are not -- and it is a better
-      // thing for a test to read than the presence of a child.
-      data-occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'}
-      aria-label="Here"
-    >
+    <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'}
+      actions={actions}>
       {/* The grip row: a handle in the middle and the hour at the end.
           A grip, and a real control. The dock can be opened and shut by dragging on a touch screen,
           but a drag is not discoverable and is not available to a keyboard -- so the same thing is
@@ -220,14 +214,6 @@ export function Here({
         )
       ) : null}
 
-      {/* **Every action, at every height, pinned below whatever is showing.**
-          Splitting this -- the verbs you can use in the rail, the ones you cannot in the part that
-          scrolls -- was tried and reverted, because at peek it hid the blocked rows entirely and
-          `TileActions` is emphatic that they are listed *at all times*: a greyed row reading "there
-          is daylight left" is how a player learns that resting is a thing and that night is when it
-          happens. What the height changes is the *reason*, which is a sentence and waits for the
-          room to be a sentence in. */}
-      <TileActions actions={actions} variant="rail" />
-    </section>
+    </ActionDock>
   );
 }

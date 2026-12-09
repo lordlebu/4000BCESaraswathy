@@ -100,62 +100,107 @@
   @keyframes rail-platform-step { from { opacity: 0; transform: translateX(-8px); } }
 }
 
-/* The ordinary railway is a playfield between two parchment controls. Review retains
-   its fixed test camera. The surface never exceeds the enlarged native plate. */
+/* Keep scenery and the walkable scene in one stage. The camera keeps its native zoom. */
 .rail-stage { display: grid; place-items: center; min-height: 0; min-width: 0; }
 .rail-full.diary {
   position: fixed; inset: 0; width: 100%; height: 100dvh; max-height: 100dvh;
-  border-radius: 0; box-sizing: border-box; overflow: hidden; gap: .25rem;
+  border-radius: 0; box-sizing: border-box; overflow: auto; gap: 0;
+  background: #353731;
   padding: max(.4rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right))
     max(.4rem, env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
 }
 .rail-full > * { position: relative; }
 .rail-full h1, .rail-full h2 { font-size: clamp(1.05rem, 2vw, 1.45rem); }
-.rail-full .rail-hud { justify-content: space-between; }
+.rail-full .rail-hud {
+  justify-content: space-between;
+  flex: 0 0 auto;
+  color: var(--ink);
+  background: var(--paper);
+  padding: .25rem .65rem;
+}
+.rail-full .rail-stage { position: relative; isolation: isolate; overflow: hidden; }
+.rail-surroundings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  z-index: -1;
+  pointer-events: none;
+}
+.rail-stage > .rail-exterior-animation { position: relative; }
 .rail-full .rail-coach-review { display: contents; }
-.rail-full .rail-stage, .rail-full .rail-montage { flex: 1 1 0; min-height: 0; }
+.rail-full .rail-stage, .rail-full .rail-montage { flex: 1 1 0; min-height: 176px; }
 .rail-full .rail-platform {
   height: min(100%, 861px); width: min(100%, 864px); aspect-ratio: auto;
   background: transparent;
 }
 .rail-full .rail-platform.rail-coach-surface { height: min(100%, 496px); width: min(100%, 1056px); }
+.rail-full .rail-platform.rail-cutaway-surface { height: 100%; width: 100%; }
+.rail-full .rail-cutaway-surface .rail-surface { bottom: 0; }
 .rail-full :is(.rail-stage,.rail-montage) { display:flex; align-items:center; justify-content:center; }
 .rail-full .rail-exterior-animation { width:100%; height:100%; object-fit:contain; }
-.rail-full .rail-context,.rail-travel,.rail-station-dock {
-  display:flex; flex-wrap:wrap; gap:.3rem .55rem; align-items:center;
+.rail-full .offer { min-height: 44px; padding: .3rem .6rem; }
+.dock.rail-dock[data-height='peek'] {
+  position: relative;
+  inset: auto;
+  height: auto;
+  max-height: 26dvh;
+  flex: 0 0 auto;
+  overflow: auto;
 }
-.rail-full .rail-context,.rail-full .rail-station-dock { flex-shrink:1; overflow:auto; max-height:27dvh; }
-.rail-full .rail-context { border-top:1px solid var(--edge); }
-.rail-full .rail-coach-actions { display:contents; }
-.rail-full .offer,.rail-full summary { min-width:48px; min-height:48px; padding:.35rem .6rem; }
-.rail-full summary { cursor:pointer; align-content:center; }
-.rail-full details[open] { max-height:32dvh; overflow:auto; }
-.rail-full .rail-help,.rail-full .rail-context > details:last-child { order:1; }
-.rail-full .rail-travel { border-top:1px solid var(--edge); }
-.rail-full .rail-travel .offer { flex:1 1 auto; }
+.rail-dock .tile-actions { padding: .35rem .55rem; row-gap: .25rem; }
+.dock.rail-cabin-dock[data-height='peek'] { max-height: none; overflow: visible; }
+.rail-cabin-dock .tile-action-list { column-gap: .3rem; }
+.dock.rail-cabin-dock .tile-actions-rail .tile-action > button {
+  justify-content: center; min-width: 44px; padding-inline: clamp(.4rem, 2vw, .8rem);
+  font-size: clamp(.82rem, 3.6vw, 1rem); white-space: nowrap;
+}
+.rail-dock .tile-action-mark:empty { display: none; }
+.rail-dock-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .7rem;
+  padding: .4rem .65rem .2rem;
+}
+.rail-dock-note p { margin: 0; }
+.rail-cabin-dock .rail-dock-note {
+  position: absolute; inset: auto .55rem calc(100% + .3rem) auto;
+  max-width: calc(100% - 1.1rem); padding: .3rem .55rem;
+  color: var(--ink); background: var(--paper); border-radius: .35rem; pointer-events: none;
+}
+.rail-walking-help {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.menu-sheet .rail-departures { align-items: stretch; }
+.menu-sheet .rail-departure { border-top: 1px solid var(--edge); }
+.rail-turnover[role='status'] { color: var(--ink); background: var(--paper); padding-inline: .65rem; }
+.rail-full > p[role='status'] { color: var(--ink); background: var(--paper); padding: .4rem .65rem; }
 .rail-full .rail-surface { bottom:48px; }
 .rail-full .rail-markers {
   position:absolute; inset:auto 0 0; height:48px; display:flex; justify-content:space-between;
 }
 .rail-full .rail-marker { min-width:80px; height:48px; margin:0; background:var(--paper); }
+.rail-full .rail-cutaway-surface .rail-markers { inset: 0; height: auto; pointer-events: none; }
+.rail-door-label { position: absolute; left: var(--door-x); top: var(--door-y); }
+.rail-door-leader {
+  position: absolute; width: var(--leader-length); height: 2px;
+  background: var(--paper); box-shadow: 0 1px 2px #301b14;
+  transform: rotate(var(--leader-angle)); transform-origin: 0 50%;
+}
+.rail-full .rail-door-label .rail-marker {
+  position: absolute; left: var(--label-x); top: var(--label-y); transform: translate(-50%, -50%);
+  width: 98px; height: 44px; pointer-events: auto; white-space: nowrap;
+  box-shadow: 0 1px 4px #4e2c1c70;
+}
 @media (any-pointer:coarse) { .rail-keyboard-hint { display:none; } }
-.rail-full .rail-departure ol { margin:.25rem; }
-.rail-full .rail-station-dock .rail-exterior { width:min(100%,650px); }
 .rail-full .rail-sleep { animation: rail-lantern-fade 6s ease-in-out both; }
 @keyframes rail-lantern-fade { 0%,100% { filter:brightness(1); } 30%,70% { filter:brightness(.18); } }
 @media (prefers-reduced-motion: reduce) { .rail-full .rail-sleep {animation:none;} }
-@media (max-width:600px) {
-  .rail-full .rail-context,.rail-full .rail-travel {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch;
-  }
-  .rail-full .rail-context > p,.rail-full .rail-context > div:not(.rail-coach-actions),
-  .rail-full .rail-context > details[open],.rail-full .rail-travel > details[open] { grid-column:1 / -1; }
-  .rail-full .rail-context .offer,.rail-full .rail-travel .offer { white-space:normal; margin-top:0; }
-}
-.rail-stage > .rail-exterior { width:100%; }
-.rail-full .rail-context .rail-coach-actions > button:disabled { display:none; }
-
-.rail-full:has(.rail-coach-surface) { overflow-y:auto; }
-.rail-full:has(.rail-coach-surface) .rail-context { flex-shrink:0; }
-/* Reserve 48px for the marker row and keep a usable slice of the carriage above it. */
-.rail-full .rail-stage:has(.rail-coach-surface) { min-height:176px; }
+.rail-stage > .rail-exterior { width: min(100%, 878px); }
+.rail-review .dock.rail-dock[data-height='peek'] { max-height: none; }

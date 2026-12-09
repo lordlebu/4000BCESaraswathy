@@ -10,7 +10,7 @@ import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVI
 import { MERU_COACH_A, MERU_COACH_B, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { vehicles } from '../src/content/vehicles';
 import { restUntilMorning } from '../src/game/fatigue';
-import { regionBlend } from '../src/game/railExteriorScenery';
+import { railSceneryDistance, regionBlend } from '../src/game/railExteriorScenery';
 import { DAY_MS, hoursToPhase, phaseAt, railDepartureOrigin, stationClockMinutes } from '../src/game/dayNight';
 import { loadJourney, saveJourney } from '../src/save';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
@@ -19,7 +19,8 @@ import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
 import { railPartyCells, stationPixel, stationGround, stationLayout } from '../src/world/railStationLayout';
 import { nearbyCoachPlaces, passengerExitPath, passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
-import { railPreviewFrame, railPreviewJumps, railPreviewTimeline, readRailPreviewElapsed } from '../src/world/railPreview';
+import { RAIL_ARRIVAL_MS, railPreviewFrame, railPreviewJumps, railPreviewTimeline, railPublicArrival, railPublicRide,
+  readRailPreviewElapsed } from '../src/world/railPreview';
 
 const service = railwayService(MERU_RAIL_SERVICE, 2)!; // Legacy saves and the isolated review.
 const [aravali, narmada, meru] = service.stations;
@@ -206,6 +207,34 @@ describe('review-only railway animation', () => {
     expect(readRailPreviewElapsed(saved, runId, 1_000)).toBe(0);
   });
 });
+
+it.each([['outbound', aravali], ['returning', meru]] as const)(
+  'keeps %s scenery moving after a long ride and brakes to a stable arrival', (direction, origin) => {
+    const timeline = railPreviewTimeline(railTimetable(service, direction), service.stations.map(s => s.id), direction, origin.id)!;
+    const [leg, nextLeg] = timeline.legs;
+    const twoHours = 2 * 60 * 60 * 1000;
+    const ride = railPublicRide(timeline, leg!, twoHours, false);
+    const later = railPublicRide(timeline, leg!, twoHours + 2000, false);
+    expect(ride.frame.phase).toBe('Travelling');
+    expect(later.frame.route).toBe(ride.frame.route);
+    expect(later.frame.minute).toBe(ride.frame.minute);
+    const sign = timeline.direction;
+    expect(sign * (railSceneryDistance(later.frame) - railSceneryDistance(ride.frame))).toBeGreaterThan(50);
+    expect(railPublicRide(timeline, leg!, twoHours, true).frame)
+      .toEqual(railPublicRide(timeline, leg!, twoHours + 2000, true).frame);
+
+    const motion = { from: later.elapsed, to: leg!.end, position: later.frame.sceneryPosition, speed: later.speed };
+    const frame = (time: number) => railPublicArrival(timeline, motion, time);
+    expect(frame(0)).toEqual(later.frame);
+    const arrival = frame(RAIL_ARRIVAL_MS);
+    expect(arrival).toMatchObject({ phase: 'Station stop', station: narmada.id, route: 1 });
+    expect(frame(RAIL_ARRIVAL_MS + twoHours)).toEqual(arrival);
+    expect(sign * (frame(1000).sceneryPosition - frame(0).sceneryPosition))
+      .toBeGreaterThan(sign * (arrival.sceneryPosition - frame(RAIL_ARRIVAL_MS - 1000).sceneryPosition));
+    expect(sign * (arrival.sceneryPosition - frame(RAIL_ARRIVAL_MS - 1000).sceneryPosition)).toBeGreaterThan(0);
+    const restarted = railPublicRide(timeline, nextLeg!, 0, false, arrival.sceneryPosition);
+    expect(railSceneryDistance(restarted.frame)).toBe(railSceneryDistance(arrival));
+  });
 
 describe('parked coach interiors', () => {
   it('keeps twelve places per coach with clear aisles and a reachable vendor bay', () => {

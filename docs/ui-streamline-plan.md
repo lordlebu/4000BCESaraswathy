@@ -640,3 +640,11 @@ That the game's problem is not its writing, its art, its rules or its accessibil
 which are in good shape — but that **a player standing in the most interesting place in the game can
 see 17% of it through a window showing 29% of what it has to say.** Every stage above is in service
 of those two numbers, and stage 3 carries almost all of it.
+
+## Railway application
+
+The coach dock keeps one nearby action alongside Journey, the view toggle and Wait or Depart.
+The Journey sheet holds other nearby actions, the timetable, walking help and the party roster.
+Boarding, crossing between coaches and speaking to riders depend on where the player is standing.
+Door labels follow the camera projection of the steps and gangway. The same dock and sheet pattern
+can later support archery ranges and campsites.

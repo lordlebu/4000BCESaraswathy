@@ -2,23 +2,12 @@ import type Phaser from 'phaser';
 import { MERU_COACH_B, type MeruCoachId } from '../content/railJourneyState';
 import type { RailPreviewFrame } from '../world/railPreview';
 import { COACH_WIDTH } from '../world/railCoachLayout';
-import { hoursToPhase, skyAt } from './dayNight';
+import { coachSceneryX } from './railCutawayView';
+import { railParallaxSpeeds, railPreviewLight, railSceneryDistance, regionBlend } from './railExteriorScenery';
 
 const ATLAS_WIDTH = 320;
 const STRIP_TOP = 8;
 const STRIP_HEIGHT = 10;
-const SPEED = [.16, .46, 1];
-const REGION_DISTANCE = 820;
-const COACH_DISTANCE = 264;
-
-const unit = (value: number) => Math.max(0, Math.min(1, value));
-
-export function railPreviewLight(minute: number) {
-  const hour = minute % 1440 / 60;
-  const sky = skyAt(hoursToPhase(hour));
-  const dark = hour < 6 ? unit((6 - hour) / 1.5) : unit((hour - 18.5) / 2.5);
-  return { dark, sky, colour: `#${sky.colour.toString(16).padStart(6, '0')}` };
-}
 
 function canvasLayer(width: number, height: number) {
   const canvas = document.createElement('canvas');
@@ -29,7 +18,7 @@ function canvasLayer(width: number, height: number) {
   return { canvas, context };
 }
 
-export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, frameAt: () => RailPreviewFrame) {
+export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, frameAt: () => RailPreviewFrame, cutaway = false) {
   if (!scene.textures.exists('rail-window-landscapes')) return () => {};
   const loadedAtlas = scene.textures.get('rail-window-landscapes').getSourceImage();
   const loadedMask = scene.textures.get('coach-window-mask').getSourceImage();
@@ -56,9 +45,9 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
 
   function drawRegion(region: number, night: number, distance: number, opacity: number) {
     if (!opacity) return;
-    for (let depth = 0; depth < SPEED.length; depth++) {
+    for (let depth = 0; depth < railParallaxSpeeds.length; depth++) {
       const row = ((region * 2 + night) * 3 + depth) * STRIP_HEIGHT;
-      const rounded = Math.round(distance * SPEED[depth]!);
+      const rounded = Math.round(distance * railParallaxSpeeds[depth]! + (cutaway ? coachSceneryX(coach) : 0));
       const offset = ((rounded % ATLAS_WIDTH) + ATLAS_WIDTH) % ATLAS_WIDTH;
       const first = Math.min(COACH_WIDTH, ATLAS_WIDTH - offset);
       sample.context.drawImage(atlas, offset, row, first, STRIP_HEIGHT, 0, 0, first, paneHeight);
@@ -71,13 +60,11 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
 
   function draw() {
     const frame = frameAt();
-    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.windowOffset === frame.windowOffset) return;
+    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.sceneryPosition === frame.sceneryPosition) return;
     lastFrame = frame;
-    const region = Math.floor(frame.route);
-    const blend = unit((frame.route - region - .32) / .36);
-    const regionMix = blend * blend * (3 - 2 * blend);
-    const coachOffset = coach === MERU_COACH_B ? -frame.direction * COACH_DISTANCE : 0;
-    const distance = REGION_DISTANCE * frame.route + coachOffset + (frame.windowOffset ?? 0);
+    const { from: region, to: nextRegion, mix: regionMix } = regionBlend(frame.route);
+    const coachOffset = !cutaway && coach === MERU_COACH_B ? -frame.direction * COACH_WIDTH : 0;
+    const distance = railSceneryDistance(frame, coachOffset) * ATLAS_WIDTH / 600;
     const { dark, sky, colour } = railPreviewLight(frame.minute);
     output.clearRect(0, 0, COACH_WIDTH, paneHeight);
     // Each draw is opaque before mixing. The review assets keep the same shapes by day and night.
@@ -86,8 +73,8 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
     if (regionMix) {
       // Mix the second region's day and night in their proper proportions.
       const nightOpacity = regionMix * dark;
-      drawRegion(region + 1, 0, distance, nightOpacity < 1 ? regionMix * (1 - dark) / (1 - nightOpacity) : 0);
-      drawRegion(region + 1, 1, distance, nightOpacity);
+      drawRegion(nextRegion, 0, distance, nightOpacity < 1 ? regionMix * (1 - dark) / (1 - nightOpacity) : 0);
+      drawRegion(nextRegion, 1, distance, nightOpacity);
     }
     output.globalAlpha = sky.alpha * (1 - dark);
     output.fillStyle = colour;

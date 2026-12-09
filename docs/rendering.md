@@ -361,3 +361,22 @@ built lazily at scene start and then drawn as ordinary images.
   *and* leave cleared ground clear. The real fix is a single `RenderTexture` filled once and
   **erased** through a soft brush — erasing subtracts instead of accumulating — which is a bigger
   change than a texture swap and has not been done.
+
+## Railway surroundings
+
+The carriage and station use the Soma foothills composition principle. Decorative layers surround
+the playable footprint and have no collision or navigation role. The carriage camera draws the
+landscape, track and coupled consist before the active interior. Only the occupied coach is open.
+Both orientations keep a 264 × 112 interior and the same display zoom. A narrow viewport follows
+the player and can reveal the adjoining stock past either end. The coach plates, character scale
+relative to the interior and walk grid are shared across viewports.
+
+The cutaway, windows and exterior share a cosmetic scenery distance independent of the saved
+railway timetable. It keeps advancing aboard, eases to a halt during arrival and holds there until
+departure. Coach position sets the window and backdrop sample origin. Track and wheel contact share
+a rail datum. Platforms use the station region and its local light.
+
+The rear wall overlays the original top trim below the window and furniture layers. All running
+gear uses one front-rail contact point and a separate spoke cycle. The door leaders project the
+boarding steps and gangway into the current camera view. Labels enter the portrait crop as the
+player approaches the corresponding doorway.

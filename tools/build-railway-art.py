@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
+from railway_cutaway_art import cutaway_artwork
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets/source/railway-stations.png"
@@ -250,7 +252,10 @@ def main():
             raise SystemExit(f"Unexpected landscape source dimensions: {landscapes.size}")
         if not check:
             OUTPUT.mkdir(parents=True, exist_ok=True)
-        for name, plate in (*artwork(sheet), *coach_artwork(coaches), *preview_platforms(sheet), *landscape_artwork(landscapes)):
+        stock = dict(artwork(sheet))
+        interiors = dict(coach_artwork(coaches))
+        cutaway = cutaway_artwork()
+        for name, plate in (*stock.items(), *interiors.items(), *cutaway, *preview_platforms(sheet), *landscape_artwork(landscapes)):
             target = OUTPUT / f"{name}.webp"
             if check:
                 with Image.open(target) as stored:

@@ -3,6 +3,10 @@ import type { RailDirection } from '../content/railJourneyState';
 const MINUTE_MS = 2_000 / 60; // 24 timetable hours play in 48 seconds here.
 const END_MOTION_MS = 2_500;
 const STATION_REVEAL_MS = 3_000;
+const RIDE_RAMP_MS = 1_200;
+const RIDE_SPEED = .048; // Scenery pixels per millisecond at cruising speed.
+export const RAIL_ARRIVAL_MS = 6_000;
+export const RAIL_SCENERY_REGION_WIDTH = 1_800;
 
 interface PreviewEvent {
   event: 'arrival' | 'departure';
@@ -28,8 +32,8 @@ export interface RailPreviewTimeline {
 export interface RailPreviewFrame {
   minute: number;
   route: number;
-  /** Additional window travel while the player stays aboard a public service. */
-  windowOffset?: number;
+  /** Cosmetic distance shared by windows, track and landscape. Never saved. */
+  sceneryPosition?: number;
   direction: 1 | -1;
   phase: 'Parked' | 'Departing' | 'Travelling' | 'Approaching' | 'Station stop' | 'Arrived';
   station: string;
@@ -93,6 +97,35 @@ export function railPreviewFrame(timeline: RailPreviewTimeline, elapsed: number,
   }
   const station = timeline.legs.at(-1)!.to;
   return { ...base, route: station, phase: 'Arrived', station: timeline.stations[station]!, platformOffset: 0 };
+}
+
+export function railPublicRide(timeline: RailPreviewTimeline, leg: PreviewLeg, rideTime: number,
+  reduced: boolean, origin = leg.from * RAIL_SCENERY_REGION_WIDTH) {
+  const time = Math.max(0, rideTime);
+  const duration = leg.end - leg.start;
+  const cruise = Math.min(.88 * duration, duration - Math.min(STATION_REVEAL_MS, duration / 2) - 1);
+  // Leave the station approach to the arrival transition, even on shorter legacy legs.
+  const elapsed = leg.start + (reduced ? .5 * duration : cruise * (1 - Math.exp(-time / 12000)));
+  const ramp = Math.min(time, RIDE_RAMP_MS);
+  const speed = reduced ? 0 : timeline.direction * RIDE_SPEED;
+  const sceneryPosition = origin + speed * (time - ramp + ramp * ramp / (2 * RIDE_RAMP_MS));
+  return { elapsed, speed: speed * ramp / RIDE_RAMP_MS,
+    frame: { ...railPreviewFrame(timeline, elapsed, reduced), sceneryPosition } };
+}
+
+export interface RailArrivalMotion {
+  from: number;
+  to: number;
+  position: number;
+  speed: number;
+}
+
+export function railPublicArrival(timeline: RailPreviewTimeline, motion: RailArrivalMotion, arrivalTime: number) {
+  const fraction = Math.max(0, Math.min(1, arrivalTime / RAIL_ARRIVAL_MS));
+  const elapsed = fraction === 1 ? motion.to : motion.from + fraction * (motion.to - motion.from);
+  // Integrate the braking speed so the track neither snaps back nor keeps moving at the stop.
+  const sceneryPosition = motion.position + motion.speed * RAIL_ARRIVAL_MS * fraction * (1 - fraction / 2);
+  return { ...railPreviewFrame(timeline, elapsed), sceneryPosition };
 }
 
 export function railPreviewJumps(timeline: RailPreviewTimeline) {

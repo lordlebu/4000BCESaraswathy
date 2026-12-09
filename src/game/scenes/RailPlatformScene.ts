@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 import { lookKey, type Look } from '../../content/looks';
+import type { MeruCoachId } from '../../content/railJourneyState';
 import { passengerWaypoint, type RailSeat } from '../../world/railCoachLayout';
+import type { RailPreviewFrame } from '../../world/railPreview';
 import { pointKey } from '../../world/pathfind';
 import { atStationCell, railPartyCells, stationCell, stationPixel, type railWalkingGround,
   type RailWalkProp } from '../../world/railStationLayout';
 import type { Point } from '../../world/types';
 import { everySheet, frameOf } from '../characters';
 import { EventBus } from '../EventBus';
+import { attachRailCutaway, loadRailCutaway } from '../railCutawayView';
 import { animFor, createCharacterAnimations, dyeSheet, facingFromStep, sitFrame, loadCharacterSheet, type Facing } from '../player';
 
 export interface StationMember {
@@ -28,7 +31,8 @@ export interface RailWalkingSpace {
   passengerClearance?: readonly Point[];
   turnover?: { id: string; art: string; path: Point[]; start: number }[];
   seated?: readonly { id: string; art: string; at: Point; pose: RailSeat }[];
-  windowView?: { url: string; attach: (scene: Phaser.Scene) => () => void };
+  windowView?: { url: string; attach: (scene: Phaser.Scene, frameAt?: () => RailPreviewFrame) => () => void };
+  cutaway?: { coach: MeruCoachId; frameAt: () => RailPreviewFrame };
   /** Fixed display zoom for a viewport that pans over a larger interior. */
   zoom?: number;
 }
@@ -63,6 +67,7 @@ export class RailPlatformScene extends Phaser.Scene {
   private moves: { figure: Figure; from: Point; to: Point }[] = [];
   private elapsed = 0;
   private drawWindows?: () => void;
+  private cutawayFrame?: RailPreviewFrame;
 
   constructor(private config: { space: RailWalkingSpace; entry: Point; session: string; members: readonly StationMember[];
     keyboardTarget: HTMLElement; onFirstRender?: (hasGround: boolean) => void }) {
@@ -70,12 +75,13 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   preload() {
-    const { art, windowView } = this.config.space;
+    const { art, windowView, cutaway } = this.config.space;
     this.load.image('station-ground', art.ground);
     this.load.image('station-foreground', art.foreground);
     if (art.windowFrames) this.load.image('coach-window-frames', art.windowFrames);
     if (art.windowMask) this.load.image('coach-window-mask', art.windowMask);
     if (windowView) this.load.image('rail-window-landscapes', windowView.url);
+    if (cutaway) loadRailCutaway(this);
     const sheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
     for (const key of new Set([...this.config.members, ...(this.config.space.seated ?? []), ...(this.config.space.turnover ?? [])].map(member => member.art))) {
       const sheet = sheets.get(key);
@@ -85,18 +91,21 @@ export class RailPlatformScene extends Phaser.Scene {
 
   create() {
     const { space, entry, members, onFirstRender } = this.config;
-    if (onFirstRender) this.events.once(Phaser.Scenes.Events.RENDER, () => onFirstRender(this.textures.exists('station-ground')));
     this.add.image(0, 0, 'station-ground').setOrigin(0);
     if (space.art.windowMask) this.add.image(0, 0, 'coach-window-mask').setOrigin(0).setDepth(1);
     if (space.art.windowFrames) this.add.image(0, 0, 'coach-window-frames').setOrigin(0).setDepth(2);
-    this.drawWindows = space.windowView?.attach(this);
+    this.cutawayFrame = space.cutaway?.frameAt();
+    const cutawayFrame = space.cutaway && (() => this.cutawayFrame!);
+    this.drawWindows = space.windowView?.attach(this, cutawayFrame);
     for (const { id, at } of space.markers) {
       const door = stationPixel(at);
       if (id === 'board' && !space.zoom) {
         this.add.text(door.x, door.y - 11, 'Coach door', { fontSize: '9px', color: '#fff4ce', backgroundColor: '#493923' })
           .setOrigin(.5, 1).setDepth(space.height + 20);
       }
-      this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, id === 'board' ? .9 : .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
+      if (!space.cutaway || id === 'gangway') {
+        this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, id === 'board' ? .9 : .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
+      }
     }
     const texture = this.textures.get('station-foreground');
     space.props.forEach(({ base, outline }, index) => {
@@ -170,7 +179,9 @@ export class RailPlatformScene extends Phaser.Scene {
       this.cameras.main.setZoom(space.zoom).setBounds(0, 0, space.width, space.height);
       this.cameras.main.startFollow(this.figures[0]!.sprite, true);
     }
-    if (this.config.keyboardTarget.querySelector('.rail-markers')) this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
+    const cutawayReady = !space.cutaway || attachRailCutaway(this, space.cutaway.coach, cutawayFrame!, this.config.keyboardTarget, space.markers);
+    if (onFirstRender) this.events.once(Phaser.Scenes.Events.RENDER, () => onFirstRender(cutawayReady && this.textures.exists('station-ground')));
+    if (this.config.keyboardTarget.querySelector('.rail-markers')) this.cameras.main.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, () => {
       const { worldView } = this.cameras.main;
       const { dataset } = this.config.keyboardTarget;
       if (dataset.viewLeft !== String(worldView.x)) dataset.viewLeft = String(worldView.x);
@@ -199,6 +210,7 @@ export class RailPlatformScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    if (this.config.space.cutaway) this.cutawayFrame = this.config.space.cutaway.frameAt();
     this.drawWindows?.();
     this.movePassenger(delta);
     if (this.moves.length) {
