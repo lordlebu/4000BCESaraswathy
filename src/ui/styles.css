@@ -819,6 +819,32 @@ button.ghost:hover:not(:disabled) {
   font-size: .85rem;
 }
 
+/* Keep the Meru field controls within the same dock height on a busy tile. */
+.field-dock-compact[data-height='peek'] .standing-row {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.field-dock-compact .tile-actions-rail {
+  padding: 5px 8px 8px;
+}
+
+.field-dock-compact .tile-actions-rail .tile-action-list { gap: 4px; }
+.field-dock-compact .tile-actions-rail .tile-action > button {
+  padding-inline: 7px;
+  gap: 4px;
+  font-size: .9rem;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .field-dock-compact[data-height='peek'] .tile-actions-rail { overflow-x: auto; }
+  .field-dock-compact[data-height='peek'] .tile-actions-rail .tile-action-list {
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+}
+
 /* **The reason waits for reading height; the row never does.**
  *
  * A blocked chip is on screen at peek, greyed and unpressable, because `TileActions` requires every
@@ -1906,6 +1932,7 @@ button.ghost:hover:not(:disabled) {
   max-height: min(75dvh, 37rem);
   overflow: auto;
 }
+.menu-sheet-compact { align-self: center; box-sizing: border-box; }
 .menu-sheet :is(summary, button) { min-height: 44px; }
 .menu-sheet summary { cursor: pointer; align-content: center; }
 .diary-sparse { line-height: 1.85; }

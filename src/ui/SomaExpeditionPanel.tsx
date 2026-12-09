@@ -103,7 +103,7 @@ export function SomaFieldwork({ soma, atCamp, habitat, onClose }: Pick<Props, 's
   const collectBlocked = !permitted ? 'Read Ila’s permission at Base Camp.'
     : !west || !east ? 'Record the western and eastern habitats first.'
       : soma.trip?.camp ? 'Pack the foothill camp first.' : null;
-  return <MenuSheet title="Soma fieldwork" onClose={onClose}>
+  return <MenuSheet compact title="Soma fieldwork" onClose={onClose}>
     {habitat && <Artwork sources={[plateFor('soma')]} className="soma-botanical-plate" alt="Botanical study of Soma’s jointed stems and red cone" />}
     <ul><li>Western shelf · {west ? 'Recorded' : 'To observe'}</li>
       <li>Eastern shade · {east ? 'Recorded' : 'To observe'}</li></ul>
@@ -130,7 +130,7 @@ export function SomaCampActivities({ soma, foot, total, onClose }: Pick<Props, '
       soma.campAction(id);
     }
   });
-  return <MenuSheet title="Camp activities" onClose={onClose}>
+  return <MenuSheet compact title="Camp activities" onClose={onClose}>
     {trip.camp.ate && <p>Communal meal completed.</p>}
     <TileActions label="Camp" actions={[
       ...(!trip.camp.ate ? [activity('meal', 'Communal meal', shortage > 0 ? `${shortage} more prepared meals needed.` : regroup)] : []),
@@ -181,7 +181,7 @@ export function SomaExpeditionPanel(props: Props) {
       </tr>)}</tbody>
     </table>
   </>;
-  if (trip.phase === 'arrived') return <MenuSheet title="Soma expedition details" onClose={soma.postpone}>
+  if (trip.phase === 'arrived') return <MenuSheet compact title="Soma expedition details" onClose={soma.postpone}>
     {details}
     {atCamp && <TileActions label="Return journey" actions={[{
       id: 'soma-return', label: 'Confirm return to The Rail-Head', mark: null,

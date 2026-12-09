@@ -2245,6 +2245,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       <Here
         open={fieldDockOpen}
         activityStatus={soma?.campStatus}
+        compactRail={soma?.compactRail}
         location={standingPlace ? { id: standingPlace.id, name: standingPlace.name } : undefined}
         height={dockHeight}
         onHeight={() => dispatch({ type: 'dock-toggle' })}

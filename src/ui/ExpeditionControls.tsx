@@ -256,7 +256,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
           <p className="archery-result">Regroup near the cart and keep the clearing open.</p>}
         {!inCamp && arrived && trip.delivered && definition && <span role="status">{definition.objective.completed}</span>}
       </ActionDock>
-      {campMenu && readyCamp && <MenuSheet title="Camp activities" onClose={() => showCampMenu(false)}>
+      {campMenu && readyCamp && <MenuSheet compact title="Camp activities" onClose={() => showCampMenu(false)}>
         <button type="button" className="offer" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
         <button type="button" className="offer" onClick={() => campCommand({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
         <button type="button" className="offer" onClick={() => campCommand({ type: 'pack-camp' })}>Pack camp</button>

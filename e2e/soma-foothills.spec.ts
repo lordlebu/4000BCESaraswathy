@@ -125,6 +125,7 @@ test.describe('portrait protected habitat', () => {
     await expect.poll(() => page.evaluate(() => (window as Window & {
       __walker?: () => { meru?: { somaPlants: string[] } };
     }).__walker?.().meru?.somaPlants)).toEqual(['poi:poi_meru_east_habitat']);
+    await page.getByRole('button', { name: 'Leave', exact: true }).tap();
     await page.getByRole('button', { name: 'Party orders', exact: true }).tap();
     const recipient = page.getByRole('combobox', { name: 'Order recipient', exact: true });
     await expect(recipient).toBeVisible();
@@ -146,7 +147,9 @@ test.describe('portrait protected habitat', () => {
       return drift;
     }).toBeLessThan(0.25);
     const detailsEntry = page.getByRole('button', { name: 'Expedition details', exact: true });
-    await expect(detailsEntry).toBeInViewport();
+    for (const action of await page.locator('.field-dock .tile-actions-rail button').all()) {
+      await expect(action).toBeInViewport({ ratio: 1 });
+    }
     await detailsEntry.tap();
     const details = page.getByRole('dialog', { name: 'Soma expedition details' });
     await expect(details).toBeVisible();

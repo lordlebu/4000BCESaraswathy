@@ -25,7 +25,7 @@ export function PlaceTalk({ people, onTalk }: { people: readonly Npc[]; onTalk: 
       if (people.length === 1) onTalk(people[0]!.id);
       else setOpen(true);
     }}>Talk</button>
-    {open && <MenuSheet title="Who is here" onClose={close}>
+    {open && <MenuSheet compact title="Who is here" onClose={close}>
       <PlacePeople people={people} onTalk={id => {
         close();
         onTalk(id);

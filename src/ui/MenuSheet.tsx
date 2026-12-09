@@ -13,8 +13,10 @@ export function SheetPanel({ title, onClose, children, className, label, id }: {
   </section>;
 }
 
-export function MenuSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function MenuSheet({ title, onClose, children, compact = false }: {
+  title: string; onClose: () => void; children: ReactNode; compact?: boolean;
+}) {
   return <Modal open label={title} onClose={onClose} closeOnBackdrop>
-    <SheetPanel title={title} onClose={onClose}>{children}</SheetPanel>
+    <SheetPanel title={title} onClose={onClose} className={compact ? 'menu-sheet-compact' : undefined}>{children}</SheetPanel>
   </Modal>;
 }

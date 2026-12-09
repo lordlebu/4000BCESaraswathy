@@ -63,6 +63,7 @@ export interface HereProps {
   place: PlacePanelProps;
   location?: { id: string; name: string };
   activityStatus?: string;
+  compactRail?: boolean;
   /**
    * Somebody talking, when a person has been chosen.
    *
@@ -133,6 +134,7 @@ export function Here({
   place,
   location,
   activityStatus,
+  compactRail,
   conversation,
   canon,
   standing,
@@ -154,7 +156,8 @@ export function Here({
   const people = place.presence?.here ?? [];
 
   return (
-    <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'} className="field-dock"
+    <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'}
+      className={compactRail ? 'field-dock field-dock-compact' : 'field-dock'}
       actions={actions}>
       {/* The grip row: a handle in the middle and the hour at the end.
           A grip, and a real control. The dock can be opened and shut by dragging on a touch screen,
