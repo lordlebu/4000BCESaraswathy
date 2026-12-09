@@ -365,7 +365,12 @@ built lazily at scene start and then drawn as ordinary images.
 ## Railway surroundings
 
 The carriage and station use the Soma foothills composition principle. Decorative layers surround
-the playable footprint and have no collision or navigation role. Railway surroundings, the
-window strips and the exterior use the same preview frame, regional blend and motion direction.
-The coaches keep their orthogonal camera, native artwork and walk grid. Platforms use the
-station region at a fixed position and the local station light.
+the playable footprint and have no collision or navigation role. The carriage camera draws the
+landscape, track and coupled consist before the active interior. Only the occupied coach is open.
+Both orientations keep a 264 × 112 interior and the same display zoom. A narrow viewport follows
+the player and can reveal the adjoining stock past either end. The coach plates, character scale
+relative to the interior and walk grid are shared across viewports.
+
+The cutaway, windows and exterior share the preview clock and route distance. Coach position sets
+the window and backdrop sample origin. Track and wheel contact share a rail datum, and track,
+wheel and steam movement stop at a halt. Platforms use the station region and its local light.

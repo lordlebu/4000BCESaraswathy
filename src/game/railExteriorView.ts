@@ -5,6 +5,7 @@ import railHead from '../../assets/railway/rail-head-animation.webp?no-inline';
 import plateau from '../../assets/railway/plateau-animation.webp?no-inline';
 import foothills from '../../assets/railway/foothills-animation.webp?no-inline';
 import { passengerTrainArt } from './railStationArt';
+import { drawRailTrack, RAIL_CONTACT_ROW, railWheelPhase } from './railRollingStock';
 import { stationLayout, stationPixel, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 import type { RailPreviewFrame } from '../world/railPreview';
 
@@ -61,15 +62,14 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
   function drawConsist(target: CanvasRenderingContext2D, frame: RailPreviewFrame, distance: number) {
     const width = target.canvas.width;
     const trackTop = 150;
-    for (let x = -((distance % track.width + track.width) % track.width); x < width; x += track.width)
-      target.drawImage(track, x, trackTop);
+    drawRailTrack(target, track, trackTop, distance);
     target.save();
     // The near railhead is row 26 of the track tile. Both stock sprites end at the tyre.
-    target.translate(frame.direction === 1 ? width : 0, trackTop + 26);
+    target.translate(frame.direction === 1 ? width : 0, trackTop + RAIL_CONTACT_ROW);
     target.scale(-frame.direction, 1);
     target.drawImage(engine, 0, -engine.height);
     if (!frame.reduced) {
-      const phase = Math.floor(Math.abs(distance) / 2) % 4;
+      const phase = railWheelPhase(frame, distance);
       if (phase) target.drawImage(spokePhase(phase), 121, 66 - engine.height);
       if (ready(steam)) {
         // Use the same visual distance as the wheels; no timers or particle simulation.

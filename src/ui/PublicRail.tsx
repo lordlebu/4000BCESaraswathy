@@ -44,7 +44,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     const timer = window.setTimeout(() => setTurnover(undefined), 2400);
     return () => window.clearTimeout(timer);
   }, [turnover]);
-  const [montage, setMontage] = useState<{ sleep: boolean; start: number; from: number; to: number; arrivals?: PassengerTurnover }>();
+  const [montage, setMontage] = useState<{ sleep: boolean; start: number; from: number; to: number; offset: number; arrivals?: PassengerTurnover }>();
   const revealArrival = useCallback(() => {
     if (montage?.arrivals) setTurnover({ ...montage.arrivals, start: performance.now() });
     setMontage(undefined);
@@ -72,21 +72,25 @@ export default function PublicRail({ seed }: { seed: string }) {
   const leg = timeline?.legs.find(l => ids[l.from] === run.lastStop.id);
   const moving = progress?.current.event === 'departure';
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
-  const frame = useCallback(() => {
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visualRide = useCallback((reduced: boolean) => {
     const rideTime = Math.max(0, performance.now() - start);
     // Approach the next stop visually while the player explores. Only their travel action commits arrival.
     const elapsed = moving && leg ? leg.start + (leg.end - leg.start) *
       (reduced ? .5 : .88 * (1 - Math.exp(-rideTime / 12000))) :
       timeline!.legs.find(l => ids[l.to] === run.lastStop.id)?.end ?? 0;
-    const view = railPreviewFrame(timeline!, elapsed, reduced);
-    if (moving && !reduced) view.windowOffset = view.direction * rideTime / 100;
-    return view;
+    const offset = moving && !reduced ? timeline!.direction * 70 * (1 - Math.exp(-rideTime / 60000)) : 0;
+    return { elapsed, offset };
   }, [moving, leg, timeline, run.lastStop.id, start]);
+  const frame = useCallback(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { elapsed, offset } = visualRide(reduced);
+    return { ...railPreviewFrame(timeline!, elapsed, reduced), windowOffset: offset };
+  }, [timeline, visualRide]);
 
   const montageFrame = useCallback(() => {
     const fraction = Math.min(1, (performance.now() - montage!.start) / 6000);
-    return railPreviewFrame(timeline!, montage!.from + fraction * (montage!.to - montage!.from), matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return { ...railPreviewFrame(timeline!, montage!.from + fraction * (montage!.to - montage!.from),
+      matchMedia('(prefers-reduced-motion: reduce)').matches), windowOffset: montage!.offset * (1 - fraction) ** 2 };
   }, [montage, timeline]);
 
   function update(change: (current: Journey) => Journey | undefined, refresh = true) {
@@ -113,6 +117,8 @@ export default function PublicRail({ seed }: { seed: string }) {
     return true;
   }
   function advance(toTerminal = false, sleep = false) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ride = moving && leg && !toTerminal && !reduced ? visualRide(false) : undefined;
     const committed = update(current => {
       const patch = travelRailCheckpoints(current, run.runId, run.checkpoint, seed, anchor => verified(anchor, seed), DAY_MS, toTerminal);
       if (!patch) return;
@@ -128,10 +134,10 @@ export default function PublicRail({ seed }: { seed: string }) {
       const passengers = manifest.filter(p => passengerArt(p.id) && (leaving ? p.destination : p.boardAt) === event.station.id);
       if (passengers.length) arrivals = { action: leaving ? 'stepped off' : 'boarded', passengers, start: performance.now() };
     }
-    if (moving && leg && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (ride && leg) {
       setTurnover(undefined);
       setOutside(false);
-      setMontage({ sleep, start: performance.now(), from: leg.start, to: leg.end, arrivals });
+      setMontage({ sleep, start: performance.now(), from: ride.elapsed, to: leg.end, offset: ride.offset, arrivals });
     } else setTurnover(arrivals);
   }
   function landing(current: Journey, recover = false) {

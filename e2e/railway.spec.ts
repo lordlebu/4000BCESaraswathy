@@ -389,14 +389,14 @@ for (const touch of [false, true]) {
       await board.click({ timeout: 15_000 });
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
+      await expect(coach).toHaveAttribute('data-cutaway', 'meru-coach-a');
       await expectCoachPainted(coach);
-      const surroundings = page.locator('.rail-surroundings');
-      await expect.poll(() => surroundings.evaluate((canvas: HTMLCanvasElement) =>
-        canvas.getContext('2d')!.getImageData(0, 20, 1, 1).data[3])).toBe(255);
-      expect(await surroundings.evaluate(node => getComputedStyle(node).pointerEvents)).toBe('none');
+      await expect(coach).toHaveAttribute('data-zoom', '3');
+      const initialView = Number(await coach.getAttribute('data-view-left'));
       const sceneBounds = await coach.locator('canvas').boundingBox();
       const markerBounds = await coach.getByRole('button', { name: 'Gangway' }).boundingBox();
-      expect(markerBounds!.y).toBeGreaterThanOrEqual(sceneBounds!.y + sceneBounds!.height - 1);
+      expect(markerBounds!.y + markerBounds!.height).toBeLessThanOrEqual(sceneBounds!.y + sceneBounds!.height + 1);
+      expect(touch ? sceneBounds!.width < 264 * 3 : sceneBounds!.width > 264 * 3).toBe(true);
       if (touch) {
         await button('Journey').click();
         const journeyMenu = page.getByRole('dialog', { name: 'Journey' });
@@ -421,7 +421,7 @@ for (const touch of [false, true]) {
         await expect(coach).not.toHaveAttribute('data-walking-passenger', /\d+/);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
       }
-      await page.screenshot({ path: info.outputPath('public-carriage.png') });
+      if (!touch) await page.screenshot({ path: info.outputPath('public-carriage.png') });
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
       await walkCoach(coach, 10, 9, touch);
       await button('Sit on bench').click();
@@ -433,9 +433,12 @@ for (const touch of [false, true]) {
       await expect(page.getByText('You rest on the bench as the journey continues.')).toBeVisible();
       await button('Stand up').click();
       await walkCoach(coach, 30, 7, touch);
+      if (touch) expect(Number(await coach.getAttribute('data-view-left'))).toBeGreaterThan(initialView);
       await button('Enter Coach B').click();
-      await page.reload();
       const b = page.getByRole('application', { name: 'Coach B interior' });
+      await expect(b).toHaveAttribute('data-cutaway', 'meru-coach-b');
+      if (touch) await page.screenshot({ path: info.outputPath('public-carriage.png') });
+      await page.reload();
       await expect(b).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await expectCoachPainted(b);
       await expect(b).toHaveAttribute('data-passengers', seatedIds('meru-coach-b'));

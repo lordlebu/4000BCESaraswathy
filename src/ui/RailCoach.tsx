@@ -10,6 +10,7 @@ import type { GameToUi } from '../game/EventBus';
 import type { RailWalkingSpace, StationMember } from '../game/scenes/RailPlatformScene';
 import { EXTERIOR_HEIGHT, EXTERIOR_WIDTH, startRailExterior } from '../game/railExteriorView';
 import { attachRailWindowView } from '../game/railWindowView';
+import { RAIL_CUTAWAY_ZOOM } from '../game/railCutawayView';
 import { railPreviewLight } from '../game/railExteriorScenery';
 import { RailPassengerConversation } from './RailPassengerConversation';
 import { RailSurroundings } from './RailSurroundings';
@@ -77,6 +78,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   const near = standing && onboard && nearbyCoachPlaces(layout, coach, standing, onboard, members[0]!.id, run.direction === 'outbound');
   const neighbour = near?.neighbour;
   const space = useMemo<RailWalkingSpace>(() => {
+    const frameAt = () => latestFrame.current();
     const seated = (onboard ?? []).flatMap(passenger => {
       const art = passengerArt(passenger.id);
       const at = passenger.place === undefined ? undefined : layout.places[passenger.place];
@@ -93,8 +95,10 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       tableTops: coach === MERU_COACH_B ? [55, 169] : undefined,
       sittingAt: onboard ? () => seatPose.current : undefined,
       passengerClearance: [layout.entry, layout.fromGangway, layout.gangway],
-      seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: onboard ? 4 : COACH_ZOOM, art: art[coach], props: layout.props,
-      windowView: { url: landscapes, attach: scene => attachRailWindowView(scene, coach, () => latestFrame.current()) },
+      seated, width: COACH_WIDTH, height: COACH_HEIGHT, zoom: onboard ? RAIL_CUTAWAY_ZOOM : COACH_ZOOM, art: art[coach], props: layout.props,
+      cutaway: onboard ? { coach, frameAt } : undefined,
+      windowView: { url: landscapes, attach: (scene, synchronizedFrame) =>
+        attachRailWindowView(scene, coach, synchronizedFrame ?? frameAt, !!synchronizedFrame) },
       ground: layout.ground,
       markers: coach === MERU_COACH_A
         ? [{ id: 'gangway', at: layout.gangway }, { id: 'platform', at: layout.entry }]
@@ -184,8 +188,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   return <div className="rail-coach-review">
     {!onboard && <h2>{outside ? 'Train exterior' : title[coach]}</h2>}
     {outside ? <div className="rail-stage"><RailSurroundings frameAt={getFrame} /><RailExterior frameAt={getFrame} /></div> :
-      <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`} members={members} onWalk={walked}
-        surroundings={onboard && <RailSurroundings frameAt={getFrame} coachOffset={coach === MERU_COACH_B ? COACH_WIDTH : 0} />} />}
+      <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`} members={members} onWalk={walked} />}
     {!outside && <p id="rail-coach-controls" className="rail-walking-help">Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>}
     <RailDock label={outside ? 'Train exterior' : title[coach]} actions={[...actions, ...journeyActions]}>
       {onboard && <strong>{outside ? 'Train exterior' : title[coach]}</strong>}

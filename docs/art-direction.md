@@ -424,5 +424,9 @@ assets, buildings, characters or painted cards.
 
 Keep the approved orthogonal coach and platform plates, sprite scale and playable footprint.
 The surroundings reuse the approved regional parallax atlas behind those plates. The expedition's
-separation of terrain, actors and decorative layers is the architectural reference. Commission
-any additional station-specific painting through the existing owner art review.
+separation of terrain, actors and decorative layers is the architectural reference.
+
+The approved cutaway composition shows the closed locomotive and spare coach coupled to the open
+coach over the rails. The cutaway perimeter atlas takes its teak panelling, running gear, couplings
+and closed boarding bay from the approved train and interior plates. Keep the panelling and bodies
+fixed in carriage space. Commission additional station-specific painting through the owner art review.

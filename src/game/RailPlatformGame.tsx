@@ -140,7 +140,8 @@ export function RailWalkingGame({ space, entry, label, members, onWalk, surround
   }, [space, entry, members, reactId]);
 
   const showMarkers = (space.zoom ?? 0) >= 3;
-  return <><div className="rail-stage">{surroundings}<div ref={host} className={space.windowView ? 'rail-platform rail-coach-surface' : 'rail-platform'}
+  const surfaceClass = space.cutaway ? 'rail-coach-surface rail-cutaway-surface' : space.windowView ? 'rail-coach-surface' : '';
+  return <><div className="rail-stage">{surroundings}<div ref={host} className={`rail-platform ${surfaceClass}`}
     role="application" aria-label={label} tabIndex={0} aria-describedby={space.windowView ? 'rail-coach-controls' : 'rail-platform-controls'}>
     {showMarkers && <div className="rail-markers">{[...space.markers].sort((a, b) => a.at.x - b.at.x).map(marker => <button key={marker.id} type="button"
       className="offer rail-marker" data-marker={marker.id} disabled={!ready}

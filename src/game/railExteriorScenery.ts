@@ -6,6 +6,7 @@ const TILE = 600;
 const HEIGHT = 150;
 // Unequal repeat lengths keep ridge, fields and verge from repeating as one motif.
 export const railParallaxSpeeds = [.09, .34, .76] as const;
+export const railLandscapeArt = landscapeUrl;
 const repeat = [539, TILE, 487];
 const exteriorBands = [[0, HEIGHT], [0, HEIGHT], [40, HEIGHT]] as const;
 const walkingBands = [[0, HEIGHT], [0, 190], [40, HEIGHT]] as const;
@@ -34,14 +35,14 @@ export function regionBlend(route: number) {
 export function drawExteriorScenery(ctx: CanvasRenderingContext2D, blend: CanvasRenderingContext2D,
   atlas: HTMLImageElement, frame: RailPreviewFrame, distance: number, dark: number,
   drawConsist?: (target: CanvasRenderingContext2D, frame: RailPreviewFrame, distance: number) => void,
-  bands: readonly (readonly [top: number, height: number])[] = exteriorBands) {
+  bands: readonly (readonly [top: number, height: number])[] = exteriorBands, viewX = 0) {
   const width = ctx.canvas.width;
   function paint(target: CanvasRenderingContext2D, region: number) {
     railParallaxSpeeds.forEach((speed, depth) => {
       const span = repeat[depth]!;
       const [top, height] = bands[depth]!;
       if (depth === 2) drawConsist?.(target, frame, distance);
-      const offset = Math.floor(distance * speed) + 83 * region + 57 * depth;
+      const offset = Math.floor(distance * speed) + 83 * region + 57 * depth + viewX;
       for (let tile = Math.floor(offset / span); tile * span - offset < width; tile++) {
         const mirror = tile % 2 !== 0;
         target.save();

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { MERU_COACH_B, type MeruCoachId } from '../content/railJourneyState';
 import type { RailPreviewFrame } from '../world/railPreview';
 import { COACH_WIDTH } from '../world/railCoachLayout';
+import { coachSceneryX } from './railCutawayView';
 import { railParallaxSpeeds, railPreviewLight, railSceneryDistance, regionBlend } from './railExteriorScenery';
 
 const ATLAS_WIDTH = 320;
@@ -17,7 +18,7 @@ function canvasLayer(width: number, height: number) {
   return { canvas, context };
 }
 
-export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, frameAt: () => RailPreviewFrame) {
+export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, frameAt: () => RailPreviewFrame, cutaway = false) {
   if (!scene.textures.exists('rail-window-landscapes')) return () => {};
   const loadedAtlas = scene.textures.get('rail-window-landscapes').getSourceImage();
   const loadedMask = scene.textures.get('coach-window-mask').getSourceImage();
@@ -46,7 +47,7 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
     if (!opacity) return;
     for (let depth = 0; depth < railParallaxSpeeds.length; depth++) {
       const row = ((region * 2 + night) * 3 + depth) * STRIP_HEIGHT;
-      const rounded = Math.round(distance * railParallaxSpeeds[depth]!);
+      const rounded = Math.round(distance * railParallaxSpeeds[depth]! + (cutaway ? coachSceneryX(coach) : 0));
       const offset = ((rounded % ATLAS_WIDTH) + ATLAS_WIDTH) % ATLAS_WIDTH;
       const first = Math.min(COACH_WIDTH, ATLAS_WIDTH - offset);
       sample.context.drawImage(atlas, offset, row, first, STRIP_HEIGHT, 0, 0, first, paneHeight);
@@ -62,7 +63,7 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
     if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.windowOffset === frame.windowOffset) return;
     lastFrame = frame;
     const { from: region, to: nextRegion, mix: regionMix } = regionBlend(frame.route);
-    const coachOffset = coach === MERU_COACH_B ? -frame.direction * COACH_WIDTH : 0;
+    const coachOffset = !cutaway && coach === MERU_COACH_B ? -frame.direction * COACH_WIDTH : 0;
     const distance = railSceneryDistance(frame, coachOffset) * ATLAS_WIDTH / 600;
     const { dark, sky, colour } = railPreviewLight(frame.minute);
     output.clearRect(0, 0, COACH_WIDTH, paneHeight);

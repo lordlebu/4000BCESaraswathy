@@ -112,6 +112,62 @@ def coach_artwork(sheet):
         yield f"{name}-window-mask", panes
 
 
+def cutaway_artwork(exterior, engine, interiors):
+    """Compose the cutaway perimeter from the approved teak and rolling-stock pixels."""
+    closed = exterior.copy()
+    # The station sprite has its steps down. Replace just the boarding bay with a window bay.
+    closed.paste(exterior.crop((75, 25, 105, 60)), (116, 25))
+    closed.paste(exterior.crop((80, 60, 110, 68)), (116, 60))
+    # The body ends before its coupling. Use a common coupling between all sections.
+    closed.paste((0, 0, 0, 0), (257, 59, 264, 67))
+    coupling = Image.new("RGBA", (13, 13))
+    pin = ImageDraw.Draw(coupling)
+    pin.rectangle((0, 4, 12, 8), fill="#302823")
+    pin.rectangle((1, 5, 11, 6), fill="#776357")
+    pin.rounded_rectangle((2, 2, 5, 10), radius=1, fill="#463a33", outline="#282220")
+    pin.rounded_rectangle((8, 2, 11, 10), radius=1, fill="#463a33", outline="#282220")
+    pin.line((3, 3, 3, 8), fill="#9c8570")
+    pin.line((9, 3, 9, 8), fill="#9c8570")
+    gear = Image.new("RGBA", (264, 21))
+    wheel = masked(engine, [[(120, 74), (122, 68), (126, 65), (132, 65), (136, 68), (138, 74),
+                             (136, 80), (132, 83), (126, 83), (122, 80)]]).crop((120, 65, 139, 84))
+    for center in (38, 70, 194, 226):
+        gear.alpha_composite(wheel, (center - 9, 2))
+    beams = ImageDraw.Draw(gear)
+    beams.rectangle((10, 1, 253, 5), fill="#302823")
+    beams.line((15, 5, 248, 5), fill="#6c5647")
+    for left, right in ((29, 79), (185, 235)):
+        beams.rounded_rectangle((left, 6, right, 10), radius=1, fill="#3e3430", outline="#292421")
+        beams.line((left + 3, 7, right - 3, 7), fill="#756150")
+    gear.alpha_composite(closed.crop((7, 62, 255, 68)), (7, 0))
+    atlas = Image.new("RGBA", (264, 160))
+    atlas.paste(closed.crop((0, 0, 264, 62)), (0, 0))
+    atlas.paste(gear, (0, 62))
+    atlas.paste(coupling, (0, 83))
+    for row, interior in enumerate(interiors):
+        wall = Image.new("RGBA", (264, 32))
+        timber = interior.crop((12, 11, 25, 24) if row == 0 else (229, 9, 242, 19))
+        for y in range(7, 32, timber.height):
+            for x in range(9, 255, timber.width):
+                board = timber if x % 2 else ImageOps.mirror(timber)
+                wall.paste(board.crop((0, 0, min(board.width, 255 - x), min(board.height, 32 - y))), (x, y))
+        rail = interior.crop((45, 2, 68, 7))
+        for x in range(17, 247, rail.width):
+            wall.alpha_composite(rail, (x, 24))
+        # Retain the rounded end uprights and cap from each original cabin.
+        for x, width in ((0, 17), (247, 17)):
+            post = interior.crop((x, 8, x + width, 21))
+            for y in (7, 20):
+                wall.alpha_composite(post.crop((0, 0, width, min(post.height, 32 - y))), (x, y))
+        for x in ((28, 77, 130, 183, 234) if row == 0 else (28, 74, 130, 180, 213, 234)):
+            post = interior.crop((99, 8, 104, 21) if row == 0 else (49, 8, 54, 21))
+            wall.alpha_composite(post, (x, 7))
+            wall.alpha_composite(post.crop((0, 0, 5, 12)), (x, 20))
+        wall.alpha_composite(interior.crop((0, 0, 264, 8)), (0, 0))
+        atlas.paste(wall, (0, 96 + row * 32))
+    yield "cutaway-perimeter", atlas
+
+
 def preview_platforms(sheet):
     """Restore just the baked rolling-stock area using adjacent approved verge and track pixels."""
     track = native(sheet, CROPS["rail-head"]).crop((0, 36, 116, 76))
@@ -250,7 +306,10 @@ def main():
             raise SystemExit(f"Unexpected landscape source dimensions: {landscapes.size}")
         if not check:
             OUTPUT.mkdir(parents=True, exist_ok=True)
-        for name, plate in (*artwork(sheet), *coach_artwork(coaches), *preview_platforms(sheet), *landscape_artwork(landscapes)):
+        stock = dict(artwork(sheet))
+        interiors = dict(coach_artwork(coaches))
+        cutaway = cutaway_artwork(stock["coach"], stock["locomotive"], (interiors["coach-a"], interiors["coach-b"]))
+        for name, plate in (*stock.items(), *interiors.items(), *cutaway, *preview_platforms(sheet), *landscape_artwork(landscapes)):
             target = OUTPUT / f"{name}.webp"
             if check:
                 with Image.open(target) as stored:

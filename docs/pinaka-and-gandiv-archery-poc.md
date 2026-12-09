@@ -437,3 +437,16 @@ use the shared event card, with the original lines, destinations and trade rules
 
 This architecture is intended for later use at archery ranges and campsites. Combat, new weapons,
 crafting changes, additional artwork and new vendor or dialogue content are separate decisions.
+
+#### Dynamic train cutaway
+
+The owner-approved desktop composition shows one continuous train. The occupied coach is open,
+with a taller timber wall above its windows and visible running gear below. The locomotive and
+spare coach remain enclosed and connected. Crossing the gangway switches which coach is open.
+The cutaway preserves the 264 × 112 walkable interior and uses the same camera zoom across
+orientations. Portrait follows the player with a horizontal crop, including neighbouring stock
+when the camera reaches a coach end.
+
+Track, wheels, steam and regional parallax use the live preview distance. Wait and Sleep begin
+their arrival montage at the current visual position. Observing the train does not advance the
+saved clock. The cutaway perimeter is built from approved train art by `tools/build-railway-art.py`.
