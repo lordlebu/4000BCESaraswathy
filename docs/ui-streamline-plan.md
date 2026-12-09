@@ -646,5 +646,29 @@ of those two numbers, and stage 3 carries almost all of it.
 The coach dock keeps one nearby action alongside Journey, the view toggle and Wait or Depart.
 The Journey sheet holds other nearby actions, the timetable, walking help and the party roster.
 Boarding, crossing between coaches and speaking to riders depend on where the player is standing.
-Door labels follow the camera projection of the steps and gangway. The same dock and sheet pattern
-can later support archery ranges and campsites.
+Door labels follow the camera projection of the steps and gangway. The [merged railway](https://github.com/lordlebu/4000BCESaraswathy/pull/316)
+is the implementation reference for scene-first contextual interactions.
+
+### Seamless UI integration
+
+Use the contact sheet as a reference for visual hierarchy. Keep the scene prominent, with a compact
+place and time header where the scene already has that context, a short action rail, and reading or
+management surfaces opened on demand. Reuse `ActionDock`, `TileActions`, `MenuSheet` and its shared
+`Modal`, and the existing conversation and event-card components where their behavior fits.
+
+- **Settlement** keeps Talk, Here and Travel discoverable through existing entry points. Show a cue
+  for an eligible speaker and open the exchange through the existing selection or call-out flow.
+- **Conversation** shows one speaker, portrait, current beat and continuation or exit controls.
+  Keep the scene visible above the exchange where the existing reading budget permits.
+- **Expedition camp** gives current camp actions and party orders clear entry points. Use the camp
+  phase and nearby companion to determine context, and keep cancellation and recovery reachable.
+- **Archery range** keeps the actor and target selectors, shot and stance controls, movement inputs
+  and Global ceasefire reachable during practice. Use the existing order surfaces for details.
+
+Each activity keeps its own controls and layout within the existing viewport and dock budgets.
+Keep required blocked actions discoverable at peek and their reasons available through the existing
+read or detail surfaces. Preserve keyboard and touch input, the existing 44px target minimum,
+modal focus entry and trap, Escape, focus restoration and background inertness. Keep scene input,
+projection and camera behavior in
+Phaser and DOM presentation in React, using `EventBus` at the boundary. Verify the existing
+viewport floors and action reachability on desktop, portrait and landscape before merging.

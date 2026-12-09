@@ -736,9 +736,11 @@ never seen. `page.touchscreen` is single-touch; use CDP's `Input.dispatchTouchEv
 at four device sizes, resting and standing in a place. Its floors are set from what was measured,
 not from what was hoped — change the layout and read the failure before changing the number.
 
-The public railway uses the shared action dock, menu sheets and passenger event cards.
-Keep coach and platform controls beside the walkable scene. Put journey details, party assignments
-and help in the shared menu. See [the railway implementation record](docs/pinaka-and-gandiv-archery-poc.md#s4m--railway-interface-and-surroundings).
+The merged public railway is the reference for [scene-first contextual UI](docs/ui-streamline-plan.md#seamless-ui-integration).
+Reuse the dock, action rail, sheets and existing conversation surfaces. Keep the controls each
+activity needs available in its own layout. Preserve dock budgets and blocked-action discovery,
+dialogue pacing and diary triggers, modal focus and Escape behavior, and the existing camera and
+`EventBus` boundaries. Include the design amendments and presentation work in one implementation PR.
 
 ### Settling: camps, cart points and homesteads
 

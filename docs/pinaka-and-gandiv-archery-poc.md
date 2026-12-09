@@ -20,6 +20,10 @@ Five practice grounds use Varuna’s Field Diary’s top-down camera, which foll
 
 - Trainees practise a pair of shots, rest, and fetch arrows when their quivers empty. They return to their practice spot after collecting arrows. Explicit orders, target assignments, Hold, and ceasefire suspend their routine. To hand it back, select the trainee and choose **Resume training** in **Position order**.
 
+For [scene-first UI integration](ui-streamline-plan.md#seamless-ui-integration), keep the range
+selectors, shot and stance actions, and Global ceasefire reachable during practice. Preserve
+simultaneous touch movement and orders, the roster and the current two-axis follow camera.
+
 ## Implementation
 
 - The scene and simulation read the same courtyard configuration. Actors use stable IDs and individual equipment, targets, positions, skills, orders, and action phases. The 60 Hz simulation keeps the same deliberate shot cycle, seeded accuracy, and harmless friendly obstruction.
@@ -59,6 +63,10 @@ An established camp offers a communal meal, a short rest, and rest until dawn. A
 The expedition saves the validated campsite, parked facing, durable camp stage, activity and outcomes through the existing journey. Preparing, resting and packing rebuild their unfinished visual work when resumed. Each completed activity commits its provisions and time together. If the saved site no longer fits the route, **Recover at Harappa** returns only the cargo still on board. A single diary entry records the return, the delivery and the camp activities that completed.
 
 During setup, **Cancel camp setup** clears the partial camp and regroups the party without advancing time. If camp packing stalls, **Pack and regroup** secures the equipment and advances the usual packing time once. In both cases companions resume convoy movement. The camp dock shows when the communal meal has completed. The camera adjusts to fit the camp and convoy in the space above the dock.
+
+Use the shared dock and sheets for phase-appropriate camp actions and party orders. Keep setup
+cancellation, meal and rest cancellation, and packing recovery reachable in their current phases.
+Preserve the camera's existing camp and convoy fit.
 
 Incremental artwork follow-ups include more detailed reed mats, clearer road surfaces, and richer roadside and campsite compositions.
 
