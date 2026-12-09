@@ -103,7 +103,9 @@ export class RailPlatformScene extends Phaser.Scene {
         this.add.text(door.x, door.y - 11, 'Coach door', { fontSize: '9px', color: '#fff4ce', backgroundColor: '#493923' })
           .setOrigin(.5, 1).setDepth(space.height + 20);
       }
-      this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, id === 'board' ? .9 : .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
+      if (!space.cutaway || id === 'gangway') {
+        this.add.ellipse(door.x, door.y, 12, 5, 0xffe8a3, id === 'board' ? .9 : .38).setStrokeStyle(1, 0x9b672f).setDepth(3);
+      }
     }
     const texture = this.textures.get('station-foreground');
     space.props.forEach(({ base, outline }, index) => {
@@ -177,7 +179,7 @@ export class RailPlatformScene extends Phaser.Scene {
       this.cameras.main.setZoom(space.zoom).setBounds(0, 0, space.width, space.height);
       this.cameras.main.startFollow(this.figures[0]!.sprite, true);
     }
-    const cutawayReady = !space.cutaway || attachRailCutaway(this, space.cutaway.coach, cutawayFrame!, this.config.keyboardTarget);
+    const cutawayReady = !space.cutaway || attachRailCutaway(this, space.cutaway.coach, cutawayFrame!, this.config.keyboardTarget, space.markers);
     if (onFirstRender) this.events.once(Phaser.Scenes.Events.RENDER, () => onFirstRender(cutawayReady && this.textures.exists('station-ground')));
     if (this.config.keyboardTarget.querySelector('.rail-markers')) this.cameras.main.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, () => {
       const { worldView } = this.cameras.main;

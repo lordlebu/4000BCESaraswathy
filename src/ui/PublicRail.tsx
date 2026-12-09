@@ -13,7 +13,6 @@ import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
 import { railPreviewFrame, railPreviewTimeline } from '../world/railPreview';
 import { EXPEDITION_DUTIES } from '../content/expeditionParty';
-import { MenuSheet } from './MenuSheet';
 import { railAction } from './RailDock';
 import { railStationLanding } from '../world/railStation';
 import { somaGatheringSpots } from '../world/somaGathering';
@@ -59,7 +58,6 @@ export default function PublicRail({ seed }: { seed: string }) {
     return () => { window.clearTimeout(end); reduced.removeEventListener('change', changed); };
   }, [montage, revealArrival]);
   const [outside, setOutside] = useState(false);
-  const [journeyOpen, setJourneyOpen] = useState(false);
   const run = journey.railJourney!;
   const progress = useMemo(() => railProgress(journey, DAY_MS), [journey]);
   const currentStation = service.stations.find(s => s.id === run.lastStop.id);
@@ -213,12 +211,9 @@ export default function PublicRail({ seed }: { seed: string }) {
       <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} journeyActions={[
-          railAction('rail-journey', 'Journey', () => setJourneyOpen(true)),
-          railAction('rail-view', outside ? 'Coach view' : 'View train exterior', () => setOutside(!outside)),
-          ...(progress.next ? [railAction('rail-next', moving ? 'Wait until next station' :
-            `Depart ${names[progress.next.station.id]} (+${(progress.next.offset - progress.current.offset) / 60}h)`, () => advance())] : [])
-        ]} />
-      {journeyOpen && <MenuSheet title="Journey" onClose={() => setJourneyOpen(false)}>
+          railAction('rail-view', outside ? 'Coach view' : 'View exterior', () => setOutside(!outside)),
+          ...(progress.next ? [railAction('rail-next', moving ? 'Wait' : 'Depart', () => advance())] : [])
+        ]} journeyMenu={close => <>
         <p>{service.name} · {remaining}h remaining</p>
         <p>{names[run.origin.id]} → {names[progress.terminal.station.id]} · arrival {scheduleTime(progress.terminal.offset)}</p>
         {!moving && <p>{currentStation.description}</p>}
@@ -234,11 +229,11 @@ export default function PublicRail({ seed }: { seed: string }) {
           <p>Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span> Walk beside seats, tables or passengers to interact.</p>
           {!moving && <p>To disembark, walk to the platform door in Coach A and step outside.</p>}
         </details>
-        {moving && <button className="offer" onClick={() => { setJourneyOpen(false); advance(false, true); }}>Sleep until next station</button>}
+        {moving && <button className="offer" onClick={() => { close(); advance(false, true); }}>Sleep until next station</button>}
         {progress.next && <details><summary>Express travel</summary>
-          <button className="offer" onClick={() => { setJourneyOpen(false); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
+          <button className="offer" onClick={() => { close(); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
         </details>}
-      </MenuSheet>}
+      </>} />
     </>}
     {error && <p role="status">{error}</p>}
     {error && progress && <button className="offer" onClick={() => land(true)}>Recover at last verified station</button>}

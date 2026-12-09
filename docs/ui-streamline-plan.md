@@ -643,7 +643,8 @@ of those two numbers, and stage 3 carries almost all of it.
 
 ## Railway application
 
-The shared dock holds the nearby railway actions and the next travel choice. Journey and station
-sheets hold the timetable, walking help and party roster. Boarding, crossing between coaches and
-speaking to riders still depend on where the player is standing. The same dock and sheet pattern
+The coach dock keeps one nearby action alongside Journey, the view toggle and Wait or Depart.
+The Journey sheet holds other nearby actions, the timetable, walking help and the party roster.
+Boarding, crossing between coaches and speaking to riders depend on where the player is standing.
+Door labels follow the camera projection of the steps and gangway. The same dock and sheet pattern
 can later support archery ranges and campsites.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MERU_COACH_A, MERU_COACH_B, type RailInteriorPosition, type RailJourney } from '../content/railJourneyState';
 import { railVendorOffers } from '../content/railVendor';
 import { nameOf } from '../content/making';
@@ -15,7 +15,8 @@ import { railPreviewLight } from '../game/railExteriorScenery';
 import { RailPassengerConversation } from './RailPassengerConversation';
 import { RailSurroundings } from './RailSurroundings';
 import { RailDock, railAction } from './RailDock';
-import type { TileAction } from './TileActions';
+import { TileActions, type TileAction } from './TileActions';
+import { MenuSheet } from './MenuSheet';
 import { coachLayout, canLeaveCoach, COACH_HEIGHT, COACH_WIDTH, COACH_ZOOM,
   type RailSeat, crossCoachGangway, restoreCoachPosition, passengerExitPath, nearbyCoachPlaces } from '../world/railCoachLayout';
 import { atStationCell } from '../world/railStationLayout';
@@ -51,13 +52,14 @@ export interface PassengerTurnover {
 }
 
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel, onboard, turnover, satchel, trade, journeyActions = [] }: {
+  outside, children, doorLabel, onboard, turnover, satchel, trade, journeyActions = [], journeyMenu }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
   satchel?: Satchel; trade?: (id: string, sold: number) => boolean;
   onboard?: RailJourney['manifest']; turnover?: PassengerTurnover;
   outside: boolean; children?: React.ReactNode; doorLabel: string; journeyActions?: readonly TileAction[];
+  journeyMenu?: (close: () => void) => ReactNode;
 }) {
   const [entry, setEntry] = useState(() => restoreCoachPosition(run.runId, saved));
   const [arrivalSequence] = useState(turnover); // Only the freshly committed checkpoint animates.
@@ -66,6 +68,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
   const [sitting, setSitting] = useState<number>();
   const [activity, setActivity] = useState('');
   const [talkingTo, setTalkingTo] = useState<string>();
+  const [journeyOpen, setJourneyOpen] = useState(false);
   const seatPose = useRef<RailSeat | undefined>(undefined);
   const [trouble, setTrouble] = useState('');
   const position = useRef(entry);
@@ -185,16 +188,32 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       'Speak to fellow traveller', () => setTalkingTo(neighbour.id)));
   }
 
+  const shortLabels: Readonly<Record<string, string>> = {
+    'rail-cross': title[other], 'rail-platform': 'Platform', 'rail-stand': 'Stand', 'rail-sit': 'Sit', 'rail-talk': 'Talk'
+  };
+  const primary = onboard && actions.find(action => action.blocked === null && shortLabels[action.id]);
+  const closeJourney = () => setJourneyOpen(false);
+  const secondary = actions.filter(action => action !== primary).map(action => ({ ...action, onDo: () => {
+    closeJourney();
+    action.onDo();
+  } }));
+  const dockActions = journeyMenu ? [
+    ...(primary ? [{ ...primary, label: shortLabels[primary.id]! }] : []),
+    railAction('rail-journey', 'Journey', () => setJourneyOpen(true)), ...journeyActions
+  ] : [...actions, ...journeyActions];
+
   return <div className="rail-coach-review">
     {!onboard && <h2>{outside ? 'Train exterior' : title[coach]}</h2>}
     {outside ? <div className="rail-stage"><RailSurroundings frameAt={getFrame} /><RailExterior frameAt={getFrame} /></div> :
       <RailWalkingGame key={coach} space={space} entry={entry.at} label={`${title[coach]} interior`} members={members} onWalk={walked} />}
     {!outside && <p id="rail-coach-controls" className="rail-walking-help">Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>}
-    <RailDock label={outside ? 'Train exterior' : title[coach]} actions={[...actions, ...journeyActions]}>
-      {onboard && <strong>{outside ? 'Train exterior' : title[coach]}</strong>}
-      {activity && <span role="status">{activity}</span>}
-      {trouble && <span role="status">{trouble}</span>}
+    <RailDock label={outside ? 'Train exterior' : title[coach]} actions={dockActions} compact={!!journeyMenu}>
+      {(activity || trouble) && <span role="status">{trouble || activity}</span>}
     </RailDock>
+    {journeyOpen && journeyMenu && <MenuSheet title="Journey" onClose={closeJourney}>
+      <TileActions actions={secondary} label="Nearby actions" />
+      {journeyMenu(closeJourney)}
+    </MenuSheet>}
     {children}
     {!outside && neighbour?.id === talkingTo && neighbour && <RailPassengerConversation passenger={neighbour}
       destination={stationNames[neighbour.destination]!} day={Math.floor(getFrame().minute / 1440)} onClose={() => setTalkingTo(undefined)}>

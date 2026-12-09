@@ -3,29 +3,31 @@ import { MERU_COACH_A, MERU_COACH_B, type MeruCoachId } from '../content/railJou
 import { COACH_HEIGHT, COACH_WIDTH } from '../world/railCoachLayout';
 import type { RailPreviewFrame } from '../world/railPreview';
 import { drawExteriorScenery, railLandscapeArt, railPreviewLight, railSceneryDistance } from './railExteriorScenery';
-import { drawRailTrack, RAIL_CONTACT_ROW, railWheelPhase } from './railRollingStock';
-import { passengerTrainArt } from './railStationArt';
+import { railWheelPhase } from './railRollingStock';
+import { stationPixel } from '../world/railStationLayout';
+import type { Point } from '../world/types';
 import perimeterArt from '../../assets/railway/cutaway-perimeter.webp?no-inline';
 import steamArt from '../../assets/railway/steam.webp?no-inline';
 
 export const RAIL_CUTAWAY_ZOOM = 3;
 const COUPLING_GAP = 8;
 const COACH_STRIDE = COACH_WIDTH + COUPLING_GAP;
-const WHEEL_Y = COACH_HEIGHT + 15;
-const TRACK_TOP = WHEEL_Y - RAIL_CONTACT_ROW;
-const ENGINE_SCALE = .66;
-// Rows of cutaway-perimeter.webp. The artwork builder derives these from the approved plates.
-const BODY_HEIGHT = 62;
-const GEAR_ROW = 62;
-const GEAR_HEIGHT = 21;
-const COUPLING_ROW = 83;
-const WALL_ROW = 96;
-const WALL_HEIGHT = 32;
+const WHEEL_Y = COACH_HEIGHT + 27;
+const TRACK_CONTACT_ROW = 13;
+const ENGINE_WIDTH = 144;
+const REAR_WALL_TOP = -30;
+const ART = 'cutaway-perimeter';
+// Atlas rows in tools/railway_cutaway_art.py, all at native size.
+const rearWall = { row: 0, width: COACH_WIDTH, height: 43 };
+const closedBody = { row: 43, width: COACH_WIDTH, height: 70 };
+const gear = { row: 113, width: COACH_WIDTH, height: 24 };
+const engine = { row: 137, width: ENGINE_WIDTH, height: 92 };
+const wheelRow = 229;
+const coupling = { row: 254, width: 24, height: 14 };
+const track = { row: 268, width: 96, height: 26 };
 const assets = {
   'cutaway-landscapes': railLandscapeArt,
-  'cutaway-track': passengerTrainArt.groundTrack,
-  'cutaway-engine': passengerTrainArt.locomotive,
-  'cutaway-perimeter': perimeterArt,
+  [ART]: perimeterArt,
   'cutaway-steam': steamArt
 } as const;
 
@@ -38,14 +40,15 @@ export function loadRailCutaway(scene: Phaser.Scene) {
 }
 
 export function attachRailCutaway(scene: Phaser.Scene, coach: MeruCoachId, frameAt: () => RailPreviewFrame,
-  host: HTMLElement) {
+  host: HTMLElement, markers: readonly { id: string; at: Point }[]) {
   const ready = Object.keys(assets).every(key => scene.textures.exists(key));
   if (!ready) return false;
   const source = (key: keyof typeof assets) => scene.textures.get(key).getSourceImage() as HTMLImageElement;
   const landscape = source('cutaway-landscapes');
-  const track = source('cutaway-track');
-  const engine = source('cutaway-engine');
-  const perimeter = source('cutaway-perimeter');
+  const perimeter = source(ART);
+  // Draw over the old crown and under the original window frames, fittings and passengers.
+  scene.textures.get(ART).add('rear-wall', 0, 0, rearWall.row, rearWall.width, rearWall.height);
+  scene.add.image(0, REAR_WALL_TOP, ART, 'rear-wall').setOrigin(0).setDepth(.5);
   const steam = source('cutaway-steam');
   const world = document.createElement('canvas').getContext('2d')!;
   const blend = document.createElement('canvas').getContext('2d')!;
@@ -63,58 +66,79 @@ export function attachRailCutaway(scene: Phaser.Scene, coach: MeruCoachId, frame
     camera.setBounds(-side, (COACH_HEIGHT - height) / 2, COACH_WIDTH + 2 * side, height);
   }
 
-  function drawWheel(image: HTMLImageElement, sourceX: number, sourceY: number,
-    x: number, y: number, radius: number, phase: number) {
-    if (!phase) return;
-    world.save();
-    world.translate(x, y);
-    // Keep the tyre, axle and frame stationary. Rotate the visible spokes inside them.
-    world.beginPath();
-    world.arc(0, 0, radius, 0, Math.PI * 2);
-    world.arc(0, 0, 2, 0, Math.PI * 2, true);
-    world.clip('evenodd');
-    world.beginPath();
-    world.rect(-radius, 0, radius * 2, radius);
-    world.clip();
-    world.rotate(phase * Math.PI / 16);
-    world.drawImage(image, -sourceX, -sourceY);
-    world.restore();
+  const labels = markers.map(({ id, at }) => {
+    const element = host.querySelector<HTMLElement>(`[data-door-label="${id}"]`)!;
+    const pixel = stationPixel(at);
+    const anchor = id === 'platform' ? { x: 128, y: COACH_HEIGHT - 3 } : pixel;
+    return { element, anchor, steps: id === 'platform', side: coach === MERU_COACH_A ? 1 : -1 };
+  });
+
+  function positionLabels() {
+    const { worldView, zoom, width, height } = camera;
+    for (const { element, anchor, steps, side } of labels) {
+      const x = Math.round((anchor.x - worldView.x) * zoom);
+      const y = Math.round((anchor.y - worldView.y) * zoom);
+      const visible = x >= 0 && x <= width && y >= 0 && y <= height;
+      if (element.hidden === visible) element.hidden = !visible;
+      if (!visible) continue;
+      const halfWidth = 50;
+      const halfHeight = 22;
+      const offset = steps ? 0 : 69 * side;
+      const preferredX = x + offset;
+      const centerX = Math.max(halfWidth, Math.min(width - halfWidth,
+        preferredX < halfWidth || preferredX > width - halfWidth ? x - offset : preferredX));
+      const centerY = Math.max(halfHeight, Math.min(height - halfHeight, y + (steps ? 56 : 0)));
+      const left = centerX - x;
+      const top = centerY - y;
+      const position = `--door-x:${x}px;--door-y:${y}px;--label-x:${left}px;--label-y:${top}px;--leader-length:${Math.hypot(left, top)}px;--leader-angle:${Math.atan2(top, left)}rad`;
+      if (element.getAttribute('style') !== position) element.setAttribute('style', position);
+    }
+  }
+
+  function drawPart({ row, width, height }: typeof rearWall, x: number, y: number) {
+    world.drawImage(perimeter, 0, row, width, height, x, y, width, height);
+  }
+
+  function drawWheel(x: number, rail: number, phase: number, size = 25) {
+    world.drawImage(perimeter, phase * 25, wheelRow, 25, 25,
+      x - Math.floor(size / 2), rail - size + 1, size, size);
   }
 
   function drawTrain(left: number, top: number, frame: RailPreviewFrame, distance: number) {
-    drawRailTrack(world, track, TRACK_TOP - top, distance + left);
-    const phase = railWheelPhase(frame, distance);
     const rail = WHEEL_Y - top;
-    world.save();
-    world.translate(-left - COUPLING_GAP - Math.round(engine.width * ENGINE_SCALE), rail);
-    world.scale(ENGINE_SCALE, ENGINE_SCALE);
+    const trackOffset = ((distance + left) % track.width + track.width) % track.width;
+    for (let x = -trackOffset; x < world.canvas.width; x += track.width) {
+      drawPart(track, x, rail - TRACK_CONTACT_ROW);
+    }
+    const phase = railWheelPhase(frame, distance);
+    const engineX = -left - COUPLING_GAP - ENGINE_WIDTH;
+    const engineTop = rail - 102;
     if (!frame.reduced && frame.phase !== 'Parked' && frame.phase !== 'Station stop' && frame.phase !== 'Arrived') {
       for (let i = 0; i < 5; i++) {
         const age = ((distance / 63 + i / 5) % 1 + 1) % 1;
-        const width = Math.round(14 + age * 23);
-        world.globalAlpha = .87 * (1 - age);
-        world.drawImage(steam, 35 + Math.round(62 * age * age), -engine.height - 6 - Math.round(44 * age), width, Math.round(width * .63));
+        const width = Math.round(11 + age * 22);
+        world.globalAlpha = .9 * (1 - age);
+        world.drawImage(steam, engineX + 17 + Math.round(57 * age * age),
+          engineTop + 12 - Math.round(41 * age) - width / 2, width, Math.round(width * .72));
       }
       world.globalAlpha = 1;
     }
-    world.drawImage(engine, 0, -engine.height);
-    drawWheel(engine, 129, 74, 129, 74 - engine.height, 7, phase);
-    world.restore();
+    drawPart(engine, engineX, engineTop);
+    drawWheel(engineX + 25, rail, phase, 17);
+    for (const x of [54, 86, 118]) drawWheel(engineX + x, rail, phase);
+    world.fillStyle = '#312723';
+    world.fillRect(engineX + 53, rail - 14, 66, 5);
+    world.fillStyle = '#b28d70';
+    world.fillRect(engineX + 54, rail - 13, 65, 2);
+    for (const x of [54, 86, 118]) world.fillRect(engineX + x - 2, rail - 14, 4, 4);
 
     for (const x of [0, COACH_STRIDE]) {
       const bodyX = x - left;
-      if (x !== openX) world.drawImage(perimeter, 0, 0, COACH_WIDTH, BODY_HEIGHT,
-        bodyX, rail - BODY_HEIGHT - GEAR_HEIGHT + 4, COACH_WIDTH, BODY_HEIGHT);
-      world.drawImage(perimeter, 0, GEAR_ROW, COACH_WIDTH, GEAR_HEIGHT,
-        bodyX, rail - GEAR_HEIGHT, COACH_WIDTH, GEAR_HEIGHT);
-      for (const center of [38, 70, 194, 226]) {
-        drawWheel(perimeter, center, GEAR_ROW + 11, bodyX + center, rail - GEAR_HEIGHT + 11, 7, phase);
-      }
-      world.drawImage(perimeter, 0, COUPLING_ROW, 13, 13, bodyX - 10, rail - 16, 13, 13);
+      drawPart(coupling, bodyX - 16, rail - 30);
+      for (const center of [39, 88, 176, 225]) drawWheel(bodyX + center, rail, phase);
+      drawPart(gear, bodyX, rail - 31);
+      if (x !== openX) drawPart(closedBody, bodyX, rail - 99);
     }
-    const wall = WALL_ROW + (coach === MERU_COACH_A ? 0 : WALL_HEIGHT);
-    world.drawImage(perimeter, 0, wall, COACH_WIDTH, WALL_HEIGHT,
-      openX - left, -30 - top, COACH_WIDTH, WALL_HEIGHT);
   }
 
   function paint() {
@@ -151,10 +175,7 @@ export function attachRailCutaway(scene: Phaser.Scene, coach: MeruCoachId, frame
     output.drawImage(world.canvas, Math.round((left - openX - view.x) * camera.zoom),
       Math.round((top - view.y) * camera.zoom), width * camera.zoom, height * camera.zoom);
     output.restore();
-    const controls = `${Math.max(0, Math.min(camera.height - 48, Math.round((TRACK_TOP + 41 - view.y) * camera.zoom)))}px`;
-    if (host.style.getPropertyValue('--rail-cutaway-controls') !== controls) {
-      host.style.setProperty('--rail-cutaway-controls', controls);
-    }
+    positionLabels();
     if (host.dataset.cutaway !== coach) host.dataset.cutaway = coach;
   }
 
@@ -165,7 +186,6 @@ export function attachRailCutaway(scene: Phaser.Scene, coach: MeruCoachId, frame
     scene.scale.off(Phaser.Scale.Events.RESIZE, fitCamera);
     camera.off(Phaser.Cameras.Scene2D.Events.PRE_RENDER, paint);
     delete host.dataset.cutaway;
-    host.style.removeProperty('--rail-cutaway-controls');
   });
   return true;
 }

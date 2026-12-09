@@ -143,13 +143,17 @@ export function RailWalkingGame({ space, entry, label, members, onWalk, surround
   const surfaceClass = space.cutaway ? 'rail-coach-surface rail-cutaway-surface' : space.windowView ? 'rail-coach-surface' : '';
   return <><div className="rail-stage">{surroundings}<div ref={host} className={`rail-platform ${surfaceClass}`}
     role="application" aria-label={label} tabIndex={0} aria-describedby={space.windowView ? 'rail-coach-controls' : 'rail-platform-controls'}>
-    {showMarkers && <div className="rail-markers">{[...space.markers].sort((a, b) => a.at.x - b.at.x).map(marker => <button key={marker.id} type="button"
-      className="offer rail-marker" data-marker={marker.id} disabled={!ready}
-      onClick={event => {
-        event.stopPropagation();
-        EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}`, marker: marker.id });
-        host.current?.focus({ preventScroll: true });
-      }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>)}</div>}
+    {showMarkers && <div className="rail-markers">{[...space.markers].sort((a, b) => a.at.x - b.at.x).map(marker => {
+      const button = <button key={marker.id} type="button" className="offer rail-marker" data-marker={marker.id} disabled={!ready}
+        onClick={event => {
+          event.stopPropagation();
+          EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}`, marker: marker.id });
+          host.current?.focus({ preventScroll: true });
+        }}>{marker.id === 'gangway' ? 'Gangway' : 'Coach door'}</button>;
+      return space.cutaway ? <div key={marker.id} className="rail-door-label" data-door-label={marker.id} hidden>
+        <span className="rail-door-leader" aria-hidden="true" />{button}
+      </div> : button;
+    })}</div>}
     </div></div>
     {!showMarkers && space.markers.some(marker => marker.id === 'board') && <button type="button" className="offer" disabled={!ready} onClick={() => {
       EventBus.emitEvent('walk-to-rail-door', { session: `${reactId}:${generation.current}` });

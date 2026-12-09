@@ -374,3 +374,8 @@ relative to the interior and walk grid are shared across viewports.
 The cutaway, windows and exterior share the preview clock and route distance. Coach position sets
 the window and backdrop sample origin. Track and wheel contact share a rail datum, and track,
 wheel and steam movement stop at a halt. Platforms use the station region and its local light.
+
+The rear wall overlays the original top trim below the window and furniture layers. All running
+gear uses one front-rail contact point and a separate spoke cycle. The door leaders project the
+boarding steps and gangway into the current camera view. Labels enter the portrait crop as the
+player approaches the corresponding doorway.

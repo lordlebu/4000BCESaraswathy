@@ -427,6 +427,7 @@ The surroundings reuse the approved regional parallax atlas behind those plates.
 separation of terrain, actors and decorative layers is the architectural reference.
 
 The approved cutaway composition shows the closed locomotive and spare coach coupled to the open
-coach over the rails. The cutaway perimeter atlas takes its teak panelling, running gear, couplings
-and closed boarding bay from the approved train and interior plates. Keep the panelling and bodies
-fixed in carriage space. Commission additional station-specific painting through the owner art review.
+coach over the rails. The native perimeter atlas paints one continuous teak rear wall behind the
+existing window frames, enclosed stock on the same gauge, and separate tyres, spokes and suspension.
+Keep the panelling and bodies fixed in carriage space. Commission additional station-specific painting
+through the owner art review.

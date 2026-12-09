@@ -449,4 +449,9 @@ when the camera reaches a coach end.
 
 Track, wheels, steam and regional parallax use the live preview distance. Wait and Sleep begin
 their arrival montage at the current visual position. Observing the train does not advance the
-saved clock. The cutaway perimeter is built from approved train art by `tools/build-railway-art.py`.
+saved clock.
+
+The revised perimeter has a single timber crown, larger spoked wheels and separate suspension on a
+shared rail datum. The boarding steps and gangway carry camera-projected labels. The dock shows
+one nearby action, Journey, the view toggle and Wait or Depart; other nearby actions use the
+Journey sheet. Build or validate the native cutaway artwork with `tools/build-railway-art.py`.
