@@ -24,7 +24,7 @@ for (const view of [{ width: 1280, height: 800, touch: false }, { width: 390, he
     await expect(heading).toHaveText(name);
     await expect(heading).toBeFocused();
     await expect(page.locator('.diary .entry.discovery-updated .reading').last()).toHaveText(reading!);
-    await page.locator('.diary-close').click();
+    await page.getByRole('dialog', { name: 'Field diary' }).getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Records/ })).toBeFocused();
     await expect(notice).toHaveCount(0);
     await page.reload();

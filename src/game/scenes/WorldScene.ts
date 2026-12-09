@@ -1720,12 +1720,15 @@ export class WorldScene extends Phaser.Scene {
   /** Switch the game's keyboard off while a text field has focus. See `bindInput`. */
   private watchFocus: (() => void) | null = null;
 
-  private keyboardOwnedByUi(): boolean {
+  private editingField(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
     const tag = el.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable ||
-      el.closest('[aria-modal="true"]') !== null;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
+  private keyboardOwnedByUi(): boolean {
+    return this.editingField() || Boolean(document.activeElement?.closest('[aria-modal="true"]'));
   }
 
   private bindInput(): void {
@@ -1757,10 +1760,9 @@ export class WorldScene extends Phaser.Scene {
     // `stopImmediatePropagation` rather than `stopPropagation`, because Phaser's listener is on
     // an ancestor *and* other handlers may sit on the same node.
     this.swallowWhileTyping = (event: KeyboardEvent) => {
-      // The field keyboard is disabled while a modal has focus. Let the modal's own controls
-      // and interactive scenes receive their events.
-      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]')) return;
-      if (!this.keyboardOwnedByUi()) return;
+      // Protect form keys from Phaser's global capture, including inside a modal. Interactive
+      // scenes inside a modal still get their own key events.
+      if (!this.editingField()) return;
       if (!STEP_KEYS[event.code] && ZOOM_KEYS[event.code] === undefined) return;
       event.stopImmediatePropagation();
     };
