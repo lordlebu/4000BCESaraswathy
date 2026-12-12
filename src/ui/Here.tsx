@@ -1,39 +1,11 @@
-// Here: what is in front of you, right now — and how much of the screen it is allowed to take.
-//
-// **One dock, one occupant, three heights.** The occupant is the field notes, the place under foot,
-// or somebody talking -- and never two of them. The field notes and the place used to be two panels
-// dividing the bottom of the screen between them, each getting half of a half; measured, that left
-// the map at 27% on a desktop and **17% on a landscape phone**, with the place panel showing 29% of
-// its own content in a 135-pixel window. The two are never wanted at once, so they take turns in
-// one slot and whichever is showing gets all of it. See `docs/ui-streamline-plan.md`.
-//
-// The layering that this replaces was right about the thing it was built to fix, and that ruling
-// survives: **leaving a place reveals the notes rather than clearing the screen.** What has changed
-// is that the notes come back at `peek` — the title, where you are, and what you can do — instead of
-// as a full-bleed page of prose. Closing something is a move back towards the map.
-//
-// **The actions sit in the dock, not in the occupant, and that is not tidiness.** Folding the
-// notes and the place into one slot would otherwise hide every verb the moment you stood
-// somewhere: no taking a reed, no unrolling the bedding, until you pressed Leave. They are pinned
-// below whatever is showing. In a portrait conversation the same rail opens from Field actions.
-//
-// Canon comes in as a section rather than a panel. It answers the same question the notes do --
-// what is here -- from a source that is usually absent, and a floating panel for something that
-// renders nothing 95% of the time was never worth the slot it took.
-//
-// Presentation only. Every rule about what a player may do is a call into `journey.ts`, made by
-// the panels below; how tall the dock is belongs to `surface.ts`, which is pure and tested under
-// Node.
-
 import { DiscoveryNotice, type DiscoveryNoticeProps } from './DiscoveryNotice';
-import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
-import type { ConversationProps } from './Conversation';
+import { type ReactNode } from 'react';
 import { JournalPanel, type JournalPanelProps } from './JournalPanel';
 import { PlacePanel, type PlacePanelProps } from './PlacePanel';
 import { SkyDial } from './SkyDial';
 import { StandingRow, type StandingRowProps } from './StandingRow';
 import { PinnedRecipe, type PinnedRecipeProps } from './PinnedRecipe';
-import { TileActions, type TileAction } from './TileActions';
+import type { TileAction } from './TileActions';
 import { ActionDock } from './ActionDock';
 import { PlaceTalk } from './PlacePeople';
 import type { DockHeight } from './surface';
@@ -51,22 +23,6 @@ const HANDLE_LABEL: Record<DockHeight, string> = {
   full: 'Put the field notes away'
 };
 
-const Conversation = lazy(() => import('./Conversation').then(({ Conversation }) => ({ default: Conversation })));
-
-function ConversationFieldActions({ actions }: { actions: readonly TileAction[] }) {
-  const [expanded, setExpanded] = useState(false);
-  const id = useId();
-  if (actions.length === 0) return null;
-
-  return <div className="conversation-field-actions">
-    <button type="button" className="offer conversation-field-toggle" aria-expanded={expanded}
-      aria-controls={id} onClick={() => setExpanded(value => !value)}>Field actions</button>
-    <div id={id} className="conversation-field-list">
-      <TileActions actions={actions} variant="rail" />
-    </div>
-  </div>;
-}
-
 export interface HereProps {
   /** Whether the surface holds the screen at all. */
   open: boolean;
@@ -77,14 +33,6 @@ export interface HereProps {
   location?: { id: string; name: string };
   activityStatus?: string;
   compactRail?: boolean;
-  /**
-   * Somebody talking, when a person has been chosen.
-   *
-   * Takes the slot over the place, because a conversation is the one thing in this game that is
-   * nothing but reading -- and because every person at a point of interest used to talk at once.
-   * See `Conversation.tsx`.
-   */
-  conversation: ConversationProps | null;
   /** Canon, when a service is listening. Usually nothing at all. */
   canon?: ReactNode;
   /**
@@ -148,7 +96,6 @@ export function Here({
   location,
   activityStatus,
   compactRail,
-  conversation,
   canon,
   standing,
   pinned,
@@ -169,15 +116,15 @@ export function Here({
   const people = place.presence?.here ?? [];
 
   return (
-    <ActionDock label="Here" height={height} occupant={conversation ? 'conversation' : reading ? 'place' : 'notes'}
+    <ActionDock label="Here" height={height} occupant={reading ? 'place' : 'notes'}
       className={compactRail ? 'field-dock field-dock-compact' : 'field-dock'}
-      actions={conversation ? undefined : actions}>
+      actions={actions}>
       {/* The grip row: a handle in the middle and the hour at the end.
           A grip, and a real control. The dock can be opened and shut by dragging on a touch screen,
           but a drag is not discoverable and is not available to a keyboard -- so the same thing is
           a button that says what it does. */}
       <div className="dock-head">
-        {location && !conversation && <div className="dock-place-context">
+        {location && <div className="dock-place-context">
           {!reading && <strong>{location.name}</strong>}
           {people.length > 0 && <PlaceTalk key={location.id} people={people} onTalk={place.onTalkTo} />}
         </div>}
@@ -200,11 +147,7 @@ export function Here({
       </div>
 
       <div className="dock-body">
-        {conversation ? (
-          <Suspense fallback={<p role="status">Opening conversation…</p>}>
-            <Conversation {...conversation} />
-          </Suspense>
-        ) : reading ? (
+        {reading ? (
           <PlacePanel key={place.poiId} {...place} />
         ) : (
           <JournalPanel {...notes}>{canon}</JournalPanel>
@@ -241,7 +184,6 @@ export function Here({
         )
       ) : null}
 
-      {conversation && <ConversationFieldActions key={conversation.npcId} actions={actions} />}
     </ActionDock>
   );
 }

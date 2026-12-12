@@ -623,19 +623,6 @@ button.ghost:hover:not(:disabled) {
   }
 }
 
-/* **A conversation is the one occupant sized to its content, and the reason is specific.**
- *
- * The fixed heights above exist so the dock cannot breathe while the player stands still -- the
- * line about what a creature is *doing* changes on its own, and a dock that follows it drags the
- * camera. Nothing in a conversation changes on its own: a beat arrives because somebody pressed
- * "Go on". So it may grow with what has been said, and at full height a short exchange is otherwise
- * 620 pixels of parchment holding one sentence, which is what the screenshot showed.
- *
- * The cap still applies, from `[data-height]` and the ceiling. */
-.dock[data-occupant='conversation'] {
-  height: auto;
-}
-
 /* The occupant scrolls; the handle and the actions do not. That is the whole reason the dock is a
    column rather than one scrolling box: the things you act on stay put while the prose moves. */
 .dock-body {
@@ -2448,16 +2435,6 @@ button.ghost:hover:not(:disabled) {
    under it is `.person`, unchanged from when it was a section of the place panel. */
 .conversation {
   padding: 4px clamp(0.9rem, 2.6vw, 1.5rem) 14px;
-}
-
-.conversation-field-actions { flex: none; }
-.conversation-field-toggle { display: none; }
-
-@media (orientation: portrait) and (max-width: 34rem) {
-  .conversation-field-actions { border-top: 1px solid var(--edge); }
-  .conversation-field-toggle { display: block; min-height: 44px; margin: 0 14px; }
-  .conversation-field-toggle[aria-expanded='false'] + .conversation-field-list { display: none; }
-  .conversation-field-list { max-height: min(30dvh, 16rem); overflow: auto; overscroll-behavior: contain; }
 }
 
 .conversation-head {

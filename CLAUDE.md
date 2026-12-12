@@ -1227,3 +1227,7 @@ Two habits that go with it, both learned by getting them wrong:
   before tuning a threshold.
 - Field order in `generateWorld` is part of the seed contract. Reordering the `fractalField` and
   `highlandSpine` calls changes every existing map.
+
+Use `ConversationWindow` for existing and future NPC conversations. The road encounter card sets
+the presentation. Keep progression in each existing controller and field actions in the dock.
+See the [conversation migration matrix](docs/conversation.md#independent-npc-conversation-window).

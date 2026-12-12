@@ -1727,8 +1727,13 @@ export class WorldScene extends Phaser.Scene {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
   }
 
-  private keyboardOwnedByUi(): boolean {
+  private keyboardFocusInUi(): boolean {
     return this.editingField() || Boolean(document.activeElement?.closest('[aria-modal="true"]'));
+  }
+
+  private keyboardOwnedByUi(): boolean {
+    // A choice can remove the focused button while its modal is still open.
+    return this.keyboardFocusInUi() || Boolean(document.getElementById('root')?.inert);
   }
 
   private bindInput(): void {
@@ -1777,7 +1782,9 @@ export class WorldScene extends Phaser.Scene {
     // and `resetKeys` on each change drops anything recorded before. This is the usual rule for a game
     // canvas beside a form: the form owns the keys while it has focus, whatever the keys report.
     this.watchFocus = () => {
-      keyboard.enabled = !this.keyboardOwnedByUi();
+      // Focusout can precede removal of inert. Only latch focus state here.
+      // The key and frame handlers check inert at the time of the input.
+      keyboard.enabled = !this.keyboardFocusInUi();
       keyboard.resetKeys();
     };
     document.addEventListener('focusin', this.watchFocus);

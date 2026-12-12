@@ -258,14 +258,10 @@ export function surfaceReducer(state: SurfaceState, action: SurfaceAction): Surf
     }
 
     case 'talk-to':
-      // Full height, because this is the one thing in the game that is nothing but reading: a
-      // portrait, the words, and one control to go on.
-      return { ...state, surface: 'here', talkingTo: action.npcId, dockHeight: 'full' };
+      return { ...state, talkingTo: action.npcId };
 
     case 'stop-talking':
-      // Back to the place they were standing in, at the height it opens at. Not to `peek`: somebody
-      // who has just finished listening is still in the middle of being somewhere.
-      return { ...state, talkingTo: null, dockHeight: 'read' };
+      return { ...state, talkingTo: null };
 
     case 'dock':
       return { ...state, dockHeight: action.height };
