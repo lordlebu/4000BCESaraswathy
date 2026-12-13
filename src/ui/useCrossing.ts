@@ -4,7 +4,7 @@
 // The scene builds the destination on `travel-to`. Its encounters wait in the same queue as any
 // other sighting until the crossing cards are complete.
 
-import { useCallback, useEffect, useState, type Dispatch, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useReducer, useState, type Dispatch, type MutableRefObject } from 'react';
 import { EventBus } from '../game/EventBus';
 import { arrivalPoint, roadBetween, type Road } from '../content/places';
 import { CROSSING_MS } from '../content/tiers';
@@ -79,6 +79,8 @@ export function useCrossing({
     crossing.current = false;
   }, [crossing]);
 
+  // Clearing the saved road mutates a ref. Publish the change even when no card opens.
+  const [, roadSettled] = useReducer((revision: number) => revision + 1, 0);
   useEffect(() => {
     const visit = encounters.current;
     const route = visit?.road;
@@ -88,11 +90,13 @@ export function useCrossing({
     const road = roadBetween(route.from, route.to);
     if (!road) return;
     // A fully evaluated road with no eligible event is also complete.
-    happens.current('journey', here, null, `journey:${road.art}`, { cameFrom: route.from });
+    const opened = happens.current('journey', here, null, `journey:${road.art}`, { cameFrom: route.from });
+    if (opened === undefined) return;
     const flag = `road:${road.art}`;
     if (!journeyFlags.current.includes(flag)) journeyFlags.current = [...journeyFlags.current, flag];
     delete visit.road;
+    roadSettled();
   }, [ready, journey, fieldMapId, encounters, crossing, latest, happens, journeyFlags]);
 
-  return { journey, travel, stepDown, canSpeak: ready && !journey && !crossing.current };
+  return { journey, travel, stepDown, canSpeak: ready && !journey && !crossing.current && !encounters.current?.road };
 }

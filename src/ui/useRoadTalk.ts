@@ -23,7 +23,7 @@ import type { CampTalk, Talk } from '../content/happenings';
 import type { SurfaceAction } from './surface';
 import type { World } from '../world/types';
 
-/** `maybeHappens` as App hands it out: open a card for this occasion, here, if one is due. */
+/** True opens a card, false means none qualified, undefined leaves the request unevaluated. */
 export type Happens = (
     occasion: Occasion,
     at: { x: number; y: number },
@@ -40,7 +40,7 @@ export type Happens = (
       /** The painting of the road just travelled, for a road's happening that has none of its own. */
       force?: { kind?: string; asked?: boolean };
     }
-  ) => boolean;
+  ) => boolean | undefined;
 
 export function useRoadTalk({
   skyPhase,

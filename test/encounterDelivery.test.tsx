@@ -143,3 +143,41 @@ it('rejects a late tile and waits through travel, a pending road and an open car
   expect(seenEvents.current).toEqual(['old-event', 'approach:npc_asura_princess']);
   expect(encounters.current.pending).toHaveLength(0);
 });
+
+it('retains a first road when evaluation is unavailable and settles it once after a real empty roll', () => {
+  const fieldMapId = plateau;
+  const visit = enterMap(undefined, fieldMapId, at);
+  const road = { from: home, to: fieldMapId };
+  visit.road = road;
+  const happeningNow = vi.fn(() => null);
+  const props = {
+    scene: ref({ world, fieldMapId, seed }), latest: ref({ fieldMapId, world, at, day: 1,
+      progress: { words: [], recipes: [], rungs: {} }, diaryEvents: [] }),
+    encounters: ref(visit), crossing: ref(false), cardOpenRef: ref(false), pageOpenRef: ref(true),
+    seenEvents: ref([]), journeyFlags: ref(['earned']), metStrangers: ref([]), eventDays: ref({}),
+    setCardOpen: vi.fn(), blocked: ref(false), dispatch: vi.fn(),
+    fieldSession: { happeningNow, surroundingsAt: () => null }
+  } as unknown as Parameters<typeof useHappenings>[0];
+  const discovered = ref<string[]>([]);
+  const setFieldMapId = vi.fn();
+  const { result, rerender } = renderHook((ready: boolean) => {
+    const { happens } = useHappenings(props);
+    return useCrossing({ ...props, ready, fieldMapId, seed, discovered, setFieldMapId, happens });
+  }, { initialProps: true });
+
+  // A landmark notification can set the ref before React commits the page.
+  expect(happeningNow).not.toHaveBeenCalled();
+  expect(visit.road).toEqual(road);
+  expect(props.journeyFlags.current).toEqual(['earned']);
+  expect(result.current.canSpeak).toBe(false);
+  rerender(false);
+  props.pageOpenRef.current = false;
+  rerender(true);
+  expect(happeningNow).toHaveBeenCalledOnce();
+  expect(visit.road).toBeUndefined();
+  expect(props.journeyFlags.current).toEqual(['earned', expect.stringMatching(/^road:/)]);
+  expect(result.current.canSpeak).toBe(true);
+  rerender(false);
+  rerender(true);
+  expect(happeningNow).toHaveBeenCalledOnce();
+});

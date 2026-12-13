@@ -185,13 +185,13 @@ export function useHappenings({
         passing?: { id: string; vehicle: string } | null;
         force?: { kind?: string; asked?: boolean };
       } = {}
-    ): boolean => {
+    ): boolean | undefined => {
       const world = latest.current.world;
       const rules = fieldRules.current;
-      if (!world || !rules || !inRegion() || pageOpenRef.current || crossing.current) return false;
+      if (!world || !rules || !inRegion() || pageOpenRef.current || crossing.current) return undefined;
       if (extra.poiId && poi(extra.poiId)?.fieldMap !== latest.current.fieldMapId) {
         unexpectedEncounter('Foreign event place', latest.current.fieldMapId);
-        return false;
+        return undefined;
       }
       const p = latest.current.progress;
       // Seeded on the tile and the salt, like every other roll in this codebase: the same seed
@@ -258,7 +258,7 @@ export function useHappenings({
       return maybeHappens(occasion, here, shelter ?? null, `inspect:${occasion}`, {
         poiId: poiId ?? latest.current.poiId,
         force: kind ? { kind } : {}
-      });
+      }) ?? false;
     };
 
     /**
