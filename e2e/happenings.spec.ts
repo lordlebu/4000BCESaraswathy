@@ -138,6 +138,8 @@ test('the Asura-Tainted Princess walks up and says hi', async ({ page }) => {
   // Her conversation opens once she has walked over, with her own portrait and her own first line.
   const dock = page.getByRole('dialog', { name: 'Conversation', exact: true });
   await expect(dock).toBeVisible({ timeout: 15_000 });
+  // The dialog opens with a Suspense fallback. Wait for the lazy conversation before checking its words.
+  await expect(dock.locator('.conversation')).toBeVisible({ timeout: 20_000 });
   await expect(dock).toContainText('The Asura-Tainted Princess');
   await expect(dock).toContainText('Hi.', { timeout: 15_000 });
   await expect(dock.locator('img.person-portrait')).toBeVisible();
