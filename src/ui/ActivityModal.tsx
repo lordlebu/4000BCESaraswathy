@@ -31,6 +31,7 @@
 // `content/activity.ts`. This owns the pixels and nothing else, which is what lets the whole layer
 // be unit-tested without a browser.
 
+import { Ornament } from './Ornament';
 import { NarrativePaper } from './NarrativePaper';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Grade, type Preparation, attemptLine, gradeOf, settle } from '../content/activity';
@@ -264,7 +265,7 @@ export function ActivityModal({
         )} />
 
         <NarrativePaper>
-          <h2 className="activity-title">{GESTURE_VERB[gesture]}</h2>
+          <h2 className="activity-title">{GESTURE_VERB[gesture]}<Ornament kind="diamond" /></h2>
           <p className="activity-prose">
             {/* Only a stalk or a cast is about the animal; everything else is about the material.
                 Passing the creature regardless put "Painted Deer comes out of the ground" on a

@@ -31,13 +31,46 @@
 }
 .narrative-corners {
   position: absolute;
-  inset: 4px 4px auto;
-  display: flex;
-  justify-content: space-between;
+  inset: 4px;
   pointer-events: none;
+  container-type: size;
 }
-.narrative-corners .ornament { --mark-size: clamp(10px, 3vw, 14px); }
-.narrative-corners .ornament:last-child { transform: scaleX(-1); }
+.narrative-corners .ornament {
+  position: absolute;
+  --mark-size: 11px;
+}
+.narrative-corners .ornament:nth-child(even) { right: 0; transform: scaleX(-1); }
+.narrative-corners .ornament:nth-child(n+3) { display: none; bottom: 0; }
+.narrative-corners .ornament:nth-child(3) { transform: scaleY(-1); }
+.narrative-corners .ornament:nth-child(4) { transform: rotate(180deg); }
+/* Even during scrolling the lower pair stays entirely inside the side gutters. */
+@container (min-width: 25rem) and (min-height: 10rem) {
+  .narrative-corners .ornament { --mark-size: 13px; }
+  .narrative-corners .ornament:nth-child(n+3) { display: block; }
+}
+.narrative-paper .ornament-bull,
+.journey .ornament-elephant {
+  --mark-size: clamp(24px, 3vw, 30px);
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: .35rem;
+}
+.narrative-paper :is(.conversation-head, .event-heading) { position: relative; }
+.narrative-paper .conversation-head > .ornament-diamond {
+  --mark-size: 48px;
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+}
+.narrative-paper .event-heading > .ornament-diamond { --mark-size: 54px; min-width: 0; flex-shrink: 10; }
+.activity-title .ornament-diamond {
+  --mark-size: 54px;
+  display: inline-block;
+  margin-inline-start: .5rem;
+  vertical-align: middle;
+}
 .narrative-divider {
   display: flex;
   align-items: center;
@@ -47,7 +80,6 @@
   margin-top: -.9rem;
   pointer-events: none;
 }
-.narrative-divider .ornament-seal { --mark-size: 12px; }
 .narrative-divider .ornament-divider { --mark-size: 48px; }
 
 /* Leave the full-screen door and plates fixed. Only the paper behind them

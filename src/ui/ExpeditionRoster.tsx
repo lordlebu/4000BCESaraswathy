@@ -1,3 +1,4 @@
+import { Ornament } from './Ornament';
 import { ConversationWindow } from './ConversationWindow';
 import { NarrativePaper } from './NarrativePaper';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -144,7 +145,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
           <section className="activity-card"><NarrativePaper>
           <div className="expedition-member">
             <MemberFace actor={contact.actor} />
-            <strong>{contact.actor.name}</strong>
+            <strong><Ornament kind="bull" />{contact.actor.name}</strong>
             <button type="button" className="folio-stone" data-stone="slate" onClick={closeConversation}>Back to roster</button>
           </div>
           <Dialogue key={contact.id} beats={[

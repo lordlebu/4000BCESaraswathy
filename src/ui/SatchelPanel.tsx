@@ -15,7 +15,7 @@ import { KIND_MARK, ThingIcon, materialMark } from './ThingIcon';
 import { type Satchel, count, distinct, itemsHeld, materialsHeld } from '../content/satchel';
 import { USE_HEADING, type Use, usableIn } from '../content/using';
 import { Modal } from './Modal';
-import { NotebookMark } from './NotebookMark';
+import { LedgerHeading } from './MenuSheet';
 
 export interface SatchelPanelProps {
   satchel: Satchel;
@@ -114,7 +114,7 @@ export function SatchelPanel({
       <section className="diary diary-filling folio folio-ledger notebook-settings" data-paper="ruled">
         <header className="diary-head">
           <div>
-            <h2><NotebookMark kind="section" /> Satchel</h2>
+            <LedgerHeading>Satchel</LedgerHeading>
             <p className="diary-sub">
               {distinct(satchel) === 0
                 ? 'Empty. Things are picked up as you walk.'

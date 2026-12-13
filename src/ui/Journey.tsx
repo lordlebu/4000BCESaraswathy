@@ -14,6 +14,7 @@
 // **Art never blocks.** The road's painting is `src/ui/events/journey-<a>-<b>.png`, one per road
 // whichever way it is travelled, and a drawn stand-in until it lands.
 
+import { Ornament } from './Ornament';
 import { useEffect, useRef, useState } from 'react';
 import { type FieldMap, type Road, npc, poi } from '../content/places';
 import { vehicles } from '../content/making';
@@ -72,7 +73,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
         {card === 'depart' && (
           <>
             <p className="journey-where">
-              Leaving {from.name} for {to.name}, by {by}.
+              <Ornament kind="elephant" />Leaving {from.name} for {to.name}, by {by}.
             </p>
             <blockquote className="journey-keeper">
               <p>“{road.keeper.line}”</p>
@@ -104,7 +105,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
         {card === 'arrive' && (
           <>
             <Artwork sources={arrivalPictures} className="opening-plate" />
-            <h2 className="journey-arrive">{to.name}</h2>
+            <h2 className="journey-arrive"><Ornament kind="elephant" />{to.name}</h2>
             {to.arrival && <p className="journey-arrival">{to.arrival}</p>}
             <Saying occasion="arrival" map={to.id} roll={roll} />
           </>

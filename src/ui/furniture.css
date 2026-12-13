@@ -60,3 +60,11 @@
   color: inherit;
   opacity: 1;
 }
+
+/* Compact panels keep their measured font sizes. Examinations retain Satoshi. */
+.folio-compact:not(.folio) :is(button, select, input):not(.examine-trigger, .examine-link, .examine-frame *, .folio *) {
+  font-family: var(--notebook-ui, Carlito, Calibri, sans-serif);
+}
+.folio-compact :is(.place-arrival, .look-text, .rail-dock-note):not(.examine-frame *) {
+  font-family: var(--notebook-prose, Caladea, Georgia, serif);
+}

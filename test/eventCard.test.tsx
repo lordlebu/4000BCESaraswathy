@@ -173,7 +173,10 @@ it('frames a modal event with decorative marks and leaves its choice as the firs
   const paper = dialog.querySelector('.narrative-paper');
   expect(paper?.getAttribute('data-paper')).toBe('fibre');
   const marks = [...(paper?.querySelectorAll('svg.ornament') ?? [])];
-  expect(marks).toHaveLength(4);
+  expect(marks).toHaveLength(6);
+  expect(paper?.querySelectorAll('.narrative-corners .ornament-engraved')).toHaveLength(4);
+  expect(paper?.querySelectorAll('.activity-title .ornament-bull')).toHaveLength(1);
+  expect(paper?.querySelectorAll('.narrative-divider .ornament-diamond')).toHaveLength(1);
   expect(marks.every(mark => mark.getAttribute('aria-hidden') === 'true' &&
     mark.getAttribute('focusable') === 'false')).toBe(true);
   expect(document.activeElement).toBe(dialog.querySelector('.activity-choice'));

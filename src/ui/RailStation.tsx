@@ -125,7 +125,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
             `Wait and board next train to ${service.stations.find(stop => stop.id === option.destination.id)!.name}`,
             () => onBoard(option.direction), waitingForDoor)) : [])
       ]}>{waitingForDoor}</RailDock>
-      {menuOpen && <MenuSheet title="Station information" onClose={() => setMenuOpen(false)}>
+      {menuOpen && <MenuSheet seal="elephant" title="Station information" onClose={() => setMenuOpen(false)}>
         <p>{station.description}</p>
         {departures}
         {controls}

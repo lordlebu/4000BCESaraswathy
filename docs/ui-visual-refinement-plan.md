@@ -150,8 +150,8 @@ preparation, written permissions and the Three Pressings retain their dedicated 
 
 Records uses stone tabs with the existing notebook marks. The Diary (including discoveries,
 questions and road notes), Goals, People, Collection and Field Kit use layered paper. The lower
-edges scroll with the page behind the text. Etched rings fit the header gutter on wide, tall
-screens. Smaller screens retain the diamond rule. Profiles, specimens and diary memories use
+edges scroll with the page behind the text. Etched rings fit the page gutter on wide, tall
+screens. Smaller screens retain the double rule. Profiles, specimens and diary memories use
 paper below the original art without rings.
 
 Journey, manifests, station information and departures, live orders, camp, Soma fieldwork,
@@ -175,7 +175,25 @@ The production entry imports furniture paint. The ornament proof entry remains s
 V5 uses basalt for ceasefire and soapstone for selectors. Explicit cancellations keep carnelian.
 Live settlement arrival text stays inside the compact place panel.
 
-**Evidence and closure.** #321 retained roster and camp captures. Its reports lacked Diary,
-Records, Bestiary, Profile and crafting Workshop captures. Check available final CI images and
-review uncovered screens in game. Close Phase II only after exact-head push and PR checks,
-integrated owner acceptance, owner merge, main CI, Pages deployment and a deployed theme check.
+### Ornament use and visual evidence
+
+The approved workshop offers all alternatives below. Production selects one principal seal per
+panel. Component tests check rendered SVG references, heading roles and decorative attributes.
+They cannot establish painted size, contrast or clearance.
+
+| Toolkit | Production placement | Responsive exception | Evidence and inspection gap |
+| --- | --- | --- | --- |
+| Bull | Conversation names, framed EventCard titles including rail passengers, negotiation, instructor and roster contacts | 24–30px inline with the name. Compact examinations omit the stamp. | Event and negotiation tests. Check passenger CI images and long resident names. |
+| Elephant | Journey departure and arrival, RailCoach Journey and RailStation information sheets | Omitted on the painted road card and persistent railway HUD | Journey and sheet tests. Platform images alone do not show the sheets. |
+| Rhino | Expedition preparation, Soma preparation, recovery, details and fieldwork | No stamp on cargo rows, live orders or the recruitment roster | Sheet test. Inspect the preparation and fieldwork views in game. |
+| Diamond | Conversation rule, framed event passage, negotiation and activity heading | Inline rules shrink with available width | Event and negotiation tests. Check narrow headers and portraits. |
+| Studded | LedgerHeading in SheetPanel, camp, preparation, Satchel and Workshop | Short rule for live orders. Title takes priority. | Sheet tests. Compare camp orders in CI and inspect dense tables and crafting in game. |
+| Double | Diary, Goals, People, Collection, Field Kit and Road notes | Tabs keep their original notebook marks. The active record page owns the rule. | Diary and Road notes tests. Inspect large text and scrolling in game. |
+| Engraved, steps, lozenge, cross | NarrativeCorners uses engraved. Other cuts remain workshop options. | Four corners when the inner frame is at least 25rem wide and 10rem high, two otherwise | Event rendering test. Compare passenger desktop and phone captures. |
+| Etched and plain bronze | Three etched rings in the manuscript gutter. Plain remains a workshop option. | Gutter requires 56rem viewport width and 30rem height. Below 10rem of spine space show two, below 4rem omit all. | Diary test. Inspect the spine, sticky tools and lower page edges in game. |
+
+**Evidence and closure.** The earlier head `830a6d8` covered railway, passenger, archery and
+camp layouts. Those captures predate the ornament changes. No retained shots established
+Diary, Records, Bestiary, Profile or crafting Workshop appearance. Check the current PR reports
+for exact-head images. Close Phase II only after both workflows, owner visual acceptance and
+merge, main CI, Pages deployment and a deployed theme check.

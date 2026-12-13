@@ -1,3 +1,4 @@
+import { Ornament } from './Ornament';
 import { ConversationWindow } from './ConversationWindow';
 import { NarrativePaper } from './NarrativePaper';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
@@ -279,7 +280,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
             )}
             <div className="person-words">
               <div className="archery-actions">
-                <strong>{instructor.name}</strong>
+                <strong><Ornament kind="bull" />{instructor.name}</strong>
                 <button type="button" className="folio-stone" data-stone="slate" onClick={() => setTalking(false)}>Close training</button>
               </div>
               <select className="folio-stone" data-stone="soapstone" aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>

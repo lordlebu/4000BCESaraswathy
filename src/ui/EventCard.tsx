@@ -18,6 +18,7 @@
 // Presentation only. What can happen, where, and what each choice grants are all
 // `content/events.ts`.
 
+import { Ornament } from './Ornament';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { type Choice, type GameEvent, choicesFor } from '../content/events';
 import type { AmbientTopic } from '../content/npcDialogue';
@@ -141,13 +142,13 @@ export function EventCardBody({
               >
                 <StrangerFace stranger={event.stranger} size={40} />
               </ProfileButton>
-              <h2 className="activity-title">{event.title}</h2>
+              <h2 className="activity-title">{framed && <Ornament kind="bull" />}{event.title}</h2>
             </div>
           ) : (
-            <h2 className="activity-title">{event.title}</h2>
+            <h2 className="activity-title">{framed && <Ornament kind="bull" />}{event.title}</h2>
           )}
           <p className="activity-prose">{taken?.line || event.prose}</p>
-          {framed && (taken?.line || event.prose) && <NarrativeDivider />}
+          {framed && <NarrativeDivider />}
 
           {!taken && (topic || Boolean(visibleTopics?.length)) && (
             <div className="event-topics">

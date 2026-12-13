@@ -18,7 +18,7 @@ import { Artwork } from './Artwork';
 import { strangerFaceBinding } from './StrangerFace';
 import { bindingCandidates } from './visualBinding';
 import { ActionDock } from './ActionDock';
-import { MenuSheet, SheetPanel } from './MenuSheet';
+import { LedgerHeading, MenuSheet, SheetPanel } from './MenuSheet';
 import type { TileAction } from './TileActions';
 import './archery.css';
 import './expedition.css';
@@ -41,7 +41,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
     <section className="archery-controls expedition-controls" aria-label="Expedition preparation">
       <header className="archery-header folio-compact"><h1>Prepare expedition</h1></header>
       <div className="archery-dock expedition-prep folio folio-ledger notebook-settings" data-paper="ruled">
-        <h2>{definition.origin.name} to {definition.destination.name}</h2>
+        <LedgerHeading seal="rhino">{definition.origin.name} to {definition.destination.name}</LedgerHeading>
         {underway(trip) ? <>
           <p>The saved expedition cannot resume. Bring the party and remaining cargo back to {definition.origin.name}.</p>
           <button type="button" className="folio-stone" data-stone="lapis" onClick={expedition.recover}>Recover at {definition.origin.name}</button>

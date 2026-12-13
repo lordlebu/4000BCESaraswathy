@@ -1,14 +1,25 @@
+import { Ornament } from './Ornament';
 import type { ReactNode } from 'react';
 import { Modal } from './Modal';
 import { NotebookMark } from './NotebookMark';
 
+type LedgerSeal = 'elephant' | 'rhino';
+
+export function LedgerHeading({ children, seal }: { children: ReactNode; seal?: LedgerSeal }) {
+  return <h2 className="ledger-heading">
+    {seal ? <Ornament kind={seal} /> : <NotebookMark kind="section" />}
+    {children}
+    <Ornament kind="studded" />
+  </h2>;
+}
+
 /** The same paper and heading also serve live controls that stay beside their scene. */
-export function SheetPanel({ title, onClose, children, className, bodyClassName, label, id }: {
+export function SheetPanel({ title, onClose, children, className, bodyClassName, label, id, seal }: {
   title: string; onClose: () => void; children: ReactNode; className?: string; label?: string;
-  id?: string; bodyClassName?: string;
+  id?: string; bodyClassName?: string; seal?: LedgerSeal;
 }) {
   const content = <>
-    <h2><NotebookMark kind="section" /> {title}</h2>
+    <LedgerHeading seal={seal}>{title}</LedgerHeading>
     {children}
     <button type="button" className="offer folio-stone" data-stone="slate" onClick={onClose}>Close</button>
   </>;
@@ -18,10 +29,10 @@ export function SheetPanel({ title, onClose, children, className, bodyClassName,
   </section>;
 }
 
-export function MenuSheet({ title, onClose, children, compact = false }: {
-  title: string; onClose: () => void; children: ReactNode; compact?: boolean;
+export function MenuSheet({ title, onClose, children, seal, compact = false }: {
+  title: string; onClose: () => void; children: ReactNode; compact?: boolean; seal?: LedgerSeal;
 }) {
   return <Modal open label={title} onClose={onClose} closeOnBackdrop>
-    <SheetPanel title={title} onClose={onClose} className={compact ? 'menu-sheet-compact' : undefined}>{children}</SheetPanel>
+    <SheetPanel seal={seal} title={title} onClose={onClose} className={compact ? 'menu-sheet-compact' : undefined}>{children}</SheetPanel>
   </Modal>;
 }

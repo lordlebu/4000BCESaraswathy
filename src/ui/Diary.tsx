@@ -10,7 +10,7 @@
 // Presentation only. Every rule — whether a rung can advance, why it cannot, which readings
 // of a question are open — is asked of `journey.ts`. Nothing here recomputes a ladder.
 
-import { ManuscriptRule } from './Ornament';
+import { ManuscriptSpine, Ornament } from './Ornament';
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   type Progress,
@@ -224,8 +224,9 @@ export function Diary({
       <div className="records-layout">
         {tabs}
       <section ref={pageRef} className={`diary diary-${density} field-diary notebook-settings folio folio-bound`} data-paper="layered" data-reading-size={readingSize}>
+        <ManuscriptSpine />
         <header ref={headerRef} className="diary-head notebook-header">
-          <ManuscriptRule />
+          <Ornament kind="double" />
           <div>
             <h2><NotebookMark /> Field Diary</h2>
             <p className="diary-sub">

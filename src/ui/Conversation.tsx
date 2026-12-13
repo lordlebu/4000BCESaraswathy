@@ -18,6 +18,7 @@
 // `.person-speaking`, `.person-words` -- because the browser suite reads them and the layout inside
 // one person's turn was already right.
 
+import { Ornament } from './Ornament';
 import { useCallback, useState } from 'react';
 import { type Progress, isFirstMeeting, lineIsSpent, linesFor } from '../journey';
 import { npc, type Line, type Npc } from '../content/places';
@@ -148,7 +149,8 @@ function Person({
         </ProfileButton>
         <div className="person-words">
           <header className="conversation-head">
-            <div><h2>{person.name}</h2><p className="muted">{person.role}</p></div>
+            <div><h2><Ornament kind="bull" />{person.name}</h2><p className="muted">{person.role}</p></div>
+            <Ornament kind="diamond" />
             <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>Back</button>
           </header>
           {talking ? (

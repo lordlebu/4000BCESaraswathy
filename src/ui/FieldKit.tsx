@@ -11,7 +11,7 @@
 // only what they have found. A tool that answered questions about the rest of canon would be a
 // spoiler engine wearing a lab coat.
 
-import { ManuscriptRule } from './Ornament';
+import { ManuscriptSpine, Ornament } from './Ornament';
 import { useState } from 'react';
 import { type CanonSource, searchCanon } from './canonClient';
 import { classify, compare, crossReference, speciesFor } from '../content/investigate';
@@ -81,8 +81,9 @@ export function FieldKit({ progress, open, onClose, canResearch }: FieldKitProps
   return (
     <Modal open label="Field kit" onClose={onClose}>
       <section className="diary diary-filling folio folio-bound notebook-settings" data-paper="layered">
+        <ManuscriptSpine />
         <header className="diary-head">
-          <ManuscriptRule />
+          <Ornament kind="double" />
           <div>
             <h2>Field Kit</h2>
             <p className="diary-sub">
