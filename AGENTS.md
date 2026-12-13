@@ -83,6 +83,31 @@ After the owner merges, verify the approved changes in the resulting `main` tree
 a squash merge. Confirm main CI and deployment where applicable before beginning the next
 milestone. See [the Meru incident](docs/retrospective.md#meru-implementation-handoff).
 
+## Engineering quality and fallback review
+
+Correctness, immersion, regional authenticity, coherent presentation, deterministic behaviour
+and architectural integrity are acceptance criteria. Passing CI is necessary. Verify the intended
+player experience at the real caller, including what happens when data or a dependency is absent.
+
+- Trace significant fallback chains to the final player-visible result. Inspect nullish and OR
+  defaults, switch defaults, catches, registries, asset retries, caches, legacy saves, route and
+  queue recovery, loading placeholders, responsive omissions and test timing workarounds.
+  Distinguish missing content, invalid state and intentional design. Never hide a degraded result.
+- Use the active world and its confirmed region for events, people, dialogue and art. Preserve
+  genuinely global content. Prefer appropriate local procedural content or deliberate silence
+  over importing another region's scene. Preserve earned history when correcting stale context.
+- Order transport, arrival, applicable journey events and automatic conversations using explicit
+  readiness. Keep blocked encounters eligible. Never use delay, retry or suppression as proof
+  of readiness. Expose unexpected paths through bounded developer-only diagnostics where useful.
+- Classify each significant finding in the [fallback register](docs/fallback-register.md).
+  F0 is intentional and appropriate. Justify retention. F1 is necessary but temporary. Record
+  limitations and a resolution. Fix F2 substitutions or concealed defects in scope before merge.
+  F3 risks saves, progression, regional identity, sequencing or gameplay state and blocks merge.
+  Record unrelated findings for follow-up without widening the change.
+- Every implementation handoff states confirmed causes, intended behaviour achieved, fallbacks
+  introduced, discovered, eliminated and retained, intentional exceptions, remaining debt and
+  verification evidence. Distinguish reproduced defects from plausible explanations.
+
 ## Preserve the game's decisions
 
 - Mixed art forms are deliberate. Inspect the actual element and its approved references before
