@@ -38,8 +38,8 @@ The two prose excerpts come from the Soma expedition dialogue in the game's plac
   Reuse those angles and periods on new paper. Never double the grain or extend a binding
   through a deckled mask. Leave shared selectors, especially `.diary`, alone.
 - Use the owner's Conversation, Party orders, Field records and Journey references for ornament
-  placement only. The images were unavailable for V1 comparison. All motifs here are proposals,
-  with no claim of archaeological accuracy. Keep real game content, projection and camera.
+  placement only. The images were unavailable for V1 comparison. The approved motifs make no
+  claim of archaeological accuracy. Keep real game content, projection and camera.
 
 ## Four treatments
 
@@ -128,9 +128,9 @@ Preserve gameplay, preferences, saves and artwork. Require owner acceptance befo
 | --- | --- |
 | V2 | Merged in [#320](https://github.com/lordlebu/4000BCESaraswathy/pull/320) at `602b6fb`. Main CI and Pages passed. |
 | V3–V4 | Owner approved and merged in [#321](https://github.com/lordlebu/4000BCESaraswathy/pull/321) at `8b85e09`. Main CI and Pages passed. |
-| V5 | Compact controls and roster spacing implemented. Integrated review pending. |
-| V6 | Narrative transitions implemented. Integrated review pending. |
-| V7 | Production consumer audit below. Owner acceptance and deployed verification pending. |
+| V5 | Compact controls and roster spacing accepted in #322. |
+| V6 | Narrative transitions accepted in #322. |
+| V7 | Production audit and owner visual acceptance complete. Merge and deployment checks remain. |
 
 ### V2 migration
 
@@ -183,17 +183,28 @@ They cannot establish painted size, contrast or clearance.
 
 | Toolkit | Production placement | Responsive exception | Evidence and inspection gap |
 | --- | --- | --- | --- |
-| Bull | Conversation names, framed EventCard titles including rail passengers, negotiation, instructor and roster contacts | 24–30px inline with the name. Compact examinations omit the stamp. | Event and negotiation tests. Check passenger CI images and long resident names. |
+| Bull | Conversation names, framed EventCard titles including rail passengers, negotiation, instructor and roster contacts | 24–30px inline with the name. Compact examinations omit the stamp. | Event and negotiation tests. Passenger captures show the bull. Long resident names lack capture coverage. |
 | Elephant | Journey departure and arrival, RailCoach Journey and RailStation information sheets | Omitted on the painted road card and persistent railway HUD | Journey and sheet tests. Platform images alone do not show the sheets. |
-| Rhino | Expedition preparation, Soma preparation, recovery, details and fieldwork | No stamp on cargo rows, live orders or the recruitment roster | Sheet test. Inspect the preparation and fieldwork views in game. |
-| Diamond | Conversation rule, framed event passage, negotiation and activity heading | Inline rules shrink with available width | Event and negotiation tests. Check narrow headers and portraits. |
-| Studded | LedgerHeading in SheetPanel, camp, preparation, Satchel and Workshop | Short rule for live orders. Title takes priority. | Sheet tests. Compare camp orders in CI and inspect dense tables and crafting in game. |
-| Double | Diary, Goals, People, Collection, Field Kit and Road notes | Tabs keep their original notebook marks. The active record page owns the rule. | Diary and Road notes tests. Inspect large text and scrolling in game. |
-| Engraved, steps, lozenge, cross | NarrativeCorners uses engraved. Other cuts remain workshop options. | Four corners when the inner frame is at least 25rem wide and 10rem high, two otherwise | Event rendering test. Compare passenger desktop and phone captures. |
-| Etched and plain bronze | Three etched rings in the manuscript gutter. Plain remains a workshop option. | Gutter requires 56rem viewport width and 30rem height. Below 10rem of spine space show two, below 4rem omit all. | Diary test. Inspect the spine, sticky tools and lower page edges in game. |
+| Rhino | Expedition preparation, Soma preparation, recovery, details and fieldwork | No stamp on cargo rows, live orders or the recruitment roster | Sheet test. No preparation or fieldwork capture. |
+| Diamond | Conversation rule, framed event passage, negotiation and activity heading | Inline rules shrink with available width | Event and negotiation tests. Passenger captures show the divider on desktop and phone. |
+| Studded | LedgerHeading in SheetPanel, camp, preparation, Satchel and Workshop | Short rule for live orders. Title takes priority. | Sheet tests. Camp orders captured. Dense tables and crafting lack captures. |
+| Double | Diary, Goals, People, Collection, Field Kit and Road notes | Tabs keep their original notebook marks. The active record page owns the rule. | Diary and Road notes tests. No retained manuscript capture. |
+| Engraved, steps, lozenge, cross | NarrativeCorners uses engraved. Other cuts remain workshop options. | Four corners when the inner frame is at least 25rem wide and 10rem high, two otherwise | Event rendering test. Passenger captures show four desktop corners and two on the phone. |
+| Etched and plain bronze | Three etched rings in the manuscript gutter. Plain remains a workshop option. | Gutter requires 56rem viewport width and 30rem height. Below 10rem of spine space show two, below 4rem omit all. | Diary test. No retained capture of the spine or lower page edges. |
 
-**Evidence and closure.** The earlier head `830a6d8` covered railway, passenger, archery and
-camp layouts. Those captures predate the ornament changes. No retained shots established
-Diary, Records, Bestiary, Profile or crafting Workshop appearance. Check the current PR reports
-for exact-head images. Close Phase II only after both workflows, owner visual acceptance and
-merge, main CI, Pages deployment and a deployed theme check.
+### Phase II closure
+
+The owner accepted the integrated V5–V7 visuals on 13 December 2026 for
+[PR #322](https://github.com/lordlebu/4000BCESaraswathy/pull/322) at
+[`f6d345df79eff6cc3e06d8631bdfdb42e4a30959`](https://github.com/lordlebu/4000BCESaraswathy/commit/f6d345df79eff6cc3e06d8631bdfdb42e4a30959).
+[Push CI](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114355472) and
+[PR CI](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114360724) passed on that implementation.
+The [passenger report](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114360724/artifacts/16676731005)
+and [expedition report](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114355472/artifacts/16677081663)
+cover the examples above. The screenshot gaps remain part of the evidence record.
+
+- [x] Owner accepted the integrated theme and responsive exceptions.
+- [ ] Confirm both CI workflows pass on the final PR head before owner merge.
+- [ ] Verify the merged main tree contains the accepted implementation.
+- [ ] Confirm main CI and Pages deployment pass on the merge commit.
+- [ ] Verify the deployed theme and SVG assets, then record Phase II as closed.
