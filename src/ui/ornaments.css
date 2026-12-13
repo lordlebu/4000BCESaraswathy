@@ -1,0 +1,122 @@
+/* Opt-in paint only. The diary baseline has plain paper and a one-pixel edge. */
+.folio {
+  --folio-line: var(--accent);
+  --folio-bronze: #b08255;
+  --folio-stud: #913f2d;
+  --folio-bevel: 3px;
+  --folio-border: 1px;
+  --paper-line: var(--paper-border, 1px);
+  --folio-rim: inset 0 0 0 var(--paper-line) var(--edge);
+  --folio-grain: var(--texture, .5);
+  --fibre: radial-gradient(ellipse at center, #fff6dfb8 10%, transparent 85%),
+    repeating-linear-gradient(101deg, rgb(120 96 62 / calc(.045 * var(--folio-grain))) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(7deg, rgb(120 96 62 / calc(.035 * var(--folio-grain))) 0 1px, transparent 1px 7px);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--folio-rim);
+}
+.folio[data-paper] {
+  --shade: inset 0 0 16px #93581f20, inset 2px 2px 3px #fffdf096;
+  --lift: 0 4px 9px #341e161f;
+  --frame: var(--folio-rim);
+  --stack: 0px;
+  position: relative;
+  border-radius: 7px;
+  box-shadow: var(--frame), var(--shade), var(--lift);
+}
+.folio[data-paper="diary"] {
+  --shade: inset 0 0 transparent;
+  --lift: 0 18px 50px rgb(27 20 32 / .35);
+  border-radius: 10px;
+}
+.folio[data-paper="fibre"] { background-image: var(--fibre); }
+.folio[data-paper="layered"] {
+  --depth: var(--page-depth, 3px);
+  --stack: calc((var(--page-count, 4) - 1) * var(--depth));
+  --shade: inset 15px 0 21px -17px #65321980, inset 0 -10px 12px -9px #92592955;
+  background-image: linear-gradient(90deg, #ac6c3112, transparent 14%, transparent 94%, #ac6c3110), var(--fibre);
+}
+.folio[data-paper="layered"]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: auto var(--paper-line) var(--paper-line);
+  height: var(--stack);
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #582a1166, transparent 12%, transparent 92%, #76461940),
+    repeating-linear-gradient(#966d43 0, #e2c294 1px, var(--paper) var(--depth));
+}
+.folio[data-paper="ruled"] {
+  background-image: repeating-linear-gradient(transparent 0 calc(1.6em - 1px),
+    rgb(93 118 127 / calc(.20 * var(--folio-grain))) calc(1.6em - 1px) 1.6em), var(--fibre);
+}
+.folio.folio-framed {
+  --frame: inset 0 0 0 var(--paper-line) var(--folio-line),
+    inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--edge);
+}
+.folio.folio-ledger {
+  --frame: var(--folio-rim), inset 6px 0 var(--folio-line), inset 9px 0 var(--paper), inset 10px 0 var(--edge);
+}
+.folio-compact { --folio-bevel: 2px; }
+.ornament {
+  display: block;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  color: var(--folio-line, var(--accent));
+  stroke-width: var(--folio-stroke, 1.4px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: calc(var(--folio-scale, 1) * var(--mark-size, 24px));
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.ornament-seal { --mark-size: 36px; }
+.ornament-engraved { --mark-size: 36px; }
+.ornament-binding {
+  --folio-scale: 1;
+  --mark-size: var(--binding-size, 32px);
+  color: #603919;
+  fill: var(--folio-bronze, #b08255);
+}
+.ornament-divider { --mark-size: 96px; aspect-ratio: 6; }
+.ornament-studded { fill: var(--folio-stud, #913f2d); }
+
+/* Foreground pairs are explicit. Paint the bevel behind the label and leave focus outside. */
+.folio-stone {
+  --stone: #bea77a;
+  --letter: var(--ink);
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--letter);
+  background-color: var(--stone);
+  background-image: linear-gradient(115deg, #ffffff12 22%, transparent 22% 78%, #00000010 78%);
+  border: var(--folio-border) solid var(--ink);
+  border-radius: 5px;
+  box-shadow: inset var(--folio-bevel) var(--folio-bevel) #ffffff40,
+    inset calc(-1 * var(--folio-bevel)) calc(-1 * var(--folio-bevel)) #28182950;
+}
+.folio-stone[data-stone="soapstone"] { --stone: #cbd4cf; }
+.folio-stone[data-stone="steatite"] { --stone: #9aa49c; }
+.folio-stone[data-stone="slate"] { --stone: #495661; --letter: var(--paper); }
+.folio-stone[data-stone="basalt"] { --stone: #39363f; --letter: var(--paper); }
+.folio-stone[data-stone="carnelian"] { --stone: #913f2d; --letter: var(--paper); }
+.folio-stone[data-stone="lapis"] { --stone: #2a3568; --letter: var(--paper); }
+.folio-stone:is(:hover, [data-state="hover"]):enabled {
+  filter: none;
+  background-image: linear-gradient(115deg, #ffffff20, transparent 60%);
+}
+.folio-stone:is(:focus-visible, [data-state="focus"]) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.folio-stone:is(:active, [data-state="pressed"]):enabled {
+  box-shadow: inset var(--folio-bevel) var(--folio-bevel) #28182950;
+}
+.folio .folio-stone:disabled {
+  background: var(--paper);
+  color: var(--muted);
+  border-color: var(--muted);
+  box-shadow: none;
+}

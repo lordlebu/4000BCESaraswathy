@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Stamp outlines share a cut shoulder and a short ground line. -->
+  <symbol id="bull" viewBox="0 0 36 36">
+    <path d="M7 2h22l5 5v22l-5 5H7l-5-5V7ZM9 29h18"/>
+    <path d="M7 23v-8q0-3 4-3h6q4-9 7 1l4 1 2 5-3 1-3-2-2 4v4h-3l-1-6q-3 2-6 0l-1 6H8l2-7v-4M24 13q-2-2-1-6 2 4 6 2l-2 4M26 16h.4M16 16l3-2"/>
+  </symbol>
+  <symbol id="elephant" viewBox="0 0 36 36">
+    <path d="M7 2h22l5 5v22l-5 5H7l-5-5V7ZM9 29h18"/>
+    <path d="M6 21v-6q0-5 7-5h6q6-4 9 3l1 10q0 4-4 2l-1-2q3 1 2-4l-2-3-3 4v6h-3l-1-6h-4l-1 6H9l-1-9M21 12q-7-3-3 5l3 1zM24 13h.4M23 18l-1 4 4-3"/>
+  </symbol>
+  <symbol id="rhino" viewBox="0 0 36 36">
+    <path d="M7 2h22l5 5v22l-5 5H7l-5-5V7ZM9 29h18"/>
+    <path d="M6 21v-6q2-7 11-5l4 2 1-4 2 6 3 1 3-5-1 7 1 3-6 1-3-2v7h-3l-1-5h-4l-1 5H9l-1-9M14 10q-3 5-1 11M20 12q-4 4-1 8M24 17h.4"/>
+  </symbol>
+  <symbol id="steps" viewBox="0 0 24 24">
+    <path d="M3 21V3h18M6 19v-6h4v-3h3V6h6M6 8V6h2"/>
+  </symbol>
+  <symbol id="lozenge" viewBox="0 0 24 24">
+    <path d="M3 21V3h18M5 10l5-5 5 5-5 5zM8 10l2-2 2 2-2 2zM6 15v4M15 6h4"/>
+  </symbol>
+  <symbol id="cross" viewBox="0 0 24 24">
+    <path d="M3 21V3h18M7 19V7h12M3 13l10-10M3 7l4-4M7 15l8-8M10 10l4 4"/>
+  </symbol>
+  <symbol id="engraved" viewBox="0 0 36 36">
+    <path d="M3 33V3h30M6 30v-9l5-5 5 5-5 5v4M30 6h-9l-5 5 5 5 5-5h4M6 11l5-5 5 5-5 5zM9 11l2-2 2 2-2 2z"/>
+    <path d="M6 6h1M9 21h3M21 9v3M15 28v-3l10-10h3M16 16l4 4M6 33h5m22-27v5"/>
+  </symbol>
+  <!-- Dark sockets, curved bronze band and a narrow reflected highlight. -->
+  <symbol id="plain" viewBox="0 0 32 32">
+    <ellipse cx="6" cy="22" rx="4" ry="3" fill="#543529"/>
+    <ellipse cx="26" cy="22" rx="4" ry="3" fill="#543529"/>
+    <path d="M3 22V17a13 13 0 0 1 26 0v5h-6v-5a7 7 0 0 0-14 0v5z"/>
+    <path d="M5 19v-2a11 11 0 0 1 19-7" fill="none" stroke="#ffe3a1" stroke-width="1.8"/>
+    <path d="M26 12q2 5 1 9M7 16v5" fill="none" stroke="#744225" stroke-width="2"/>
+    <path d="M12 7l4-1" stroke="#fff4cb" stroke-width="2"/>
+  </symbol>
+  <symbol id="etched" viewBox="0 0 32 32">
+    <use href="#plain"/>
+    <path d="M6 12l4 2m-2-5 4 2m12-2-4 2m6 1-4 2M14 7l2-2 2 2-2 2z" fill="none" stroke-width="1.1"/>
+  </symbol>
+  <symbol id="diamond" viewBox="0 0 96 16">
+    <path d="M2 8h38m16 0h38M42 8l6-6 6 6-6 6z"/>
+  </symbol>
+  <symbol id="studded" viewBox="0 0 96 16">
+    <path d="M2 8h31m30 0h31M42 8l6-6 6 6-6 6z"/>
+    <circle cx="37" cy="8" r="2"/><circle cx="59" cy="8" r="2"/>
+  </symbol>
+  <symbol id="double" viewBox="0 0 96 16">
+    <path d="M2 6h38m16 0h38M9 10h31m16 0h31M42 8l6-6 6 6-6 6z"/>
+  </symbol>
+</svg>
