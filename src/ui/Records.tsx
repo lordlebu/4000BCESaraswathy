@@ -50,7 +50,7 @@ export interface RecordTabsProps {
 export function RecordTabs({ tab, onTab, journeyCount, metCount, peopleCount, goalCount = 0, onExportImage = () => {}, onExportText = () => {}, replayUrl = null }: RecordTabsProps) {
   const [taking, setTaking] = useState(false);
   return (
-    <div className="records-shell-tools">
+    <div className="records-shell-tools notebook-settings folio" data-paper="fibre">
       <div className="records-tabs" role="tablist" aria-label="Records">
       <Tab id="journey" label="Diary" count={journeyCount} current={tab} onTab={onTab} />
       <Tab id="goals" label="Goals" count={goalCount} current={tab} onTab={onTab} />
@@ -60,10 +60,10 @@ export function RecordTabs({ tab, onTab, journeyCount, metCount, peopleCount, go
           rediscovered, it is the one surface the people never had. */}
       <Tab id="people" label="People" count={peopleCount} current={tab} onTab={onTab} />
       </div>
-      <button type="button" className="records-take" aria-expanded={taking} onClick={() => setTaking(!taking)}>Take it with you</button>
+      <button type="button" className="records-take folio-stone" data-stone="sandstone" aria-expanded={taking} onClick={() => setTaking(!taking)}>Take it with you</button>
       {taking && <section className="records-export" aria-label="Take it with you">
-        <button type="button" onClick={onExportImage}>Save as image</button>
-        <button type="button" className="ghost" onClick={onExportText}>Save as text</button>
+        <button type="button" className="folio-stone" data-stone="lapis" onClick={onExportImage}>Save as image</button>
+        <button type="button" className="ghost folio-stone" data-stone="lapis" onClick={onExportText}>Save as text</button>
         {replayUrl && <p className="log-replay">Walk it yourself — <span>{replayUrl}</span></p>}
       </section>}
     </div>
@@ -89,7 +89,8 @@ function Tab({
       type="button"
       role="tab"
       aria-selected={selected}
-      className={selected ? 'records-tab is-on' : 'records-tab'}
+      className={selected ? 'records-tab is-on folio-stone' : 'records-tab folio-stone'}
+      data-stone={selected ? 'steatite' : 'sandstone'}
       onClick={() => onTab(id)}
     >
       <NotebookMark kind={id === 'journey' ? 'book' : id === 'collection' ? 'leaf' : id === 'people' ? 'people' : 'section'} />

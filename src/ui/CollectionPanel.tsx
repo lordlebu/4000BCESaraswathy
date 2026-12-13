@@ -14,6 +14,7 @@
 // Presentation, plus one optional network call. The species records come from the bundle, so
 // every entry is fully readable offline; asking canon only ever adds.
 
+import { ManuscriptRule } from './Ornament';
 import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -100,7 +101,7 @@ function Entry({ meeting, canAsk }: EntryProps) {
           {!open ? (
             <button
               type="button"
-              className="ghost small"
+              className="ghost small folio-stone" data-stone="sandstone"
               onClick={() => {
                 setOpen(true);
                 void ask();
@@ -168,9 +169,10 @@ export function CollectionPanel({
 
   return (
     <Modal open label="Collection" onClose={onClose} initialFocus={closeRef}>
-      <section className="diary diary-filling">
+      <section className="diary diary-filling folio folio-bound notebook-settings" data-paper="layered">
         {tabs}
         <header className="diary-head">
+          <ManuscriptRule />
           <div>
             <h2>Collection</h2>
             <p className="diary-sub">
@@ -182,7 +184,7 @@ export function CollectionPanel({
                   )} growing things.`}
             </p>
           </div>
-          <button type="button" className="diary-close" ref={closeRef} onClick={onClose}>
+          <button type="button" className="diary-close folio-stone" data-stone="slate" ref={closeRef} onClick={onClose}>
             Close
           </button>
         </header>

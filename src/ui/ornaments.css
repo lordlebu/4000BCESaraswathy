@@ -31,10 +31,13 @@
 }
 .folio[data-paper="fibre"] { background-image: var(--fibre); }
 .folio[data-paper="layered"] {
+  --page-edges: linear-gradient(90deg, #582a1166, transparent 12%, transparent 92%, #76461940),
+    repeating-linear-gradient(#966d43 0, #e2c294 1px, var(--paper) var(--depth));
   --depth: var(--page-depth, 3px);
   --stack: calc((var(--page-count, 4) - 1) * var(--depth));
   --shade: inset 15px 0 21px -17px #65321980, inset 0 -10px 12px -9px #92592955;
-  background-image: linear-gradient(90deg, #ac6c3112, transparent 14%, transparent 94%, #ac6c3110), var(--fibre);
+  --leaf: linear-gradient(90deg, #ac6c3112, transparent 14%, transparent 94%, #ac6c3110), var(--fibre);
+  background-image: var(--leaf);
 }
 .folio[data-paper="layered"]::after {
   content: "";
@@ -43,8 +46,7 @@
   inset: auto var(--paper-line) var(--paper-line);
   height: var(--stack);
   border-radius: 0 0 6px 6px;
-  background: linear-gradient(90deg, #582a1166, transparent 12%, transparent 92%, #76461940),
-    repeating-linear-gradient(#966d43 0, #e2c294 1px, var(--paper) var(--depth));
+  background: var(--page-edges);
 }
 .folio[data-paper="ruled"] {
   background-image: repeating-linear-gradient(transparent 0 calc(1.6em - 1px),
@@ -83,10 +85,26 @@
 .ornament-divider { --mark-size: 96px; aspect-ratio: 6; }
 .ornament-studded { fill: var(--folio-stud, #913f2d); }
 
+/* A scrollport carries its page edges in the lower padding, behind the content. */
+.folio.folio-bound.notebook-settings[data-paper="layered"] {
+  --page-count: 3;
+  background-image: var(--page-edges), var(--leaf);
+  background-size: 100% var(--stack), 100% var(--stack), auto, auto, auto, auto;
+  background-repeat: no-repeat;
+  background-position: bottom, bottom, center, center, center, center;
+  background-attachment: local;
+}
+.folio.folio-bound.notebook-settings[data-paper="layered"]::after { content: none; }
+.folio.folio-ledger.notebook-settings[data-paper="ruled"] {
+  --frame: var(--folio-rim), inset 3px 0 var(--folio-line), inset 5px 0 var(--paper), inset 6px 0 var(--edge);
+  --folio-grain: .32;
+  --folio-bevel: 2px;
+}
+
+:is(.folio-stone, :where(.narrative-paper) .dialogue-on) { --stone: #bea77a; --letter: var(--ink); }
 /* Foreground pairs are explicit. Paint the bevel behind the label and leave focus outside. */
-:is(.folio-stone, :where(.narrative-paper) .dialogue-on) {
-  --stone: #bea77a;
-  --letter: var(--ink);
+:is(.folio-stone, :where(.narrative-paper) .dialogue-on),
+.folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools) .folio-stone {
   min-width: 44px;
   min-height: 44px;
   color: var(--letter);
@@ -98,7 +116,7 @@
     inset calc(-1 * var(--folio-bevel)) calc(-1 * var(--folio-bevel)) #28182950;
 }
 .folio-stone[data-stone="soapstone"] { --stone: #cbd4cf; }
-.folio-stone[data-stone="steatite"] { --stone: #9aa49c; }
+.folio-stone[data-stone="steatite"], .folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools) .folio-stone[aria-pressed="true"] { --stone: #9aa49c; }
 .folio-stone[data-stone="slate"] { --stone: #495661; --letter: var(--paper); }
 .folio-stone[data-stone="basalt"] { --stone: #39363f; --letter: var(--paper); }
 .folio-stone[data-stone="carnelian"] { --stone: #913f2d; --letter: var(--paper); }

@@ -40,11 +40,11 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
   return (
     <section className="archery-controls expedition-controls" aria-label="Expedition preparation">
       <header className="archery-header"><h1>Prepare expedition</h1></header>
-      <div className="archery-dock expedition-prep">
+      <div className="archery-dock expedition-prep folio folio-ledger notebook-settings" data-paper="ruled">
         <h2>{definition.origin.name} to {definition.destination.name}</h2>
         {underway(trip) ? <>
           <p>The saved expedition cannot resume. Bring the party and remaining cargo back to {definition.origin.name}.</p>
-          <button type="button" onClick={expedition.recover}>Recover at {definition.origin.name}</button>
+          <button type="button" className="folio-stone" data-stone="lapis" onClick={expedition.recover}>Recover at {definition.origin.name}</button>
         </> : <>
           <p>{transport.name}{expedition.routeUsable &&
             ` · ${((trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${expedition.hours.toFixed(1)} hours`}</p>
@@ -64,19 +64,19 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
                 <tr key={id}><th scope="row">{label}</th><td>{count(satchel, id)}</td>
                   <td data-testid={id}>{count(trip.cargo, id)} / {supplies[id]}</td>
                   <td><div className="archery-actions">
-                    <button type="button" aria-label={`Load ${label.toLowerCase()}`} disabled={!count(satchel, id)}
+                    <button type="button" className="folio-stone" aria-label={`Load ${label.toLowerCase()}`} disabled={!count(satchel, id)}
                       onClick={() => expedition.load(id, 1)}>Load</button>
-                    <button type="button" aria-label={`Unload ${label.toLowerCase()}`} disabled={!count(trip.cargo, id)}
+                    <button type="button" className="folio-stone" aria-label={`Unload ${label.toLowerCase()}`} disabled={!count(trip.cargo, id)}
                       onClick={() => expedition.load(id, -1)}>Unload</button>
                   </div></td>
                 </tr>
               ))}</tbody>
             </table>
-            {party && fits && !trip.issued && <button type="button" onClick={expedition.issue}>Issue starter supplies</button>}
+            {party && fits && !trip.issued && <button type="button" className="folio-stone" data-stone="lapis" onClick={expedition.issue}>Issue starter supplies</button>}
           </> : <p role="status">There is no clear road to {definition.destination.name} for this transport.</p>}
           <div className="archery-actions">
-            <button type="button" disabled={!ready} onClick={expedition.depart}>Depart</button>
-            <button type="button" onClick={expedition.cancel}>Cancel preparation</button>
+            <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready} onClick={expedition.depart}>Depart</button>
+            <button type="button" className="folio-stone" data-stone="carnelian" onClick={expedition.cancel}>Cancel preparation</button>
           </div>
         </>}
       </div>
@@ -257,9 +257,9 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
         {!inCamp && arrived && trip.delivered && definition && <span role="status">{definition.objective.completed}</span>}
       </ActionDock>
       {campMenu && readyCamp && <MenuSheet compact title="Camp activities" onClose={() => showCampMenu(false)}>
-        <button type="button" className="offer" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
-        <button type="button" className="offer" onClick={() => campCommand({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
-        <button type="button" className="offer" onClick={() => campCommand({ type: 'pack-camp' })}>Pack camp</button>
+        <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
+        <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
+        <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'pack-camp' })}>Pack camp</button>
       </MenuSheet>}
       {roster && view && <SheetPanel title="Party and orders" label="Party and orders" id="expedition-party"
         onClose={closeRoster} className="expedition-order-panel expedition-roster">
@@ -271,18 +271,18 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
                 actor.id === view.controlled ? 'In control' : actor.order ?? actor.activity ?? (actor.moving ? 'Walking' : 'Waiting')}</p></div>
             </li>)}
           </ul>
-          {nearby && <button type="button" className="offer" onClick={() => setRecipient({ type: 'individual', actorId: nearby.id })}>
+          {nearby && <button type="button" className="offer folio-stone" data-stone="sandstone" onClick={() => setRecipient({ type: 'individual', actorId: nearby.id })}>
             Orders for {nearby.name}
           </button>}
           <div className="archery-actions">
-            <select aria-label="Travel controller" value={view.controlled ?? ''} onChange={event => {
+            <select className="folio-stone" data-stone="soapstone" aria-label="Travel controller" value={view.controlled ?? ''} onChange={event => {
               const id = event.currentTarget.value;
               held.current.clear();
               send({ type: 'control', id: id === 'varuna' || id === 'mithra' ? id : null });
             }}>
               <option value="">Direct the party</option><option value="varuna">Control Varuna</option><option value="mithra">Control Mithra</option>
             </select>
-            <select aria-label="Travel order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
+            <select className="folio-stone" data-stone="soapstone" aria-label="Travel order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
               onChange={event => {
                 const id = event.currentTarget.value;
                 setRecipient(id === 'all' ? { type: 'all' } : id ? { type: 'individual', actorId: id } : null);
@@ -290,7 +290,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
               <option value="">Choose recipient</option><option value="all">All companions</option>
               {companions.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
             </select>
-            <select aria-label="Travel order" value="" disabled={!recipient} onChange={event => {
+            <select className="folio-stone" data-stone="soapstone" aria-label="Travel order" value="" disabled={!recipient} onChange={event => {
               const order = event.currentTarget.value;
               if (recipient && (order === 'follow' || order === 'hold' || order === 'regroup' || order === 'resume-duties')) send({ type: 'order', order, recipient });
             }}>

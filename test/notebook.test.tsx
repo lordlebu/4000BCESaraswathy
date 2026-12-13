@@ -25,6 +25,8 @@ it('sends a reading-size choice to the owner rather than changing journey state'
   const progress = emptyProgress();
   render(<Diary open progress={progress} readingSize="comfortable" onReadingSize={change} onClose={noop} onAnswer={noop} onOpenKit={noop} />);
   const picker = screen.getByRole('combobox', { name: 'Reading size' });
+  const page = picker.closest('.field-diary.folio-bound[data-paper="layered"]');
+  expect(page?.querySelectorAll('.manuscript-rule[aria-hidden="true"] .ornament-etched')).toHaveLength(2);
   expect((picker as HTMLSelectElement).value).toBe('comfortable');
   fireEvent.change(picker, { target: { value: 'large' } });
   expect(change).toHaveBeenCalledWith('large');

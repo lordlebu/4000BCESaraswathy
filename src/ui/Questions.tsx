@@ -76,7 +76,7 @@ export function QuestionCard({ questionId, progress, onAnswer }: QuestionCardPro
                 Written down{r.troubled ? ' — and since troubled.' : '.'}
               </p>
             ) : r.available ? (
-              <button type="button" onClick={() => onAnswer(questionId, r.index)}>
+              <button type="button" className="folio-stone" data-stone="lapis" onClick={() => onAnswer(questionId, r.index)}>
                 {settled ? 'Change your mind' : 'Write this down'}
               </button>
             ) : (

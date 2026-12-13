@@ -126,9 +126,9 @@ Preserve gameplay, preferences, saves and artwork. Require owner acceptance befo
 
 | Batch | Review surfaces |
 | --- | --- |
-| V2 | Implemented in the V2 PR. Owner acceptance pending. |
-| V3 | Diary, bestiary, records, goals and profiles |
-| V4 | Railway, party orders, camp, Soma, satchel and workshop |
+| V2 | Merged in [#320](https://github.com/lordlebu/4000BCESaraswathy/pull/320) at `602b6fb`. Main CI and Pages passed. |
+| V3 | Manuscripts implemented. Integrated review pending. |
+| V4 | Management ledgers implemented. Integrated review pending. |
 | V5 | Navigation, action docks, location labels and archery |
 | V6 | Opening, arrival, travel, ritual and ending screens |
 | V7 | Cross-screen visual acceptance and closure |
@@ -146,3 +146,20 @@ cancellation. The remaining finishes stay available for later batches.
 
 Dock examinations retain their compact layout and shared event body. Camp orders, expedition
 preparation, written permissions and the Three Pressings retain their dedicated interfaces.
+
+### V3 and V4 production integration
+
+Records uses stone tabs with the existing notebook marks. The Diary (including discoveries,
+questions and road notes), Goals, People, Collection and Field Kit use layered paper. The lower
+edges scroll with the page behind the text. Etched rings fit the header gutter on wide, tall
+screens. Smaller screens retain the diamond rule. Profiles, specimens and diary memories use
+paper below the original art without rings.
+
+Journey, manifests, station information and departures, live orders, camp, Soma fieldwork,
+expedition preparation, supplies, Satchel and Workshop use ruled ledgers. The shared sheet
+also covers the people selector. The Soma orders scrollport stays inside its existing shell.
+Stone controls keep V2 meanings, with soapstone for native selectors. Portrait and plate
+triggers, inline journal entries and illustrated inventory rows keep their original artwork.
+
+Integrated owner acceptance and both CI runs are required before merge. Persistent docks,
+the satchel strip, station scenery, journey transitions and the vigil remain for V5–V6.

@@ -1,3 +1,4 @@
+import { ManuscriptRule } from './Ornament';
 import type { ReactNode } from 'react';
 import { Modal } from './Modal';
 import { GoalsSection, type GoalRow } from './GoalsSection';
@@ -15,14 +16,16 @@ export function GoalsPanel({ open, rows, road, canEnd, tabs, onEnding, onClose }
 }) {
   if (!open) return null;
   return <Modal open label="Goals" onClose={onClose}>
-    <section className="diary diary-filling goals-panel">
+    <section className="diary diary-filling goals-panel folio folio-bound notebook-settings" data-paper="layered">
       {tabs}
-      <header className="diary-head"><div><h2>Goals</h2><p className="diary-sub">What the journey can become next.</p></div>
-        <button type="button" className="diary-close" onClick={onClose}>Close</button></header>
+      <header className="diary-head">
+        <ManuscriptRule />
+        <div><h2>Goals</h2><p className="diary-sub">What the journey can become next.</p></div>
+        <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>Close</button></header>
       <GoalsSection rows={rows} />
       <SettlingSection road={road} />
       {canEnd && <section className="diary-section"><h3>If you stopped here</h3>
-        <button type="button" className="ending-open" onClick={onEnding}>See who would come</button>
+        <button type="button" className="ending-open folio-stone" data-stone="sandstone" onClick={onEnding}>See who would come</button>
       </section>}
     </section>
   </Modal>;

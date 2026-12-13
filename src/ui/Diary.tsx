@@ -10,6 +10,7 @@
 // Presentation only. Every rule — whether a rung can advance, why it cannot, which readings
 // of a question are open — is asked of `journey.ts`. Nothing here recomputes a ladder.
 
+import { ManuscriptRule } from './Ornament';
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   type Progress,
@@ -222,8 +223,9 @@ export function Diary({
     <Modal open={!memory} label="Field diary" onClose={onClose} initialFocus={targetDiscoveryId && noticed.some(d => d.id === targetDiscoveryId) ? targetRef : closeRef}>
       <div className="records-layout">
         {tabs}
-      <section ref={pageRef} className={`diary diary-${density} field-diary notebook-settings`} data-reading-size={readingSize}>
+      <section ref={pageRef} className={`diary diary-${density} field-diary notebook-settings folio folio-bound`} data-paper="layered" data-reading-size={readingSize}>
         <header ref={headerRef} className="diary-head notebook-header">
+          <ManuscriptRule />
           <div>
             <h2><NotebookMark /> Field Diary</h2>
             <p className="diary-sub">
@@ -234,13 +236,13 @@ export function Diary({
           </div>
           <div className="notebook-tools">
             {onReadingSize && <label className="notebook-size">Reading size
-              <select value={readingSize} onChange={event => onReadingSize(event.target.value as ReadingSize)}>
+              <select className="folio-stone" data-stone="soapstone" value={readingSize} onChange={event => onReadingSize(event.target.value as ReadingSize)}>
                 <option value="compact">Compact</option>
                 <option value="comfortable">Comfortable</option>
                 <option value="large">Large</option>
               </select>
             </label>}
-            <button type="button" ref={closeRef} className="diary-close" onClick={onClose}>
+            <button type="button" ref={closeRef} className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
               Close
             </button>
           </div>
@@ -275,7 +277,7 @@ export function Diary({
                 </article>
               );
             })}
-            {eventRows.length > shownEventRows.length && <button type="button" className="ghost diary-events-earlier"
+            {eventRows.length > shownEventRows.length && <button type="button" className="ghost diary-events-earlier folio-stone" data-stone="sandstone"
               onClick={() => setVisibleEventRows((count) => count + 5)}>
               Show earlier ({eventRows.length - shownEventRows.length})
             </button>}
@@ -340,7 +342,7 @@ export function Diary({
             {specimensIn(progress).length > 0 && (
               <section className="diary-section">
                 <h3 id="notebook-kit" tabIndex={-1}>Field kit</h3>
-                <button type="button" className="ending-open" onClick={onOpenKit}>
+                <button type="button" className="ending-open folio-stone" data-stone="sandstone" onClick={onOpenKit}>
                   Examine what you have found
                 </button>
               </section>
@@ -381,7 +383,7 @@ export function Diary({
       {memory && <Modal open label={memory.latest.title} onClose={() => setEventMemory(null)}>
         <section className="activity-card event-memory">
           <MemoryArt entry={memory.latest} />
-          <div className="activity-body">
+          <div className="activity-body folio folio-bound notebook-settings" data-paper="layered">
             <h2 className="activity-title">{memory.latest.title}</h2>
             {memory.entries.map((entry) => <div key={entry.id} className="event-memory-entry">
               {entry !== memory.latest && <MemoryArt entry={entry} />}
@@ -390,7 +392,7 @@ export function Diary({
               <p><strong>{entry.choiceLabel}</strong></p>
               <p>{entry.outcome}</p>
             </div>)}
-            <button type="button" className="activity-choice primary" onClick={() => setEventMemory(null)}>Back to diary</button>
+            <button type="button" className="activity-choice primary folio-stone" data-stone="slate" onClick={() => setEventMemory(null)}>Back to diary</button>
           </div>
         </section>
       </Modal>}

@@ -57,7 +57,7 @@ function NamedCard({ npc, helped, open, onClose }: { npc: Npc; helped: boolean; 
     <Modal open={open} label={npc.name} onClose={onClose} veilClassName="diary-veil plate-card-veil">
       <section className="plate-card profile-card">
         <PersonPortrait person={npc} size={PROFILE_SIZE} frameClassName="profile-card-image" />
-        <div className="plate-card-body">
+        <div className="plate-card-body folio folio-bound notebook-settings" data-paper="layered">
           <h2 className="plate-card-name">{npc.name}</h2>
           <p className="plate-card-binomial">{capital(npc.role)}</p>
           <p className="plate-card-facts">
@@ -69,7 +69,7 @@ function NamedCard({ npc, helped, open, onClose }: { npc: Npc; helped: boolean; 
             ))}
           </p>
           {helped && <p className="plate-card-prose">You have been some use to them.</p>}
-          <button type="button" className="ghost plate-card-close" onClick={onClose}>
+          <button type="button" className="ghost plate-card-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </div>
@@ -112,7 +112,7 @@ function StrangerCard({
           size={PROFILE_SIZE}
           frameClassName="profile-card-image"
         />
-        <div className="plate-card-body">
+        <div className="plate-card-body folio folio-bound notebook-settings" data-paper="layered">
           <h2 className="plate-card-name">{name}</h2>
           <p className="plate-card-binomial">{capital(traveller.role)}</p>
           <p className="plate-card-facts">
@@ -129,7 +129,7 @@ function StrangerCard({
               Walks the road between {met.between.slice(0, -1).join(', ')} and {met.between.at(-1)}.
             </p>
           )}
-          <button type="button" className="ghost plate-card-close" onClick={onClose}>
+          <button type="button" className="ghost plate-card-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </div>

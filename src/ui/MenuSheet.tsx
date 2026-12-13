@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal } from './Modal';
+import { NotebookMark } from './NotebookMark';
 
 /** The same paper and heading also serve live controls that stay beside their scene. */
 export function SheetPanel({ title, onClose, children, className, bodyClassName, label, id }: {
@@ -7,11 +8,12 @@ export function SheetPanel({ title, onClose, children, className, bodyClassName,
   id?: string; bodyClassName?: string;
 }) {
   const content = <>
-    <h2>{title}</h2>
+    <h2><NotebookMark kind="section" /> {title}</h2>
     {children}
-    <button type="button" className="offer" onClick={onClose}>Close</button>
+    <button type="button" className="offer folio-stone" data-stone="slate" onClick={onClose}>Close</button>
   </>;
-  return <section id={id} aria-label={label} className={className ? `diary menu-sheet ${className}` : 'diary menu-sheet'}>
+  return <section id={id} aria-label={label} data-paper="ruled"
+    className={`diary menu-sheet folio folio-ledger notebook-settings ${className ?? ''}`.trim()}>
     {bodyClassName ? <div className={bodyClassName}>{content}</div> : content}
   </section>;
 }

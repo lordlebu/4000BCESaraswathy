@@ -15,6 +15,7 @@ import { KIND_MARK, ThingIcon, materialMark } from './ThingIcon';
 import { type Satchel, count, distinct, itemsHeld, materialsHeld } from '../content/satchel';
 import { USE_HEADING, type Use, usableIn } from '../content/using';
 import { Modal } from './Modal';
+import { NotebookMark } from './NotebookMark';
 
 export interface SatchelPanelProps {
   satchel: Satchel;
@@ -78,7 +79,7 @@ function UseRow({ use, n, onUse }: { use: Use; n: number; onUse: (id: string) =>
       />
       <span className="stack-name">{use.name}</span>
       {n > 1 && <span className="stack-count">×{n}</span>}
-      <button type="button" className="stack-use" onClick={() => onUse(use.id)}>
+      <button type="button" className="stack-use folio-stone" data-stone="lapis" onClick={() => onUse(use.id)}>
         {use.verb}
       </button>
       <p className="stack-note">{use.promise}</p>
@@ -110,17 +111,17 @@ export function SatchelPanel({
 
   return (
     <Modal open label="Satchel" onClose={onClose}>
-      <section className="diary diary-filling">
+      <section className="diary diary-filling folio folio-ledger notebook-settings" data-paper="ruled">
         <header className="diary-head">
           <div>
-            <h2>Satchel</h2>
+            <h2><NotebookMark kind="section" /> Satchel</h2>
             <p className="diary-sub">
               {distinct(satchel) === 0
                 ? 'Empty. Things are picked up as you walk.'
                 : `${distinct(satchel)} kinds of thing, and nothing weighs anything.`}
             </p>
           </div>
-          <button type="button" className="diary-close" onClick={onClose}>
+          <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </header>

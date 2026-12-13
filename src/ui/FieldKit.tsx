@@ -11,6 +11,7 @@
 // only what they have found. A tool that answered questions about the rest of canon would be a
 // spoiler engine wearing a lab coat.
 
+import { ManuscriptRule } from './Ornament';
 import { useState } from 'react';
 import { type CanonSource, searchCanon } from './canonClient';
 import { classify, compare, crossReference, speciesFor } from '../content/investigate';
@@ -79,8 +80,9 @@ export function FieldKit({ progress, open, onClose, canResearch }: FieldKitProps
 
   return (
     <Modal open label="Field kit" onClose={onClose}>
-      <section className="diary diary-filling">
+      <section className="diary diary-filling folio folio-bound notebook-settings" data-paper="layered">
         <header className="diary-head">
+          <ManuscriptRule />
           <div>
             <h2>Field Kit</h2>
             <p className="diary-sub">
@@ -89,7 +91,7 @@ export function FieldKit({ progress, open, onClose, canResearch }: FieldKitProps
                 : 'Pick one to look it up. Pick a second to set them side by side.'}
             </p>
           </div>
-          <button type="button" className="diary-close" onClick={onClose}>
+          <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </header>
@@ -108,7 +110,7 @@ export function FieldKit({ progress, open, onClose, canResearch }: FieldKitProps
                     key={id}
                     type="button"
                     aria-pressed={picked.includes(id)}
-                    className={picked.includes(id) ? 'specimen picked' : 'specimen'}
+                    className={picked.includes(id) ? 'specimen picked folio-stone' : 'specimen folio-stone'}
                     onClick={() => toggle(id)}
                   >
                     {nameOf(id)}
@@ -199,7 +201,7 @@ export function FieldKit({ progress, open, onClose, canResearch }: FieldKitProps
                     placeholder="Has anything like this been seen before?"
                     onChange={(e) => setAsked(e.target.value)}
                   />
-                  <button type="submit" disabled={!asked.trim() || looking}>
+                  <button type="submit" className="folio-stone" data-stone="lapis" disabled={!asked.trim() || looking}>
                     {looking ? 'Looking' : 'Look it up'}
                   </button>
                 </form>

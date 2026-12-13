@@ -57,6 +57,7 @@ describe('the satchel panel', () => {
     s = add(s, 'item_flint_knife', 1);
     render(<SatchelPanel onUse={() => {}} {...base} satchel={s} />);
     expect(screen.getByRole('heading', { name: 'Stuff' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Stuff' }).closest('.folio-ledger[data-paper="ruled"]')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Made' })).toBeTruthy();
     expect(screen.getByText('×3')).toBeTruthy();
     const [stuff, made] = screen.getAllByRole('list').filter((l) => l.className === 'stacks');
