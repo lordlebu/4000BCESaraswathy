@@ -1,0 +1,55 @@
+/* styles.css locks page scrolling for the map. Only this review pane scrolls. */
+#proofs {
+  max-width: 68rem;
+  height: 100%;
+  overflow: auto;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  font: var(--notebook-size)/1.45 var(--notebook-prose);
+  background: #efe1c4;
+}
+#proofs header { border-bottom: 1px solid var(--accent); padding-bottom: 1rem; }
+#proofs h1 { font-size: 2rem; }
+#proofs h2 { margin: .5rem 0; font-size: var(--notebook-title-size); }
+#proofs a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
+#proofs :is(header p:first-child, figcaption, button, section h2) {
+  font: bold var(--notebook-control-size)/1.4 var(--notebook-ui);
+  letter-spacing: .04em;
+}
+#proofs :is(figcaption, section h2, button) { text-transform: capitalize; }
+#proofs :is(figcaption, header p:first-child) { color: var(--muted); }
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1rem 2rem;
+}
+#proofs :is(article, figure) {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  margin: 0;
+  padding: 1rem;
+  gap: .5rem;
+  border-radius: 5px;
+}
+#proofs article:not(.folio-compact) { min-height: 12rem; padding: 2rem; }
+#proofs figure { min-height: 10rem; }
+#proofs section { margin-bottom: .75rem; padding: .75rem 1rem 1rem; }
+.proof-row { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.proof-detail { --folio-scale: 2; max-width: 100%; }
+.proof-spine, .proof-corners { position: absolute; pointer-events: none; }
+.proof-spine { inset: 0 auto 0 4px; display: flex; flex-direction: column; justify-content: space-evenly; }
+.proof-spine svg { transform: rotate(90deg); }
+.proof-corners {
+  inset: 6px;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-content: space-between;
+}
+.proof-corners svg:nth-child(2) { transform: rotate(90deg); }
+.proof-corners svg:nth-child(3) { transform: rotate(-90deg); }
+.proof-corners svg:nth-child(4) { transform: rotate(180deg); }
