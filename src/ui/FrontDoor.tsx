@@ -74,7 +74,7 @@ export function FrontDoor({
     // does nothing here. It takes the trap and the inerting all the same -- the control bar
     // renders behind this screen and was tabbable from it, which offered the keyboard a game
     // that had not started.
-    <Modal open label="Begin" veilClassName="front-door">
+    <Modal open label="Begin" veilClassName="front-door folio folio-framed transition-paper notebook-settings">
       <div className="front-door-panel">
         <h1 className="front-door-title">Varuna&rsquo;s Field Diary</h1>
         <p className="front-door-line">
@@ -94,7 +94,8 @@ export function FrontDoor({
                 type="button"
                 role="radio"
                 aria-checked={current}
-                className={current ? 'front-door-face is-on' : 'front-door-face'}
+                className={current ? 'front-door-face is-on folio-stone' : 'front-door-face folio-stone'}
+                data-stone={current ? 'steatite' : 'soapstone'}
                 onClick={() => onChoose(who.key)}
               >
                 <span
@@ -119,13 +120,14 @@ export function FrontDoor({
 
         <div className="front-door-ways">
           {canContinue && (
-            <button type="button" className="front-door-go" onClick={onContinue}>
+            <button type="button" className="front-door-go folio-stone" data-stone="lapis" onClick={onContinue}>
               Go on walking
             </button>
           )}
           <button
             type="button"
-            className={canContinue ? 'front-door-fresh' : 'front-door-go'}
+            className={canContinue ? 'front-door-fresh folio-stone' : 'front-door-go folio-stone'}
+            data-stone={canContinue && !sure ? 'sandstone' : 'lapis'}
             onClick={() => (canContinue && !sure ? setSure(true) : onBegin())}
           >
             {canContinue ? (sure ? 'Yes — start over' : 'Start a new walk') : 'Set out'}

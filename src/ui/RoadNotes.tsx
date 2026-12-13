@@ -1,4 +1,5 @@
 // Journey-scale guidance belongs in the diary; the dock describes the current tile.
+import { Ornament } from './Ornament';
 import { mapCoverageLine } from '../content/travelLog';
 
 export interface RoadNotesProps {
@@ -13,7 +14,7 @@ export interface RoadNotesProps {
 export function RoadNotes({ hint, whereNext, atLandmark, revealed, total }: RoadNotesProps) {
   return (
     <section className="diary-section road-notes" aria-labelledby="notebook-road">
-      <h3 id="notebook-road" tabIndex={-1}>Road notes</h3>
+      <h3 id="notebook-road" tabIndex={-1}>Road notes<Ornament kind="double" /></h3>
       {hint && <p className={atLandmark ? 'status status-arrived' : 'status'}>{hint}</p>}
       {whereNext && <p className="status-next">{whereNext}</p>}
       <p className="muted map-coverage">{mapCoverageLine(revealed, total)}</p>

@@ -46,7 +46,7 @@
   --notebook-meta-size: 0.75rem;
 }
 .notebook-settings[data-reading-size='comfortable'],
-body:has(.stage[data-reading-size='comfortable']) :is(.narrative-paper, :is(.folio-bound, .folio-ledger, .records-shell-tools):not([data-reading-size])) {
+body:has(.stage[data-reading-size='comfortable']) :is(.narrative-paper, .transition-paper, :is(.folio-bound, .folio-ledger, .records-shell-tools):not([data-reading-size])) {
   --notebook-size: 1rem;
   --notebook-control-size: 0.9375rem;
   --notebook-title-size: 1.2857rem;
@@ -54,7 +54,7 @@ body:has(.stage[data-reading-size='comfortable']) :is(.narrative-paper, :is(.fol
   --notebook-meta-size: 0.8571rem;
 }
 .notebook-settings[data-reading-size='large'],
-body:has(.stage[data-reading-size='large']) :is(.narrative-paper, :is(.folio-bound, .folio-ledger, .records-shell-tools):not([data-reading-size])) {
+body:has(.stage[data-reading-size='large']) :is(.narrative-paper, .transition-paper, :is(.folio-bound, .folio-ledger, .records-shell-tools):not([data-reading-size])) {
   --notebook-size: 1.125rem;
   --notebook-control-size: 1.0625rem;
   --notebook-title-size: 1.4464rem;
@@ -269,31 +269,57 @@ body:has(.stage[data-reading-size='large']) :is(.narrative-paper, :is(.folio-bou
 .folio-ledger .expedition-cargo { overflow-wrap: anywhere; }
 
 .folio-bound > .diary-head:not(.notebook-header) { position: relative; }
-.manuscript-rule {
+.folio-bound > .diary-head > .ornament-double {
+  --mark-size: 84px;
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.manuscript-rule .ornament-divider {
-  position: absolute;
-  --mark-size: 60px;
-  bottom: -6px;
+  bottom: -8px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--paper);
 }
-.manuscript-rule .ornament-binding { display: none; }
-@media (min-width: 56rem) and (min-height: 30rem) {
-  .manuscript-rule .ornament-binding {
-    --binding-size: 1.35rem;
-    display: block;
-    position: absolute;
-    left: -1.6rem;
-    top: 0;
-  }
-  .notebook-header .ornament-binding {
-    --binding-size: .75rem;
-    left: -.75rem;
-  }
-  .manuscript-rule .ornament-binding:last-child { top: auto; bottom: .5rem; }
+.road-notes .ornament-double {
+  --mark-size: 72px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: .5rem;
 }
+
+/* Use only the existing padding. The shorter diary gutter clears its sticky tools. */
+.manuscript-spine {
+  position: absolute;
+  inset: 14% auto 14% 1px;
+  pointer-events: none;
+  display: none;
+  width: 1.45rem;
+  container-type: size;
+}
+@media (min-width: 56rem) and (min-height: 30rem) {
+  .manuscript-spine {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .field-diary .manuscript-spine { width: .875rem; top: max(17%, var(--notebook-header-height)); }
+  .manuscript-spine .ornament-binding { --binding-size: 100%; flex: none; }
+}
+@container (height < 10rem) {
+  .manuscript-spine .ornament-binding:nth-child(2) { display: none; }
+}
+@container (height < 4rem) {
+  .manuscript-spine .ornament-binding { display: none; }
+}
+
+/* Give the title priority over the trailing rule in dense or live sheets. */
+.folio-ledger .ledger-heading {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  overflow-wrap: anywhere;
+}
+.ledger-heading .ornament-seal { --mark-size: clamp(24px, 3vw, 30px); flex: none; }
+.ledger-heading .ornament-studded {
+  --mark-size: 72px;
+  min-width: 0;
+  flex-shrink: 10;
+}
+.folio-ledger:is(.expedition-order-panel, .soma-live-orders) .ornament-studded { --mark-size: 44px; }

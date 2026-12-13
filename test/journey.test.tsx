@@ -19,6 +19,7 @@ it('illustrates both the road and the actual arrival page for the twin cities',(
   expect(document.querySelector('.journey .opening-plate')?.getAttribute('src')).toContain('journey-aravali-twins-painted');
   fireEvent.click(screen.getByRole('button',{name:'Continue',exact:true}));
   expect(screen.getByRole('heading',{name:to.name})).toBeTruthy();
+  expect(document.querySelectorAll('.journey-arrive .ornament-elephant')).toHaveLength(1);
   expect(document.querySelector('.journey .opening-plate')?.getAttribute('src')).toContain('happening_twin_arrival-painted');
 });
 

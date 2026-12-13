@@ -14,7 +14,7 @@
 // Presentation, plus one optional network call. The species records come from the bundle, so
 // every entry is fully readable offline; asking canon only ever adds.
 
-import { ManuscriptRule } from './Ornament';
+import { ManuscriptSpine, Ornament } from './Ornament';
 import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -170,9 +170,10 @@ export function CollectionPanel({
   return (
     <Modal open label="Collection" onClose={onClose} initialFocus={closeRef}>
       <section className="diary diary-filling folio folio-bound notebook-settings" data-paper="layered">
+        <ManuscriptSpine />
         {tabs}
         <header className="diary-head">
-          <ManuscriptRule />
+          <Ornament kind="double" />
           <div>
             <h2>Collection</h2>
             <p className="diary-sub">

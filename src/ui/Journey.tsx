@@ -14,6 +14,7 @@
 // **Art never blocks.** The road's painting is `src/ui/events/journey-<a>-<b>.png`, one per road
 // whichever way it is travelled, and a drawn stand-in until it lands.
 
+import { Ornament } from './Ornament';
 import { useEffect, useRef, useState } from 'react';
 import { type FieldMap, type Road, npc, poi } from '../content/places';
 import { vehicles } from '../content/making';
@@ -68,11 +69,11 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
 
   return (
     <Modal open label="The road" onClose={onDone} initialFocus={next}>
-      <section className="opening journey" data-card={card}>
+      <section className="opening journey folio folio-framed transition-paper notebook-settings" data-card={card}>
         {card === 'depart' && (
           <>
             <p className="journey-where">
-              Leaving {from.name} for {to.name}, by {by}.
+              <Ornament kind="elephant" />Leaving {from.name} for {to.name}, by {by}.
             </p>
             <blockquote className="journey-keeper">
               <p>“{road.keeper.line}”</p>
@@ -104,7 +105,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
         {card === 'arrive' && (
           <>
             <Artwork sources={arrivalPictures} className="opening-plate" />
-            <h2 className="journey-arrive">{to.name}</h2>
+            <h2 className="journey-arrive"><Ornament kind="elephant" />{to.name}</h2>
             {to.arrival && <p className="journey-arrival">{to.arrival}</p>}
             <Saying occasion="arrival" map={to.id} roll={roll} />
           </>
@@ -122,10 +123,10 @@ export function JourneyCardControls({ at, count, onSkip, onNext, nextLabel, next
   nextLabel: string; nextRef?: React.Ref<HTMLButtonElement>;
 }) {
   return <footer className="opening-foot">
-    <button type="button" className="opening-skip" onClick={onSkip}>Skip</button>
+    <button type="button" className="opening-skip folio-stone" data-stone="slate" onClick={onSkip}>Skip</button>
     <span className="opening-count" aria-hidden="true">
       {count > 1 && Array.from({ length: count }, (_, index) => <i key={index} data-on={index <= at} />)}
     </span>
-    <button type="button" ref={nextRef} className="opening-next" onClick={onNext}>{nextLabel}</button>
+    <button type="button" ref={nextRef} className="opening-next folio-stone" data-stone="lapis" onClick={onNext}>{nextLabel}</button>
   </footer>;
 }

@@ -1,0 +1,70 @@
+/* Compact controls keep their own box metrics. The dock mask, grip, icon slots and
+   measured camera insets still belong to the original components. */
+.folio-compact:is(.dock, .sheet, .archery-header, .rail-hud, .discovery-notice, .fallback-sheet, .diary),
+.examine-frame.folio-compact .activity-body {
+  --folio-grain: .3;
+  background-color: var(--paper);
+  background-image: var(--fibre);
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 -2px var(--edge);
+}
+.folio-compact .sky-dial {
+  background-color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.folio-compact .dock-grip { background-color: var(--muted); }
+.folio-compact .dock-place-context strong {
+  color: var(--ink);
+  text-decoration: underline var(--edge);
+  text-underline-offset: .18em;
+}
+.folio-compact .place-arrival {
+  background-image: var(--fibre);
+  box-shadow: inset 0 -1px var(--edge);
+}
+.folio-compact .seed-bar input { border-radius: 5px; background-color: var(--paper); }
+.folio-compact .control-count { color: var(--paper); background: var(--ink); }
+/* Exclude illustrated targets, the transparent grab handle, and nested sheets.
+   The inset stroke also covers link-shaped controls with zero border width. */
+.folio-compact:not(.folio) :is(button, select):not(.folio *, .dock-handle, .examine-trigger, .profile-open, .plate-open),
+.folio-compact:not(.folio) .examine-chip {
+  color: var(--letter);
+  background: var(--stone-face), var(--stone);
+  border-color: var(--ink);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--edge),
+    inset var(--folio-bevel) var(--folio-bevel) #ffffff40,
+    inset calc(-1 * var(--folio-bevel)) calc(-1 * var(--folio-bevel)) #28182950;
+}
+.folio-compact:not(.folio) :is(button, select):not(.folio *, .dock-handle, .examine-trigger):enabled:hover {
+  background-image: linear-gradient(115deg, #ffffff20, transparent 60%);
+  filter: none;
+}
+.folio-compact:not(.folio) :is(button, select):not(.folio *, .dock-handle, .examine-trigger):active:enabled {
+  box-shadow: inset 2px 2px #28182950;
+}
+.folio-compact:not(.folio) :is(button, select):not(.folio *):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.folio-compact:not(.folio) :is(button, select):not(.folio *):disabled {
+  background: var(--paper);
+  color: var(--muted);
+  border-color: var(--edge);
+  box-shadow: none;
+  opacity: 1;
+}
+.folio-compact:not(.folio) :is(.control-on, .is-on, [aria-pressed="true"]):not(.folio *) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.folio-compact :is(.who-role, .pinned-needs, .pinned-where, .satchel-strip-empty, .guidance-copy) {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Compact panels keep their measured font sizes. Examinations retain Satoshi. */
+.folio-compact:not(.folio) :is(button, select, input):not(.examine-trigger, .examine-link, .examine-frame *, .folio *) {
+  font-family: var(--notebook-ui, Carlito, Calibri, sans-serif);
+}
+.folio-compact :is(.place-arrival, .look-text, .rail-dock-note):not(.examine-frame *) {
+  font-family: var(--notebook-prose, Caladea, Georgia, serif);
+}

@@ -8,6 +8,7 @@
 // Presentation only. What counts as an answer, and what agreeing changes, is `content/homestead.ts`;
 // this renders its answers and hands the new flags back.
 
+import { Ornament } from './Ornament';
 import { useState } from 'react';
 import {
   agreed,
@@ -117,7 +118,8 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
                 <PersonPortrait person={holder} size={40} />
               </ProfileButton>
             )}
-            <h2 className="activity-title">{ground.name}</h2>
+            <h2 className="activity-title"><Ornament kind="bull" />{ground.name}</h2>
+            <Ornament kind="diamond" />
           </div>
 
           {/* What was just said, then what is still worrying them. A reply that eased a worry is

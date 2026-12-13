@@ -18,6 +18,7 @@
 //   much room as the ones who accept. A player who reads this should not feel they failed to
 //   collect somebody.
 
+import { NarrativeCorners } from './NarrativePaper';
 import { useRef } from 'react';
 import { type Progress, gatherable, linesFor, restored, staying } from '../journey';
 import { npc, poi } from '../content/places';
@@ -71,7 +72,8 @@ export function Ending({ progress, settlement = null, open, onClose }: EndingPro
 
   return (
     <Modal open label={settlement ? settlement.name : 'If you stopped here'} onClose={onClose} initialFocus={closeRef}>
-      <section className="diary diary-filling ending">
+      <section className="diary diary-filling ending folio folio-framed transition-paper notebook-settings" data-paper="fibre">
+        <NarrativeCorners />
         <Artwork sources={pictures} className="ending-picture" aria-hidden="true" />
         <header className="diary-head">
           <div>
@@ -83,7 +85,7 @@ export function Ending({ progress, settlement = null, open, onClose }: EndingPro
                 : `${coming.length} would come. ${stays.length} would stay.`}
             </p>
           </div>
-          <button type="button" ref={closeRef} className="diary-close" onClick={onClose}>
+          <button type="button" ref={closeRef} className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </header>

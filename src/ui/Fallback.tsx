@@ -13,7 +13,7 @@ export function RecoveryScreen({ seed }: { seed: string }) {
 
   return (
     <div className="fallback" role="alert">
-      <div className="fallback-sheet">
+      <div className="fallback-sheet folio-compact">
         <h2>The map has stopped.</h2>
         <p className="fallback-seed">This world is <span>{seed}</span></p>
         <button type="button" onClick={() => window.location.reload()}>Try this journey again</button>

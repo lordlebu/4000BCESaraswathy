@@ -213,7 +213,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     <RailDock label={outside ? 'Train exterior' : title[coach]} actions={dockActions} compact={!!journeyMenu}>
       {(activity || trouble) && <span role="status">{trouble || activity}</span>}
     </RailDock>
-    {journeyOpen && journeyMenu && <MenuSheet title="Journey" onClose={closeJourney}>
+    {journeyOpen && journeyMenu && <MenuSheet seal="elephant" title="Journey" onClose={closeJourney}>
       <TileActions stone="sandstone" actions={secondary} label="Nearby actions" />
       {journeyMenu(closeJourney)}
     </MenuSheet>}

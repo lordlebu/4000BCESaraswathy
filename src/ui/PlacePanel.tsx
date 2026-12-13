@@ -258,7 +258,7 @@ export function PlacePanel({
                 <div className="look-text">
                   {settling.action.blocked && <p className="muted">{settling.action.blocked}</p>}
                 </div>
-                <button type="button" onClick={settling.action.onDo} disabled={settling.action.blocked !== null}>
+                <button type="button" data-stone="lapis" onClick={settling.action.onDo} disabled={settling.action.blocked !== null}>
                   {settling.action.label}
                 </button>
                 {settling.pin && (

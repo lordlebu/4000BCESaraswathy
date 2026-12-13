@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { Proofs } from '../src/ui/ornamentProofs';
+import { MenuSheet } from '../src/ui/MenuSheet';
 import { ornaments } from '../src/ui/Ornament';
 import sheet from '../src/ui/ornaments.svg?raw';
 import { readFileSync } from 'node:fs';
@@ -70,4 +71,19 @@ it('applies the selected sheet to all scenes and resets papers independently of 
   expect(workshop.style.getPropertyValue('--page-count')).toBe('4');
   expect(container.querySelectorAll('article .ornament-engraved')).toHaveLength(4);
   expect(container.querySelectorAll('article .ornament-etched')).toHaveLength(3);
+});
+
+it.each([
+  ['Journey', 'elephant'],
+  ['Soma fieldwork', 'rhino']
+] as const)('renders one seal and a mineral rule in the %s ledger', (title, seal) => {
+  const { getByRole } = render(<MenuSheet title={title} seal={seal} onClose={() => {}}>Notes</MenuSheet>);
+  const heading = getByRole('heading', { name: title });
+  expect(heading.querySelectorAll('.ornament-seal')).toHaveLength(1);
+  expect(heading.querySelector('.ornament-' + seal)).toBeTruthy();
+  expect(heading.querySelector('.ornament-studded')).toBeTruthy();
+  for (const svg of heading.querySelectorAll('svg')) {
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.getAttribute('focusable')).toBe('false');
+  }
 });

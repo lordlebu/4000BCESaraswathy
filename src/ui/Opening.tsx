@@ -83,7 +83,7 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
   return (
     <Modal open label="Opening" onClose={onDone} initialFocus={next}>
       <section
-        className="opening"
+        className="opening folio folio-framed transition-paper notebook-settings"
         data-card={plate ? 'plate' : at === -2 ? 'title' : 'saying'}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') onward();
@@ -105,13 +105,13 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
           <Verse id={prologue.opening} />
         )}
         <footer className="opening-foot">
-          <button type="button" className="opening-skip" onClick={onDone}>
+          <button type="button" className="opening-skip folio-stone" data-stone="slate" onClick={onDone}>
             Skip
           </button>
           <span className="opening-count" aria-hidden="true">
             {title !== 'only' && prologue.plates.map((_, i) => <i key={i} data-on={i <= at} />)}
           </span>
-          <button type="button" ref={next} className="opening-next" onClick={onward}>
+          <button type="button" ref={next} className="opening-next folio-stone" data-stone="lapis" onClick={onward}>
             {ending && title !== 'only' ? 'Begin' : 'Continue'}
           </button>
         </footer>

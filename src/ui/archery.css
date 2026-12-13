@@ -243,3 +243,18 @@
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
+
+/* Keep the invitation group in the same scrollport. Save space between rows,
+   leaving the contact buttons and selectors at their full touch size. */
+.archery-controls .expedition-roster:not(.menu-sheet) {
+  gap: 4px;
+  align-content: start;
+  scroll-padding-block: 6px;
+}
+.expedition-roster .expedition-members { gap: 3px 5px; }
+.expedition-roster .expedition-member { align-items: flex-start; }
+.expedition-roster .expedition-member > div { min-width: 0; }
+.expedition-roster .expedition-member p {
+  font: var(--notebook-control-size)/1.12 var(--notebook-ui);
+  overflow-wrap: anywhere;
+}

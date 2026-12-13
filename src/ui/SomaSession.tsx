@@ -76,7 +76,8 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
   useEffect(() => {
     const choices: TileAction[] = [];
     const offer = (id: string, label: string, onDo: () => void, blocked: string | null = null) =>
-      choices.push({ id, label, onDo, blocked, mark: null });
+      choices.push({ id, label, onDo, blocked, mark: null,
+        stone: id === 'soma-camp-cancel' ? 'carnelian' : id === 'soma-camp-pitch' ? 'lapis' : undefined });
     if (canShareNotes) {
       offer('soma-vigil', 'Arrange the vigil with Ila', () => shareNotes.current?.());
     } else if (atOrigin && accepted && text && phase !== 'recovery') {

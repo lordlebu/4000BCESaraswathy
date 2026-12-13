@@ -89,7 +89,7 @@ export function Controls({
 
   return (
     <>
-      <div className="controls">
+      <div className="controls folio-compact">
         {/* Only offered where there is something to stand in. A button that is present but
             dead everywhere teaches the player to ignore it. */}
         {placeName && (
@@ -203,7 +203,7 @@ export function Controls({
           the pinch in its own words, and that pinch on a map is a convention people arrive already
           knowing. `styles.css` hides this cluster under `(hover: none) and (pointer: coarse)` --
           not a width, because a small desktop window still has a wheel. */}
-      <div className="zoom">
+      <div className="zoom folio-compact">
         <button
           type="button"
           className="control"
@@ -231,7 +231,7 @@ export function Controls({
         onClose={() => setSheet(false)}
         veilClassName={null}
       >
-        <div className="sheet">
+        <div className="sheet folio-compact">
           <button
             type="button"
             className="sheet-close"
@@ -243,7 +243,7 @@ export function Controls({
 
           <h2>South of Tethys</h2>
           {onRecoverExpedition && <p>
-            The saved expedition cannot continue. <button type="button" onClick={onRecoverExpedition}>Recover expedition cargo</button>
+            The saved expedition cannot continue. <button type="button" data-stone="lapis" onClick={onRecoverExpedition}>Recover expedition cargo</button>
           </p>}
           <p className="muted">
             Walk with <kbd>WASD</kbd> or the arrow keys, or tap where you want to go.

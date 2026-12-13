@@ -10,7 +10,7 @@ import { count, type Satchel } from '../content/satchel';
 import { characterFor } from '../game/characters';
 import type { useSomaExpedition } from './useSomaExpedition';
 import { Modal } from './Modal';
-import { MenuSheet, SheetPanel } from './MenuSheet';
+import { LedgerHeading, MenuSheet, SheetPanel } from './MenuSheet';
 import { TileActions, type TileAction } from './TileActions';
 import { mealShortfall } from '../content/expeditionCamp';
 import type { SomaCampAction } from '../content/somaCamp';
@@ -34,7 +34,7 @@ function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
   const outbound = soma.trip?.phase === 'outbound';
   const cards = outbound ? soma.text?.outbound : soma.text?.inbound;
   return <Modal open label="Soma expedition journey" onClose={soma.loading ? () => {} : soma.cancelLeg}>
-    <section className="opening journey" data-card={['depart', 'road', 'arrive'][card]}>
+    <section className="opening journey folio folio-framed transition-paper notebook-settings" data-card={['depart', 'road', 'arrive'][card]}>
       <h2>{soma.leg?.from.name} to {soma.leg?.to.name}</h2>
       <p>{!outbound && card === 2 && soma.returningWithSpecimen ? 'The Rail-Head comes into view. The field notes and specimen are ready for Ila.'
         : cards?.[card] ?? 'The party prepares to cross between Aravali and Mount Meru.'}</p>
@@ -43,7 +43,7 @@ function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
         <JourneyCardControls at={card} count={3} onSkip={soma.travel}
           onNext={card === 2 || soma.error ? soma.travel : () => setCard(card + 1)}
           nextLabel={soma.error ? 'Retry arrival' : card === 2 ? 'Arrive' : 'Continue'} />}
-      {!soma.loading && <button type="button" className="offer" onClick={soma.cancelLeg}>Go back</button>}
+      {!soma.loading && <button type="button" className="offer folio-stone" data-stone="slate" onClick={soma.cancelLeg}>Go back</button>}
     </section>
   </Modal>;
 }
@@ -103,7 +103,7 @@ export function SomaFieldwork({ soma, atCamp, habitat, onClose }: Pick<Props, 's
   const collectBlocked = !permitted ? 'Read Ila’s permission at Base Camp.'
     : !west || !east ? 'Record the western and eastern habitats first.'
       : soma.trip?.camp ? 'Pack the foothill camp first.' : null;
-  return <MenuSheet compact title="Soma fieldwork" onClose={onClose}>
+  return <MenuSheet compact seal="rhino" title="Soma fieldwork" onClose={onClose}>
     {habitat && <Artwork sources={[plateFor('soma')]} className="soma-botanical-plate" alt="Botanical study of Soma’s jointed stems and red cone" />}
     <ul><li>Western shelf · {west ? 'Recorded' : 'To observe'}</li>
       <li>Eastern shade · {east ? 'Recorded' : 'To observe'}</li></ul>
@@ -145,7 +145,7 @@ export function SomaExpeditionPanel(props: Props) {
   const trip = soma.trip;
   if (foot?.recovery && trip?.phase === 'arrived') return <Modal open label="Recover the foot party" onClose={() => {}}>
     <section className="diary expedition-prep soma-preparation folio folio-ledger notebook-settings" data-paper="ruled">
-      <h2>Recover the foot party</h2>
+      <LedgerHeading seal="rhino">Recover the foot party</LedgerHeading>
       <p>The saved positions are no longer reachable. Regroup at Base Camp to continue with your supplies and discoveries.</p>
       <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => EventBus.emitEvent('soma-foot-command', { type: 'recover' })}>Regroup at Base Camp</button>
     </section>
@@ -181,7 +181,7 @@ export function SomaExpeditionPanel(props: Props) {
       </tr>)}</tbody>
     </table>
   </>;
-  if (trip.phase === 'arrived') return <MenuSheet compact title="Soma expedition details" onClose={soma.postpone}>
+  if (trip.phase === 'arrived') return <MenuSheet compact seal="rhino" title="Soma expedition details" onClose={soma.postpone}>
     {details}
     {atCamp && <TileActions stone="lapis" label="Return journey" actions={[{
       id: 'soma-return', label: 'Confirm return to The Rail-Head', mark: null,
@@ -193,7 +193,7 @@ export function SomaExpeditionPanel(props: Props) {
 
   return <Modal open label="The Soma Expedition" onClose={soma.postpone}>
     <section className="diary expedition-prep soma-preparation folio folio-ledger notebook-settings" data-paper="ruled">
-      <h2>The Soma Expedition</h2>
+      <LedgerHeading seal="rhino">The Soma Expedition</LedgerHeading>
       {trip.phase === 'recovery' ? <>
         <p>The saved expedition needs recovery. Reclaim the remaining supplies at The Rail-Head.</p>
         <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.cancel}>Reclaim supplies</button>

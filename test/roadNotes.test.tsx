@@ -17,6 +17,7 @@ it('keeps road guidance and accurately named coverage in the diary before any di
     hint: 'The elders spoke of Thamkund, far to the south.',
     whereNext: 'The Camp would do for the night.', atLandmark: false, revealed: 1136, total: 5000
   }} />);
+  expect(screen.getByRole('heading', { name: 'Road notes' }).querySelector('.ornament-double')).toBeTruthy();
   expect(screen.getByRole('region', { name: 'Road notes' }).textContent).toContain('The elders spoke of Thamkund');
   expect(screen.getByText('The Camp would do for the night.')).toBeDefined();
   expect(screen.getByText('About 23% of this map revealed.')).toBeDefined();

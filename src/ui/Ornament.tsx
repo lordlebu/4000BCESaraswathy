@@ -18,11 +18,11 @@ export function Ornament({ kind }: { kind: Kind }) {
   );
 }
 
-/** Fits the existing header rule and gutter without taking a flex slot. */
-export function ManuscriptRule() {
-  return <span className="manuscript-rule" aria-hidden="true">
+/** The spine belongs to the page, independent of the sticky diary heading. */
+export function ManuscriptSpine() {
+  return <span className="manuscript-spine" aria-hidden="true">
     <Ornament kind="etched" />
-    <Ornament kind="diamond" />
+    <Ornament kind="etched" />
     <Ornament kind="etched" />
   </span>;
 }

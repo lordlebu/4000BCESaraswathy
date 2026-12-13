@@ -38,8 +38,8 @@ The two prose excerpts come from the Soma expedition dialogue in the game's plac
   Reuse those angles and periods on new paper. Never double the grain or extend a binding
   through a deckled mask. Leave shared selectors, especially `.diary`, alone.
 - Use the owner's Conversation, Party orders, Field records and Journey references for ornament
-  placement only. The images were unavailable for V1 comparison. All motifs here are proposals,
-  with no claim of archaeological accuracy. Keep real game content, projection and camera.
+  placement only. The images were unavailable for V1 comparison. The approved motifs make no
+  claim of archaeological accuracy. Keep real game content, projection and camera.
 
 ## Four treatments
 
@@ -127,11 +127,10 @@ Preserve gameplay, preferences, saves and artwork. Require owner acceptance befo
 | Batch | Review surfaces |
 | --- | --- |
 | V2 | Merged in [#320](https://github.com/lordlebu/4000BCESaraswathy/pull/320) at `602b6fb`. Main CI and Pages passed. |
-| V3 | Manuscripts implemented. Integrated review pending. |
-| V4 | Management ledgers implemented. Integrated review pending. |
-| V5 | Navigation, action docks, location labels and archery |
-| V6 | Opening, arrival, travel, ritual and ending screens |
-| V7 | Cross-screen visual acceptance and closure |
+| V3–V4 | Owner approved and merged in [#321](https://github.com/lordlebu/4000BCESaraswathy/pull/321) at `8b85e09`. Main CI and Pages passed. |
+| V5 | Compact controls and roster spacing accepted in #322. |
+| V6 | Narrative transitions accepted in #322. |
+| V7 | Production audit and owner visual acceptance complete. Merge and deployment checks remain. |
 
 ### V2 migration
 
@@ -151,8 +150,8 @@ preparation, written permissions and the Three Pressings retain their dedicated 
 
 Records uses stone tabs with the existing notebook marks. The Diary (including discoveries,
 questions and road notes), Goals, People, Collection and Field Kit use layered paper. The lower
-edges scroll with the page behind the text. Etched rings fit the header gutter on wide, tall
-screens. Smaller screens retain the diamond rule. Profiles, specimens and diary memories use
+edges scroll with the page behind the text. Etched rings fit the page gutter on wide, tall
+screens. Smaller screens retain the double rule. Profiles, specimens and diary memories use
 paper below the original art without rings.
 
 Journey, manifests, station information and departures, live orders, camp, Soma fieldwork,
@@ -161,5 +160,51 @@ also covers the people selector. The Soma orders scrollport stays inside its exi
 Stone controls keep V2 meanings, with soapstone for native selectors. Portrait and plate
 triggers, inline journal entries and illustrated inventory rows keep their original artwork.
 
-Integrated owner acceptance and both CI runs are required before merge. Persistent docks,
-the satchel strip, station scenery, journey transitions and the vigil remain for V5–V6.
+### V7 production migration matrix
+
+| Treatment | Production consumers | Boundaries |
+| --- | --- | --- |
+| Bound manuscript | Diary, RecordTabs, GoalsPanel, PeoplePanel, CollectionPanel, FieldKit, Profile, Specimen | Record tabs retain notebook marks. Small entries and illustrated plates omit rings. |
+| Framed narrative | ConversationWindow callers, Negotiation, EventCard, ActivityModal, App arrival page, Ending, SomaVigilPanel including all Three Pressings | Paper surrounds the words. The ritual keeps its dedicated modal, botanical plate and stages. |
+| Framed narrative, full screen | FrontDoor, Opening, Journey, Soma expedition transfer | The fixed canvas takes the fibre and inset edge. Paintings, prologue lettering and travel timing stay intact. |
+| Practical ledger | SheetPanel, railway Journey and station information, ExpeditionRoster, expedition and Soma preparation, live orders, camp, SatchelPanel, WorkshopPanel | The roster keeps its height cap and scrollport. Names and statuses align at the top with tighter row gaps. |
+| Compact furniture | Controls and map menu, Overworld, SatchelStrip, DiscoveryNotice, Here, PlacePanel, ExamineWindow, Fallback | The location and sky dial share the dock header. The grab handle, portrait triggers and inline marks keep their own hit areas. |
+| Compact furniture | ActionDock and TileActions, ArcheryControls, expedition and Soma rails, RailDock, station and coach headers and markers | Shallow bevels retain the existing control boxes. Railway scenery, canvas, movement and aim stay separate. The travel montage only changes its skip button. |
+
+The production entry imports furniture paint. The ornament proof entry remains separate.
+V5 uses basalt for ceasefire and soapstone for selectors. Explicit cancellations keep carnelian.
+Live settlement arrival text stays inside the compact place panel.
+
+### Ornament use and visual evidence
+
+The approved workshop offers all alternatives below. Production selects one principal seal per
+panel. Component tests check rendered SVG references, heading roles and decorative attributes.
+They cannot establish painted size, contrast or clearance.
+
+| Toolkit | Production placement | Responsive exception | Evidence and inspection gap |
+| --- | --- | --- | --- |
+| Bull | Conversation names, framed EventCard titles including rail passengers, negotiation, instructor and roster contacts | 24–30px inline with the name. Compact examinations omit the stamp. | Event and negotiation tests. Passenger captures show the bull. Long resident names lack capture coverage. |
+| Elephant | Journey departure and arrival, RailCoach Journey and RailStation information sheets | Omitted on the painted road card and persistent railway HUD | Journey and sheet tests. Platform images alone do not show the sheets. |
+| Rhino | Expedition preparation, Soma preparation, recovery, details and fieldwork | No stamp on cargo rows, live orders or the recruitment roster | Sheet test. No preparation or fieldwork capture. |
+| Diamond | Conversation rule, framed event passage, negotiation and activity heading | Inline rules shrink with available width | Event and negotiation tests. Passenger captures show the divider on desktop and phone. |
+| Studded | LedgerHeading in SheetPanel, camp, preparation, Satchel and Workshop | Short rule for live orders. Title takes priority. | Sheet tests. Camp orders captured. Dense tables and crafting lack captures. |
+| Double | Diary, Goals, People, Collection, Field Kit and Road notes | Tabs keep their original notebook marks. The active record page owns the rule. | Diary and Road notes tests. No retained manuscript capture. |
+| Engraved, steps, lozenge, cross | NarrativeCorners uses engraved. Other cuts remain workshop options. | Four corners when the inner frame is at least 25rem wide and 10rem high, two otherwise | Event rendering test. Passenger captures show four desktop corners and two on the phone. |
+| Etched and plain bronze | Three etched rings in the manuscript gutter. Plain remains a workshop option. | Gutter requires 56rem viewport width and 30rem height. Below 10rem of spine space show two, below 4rem omit all. | Diary test. No retained capture of the spine or lower page edges. |
+
+### Phase II closure
+
+The owner accepted the integrated V5–V7 visuals on 13 December 2026 for
+[PR #322](https://github.com/lordlebu/4000BCESaraswathy/pull/322) at
+[`f6d345df79eff6cc3e06d8631bdfdb42e4a30959`](https://github.com/lordlebu/4000BCESaraswathy/commit/f6d345df79eff6cc3e06d8631bdfdb42e4a30959).
+[Push CI](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114355472) and
+[PR CI](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114360724) passed on that implementation.
+The [passenger report](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114360724/artifacts/16676731005)
+and [expedition report](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49114355472/artifacts/16677081663)
+cover the examples above. The screenshot gaps remain part of the evidence record.
+
+- [x] Owner accepted the integrated theme and responsive exceptions.
+- [ ] Confirm both CI workflows pass on the final PR head before owner merge.
+- [ ] Verify the merged main tree contains the accepted implementation.
+- [ ] Confirm main CI and Pages deployment pass on the merge commit.
+- [ ] Verify the deployed theme and SVG assets, then record Phase II as closed.

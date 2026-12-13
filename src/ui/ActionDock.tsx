@@ -12,7 +12,7 @@ export function ActionDock({ label, height, occupant, actions, children, classNa
   className?: string;
   ref?: Ref<HTMLElement>;
 }) {
-  return <section ref={ref} className={className ? `dock ${className}` : 'dock'} data-height={height}
+  return <section ref={ref} className={className ? `dock ${className} folio-compact` : 'dock folio-compact'} data-height={height}
     data-occupant={occupant} aria-label={label}>
     {children}
     {actions && <TileActions actions={actions} variant="rail" />}

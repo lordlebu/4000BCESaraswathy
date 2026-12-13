@@ -25,6 +25,8 @@ import type { ReactNode } from 'react';
 /** One thing that can be done here. */
 export interface TileAction {
   id: string;
+  /** Optional tone for an action on a compact rail. */
+  stone?: 'lapis' | 'slate' | 'carnelian';
   /** What the button says. Says what happens, not what it is -- "Take what is here". */
   label: string;
   /** A line under the label: what is here, or what this would do. */
@@ -116,7 +118,7 @@ function Row({ action, stone }: { action: TileAction; stone?: TileActionsProps['
       <button
         type="button"
         className={stone && 'folio-stone'}
-        data-stone={stone}
+        data-stone={stone ?? action.stone}
         onClick={action.onDo}
         disabled={blocked}
         aria-expanded={action.disclosure?.expanded}

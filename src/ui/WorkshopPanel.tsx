@@ -42,7 +42,7 @@ import { type Station } from '../content/stations';
 import type { Satchel } from '../content/satchel';
 import { KIND_MARK, PROCESS_MARK, ThingIcon } from './ThingIcon';
 import { Modal } from './Modal';
-import { NotebookMark } from './NotebookMark';
+import { LedgerHeading } from './MenuSheet';
 
 export interface WorkshopPanelProps {
   satchel: Satchel;
@@ -241,7 +241,7 @@ export function WorkshopPanel({
       <section className="diary diary-filling workshop folio folio-ledger notebook-settings" data-paper="ruled">
         <header className="diary-head">
           <div>
-            <h2><NotebookMark kind="section" /> {station ? station.name : 'Workshop'}</h2>
+            <LedgerHeading>{station ? station.name : 'Workshop'}</LedgerHeading>
             {/* At a bench, the bench says what it is; in the open, the place says what it allows.
                 Two different facts, and showing the wrong one is how a header stops being read. */}
             <p className="muted">{station ? station.description : whereLine(bench, here.length)}</p>

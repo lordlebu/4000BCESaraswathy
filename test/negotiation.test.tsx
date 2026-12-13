@@ -56,7 +56,9 @@ const text = () => document.querySelector('.negotiation')?.textContent ?? '';
 describe('talking a holder round', () => {
   it('keeps the carnelian exit outside the negotiation answer list', () => {
     renderCard();
+    expect(document.querySelectorAll('.negotiation .event-heading .ornament-bull')).toHaveLength(1);
     const exit = screen.getByRole('button', { name: 'Leave it for now' });
+    expect(document.querySelectorAll('.negotiation .event-heading .ornament-diamond')).toHaveLength(1);
     expect(exit.matches('.activity-choice.ghost.folio-stone[data-stone="carnelian"]')).toBe(true);
     const answers = document.querySelectorAll<HTMLButtonElement>('.negotiation .activity-choice:not(.ghost)');
     expect(Array.from(answers)).not.toContain(exit);

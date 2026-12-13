@@ -1,4 +1,4 @@
-import { ManuscriptRule } from './Ornament';
+import { ManuscriptSpine, Ornament } from './Ornament';
 import type { ReactNode } from 'react';
 import { Modal } from './Modal';
 import { GoalsSection, type GoalRow } from './GoalsSection';
@@ -17,9 +17,10 @@ export function GoalsPanel({ open, rows, road, canEnd, tabs, onEnding, onClose }
   if (!open) return null;
   return <Modal open label="Goals" onClose={onClose}>
     <section className="diary diary-filling goals-panel folio folio-bound notebook-settings" data-paper="layered">
+      <ManuscriptSpine />
       {tabs}
       <header className="diary-head">
-        <ManuscriptRule />
+        <Ornament kind="double" />
         <div><h2>Goals</h2><p className="diary-sub">What the journey can become next.</p></div>
         <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>Close</button></header>
       <GoalsSection rows={rows} />
