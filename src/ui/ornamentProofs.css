@@ -1,6 +1,6 @@
 /* styles.css locks page scrolling for the map. Only this review pane scrolls. */
 #proofs {
-  max-width: 68rem;
+  max-width: 80rem;
   height: 100%;
   overflow: auto;
   margin: auto;
@@ -33,13 +33,12 @@
   margin: 0;
   padding: 1rem;
   gap: .5rem;
-  border-radius: 5px;
 }
 #proofs article:not(.folio-compact) { min-height: 12rem; padding: 2rem; }
-#proofs figure { min-height: 10rem; }
+#proofs figure { min-height: 10rem; border-radius: 5px; }
 #proofs section { margin-bottom: .75rem; padding: .75rem 1rem 1rem; }
 .proof-row { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
-.proof-detail { --folio-scale: 2; max-width: 100%; }
+.proof-detail { --folio-scale: 2; --binding-size: 64px; max-width: 100%; }
 .proof-spine, .proof-corners { position: absolute; pointer-events: none; }
 .proof-spine { inset: 0 auto 0 4px; display: flex; flex-direction: column; justify-content: space-evenly; }
 .proof-spine svg { transform: rotate(90deg); }
@@ -53,3 +52,66 @@
 .proof-corners svg:nth-child(2) { transform: rotate(90deg); }
 .proof-corners svg:nth-child(3) { transform: rotate(-90deg); }
 .proof-corners svg:nth-child(4) { transform: rotate(180deg); }
+
+.proof-papers, .proof-scenes, .proof-workbench {
+  display: grid;
+  gap: 1.25rem;
+  margin-block: 1rem 2rem;
+}
+.proof-papers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.proof-papers button {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 6px;
+}
+.proof-papers button[aria-pressed="true"] { border-color: var(--accent); }
+.proof-papers button:hover:enabled { filter: none; border-color: var(--muted); }
+.proof-papers .folio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  height: 6rem;
+  margin-bottom: .75rem;
+  padding-bottom: var(--stack);
+  font: var(--notebook-size) var(--notebook-prose);
+}
+.proof-workbench { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); align-items: start; }
+.proof-workbench aside {
+  background: #fff6dfab;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 1rem;
+  font: var(--notebook-control-size) var(--notebook-ui);
+}
+.proof-workbench label { display: block; font-weight: bold; }
+.proof-workbench label span { float: right; font-variant-numeric: tabular-nums; }
+.proof-workbench :is(input, select, aside button) { min-height: 44px; accent-color: var(--accent); }
+.proof-workbench :is(input, select) { display: block; width: 100%; margin: 0; padding: 0; }
+.proof-workbench select { background: var(--paper); color: var(--ink); font: inherit; margin-block: .25rem .75rem; }
+.proof-workbench aside .proof-row { gap: .5rem; }
+.proof-scenes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: center;
+  margin: 0;
+}
+#proofs .proof-scenes article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  padding-bottom: calc(1.5rem + var(--stack));
+}
+#proofs .proof-scenes article:not(.folio-compact) { min-height: 17rem; }
+#proofs .proof-scenes .folio-bound { padding-left: calc(var(--binding-size) + 1rem); justify-items: start; }
+#proofs .proof-scenes .folio-bound .proof-spine { left: 3px; }
+#proofs .proof-scenes .folio-framed { padding: 3.5rem 2rem calc(3.5rem + var(--stack)); text-align: center; }
+#proofs .proof-scenes .folio-compact { padding-bottom: calc(1rem + var(--stack)); }
+.proof-corners { bottom: calc(6px + var(--stack)); }
+.proof-scenes :is(h3, p) { margin: 0; line-height: 1.6; }
+.proof-scenes .proof-row { gap: .625rem; justify-content: center; }
+@media (max-width: 48rem) {
+  .proof-workbench { grid-template-columns: minmax(0, 1fr); }
+  .proof-papers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+}

@@ -21,11 +21,22 @@
   <symbol id="cross" viewBox="0 0 24 24">
     <path d="M3 21V3h18M7 19V7h12M3 13l10-10M3 7l4-4M7 15l8-8M10 10l4 4"/>
   </symbol>
-  <symbol id="plain" viewBox="0 0 24 24">
-    <path d="M4 15a8 8 0 1 1 16 0l-3-1a5 5 0 1 0-10 0zM2 17h7m6 0h7"/>
+  <symbol id="engraved" viewBox="0 0 36 36">
+    <path d="M3 33V3h30M6 30v-9l5-5 5 5-5 5v4M30 6h-9l-5 5 5 5 5-5h4M6 11l5-5 5 5-5 5zM9 11l2-2 2 2-2 2z"/>
+    <path d="M6 6h1M9 21h3M21 9v3M15 28v-3l10-10h3M16 16l4 4M6 33h5m22-27v5"/>
   </symbol>
-  <symbol id="etched" viewBox="0 0 24 24">
-    <path d="M4 15a8 8 0 1 1 16 0l-3-1a5 5 0 1 0-10 0zM2 17h7m6 0h7M6 10l2 2m8 0 2-2M10 7.5v2m4-2v2"/>
+  <!-- Dark sockets, curved bronze band and a narrow reflected highlight. -->
+  <symbol id="plain" viewBox="0 0 32 32">
+    <ellipse cx="6" cy="22" rx="4" ry="3" fill="#543529"/>
+    <ellipse cx="26" cy="22" rx="4" ry="3" fill="#543529"/>
+    <path d="M3 22V17a13 13 0 0 1 26 0v5h-6v-5a7 7 0 0 0-14 0v5z"/>
+    <path d="M5 19v-2a11 11 0 0 1 19-7" fill="none" stroke="#ffe3a1" stroke-width="1.8"/>
+    <path d="M26 12q2 5 1 9M7 16v5" fill="none" stroke="#744225" stroke-width="2"/>
+    <path d="M12 7l4-1" stroke="#fff4cb" stroke-width="2"/>
+  </symbol>
+  <symbol id="etched" viewBox="0 0 32 32">
+    <use href="#plain"/>
+    <path d="M6 12l4 2m-2-5 4 2m12-2-4 2m6 1-4 2M14 7l2-2 2 2-2 2z" fill="none" stroke-width="1.1"/>
   </symbol>
   <symbol id="diamond" viewBox="0 0 96 16">
     <path d="M2 8h38m16 0h38M42 8l6-6 6 6-6 6z"/>

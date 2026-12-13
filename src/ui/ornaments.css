@@ -1,38 +1,63 @@
-/* Opt-in surfaces. All edge paint stays inside the host's existing box. */
+/* Opt-in paint only. The diary baseline has plain paper and a one-pixel edge. */
 .folio {
   --folio-line: var(--accent);
   --folio-bronze: #b08255;
   --folio-stud: #913f2d;
-  --folio-stroke: 1.4px;
-  --folio-scale: 1;
-  --folio-grain: 0.5;
-  --folio-border: 1px;
   --folio-bevel: 3px;
-  --folio-rim: inset 0 0 0 var(--folio-border) var(--edge);
-  color: var(--ink);
-  background-color: var(--paper);
-  /* Same two grain angles and periods as the dock, without occupying its pseudo-elements. */
-  background-image:
-    repeating-linear-gradient(101deg, rgb(120 96 62 / calc(.05 * var(--folio-grain))) 0 1px, transparent 1px 4px),
+  --folio-border: 1px;
+  --paper-line: var(--paper-border, 1px);
+  --folio-rim: inset 0 0 0 var(--paper-line) var(--edge);
+  --folio-grain: var(--texture, .5);
+  --fibre: radial-gradient(ellipse at center, #fff6dfb8 10%, transparent 85%),
+    repeating-linear-gradient(101deg, rgb(120 96 62 / calc(.045 * var(--folio-grain))) 0 1px, transparent 1px 4px),
     repeating-linear-gradient(7deg, rgb(120 96 62 / calc(.035 * var(--folio-grain))) 0 1px, transparent 1px 7px);
+  color: var(--ink);
+  background: var(--paper);
   box-shadow: var(--folio-rim);
 }
-.folio-bound {
-  box-shadow: var(--folio-rim), inset 0 -3px var(--paper), inset 0 -4px var(--edge),
-    inset 0 -6px var(--paper), inset 0 -7px var(--edge), inset 10px 0 15px -12px var(--ink);
+.folio[data-paper] {
+  --shade: inset 0 0 16px #93581f20, inset 2px 2px 3px #fffdf096;
+  --lift: 0 4px 9px #341e161f;
+  --frame: var(--folio-rim);
+  --stack: 0px;
+  position: relative;
+  border-radius: 7px;
+  box-shadow: var(--frame), var(--shade), var(--lift);
 }
-.folio-framed {
-  box-shadow: inset 0 0 0 var(--folio-border) var(--folio-line),
-    inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--edge);
+.folio[data-paper="diary"] {
+  --shade: inset 0 0 transparent;
+  --lift: 0 18px 50px rgb(27 20 32 / .35);
+  border-radius: 10px;
 }
-.folio-ledger {
-  box-shadow: var(--folio-rim), inset 4px 0 var(--folio-line), inset 7px 0 var(--paper), inset 8px 0 var(--edge);
+.folio[data-paper="fibre"] { background-image: var(--fibre); }
+.folio[data-paper="layered"] {
+  --depth: var(--page-depth, 3px);
+  --stack: calc((var(--page-count, 4) - 1) * var(--depth));
+  --shade: inset 15px 0 21px -17px #65321980, inset 0 -10px 12px -9px #92592955;
+  background-image: linear-gradient(90deg, #ac6c3112, transparent 14%, transparent 94%, #ac6c3110), var(--fibre);
 }
-.folio-compact {
-  --folio-grain: 0;
-  --folio-scale: .8;
-  --folio-bevel: 2px;
+.folio[data-paper="layered"]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: auto var(--paper-line) var(--paper-line);
+  height: var(--stack);
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #582a1166, transparent 12%, transparent 92%, #76461940),
+    repeating-linear-gradient(#966d43 0, #e2c294 1px, var(--paper) var(--depth));
 }
+.folio[data-paper="ruled"] {
+  background-image: repeating-linear-gradient(transparent 0 calc(1.6em - 1px),
+    rgb(93 118 127 / calc(.20 * var(--folio-grain))) calc(1.6em - 1px) 1.6em), var(--fibre);
+}
+.folio.folio-framed {
+  --frame: inset 0 0 0 var(--paper-line) var(--folio-line),
+    inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--edge);
+}
+.folio.folio-ledger {
+  --frame: var(--folio-rim), inset 6px 0 var(--folio-line), inset 9px 0 var(--paper), inset 10px 0 var(--edge);
+}
+.folio-compact { --folio-bevel: 2px; }
 .ornament {
   display: block;
   pointer-events: none;
@@ -48,8 +73,11 @@
   aspect-ratio: 1;
 }
 .ornament-seal { --mark-size: 36px; }
+.ornament-engraved { --mark-size: 36px; }
 .ornament-binding {
-  color: var(--ink);
+  --folio-scale: 1;
+  --mark-size: var(--binding-size, 32px);
+  color: #603919;
   fill: var(--folio-bronze, #b08255);
 }
 .ornament-divider { --mark-size: 96px; aspect-ratio: 6; }

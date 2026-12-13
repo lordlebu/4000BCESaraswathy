@@ -2,7 +2,7 @@ import symbols from './ornaments.svg?url&no-inline';
 
 export const ornaments = {
   seal: ['bull', 'elephant', 'rhino'],
-  corner: ['steps', 'lozenge', 'cross'],
+  corner: ['steps', 'lozenge', 'cross', 'engraved'],
   binding: ['plain', 'etched'],
   divider: ['diamond', 'studded', 'double'],
 } as const;
