@@ -1,4 +1,5 @@
 import { ConversationWindow } from './ConversationWindow';
+import { NarrativePaper } from './NarrativePaper';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import {
@@ -140,11 +141,11 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
       )}
       {contact && (
         <ConversationWindow label={contact.actor.name} onClose={closeConversation}>
-          <section className="activity-card"><div className="activity-body">
+          <section className="activity-card"><NarrativePaper>
           <div className="expedition-member">
             <MemberFace actor={contact.actor} />
             <strong>{contact.actor.name}</strong>
-            <button type="button" onClick={closeConversation}>Back to roster</button>
+            <button type="button" className="folio-stone" data-stone="slate" onClick={closeConversation}>Back to roster</button>
           </div>
           <Dialogue key={contact.id} beats={[
             contact.duty ? 'What shall I do for the expedition?' : 'I have time between rounds. Did you want a hand with the expedition?'
@@ -163,14 +164,14 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
                 </label>
               )}
               {trainee && (trainee.duty ? (
-                <button type="button" onClick={() => {
+                <button type="button" className="folio-stone" data-stone="lapis" onClick={() => {
                   if (updateParty({ type: 'dismiss', id: trainee.id })) {
                     setReply(`${trainee.actor.name} returns to training.`);
                   }
                   closeConversation();
                 }}>Part ways for now</button>
               ) : (
-                <button type="button" onClick={() => {
+                <button type="button" className="folio-stone" data-stone="lapis" onClick={() => {
                   if (updateParty({ type: 'invite', id: trainee.id }, trainee.person.look)) {
                     setReply(`${trainee.actor.name} joins the expedition.`);
                   }
@@ -179,7 +180,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
               ))}
             </div>
           )}
-          </div></section>
+          </NarrativePaper></section>
         </ConversationWindow>
       )}
       {reply && <p role="status">{reply}</p>}

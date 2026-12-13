@@ -54,6 +54,18 @@ const press = (name: RegExp | string) => fireEvent.click(screen.getByRole('butto
 const text = () => document.querySelector('.negotiation')?.textContent ?? '';
 
 describe('talking a holder round', () => {
+  it('keeps the carnelian exit outside the negotiation answer list', () => {
+    renderCard();
+    const exit = screen.getByRole('button', { name: 'Leave it for now' });
+    expect(exit.matches('.activity-choice.ghost.folio-stone[data-stone="carnelian"]')).toBe(true);
+    const answers = document.querySelectorAll<HTMLButtonElement>('.negotiation .activity-choice:not(.ghost)');
+    expect(Array.from(answers)).not.toContain(exit);
+    fireEvent.click(Array.from(answers).at(-1)!);
+    expect(document.querySelector('.negotiation-you')).toBeTruthy();
+    expect(document.querySelector('.negotiation-reply')).toBeTruthy();
+    expect(document.querySelectorAll('.negotiation .activity-choice.tried')).toHaveLength(1);
+  });
+
   it('says what you did before every reply, so a second miss is not a dead button', () => {
     renderCard();
     press(/The Wind That Took the Tower/);

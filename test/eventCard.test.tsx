@@ -12,7 +12,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EventCard } from '../src/ui/EventCard';
+import { EventCard, EventCardBody } from '../src/ui/EventCard';
 import { anyConditions, type GameEvent } from '../src/content/events';
 import type { NpcLook } from '../src/content/looks';
 
@@ -164,4 +164,23 @@ describe('outcome artwork', () => {
     expect(screen.getByRole('button', { name: 'Walk together a while' })).toBeTruthy();
     expect(record).not.toHaveBeenCalled();
   });
+});
+
+it('frames a modal event with decorative marks and leaves its choice as the first focus stop', () => {
+  const scene = event({ stranger: undefined, topics: undefined });
+  render(<EventCard event={scene} holds={[]} onChoose={vi.fn()} onClose={vi.fn()} />);
+  const dialog = screen.getByRole('dialog', { name: scene.title });
+  const paper = dialog.querySelector('.narrative-paper');
+  expect(paper?.getAttribute('data-paper')).toBe('fibre');
+  const marks = [...(paper?.querySelectorAll('svg.ornament') ?? [])];
+  expect(marks).toHaveLength(4);
+  expect(marks.every(mark => mark.getAttribute('aria-hidden') === 'true' &&
+    mark.getAttribute('focusable') === 'false')).toBe(true);
+  expect(document.activeElement).toBe(dialog.querySelector('.activity-choice'));
+});
+
+it('retains the unframed body for dock examinations', () => {
+  const { container } = render(<EventCardBody event={event()} holds={[]} onChoose={vi.fn()} onClose={vi.fn()} />);
+  expect(container.querySelector('.activity-body')).toBeTruthy();
+  expect(container.querySelector('.narrative-paper, .folio-stone')).toBeNull();
 });

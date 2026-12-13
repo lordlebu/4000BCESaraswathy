@@ -45,14 +45,16 @@
   --notebook-heading-size: 1rem;
   --notebook-meta-size: 0.75rem;
 }
-.notebook-settings[data-reading-size='comfortable'] {
+.notebook-settings[data-reading-size='comfortable'],
+body:has(.stage[data-reading-size='comfortable']) .narrative-paper {
   --notebook-size: 1rem;
   --notebook-control-size: 0.9375rem;
   --notebook-title-size: 1.2857rem;
   --notebook-heading-size: 1.1429rem;
   --notebook-meta-size: 0.8571rem;
 }
-.notebook-settings[data-reading-size='large'] {
+.notebook-settings[data-reading-size='large'],
+body:has(.stage[data-reading-size='large']) .narrative-paper {
   --notebook-size: 1.125rem;
   --notebook-control-size: 1.0625rem;
   --notebook-title-size: 1.4464rem;

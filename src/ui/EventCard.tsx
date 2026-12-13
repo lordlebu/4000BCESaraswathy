@@ -26,6 +26,7 @@ import { bindingCandidates, bindingRefs } from './visualBinding';
 import { Artwork } from './Artwork';
 import { eventArtBinding, outcomeArtBinding } from './eventArt';
 import { ConversationWindow } from './ConversationWindow';
+import { NarrativePaper, NarrativeDivider } from './NarrativePaper';
 import { StrangerFace } from './StrangerFace';
 import { ProfileButton } from './Profile';
 
@@ -51,14 +52,14 @@ export type RecordOutcomeArt = (art: ArtSelection) => void;
 export function EventCard(props: EventCardProps) {
   return (
     <ConversationWindow label={props.event.title} onClose={props.onClose}>
-      <EventCardBody key={`${props.event.id}:${props.event.subjectId ?? ''}:${props.event.art}`} {...props} />
+      <EventCardBody key={`${props.event.id}:${props.event.subjectId ?? ''}:${props.event.art}`} {...props} framed />
     </ConversationWindow>
   );
 }
 
 export function EventCardBody({
-  event, holds, pick = 0, met = [], onChoose, onClose, onTopicHeard, continuation = 'Go on', alternatives, children
-}: EventCardProps & { continuation?: string; alternatives?: ReactNode; children?: ReactNode }) {
+  event, holds, pick = 0, met = [], onChoose, onClose, onTopicHeard, continuation = 'Go on', alternatives, children, framed = false
+}: EventCardProps & { continuation?: string; alternatives?: ReactNode; children?: ReactNode; framed?: boolean }) {
   /**
    * The line the chosen option wrote, once one has been taken.
    *
@@ -105,6 +106,8 @@ export function EventCardBody({
   }
 
   const choices = choicesFor(event, holds);
+  const Body = framed ? NarrativePaper : 'div';
+  const choiceClass = framed ? 'activity-choice folio-stone' : 'activity-choice';
 
   return (
       <section className="activity-card">
@@ -125,7 +128,7 @@ export function EventCardBody({
           }} />
         )}
 
-        <div className="activity-body">
+        <Body className={framed ? undefined : "activity-body"}>
           {/* The stranger this is about, beside the title, when it is about somebody. The painting
               above is the moment; this is who is in it -- the same person, in the same dyes, as
               the figure walking the map. */}
@@ -144,18 +147,19 @@ export function EventCardBody({
             <h2 className="activity-title">{event.title}</h2>
           )}
           <p className="activity-prose">{taken?.line || event.prose}</p>
+          {framed && (taken?.line || event.prose) && <NarrativeDivider />}
 
           {!taken && (topic || Boolean(visibleTopics?.length)) && (
             <div className="event-topics">
               <div className="event-topic-buttons" role="group" aria-label="Conversation topics">
                 {visibleTopics?.map((reply) => (
-                  <button key={reply.historyKey} type="button" className="activity-choice" aria-pressed={reply === topic}
+                  <button key={reply.historyKey} type="button" className={choiceClass} data-stone={framed && reply === topic ? "steatite" : undefined} aria-pressed={reply === topic}
                     onClick={() => selectTopic(reply)}>
                     {reply.label}
                   </button>
                 ))}
                 {(followUps || branch.length > 1) && (
-                  <button type="button" className="activity-choice" onClick={() => setBranch([])}>
+                  <button type="button" className={choiceClass} data-stone={framed ? "slate" : undefined} onClick={() => setBranch([])}>
                     Back to topics
                   </button>
                 )}
@@ -165,7 +169,7 @@ export function EventCardBody({
           )}
           <div className="activity-choices">
             {taken ? (
-              <button ref={nextButton} type="button" className="activity-choice primary" onClick={() => {
+              <button ref={nextButton} type="button" className={`${choiceClass} primary`} data-stone={framed ? "lapis" : undefined} onClick={() => {
                 recordArt.current = null;
                 onClose();
               }}>
@@ -176,7 +180,7 @@ export function EventCardBody({
                 <button
                   key={choice.id}
                   type="button"
-                  className="activity-choice"
+                  className={choiceClass}
                   onClick={() => choose(choice)}
                 >
                   {choice.label}
@@ -186,7 +190,7 @@ export function EventCardBody({
           </div>
           {!taken && alternatives}
           {children}
-        </div>
+        </Body>
       </section>
   );
 }
