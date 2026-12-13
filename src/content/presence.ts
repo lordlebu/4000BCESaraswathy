@@ -64,6 +64,7 @@ export function whoIsHere(
   reported: readonly Reported[]
 ): Presence {
   const onMap = new Set(fieldMap(fieldMapId)?.pointsOfInterest ?? []);
+  if (!onMap.has(poiId)) return { here: [], away: [] };
   const walking = new Set(
     travellersOn(fieldMapId)
       .map((t) => t.npcId)

@@ -453,7 +453,7 @@ export class TravellerView {
     const key = JSON.stringify(close);
     if (key === this.nearbySent) return;
     this.nearbySent = key;
-    EventBus.emit('travellers-nearby', { travellers: close });
+    EventBus.emitEvent('travellers-nearby', { world: this.host.world, travellers: close });
   }
 
   /**
@@ -479,7 +479,7 @@ export class TravellerView {
     const key = JSON.stringify(states);
     if (key === this.travellerStatesSent) return;
     this.travellerStatesSent = key;
-    EventBus.emit('travellers-changed', { travellers: states });
+    EventBus.emitEvent('travellers-changed', { world: this.host.world, travellers: states });
   }
 
   /** The phase of the day for somebody running `delay` days behind it. */

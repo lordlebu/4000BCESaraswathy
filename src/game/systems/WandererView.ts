@@ -207,7 +207,7 @@ export class WandererView {
       if (!at || !isAlongside(at, this.host.at)) continue;
       now.add(wanderer.id);
       if (this.beside.has(wanderer.id) && !wanderer.vehicle) continue;
-      EventBus.emitEvent('wanderer-alongside', { id: wanderer.id, vehicle: wanderer.vehicle, at: this.host.at });
+      EventBus.emitEvent('wanderer-alongside', { world: this.host.world, id: wanderer.id, vehicle: wanderer.vehicle, at: this.host.at });
     }
     this.beside = now;
   }

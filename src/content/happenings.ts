@@ -193,6 +193,7 @@ export function surroundingsAt(
   const tile = world.tiles[at.y]?.[at.x];
   if (!tile) return null;
   const place = extra.poiId ? poi(extra.poiId) : null;
+  if (extra.poiId && place?.fieldMap !== fieldMapId) return null;
   const others = (fieldMap(fieldMapId)?.pointsOfInterest ?? [])
     .filter((id) => id !== place?.id)
     .map((id) => poi(id))

@@ -235,7 +235,7 @@ import { biomeFor, stepCostOn } from '../../content/species';
 import { worldFor } from '../../world/bake';
 import { poiAt, startTileFor, type FieldMapWorld } from '../../world/fieldMap';
 import { railStationOn } from '../../world/railStation';
-import { DEFAULT_FIELD_MAP, fieldMap } from '../../content/places';
+import { DEFAULT_FIELD_MAP, fieldMap, roadBetween } from '../../content/places';
 import { walkedRoad } from '../../content/travellers';
 import { wandererIdsOn } from '../../content/wanderers';
 import { loadWandererArt } from '../wandererArt';
@@ -1095,6 +1095,7 @@ export class WorldScene extends Phaser.Scene {
       this.setFog(x!, y!, FOG_REMEMBERED);
     }
     EventBus.emitEvent('world-ready', {
+      seed: data.seed, fieldMapId: this.built.fieldMap.id,
       world: this.world,
       places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at })),
       railStation
@@ -2106,6 +2107,9 @@ export class WorldScene extends Phaser.Scene {
       this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional, clockOrigin: this.expeditionPhaseOrigin() });
       return;
     }
+    if (payload.from !== this.fieldMapId || payload.seed !== this.somaSeed || this.ride ||
+        !roadBetween(this.fieldMapId, payload.fieldMapId)) return;
+    payload.onDeparture();
     // **The clock crosses with you.** It was left out, so `init` read `travelled ?? 0` and every
     // crossing woke the traveller at dawn of day one: the sky, the camps, the strangers' circuits
     // and every node's regrowth all went back to the first morning, and the save wrote that down.
@@ -2114,7 +2118,7 @@ export class WorldScene extends Phaser.Scene {
       discovered: [],
       fieldMapId: payload.fieldMapId,
       // And the ride itself takes time: a day's travel between two countries (`CROSSING_MS`).
-      travelled: this.travelled + (payload.ride ?? 0),
+      travelled: this.travelled + payload.ride,
       // A boat lent on Lothal is still lent when you come back to it.
       lent: this.lent
     });
@@ -2371,6 +2375,7 @@ export class WorldScene extends Phaser.Scene {
     this.queuedPath = [];
     this.moving = true;
     this.riding = true;
+    EventBus.emitEvent('ride-active', true);
     this.terminalTurn = null;
     this.at = ride.to;
     this.player.setVisible(false);
@@ -2448,6 +2453,7 @@ export class WorldScene extends Phaser.Scene {
     this.travellers.closeLine([], phaseAt(this.time.now + this.travelled, this.startPhase));
     this.updateAnimation();
     this.arriveAt(ride.at);
+    EventBus.emitEvent('ride-active', false);
   }
 
   /** A short halt and two planted steps, using the accepted four-direction NES sheet.
@@ -2573,6 +2579,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.updateSky();
     EventBus.emitEvent('night-passed', {
+      world: this.world,
       at: this.at,
       shelter: outcome.shelter,
       hostedBy: camp,
@@ -2638,7 +2645,7 @@ export class WorldScene extends Phaser.Scene {
         const route = visit.caravan.route;
         const wagon = pose ? route[Math.round(pose.routeProgress * (route.length - 1))] : null;
         if (moment && wagon && Math.max(Math.abs(wagon.x - this.at.x), Math.abs(wagon.y - this.at.y)) <= 2) {
-          EventBus.emitEvent('caravan-witnessed', { id: visit.id, moment });
+          EventBus.emitEvent('caravan-witnessed', { world: this.world, id: visit.id, moment });
         }
       }
       // The animals that are somewhere rather than everywhere, on the same gate and for the same
@@ -3242,6 +3249,7 @@ export class WorldScene extends Phaser.Scene {
 
     EventBus.emitEvent('navigation-changed', { boat: this.boat, afloat: this.afloat });
     EventBus.emitEvent('tile-entered', {
+      world: this.world,
       fieldMapId: this.built.fieldMap.id, walked, at,
       entry: describeTile(tile, this.world, this.momentNow()),
       surroundings: describeSurroundings(this.world, at),
@@ -3256,7 +3264,7 @@ export class WorldScene extends Phaser.Scene {
       travelled: this.travelled,
       atLandmark
     });
-    EventBus.emitEvent('journey-changed', { discovered: [...this.discovered] });
+    EventBus.emitEvent('journey-changed', { world: this.world, discovered: [...this.discovered] });
     this.travellers.reportNearby();
     this.wanderers.reportBeside();
 
@@ -3266,9 +3274,9 @@ export class WorldScene extends Phaser.Scene {
     const here = placed?.poi.id ?? null;
     if (here !== this.standingOn) {
       this.standingOn = here;
-      EventBus.emitEvent('standing-on', { poiId: here, fieldMapId: this.built.fieldMap.id });
+      EventBus.emitEvent('standing-on', { world: this.world, poiId: here, fieldMapId: this.built.fieldMap.id });
       if (here && this.world.twinRegion && this.beaten.has(`poi:${here}`)) {
-        EventBus.emitEvent('poi-returned', { poiId: here, fieldMapId: this.built.fieldMap.id });
+        EventBus.emitEvent('poi-returned', { world: this.world, poiId: here, fieldMapId: this.built.fieldMap.id });
       }
     }
 
@@ -3317,7 +3325,7 @@ export class WorldScene extends Phaser.Scene {
     if (place.kind === 'landmark') {
       EventBus.emitEvent('landmark-reached', arrivalPage(this.world));
     } else if (poiId) {
-      EventBus.emitEvent('poi-reached', { poiId, fieldMapId: this.built.fieldMap.id });
+      EventBus.emitEvent('poi-reached', { world: this.world, poiId, fieldMapId: this.built.fieldMap.id });
     }
   }
 }

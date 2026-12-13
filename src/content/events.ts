@@ -294,6 +294,7 @@ export interface Circumstance {
 export function canHappen(event: GameEvent, now: Circumstance): boolean {
   if (!(event.conditions.flags ?? []).every(f => now.flags?.includes(f))) return false;
   if (event.occasion !== now.occasion) return false;
+  if (event.occasion === 'journey' && now.cameFrom === now.fieldMapId) return false;
   if (event.id.startsWith('happening_twin_')) {
     if (!event.once && now.day-(now.last?.[event.id] ?? -100)<3) return false;
     if (['happening_twin_courtyard','happening_twin_drain','happening_twin_bank','happening_twin_closing'].includes(event.id) && !event.conditions.requires.every(id=>now.completed?.includes(id))) return false;

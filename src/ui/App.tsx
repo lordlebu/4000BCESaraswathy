@@ -12,6 +12,7 @@ import { useExpedition } from './useExpedition';
 import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
 import type { RangeView } from '../world/archery';
 import { RecoveryScreen } from './Fallback';
+import { matchingTile, unexpectedEncounter } from './encounterContext';
 import type { EncounterState } from '../content/encounterState';
 import { bindNpcAppearances, rememberNpcAppearance } from '../content/npcAppearance';
 import type { NpcLook } from '../content/looks';
@@ -259,14 +260,19 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Who the *scene* reports drawing, as distinct from who was asked for. They agree in practice;
   // keeping them separate is what lets a test tell a working picker from a highlighted button.
   const [drawn, setDrawn] = useState('');
+  const scene = useRef<GameToUi['world-ready'] | null>(null);
+  const activeSeed = useRef(seed);
+  const [riding, setRiding] = useState(false);
   const [world, setWorld] = useState<World | null>(null);
 
   // What everybody else on the road is doing, as the scene last reported it. Held rather than
   // asked for, because only the scene can answer it -- `travellers-changed` says why -- and it
   // changes twice a day, so a listener costs less than a poll.
-  const [travellerStates, setTravellerStates] = useState<GameToUi['travellers-changed']['travellers']>([]);
+  const [travellerStatesReport, setTravellerStates] = useState<GameToUi['travellers-changed']>();
+  const travellerStates = useMemo(() => travellerStatesReport?.world === world ? travellerStatesReport.travellers : [], [world, travellerStatesReport]);
   // Who is walking near the traveller, closest first -- the scene's answer, for the action rail.
-  const [nearbyTravellers, setNearbyTravellers] = useState<GameToUi['travellers-nearby']['travellers']>([]);
+  const [nearbyTravellersReport, setNearbyTravellers] = useState<GameToUi['travellers-nearby']>();
+  const nearbyTravellers = useMemo(() => nearbyTravellersReport?.world === world ? nearbyTravellersReport.travellers : [], [world, nearbyTravellersReport]);
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const [collection, setCollection] = useState<Collection>(initialJourney.current.collection);
   const [memory, setMemory] = useState('');
@@ -473,6 +479,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     if (committedMap.current !== map) {
       railArrival.current = undefined;
       railWalkAt.current = undefined;
+      // Soma commits after scene arrival. Ordinary roads request a new scene first.
+      if (scene.current?.fieldMapId !== map) {
+        scene.current = null;
+        fieldPlaced.current = [];
+        setWorld(null);
+        setArrival(null);
+      }
     }
     committedMap.current = map;
     setFieldMap(map);
@@ -527,14 +540,20 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Things that happen: the card, asking whether anything happens on a night, an arrival, the road
   // or at a camp, story beats first, and what a choice does -- `useHappenings.ts`.
   const [examining, setExamining] = useState(false);
+  const [soma, setSoma] = useState<SomaView>();
+  const regionReady = Boolean(fieldSession && scene.current?.seed === seed && scene.current.fieldMapId === fieldMapId &&
+    matchingTile(scene.current, arrival) && scene.current.world === world && encounters.current?.map === fieldMapId);
   const encountersBlocked = useRef(false);
-  encountersBlocked.current = Boolean(atTheDoor || titleUp || opening || arrivalPage || firstCard ||
-    talkingTo || placeOpen || (surface !== null && surface !== 'here') || Object.values(interrupts).some(Boolean));
+  const presentationBlocked = Boolean(!regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
+    expeditionTravel.open || expeditionTravel.preparing || atTheDoor || titleUp || opening || arrivalPage || firstCard ||
+    talkingTo || (surface !== null && surface !== 'here') || Object.values(interrupts).some(Boolean));
+  encountersBlocked.current = presentationBlocked || placeOpen;
   const { happening, setHappening, resolveEvent, happens, storyRef, card: eventCard } = useHappenings({
     fieldSession,
     latest,
     examining,
     blocked: encountersBlocked,
+    scene,
     seenEvents,
     eventDays,
     journeyFlags,
@@ -583,16 +602,24 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const somaFog = useRef(initialJourney.current.somaFog);
   const somaInFlight = useRef<RegionalCrossing | undefined>(undefined);
   const somaActions = useRef<SomaActions | null>(null);
-  const [soma, setSoma] = useState<SomaView>();
 
   useEffect(() => {
-    const onWorldReady = ({ world: next, places, railStation }: GameToUi['world-ready']) => {
+    const onWorldReady = (message: GameToUi['world-ready']) => {
+      const { world: next, places, railStation, fieldMapId: map } = message;
+      if (message.seed !== activeSeed.current || map !== (somaInFlight.current?.fieldMapId ?? committedMap.current)) {
+        unexpectedEncounter('Stale world', map);
+        return;
+      }
+      scene.current = message;
+      setRiding(false);
+      setArrival(null);
       fieldPlaced.current = places ?? [];
       stationLanding.current = railStation;
       if (!railStation) railClockOrigin.current = undefined;
       setWorld(next);
     };
     const onTileEntered = (payload: Arrival) => {
+      if (!matchingTile(scene.current, payload)) return;
       setArrival(payload);
       setMemory('');
       if (!somaInFlight.current) travelledRef.current = payload.travelled;
@@ -605,7 +632,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         flushJourney.current();
       }
     };
-    const onJourneyChanged = ({ discovered: tiles }: GameToUi['journey-changed']) => {
+    const onJourneyChanged = ({ world, discovered: tiles }: GameToUi['journey-changed']) => {
+      if (world !== scene.current?.world) return;
       if (!somaInFlight.current) discovered.current = tiles;
       setSeenRevision((v) => v + 1);
     };
@@ -619,7 +647,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // Arriving opens the place once; leaving closes it. Both rules now live in the reducer,
     // where they are tested — including the one this handler could not express before: leaving
     // must not close the album or the diary, which are not about the tile being left.
-    const onStandingOn = ({ poiId: id }: GameToUi['standing-on']) => {
+    const onStandingOn = ({ poiId: id, fieldMapId: map, world }: GameToUi['standing-on']) => {
+      if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
       dispatch({ type: 'standing-on', poiId: id });
@@ -629,8 +658,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setMoment(next);
     };
     const onSky = (next: GameToUi['sky-changed']) => setSkyPhase(next.phase);
-    const onTravellers = (next: GameToUi['travellers-changed']) => setTravellerStates(next.travellers);
-    const onNearby = (next: GameToUi['travellers-nearby']) => setNearbyTravellers(next.travellers);
+    const onTravellers = (next: GameToUi['travellers-changed']) => setTravellerStates(next);
+    const onNearby = (next: GameToUi['travellers-nearby']) => setNearbyTravellers(next);
     // Who the scene says it is drawing, which is the only authority on it. The picker sets its
     // own state optimistically; this is what corrects it if the scene ever disagreed.
     const onCharacter = ({ characterId: drawn }: GameToUi['character-changed']) => setDrawn(drawn);
@@ -650,6 +679,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     EventBus.onEvent('navigation-changed', setNavigation);
     const onWorldFailed = () => setFieldSessionFailed(true);
     EventBus.onEvent('world-load-failed', onWorldFailed);
+    const onRide = (active: boolean) => {
+      if (active) encountersBlocked.current = true;
+      setRiding(active);
+    };
+    EventBus.onEvent('ride-active', onRide);
     EventBus.onEvent('world-ready', onWorldReady);
     EventBus.onEvent('tile-entered', onTileEntered);
     EventBus.onEvent('journey-changed', onJourneyChanged);
@@ -665,6 +699,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       EventBus.offEvent('archery-status', setArcheryView);
       EventBus.offEvent('navigation-changed', setNavigation);
       EventBus.offEvent('world-load-failed', onWorldFailed);
+      EventBus.offEvent('ride-active', onRide);
       EventBus.offEvent('world-ready', onWorldReady);
       EventBus.offEvent('tile-entered', onTileEntered);
       EventBus.offEvent('journey-changed', onJourneyChanged);
@@ -683,6 +718,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const savedDiaryEvents = useRef(diaryEvents);
   useEffect(() => {
     const flush = () => {
+      // A destination without its tile and clock is not a save checkpoint.
+      if (encounters.current && committedMap.current !== encounters.current.map && !scene.current) return false;
       if (leavingForTrain.current || latest.current.journeyEpoch !== journeyEpoch) return false;
       if (stationLanding.current) EventBus.emitEvent('read-rail-clock', {
         receive: origin => { railClockOrigin.current = origin; }
@@ -865,6 +902,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     setDiaryEvents(loaded.diaryEvents ?? []);
     metStrangers.current = loaded.met ?? [];
     npcAppearances.current = loaded.npcAppearances ?? {};
+    activeSeed.current = next;
+    scene.current = null;
+    setArrival(null);
+    setWorld(null);
+    fieldPlaced.current = [];
+    dispatch({ type: 'standing-on', poiId: null });
+    spokenFirst.current.clear();
     encounters.current = loaded.encounters;
     bindNpcAppearances(next, npcAppearances.current);
     eventDays.current = loaded.eventDays ?? {};
@@ -1166,10 +1210,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     if (asked === 'off') return false;
     return !navigator.webdriver;
   });
+  const readyForRoad = !presentationBlocked && !activity && !happening && !examining;
+  const { journey, travel, stepDown, canSpeak } = useCrossing({
+    seed, fieldMapId, setFieldMapId, journeyFlags, crossing, discovered, latest, happens, dispatch,
+    encounters, ready: readyForRoad
+  });
   const speakFirst = useRef<(near: readonly Bumped[]) => void>(() => {});
   speakFirst.current = (near) => {
-    if (!chatter || !world || !arrival || happening || ui.talkingTo || activity || atTheDoor) return;
-    if (Object.values(interrupts).some(Boolean)) return;
+    if (!chatter || !world || !arrival || !canSpeak || crossing.current || cardOpenRef.current ||
+        pageOpenRef.current || encounters.current?.road) return;
     const day = arrival.day;
     const who = whoSpeaksFirst(
       near,
@@ -1178,24 +1227,25 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       (salt) => (tileHash(world.seed, 0, 0, salt) % 10_000) / 10_000
     );
     if (!who) return;
-    spokenFirst.current.add(`${who.key}@${day}`);
+    const remember = () => spokenFirst.current.add(`${who.key}@${day}`);
     if (who.npcId) {
-      if (who.reason === 'first') journeyFlags.current = [...journeyFlags.current, `spoke:${who.npcId}`];
       dispatch({ type: 'talk-to', npcId: who.npcId });
+      if (who.reason === 'first') journeyFlags.current = [...journeyFlags.current, `spoke:${who.npcId}`];
+      remember();
       return;
     }
     if (!who.travellerId) return;
     // A camp's leader calling you over opens what pressing their row would: the camp's welcome.
     if (campFolk.some((p) => p.id === who.travellerId)) {
-      talkWith.current(who.travellerId, null);
+      if (talkWith.current(who.travellerId, null)) remember();
       return;
     }
     const met = metStrangers.current.includes(who.key);
-    happens.current?.('road', arrival.at, null, `spoke-first:${day}:${who.travellerId}`, {
+    if (happens.current?.('road', arrival.at, null, `spoke-first:${day}:${who.travellerId}`, {
       strangerId: who.travellerId,
       talk: met ? talkFor(who.travellerId, arrival.at) : null,
       force: { kind: met ? 'small-talk' : 'company', asked: true }
-    });
+    })) remember();
   };
 
   /** Who has a reason to speak first, of the named people given. */
@@ -1211,11 +1261,12 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // Who the talk row is about, calling out to them, the camp's people, and who speaks first on the
   // road: all of it is `useRoadTalk`, which names what it needs from here.
   const talkToEnkidu = useCallback(() => {
-    if (cardOpenRef.current || crossing.current || surface !== null && surface !== 'here') return;
-    if (!enkiduEncounter) return;
+    if (cardOpenRef.current || crossing.current || surface !== null && surface !== 'here') return false;
+    if (!enkiduEncounter || fieldMapId !== 'field_map_twins') return false;
     cardOpenRef.current = true;
     setHappening({ event: enkiduEncounter(journeyFlags.current) });
-  }, [setHappening, surface, enkiduEncounter]);
+    return true;
+  }, [setHappening, surface, enkiduEncounter, fieldMapId]);
 
   const { talk, campFolk, talkWith, callTo } = useRoadTalk({
     skyPhase,
@@ -1229,26 +1280,27 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     happens,
     dispatch,
     talkFor,
-    cardOpen: cardOpen || Boolean(talkingTo),
+    cardOpen: cardOpen || !canSpeak,
     cardOpenRef,
     bumpedNamed,
     speakFirst,
     talkToEnkidu
   });
 
-  // In a place: whoever is here, a moment after walking in, once the arrival has had its turn --
-  // the princess walking up, a rumour kept, a card. The timer reads the state it finds then.
+  // Keep the greeting pause separate from transport and encounter readiness.
+  const [greeting, setGreeting] = useState<{ world: World; place: string }>();
   useEffect(() => {
-    if (!standingOn || !presence || presence.here.length === 0) return;
-    const named = bumpedNamed(
-      presence.here.map((n) => n.id),
-      () => null
-    );
-    if (named.length === 0) return;
-    const timer = window.setTimeout(() => speakFirst.current(named), SPEAK_FIRST_AFTER_MS);
+    setGreeting(undefined);
+    if (!chatter || !world || !standingOn) return;
+    const timer = window.setTimeout(() => setGreeting({ world, place: standingOn }), SPEAK_FIRST_AFTER_MS);
     return () => window.clearTimeout(timer);
-    // Only on walking in: a change of who is here while you stand there is not bumping into them.
-  }, [standingOn]);
+  }, [standingOn, world, chatter]);
+  useEffect(() => {
+    if (!greeting || greeting.world !== world || greeting.place !== standingOn || !presence ||
+        !canSpeak || cardOpenRef.current || encounters.current?.road) return;
+    setGreeting(undefined);
+    speakFirst.current(bumpedNamed(presence.here.map(n => n.id), () => null));
+  }, [greeting, world, standingOn, presence, canSpeak, bumpedNamed]);
 
   const tileActions = useMemo<TileAction[]>(() => {
     // What is left here and how much of it comes up, so the row can say both *before* the
@@ -1608,7 +1660,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
    * never a pop-up, and never a claim that something was generated. The smoke itself is on the map.
    */
   useEffect(() => {
-    if (!world || !arrival) return;
+    if (!regionReady || !world || !arrival) return;
     const camp = encampmentOn(world, fieldMapId, fieldPlaced.current, arrival.day);
     if (!camp || camp.from !== arrival.day) return;
     const flag = `smoke:${camp.id}`;
@@ -1618,7 +1670,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     setMemory(`Smoke to the ${bearingTo(arrival.at, camp.at)} this morning${near ? `, out past ${near}` : ''}, where nobody lives.`);
     // Once a day is enough to ask: the camp pitches at a day's turn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arrival?.day, world, fieldMapId]);
+  }, [regionReady, arrival?.day, world, fieldMapId]);
 
   /**
    * The homestead as the place you stand in sees it: what it says, and the one thing to do next.
@@ -1763,19 +1815,6 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     (questionId: string, index: number) => setProgress((p) => answer(p, questionId, index)),
     []
   );
-
-  // Setting out for another map, the road told in cards, and stepping down -- `useCrossing.ts`.
-  const { journey, travel, stepDown } = useCrossing({
-    seed,
-    fieldMapId,
-    setFieldMapId,
-    journeyFlags,
-    crossing,
-    discovered,
-    latest,
-    happens,
-    dispatch
-  });
 
   const replayOrigin = `${window.location.origin}${window.location.pathname}`;
   const replayUrl = world ? `${replayOrigin}?seed=${encodeURIComponent(world.seed)}` : null;

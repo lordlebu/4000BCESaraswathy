@@ -38,7 +38,7 @@ export class BeeduView{
   const near=visible&&bodySeen&&view.contains(cx,cy-pose.height*TILE_SIZE)&&pose.alpha>.5&&pose.height>.2&&Math.hypot(pose.x-this.host.at.x,pose.y-this.host.at.y)<7;
   const safe=!this.host.busy();
   if(near!==this.near||safe!==this.safe){this.near=near;this.safe=safe;EventBus.emitEvent('beedu-nearby',{near,safe});}
-  if(near&&this.reported!==pose.flightId){this.reported=pose.flightId;EventBus.emitEvent('beedu-sighted',{flightId:pose.flightId});}
+  if(near&&this.reported!==pose.flightId){this.reported=pose.flightId;EventBus.emitEvent('beedu-sighted',{world:this.host.world,flightId:pose.flightId});}
  }
  destroy():void{this.body.destroy();this.shadow.destroy();this.sand.destroy();EventBus.emitEvent('beedu-nearby',{near:false});}
 }

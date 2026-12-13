@@ -5,7 +5,13 @@
 // sheet nothing loads -- and each of those fails silently in play: nobody walks up, and no test of
 // the scene could say why.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type Phaser from 'phaser';
+import { EventBus } from '../src/game/EventBus';
+import { VisitorView } from '../src/game/systems/VisitorView';
+import type { World } from '../src/world/types';
+
+vi.mock('phaser', () => ({ default: { Textures: { FilterMode: { NEAREST: 0 } } } }));
 import { APPROACHES, approachAt, approachId } from '../src/content/visitors';
 import { npc } from '../src/content/places';
 import { NAMED_ART, frameOf } from '../src/game/characters';
@@ -33,4 +39,35 @@ describe('somebody who comes over', () => {
   it('draws the princess taller than everybody, at the cell she was built at', () => {
     expect(frameOf('asura-princess')).toEqual({ width: 28, height: 44 });
   });
+});
+
+it.each(['sea', 'plains'])('acknowledges an isolated %s tile once, without inventing a walk', biome => {
+  const world = { width: 1, height: 1, tiles: [[{ biome }]] } as World;
+  const at = { x: 0, y: 0 };
+  const sprite = {
+    setOrigin: vi.fn().mockReturnThis(), setDisplaySize: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(), setName: vi.fn(), texture: { setFilter: vi.fn() },
+    setPosition: vi.fn().mockReturnThis(), play: vi.fn().mockReturnThis(), setFlipX: vi.fn()
+  };
+  const draw = vi.fn(() => sprite);
+  const view = new VisitorView({ add: { sprite: draw } } as unknown as Phaser.Scene, { world, at, loopNow: () => 0 });
+  const arrived = vi.fn();
+  const { npcId, sheet } = APPROACHES[0]!;
+  EventBus.onEvent('approached', arrived);
+  try {
+    view.approach(npcId, sheet);
+    if (biome === 'sea') {
+      expect(draw).not.toHaveBeenCalled();
+      expect(arrived).toHaveBeenCalledOnce();
+    } else {
+      expect(draw).toHaveBeenCalledOnce();
+      expect(view.list[0]?.walk?.route).toEqual([at]);
+      expect(arrived).not.toHaveBeenCalled();
+    }
+    view.update();
+    view.update();
+    expect(arrived).toHaveBeenCalledExactlyOnceWith({ world, npcId });
+  } finally {
+    EventBus.offEvent('approached', arrived);
+  }
 });
