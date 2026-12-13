@@ -214,7 +214,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       {(activity || trouble) && <span role="status">{trouble || activity}</span>}
     </RailDock>
     {journeyOpen && journeyMenu && <MenuSheet title="Journey" onClose={closeJourney}>
-      <TileActions actions={secondary} label="Nearby actions" />
+      <TileActions stone="sandstone" actions={secondary} label="Nearby actions" />
       {journeyMenu(closeJourney)}
     </MenuSheet>}
     {children}

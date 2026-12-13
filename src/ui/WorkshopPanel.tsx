@@ -42,6 +42,7 @@ import { type Station } from '../content/stations';
 import type { Satchel } from '../content/satchel';
 import { KIND_MARK, PROCESS_MARK, ThingIcon } from './ThingIcon';
 import { Modal } from './Modal';
+import { NotebookMark } from './NotebookMark';
 
 export interface WorkshopPanelProps {
   satchel: Satchel;
@@ -237,15 +238,15 @@ export function WorkshopPanel({
     // the wrong furniture entirely for a list of recipes -- the screenshot showed it clipped to
     // two lines with the place panel over the top of it.
     <Modal open label="Workshop" onClose={onClose}>
-      <section className="diary diary-filling workshop">
+      <section className="diary diary-filling workshop folio folio-ledger notebook-settings" data-paper="ruled">
         <header className="diary-head">
           <div>
-            <h2>{station ? station.name : 'Workshop'}</h2>
+            <h2><NotebookMark kind="section" /> {station ? station.name : 'Workshop'}</h2>
             {/* At a bench, the bench says what it is; in the open, the place says what it allows.
                 Two different facts, and showing the wrong one is how a header stops being read. */}
             <p className="muted">{station ? station.description : whereLine(bench, here.length)}</p>
           </div>
-          <button type="button" className="diary-close" onClick={onClose}>
+          <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </header>
@@ -259,7 +260,7 @@ export function WorkshopPanel({
               <span className="muted">Working towards </span>
               <b>{pinnedGoal.name}</b>
             </p>
-            <button type="button" className="recipe-pin" aria-label={`Unpin ${pinnedGoal.name}`} onClick={() => onPin(null)}>
+            <button type="button" className="recipe-pin folio-stone" data-stone="sandstone" aria-label={`Unpin ${pinnedGoal.name}`} onClick={() => onPin(null)}>
               {(pinned && made.includes(pinned)) || pinnedGoal.other.includes('It is built') ? 'Done — unpin' : 'Unpin'}
             </button>
           </section>
@@ -472,7 +473,7 @@ function Makeable({
           // action, and the owner pinned a recipe and could not find how to take it off.
           <button
             type="button"
-            className="recipe-pin"
+            className="recipe-pin folio-stone" data-stone="sandstone"
             aria-pressed={pin.on}
             aria-label={pin.on ? `Unpin ${recipe.name}` : `Pin ${recipe.name}`}
             onClick={pin.toggle}
@@ -480,7 +481,7 @@ function Makeable({
             {pin.on ? 'Unpin' : 'Pin'}
           </button>
         )}
-        <button type="button" disabled={!ready} onClick={() => onMake(recipe.id)}>
+        <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready} onClick={() => onMake(recipe.id)}>
           {ready ? 'Make' : 'Not yet'}
         </button>
       </div>
@@ -522,7 +523,7 @@ function Makeable({
               {w.act && (w.act.ready || onPinStep) && (
                 <button
                   type="button"
-                  className="recipe-step"
+                  className="recipe-step folio-stone" data-stone="sandstone"
                   onClick={() => (w.act!.ready ? onMake(w.act!.recipeId) : onPinStep?.(w.act!.recipeId))}
                 >
                   {w.act.ready ? 'Make' : 'Pin'} {stepName(w.act.recipeId)}

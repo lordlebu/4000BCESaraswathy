@@ -226,9 +226,9 @@ export default function PublicRail({ seed }: { seed: string }) {
           <p>Click or tap the floor to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span> Walk beside seats, tables or passengers to interact.</p>
           {!moving && <p>To disembark, walk to the platform door in Coach A and step outside.</p>}
         </details>
-        {moving && <button className="offer" onClick={() => { close(); advance(false, true); }}>Sleep until next station</button>}
+        {moving && <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(false, true); }}>Sleep until next station</button>}
         {progress.next && <details><summary>Express travel</summary>
-          <button className="offer" onClick={() => { close(); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
+          <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
         </details>}
       </>} />
     </>}

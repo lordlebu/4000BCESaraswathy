@@ -82,7 +82,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
   const closeConversation = () => setContactId(null);
 
   return (
-    <section ref={roster} className="expedition-roster" aria-labelledby="expedition-heading" onKeyDown={event => {
+    <section ref={roster} className="expedition-roster folio folio-ledger notebook-settings" data-paper="ruled" aria-labelledby="expedition-heading" onKeyDown={event => {
       if (event.key !== 'Escape' || contact) return;
       event.preventDefault();
       event.stopPropagation();
@@ -90,12 +90,12 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
     }}>
       <header className="archery-actions expedition-heading">
         <h2 id="expedition-heading">Expedition party</h2>
-        <button type="button" onClick={onClose} autoFocus>Close party</button>
+        <button type="button" className="folio-stone" data-stone="slate" onClick={onClose} autoFocus>Close party</button>
       </header>
       {!party ? (
         <>
           <p>Assemble with Varuna and Mithra. Two Harappa trainees are available to invite.</p>
-          <button type="button" onClick={() => updateParty({ type: 'form' })}>Form expedition party</button>
+          <button type="button" className="folio-stone" data-stone="lapis" onClick={() => updateParty({ type: 'form' })}>Form expedition party</button>
         </>
       ) : (
         <>
@@ -104,14 +104,14 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
               <li key={id} className="expedition-member" aria-label={actor.name}>
                 <MemberFace actor={actor} />
                 <div>
-                  <button type="button" data-contact={id} aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
+                  <button type="button" className="folio-stone" data-contact={id} aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
                   <p>{EXPEDITION_DUTIES[duty]} · {actor.id === view.controlledId ? 'In control' : actor.status}</p>
                 </div>
               </li>
             ))}
           </ul>
           <div className="archery-actions" role="group" aria-label="Expedition orders">
-            <select aria-label="Order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
+            <select className="folio-stone" data-stone="soapstone" aria-label="Order recipient" value={recipient?.type === 'all' ? 'all' : recipient?.actorId ?? ''}
               onChange={event => {
                 const actorId = event.currentTarget.value;
                 setRecipient(actorId === 'all' ? { type: 'all' } : actorId ? { type: 'individual', actorId } : null);
@@ -120,7 +120,7 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
               <option value="all">All companions</option>
               {companions.map(({ id, actor }) => <option key={id} value={actor.id}>{actor.name}</option>)}
             </select>
-            <select aria-label="Expedition position order" value="" disabled={!recipient} onChange={event => {
+            <select className="folio-stone" data-stone="soapstone" aria-label="Expedition position order" value="" disabled={!recipient} onChange={event => {
               const next = positionOrders.find(([order]) => order === event.currentTarget.value);
               if (next && recipient) EventBus.emitEvent('archery-command', { type: 'expedition-order', order: next[0], recipient });
             }}>
@@ -128,12 +128,12 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
               {positionOrders.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </div>
-          {prepareExpedition && <button type="button" onClick={prepareExpedition}>Prepare expedition</button>}
+          {prepareExpedition && <button type="button" className="folio-stone" data-stone="sandstone" onClick={prepareExpedition}>Prepare expedition</button>}
           {trainees.some(({ duty }) => !duty) && (
             <div className="archery-actions" role="group" aria-label="Available to invite">
               <span>Available to invite</span>
               {trainees.filter(({ duty }) => !duty).map(({ id, actor }) => (
-                <button key={id} type="button" data-contact={id} aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
+                <button key={id} type="button" className="folio-stone" data-contact={id} aria-label={`Talk with ${actor.name}`} onClick={() => openConversation(id)}>{actor.name}</button>
               ))}
             </div>
           )}

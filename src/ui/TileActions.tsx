@@ -79,6 +79,7 @@ export interface TileActionsProps {
    * a blocked row keeps its place and its reason, because the reason is the teaching.
    */
   variant?: 'rail' | 'list';
+  stone?: 'sandstone' | 'lapis';
   /**
    * What this group is called: its heading, and its accessible name.
    *
@@ -91,6 +92,7 @@ export interface TileActionsProps {
 export function TileActions({
   actions,
   variant = 'list',
+  stone,
   label = 'Here'
 }: TileActionsProps) {
   if (actions.length === 0) return null;
@@ -100,19 +102,21 @@ export function TileActions({
       <h3 className="tile-actions-head">{label}</h3>
       <ul className="tile-action-list">
         {actions.map((action) => (
-          <Row key={action.id} action={action} />
+          <Row stone={stone} key={action.id} action={action} />
         ))}
       </ul>
     </section>
   );
 }
 
-function Row({ action }: { action: TileAction }): ReactNode {
+function Row({ action, stone }: { action: TileAction; stone?: TileActionsProps['stone'] }): ReactNode {
   const blocked = action.blocked !== null;
   return (
     <li className={blocked ? 'tile-action is-blocked' : 'tile-action'}>
       <button
         type="button"
+        className={stone && 'folio-stone'}
+        data-stone={stone}
         onClick={action.onDo}
         disabled={blocked}
         aria-expanded={action.disclosure?.expanded}

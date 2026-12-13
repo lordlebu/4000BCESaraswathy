@@ -17,3 +17,12 @@ export function Ornament({ kind }: { kind: Kind }) {
     </svg>
   );
 }
+
+/** Fits the existing header rule and gutter without taking a flex slot. */
+export function ManuscriptRule() {
+  return <span className="manuscript-rule" aria-hidden="true">
+    <Ornament kind="etched" />
+    <Ornament kind="diamond" />
+    <Ornament kind="etched" />
+  </span>;
+}

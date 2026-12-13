@@ -19,6 +19,7 @@ describe('the record tabs', () => {
     const tabs = screen.getAllByRole('tab');
     // Diary, Goals, Met, People. Counted so an unreviewed surface fails loudly.
     expect(tabs).toHaveLength(4);
+    expect(tabs.map(tab => tab.dataset.stone)).toEqual(['sandstone', 'sandstone', 'steatite', 'sandstone']);
     expect(tabs.filter((t) => t.getAttribute('aria-selected') === 'true')).toHaveLength(1);
     expect(screen.getByRole('tab', { name: /Met/ }).getAttribute('aria-selected')).toBe('true');
   });

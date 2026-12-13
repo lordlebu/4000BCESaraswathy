@@ -12,6 +12,7 @@
 // preference: the album holds 145-193 species per map and this holds eight people, so tabs and
 // search would be furniture around a list that fits on one screen.
 
+import { ManuscriptRule } from './Ornament';
 import { type ReactNode, useContext, useRef } from 'react';
 import { JourneySeed } from './journeySeed';
 import { type Acquaintance, met, strangersMet, threadWith } from '../content/people';
@@ -71,9 +72,10 @@ export function PeoplePanel({ progress, strangers = [], open, onClose, tabs }: P
 
   return (
     <Modal open label="People" onClose={onClose} initialFocus={closeRef}>
-      <section className="diary diary-filling">
+      <section className="diary diary-filling folio folio-bound notebook-settings" data-paper="layered">
         {tabs}
         <header className="diary-head">
+          <ManuscriptRule />
           <div>
             <h2>People</h2>
             <p className="diary-sub">
@@ -82,7 +84,7 @@ export function PeoplePanel({ progress, strangers = [], open, onClose, tabs }: P
                 : `${people.length} ${people.length === 1 ? 'person' : 'people'} met`}
             </p>
           </div>
-          <button type="button" className="diary-close" ref={closeRef} onClick={onClose}>
+          <button type="button" className="diary-close folio-stone" data-stone="slate" ref={closeRef} onClick={onClose}>
             Close
           </button>
         </header>

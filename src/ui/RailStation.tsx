@@ -105,7 +105,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
         {immersive && <details><summary>Itinerary</summary><ol aria-label="Itinerary">{option.stops.map(stop =>
           <li key={stop.station.id + stop.event}>{stop.event === 'departure' ? 'Depart' : 'Arrive'} {service.stations.find(s => s.id === stop.station.id)?.name}
             {' · '}{dayLabel(option.departureDay + Math.floor((option.minute + stop.offset) / 1440))} {railTime((option.minute + stop.offset) % 1440)}</li>)}</ol></details>}
-        {onBoard && !immersive && <button type="button" className="offer" disabled={!atBoarding}
+        {onBoard && !immersive && <button type="button" className="offer folio-stone" data-stone="lapis" disabled={!atBoarding}
           onClick={() => onBoard(option.direction)}>Board for {destination.name}</button>}
       </div>;
     })}
@@ -130,12 +130,12 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
         {departures}
         {controls}
       </MenuSheet>}
-    </> : <div className="rail-station-dock">
+    </> : <div className="rail-station-dock folio folio-ledger notebook-settings" data-paper="ruled">
       <details><summary>Station information</summary><p>{station.description}</p></details>
       {controls}
       {departures}
       {onBoard && waitingForDoor && <p>{waitingForDoor}</p>}
-      <button type="button" className="offer" aria-expanded={trainOpen} onClick={exterior}>{exteriorLabel}</button>
+      <button type="button" className="offer folio-stone" aria-expanded={trainOpen} onClick={exterior}>{exteriorLabel}</button>
     </div>}
   </>;
 }

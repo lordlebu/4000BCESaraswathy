@@ -65,7 +65,7 @@ export function Specimen({ speciesId, plate, open, onClose }: SpecimenProps) {
             makes. */}
         <Artwork className="plate-card-image" sources={[plate]} aria-hidden="true" />
 
-        <div className="plate-card-body">
+        <div className="plate-card-body folio folio-bound notebook-settings" data-paper="layered">
           <h2 className="plate-card-name">{species.name}</h2>
           {species.binomial && <p className="plate-card-binomial">{species.binomial}</p>}
 
@@ -79,7 +79,7 @@ export function Specimen({ speciesId, plate, open, onClose }: SpecimenProps) {
             {mood && <span>{mood}</span>}
           </p>
 
-          <button type="button" className="ghost plate-card-close" onClick={onClose}>
+          <button type="button" className="ghost plate-card-close folio-stone" data-stone="slate" onClick={onClose}>
             Close the plate
           </button>
         </div>
