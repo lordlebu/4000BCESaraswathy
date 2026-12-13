@@ -1,3 +1,4 @@
+import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
 import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
@@ -1715,27 +1716,13 @@ export class WorldScene extends Phaser.Scene {
    * a property read.
    */
   /** Removed on shutdown; see `bindInput`. */
-  private swallowWhileTyping: ((event: KeyboardEvent) => void) | null = null;
+  private captureFieldKey: ((event: KeyboardEvent) => void) | null = null;
   /** Forget every pointer when the window loses focus mid-press. See `bindInput`. */
   private forgetPointers: (() => void) | null = null;
   /** Switch the game's keyboard off while a text field has focus. See `bindInput`. */
   private watchFocus: (() => void) | null = null;
 
-  private editingField(): boolean {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el) return false;
-    const tag = el.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
-  }
-
-  private keyboardFocusInUi(): boolean {
-    return this.editingField() || Boolean(document.activeElement?.closest('[aria-modal="true"]'));
-  }
-
-  private keyboardOwnedByUi(): boolean {
-    // A choice can remove the focused button while its modal is still open.
-    return this.keyboardFocusInUi() || Boolean(document.getElementById('root')?.inert);
-  }
+  private readonly fieldKeys = new FieldKeyboard();
 
   private bindInput(): void {
     const keyboard = this.input.keyboard!;
@@ -1765,14 +1752,15 @@ export class WorldScene extends Phaser.Scene {
     //
     // `stopImmediatePropagation` rather than `stopPropagation`, because Phaser's listener is on
     // an ancestor *and* other handlers may sit on the same node.
-    this.swallowWhileTyping = (event: KeyboardEvent) => {
+    this.captureFieldKey = (event: KeyboardEvent) => {
+      this.fieldKeys.capture(event);
       // Protect form keys from Phaser's global capture, including inside a modal. Interactive
       // scenes inside a modal still get their own key events.
-      if (!this.editingField()) return;
+      if (!editingField()) return;
       if (!STEP_KEYS[event.code] && ZOOM_KEYS[event.code] === undefined) return;
       event.stopImmediatePropagation();
     };
-    document.addEventListener('keydown', this.swallowWhileTyping, true);
+    document.addEventListener('keydown', this.captureFieldKey, true);
 
     // **The keyboard is off while a text field has focus, and every key is let go on the way in and
     // out.** Reported from play: on a phone, typing a seed with a W in it walked the traveller.
@@ -1785,7 +1773,11 @@ export class WorldScene extends Phaser.Scene {
     this.watchFocus = () => {
       // Focusout can precede removal of inert. Only latch focus state here.
       // The key and frame handlers check inert at the time of the input.
-      keyboard.enabled = !this.keyboardFocusInUi();
+      keyboard.enabled = !keyboardFocusInUi();
+      if (!keyboard.enabled) {
+        this.fieldKeys.reset();
+        this.pendingStep = null;
+      }
       keyboard.resetKeys();
     };
     document.addEventListener('focusin', this.watchFocus);
@@ -1860,7 +1852,7 @@ export class WorldScene extends Phaser.Scene {
     // falls between two ticks and the traveller simply does not move. Listening for the event as
     // well means every press is remembered until the next frame can act on it.
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (event: KeyboardEvent) => {
-      if (this.keyboardOwnedByUi()) return;
+      if (!this.fieldKeys.take(event)) return;
       const zoom = ZOOM_KEYS[event.code];
       if (zoom !== undefined) {
         this.onZoom({ step: zoom });
@@ -1907,9 +1899,10 @@ export class WorldScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      if (this.swallowWhileTyping) {
-        document.removeEventListener('keydown', this.swallowWhileTyping, true);
-        this.swallowWhileTyping = null;
+      this.fieldKeys.reset();
+      if (this.captureFieldKey) {
+        document.removeEventListener('keydown', this.captureFieldKey, true);
+        this.captureFieldKey = null;
       }
       if (this.forgetPointers) {
         window.removeEventListener('blur', this.forgetPointers);
@@ -3013,7 +3006,7 @@ export class WorldScene extends Phaser.Scene {
     // A held key must be ignored while typing too, or holding "a" to repeat a letter walks west
     // for as long as the key is down. Checked separately from the listener above because the two
     // paths are independent: one catches a tap too short for a frame, the other a key still held.
-    if (this.keyboardOwnedByUi()) {
+    if (keyboardOwnedByUi()) {
       // Settle first. Focusing the album's search field mid-step would otherwise leave the walk
       // cycle running: the step completes, `moving` goes false, and this guard returns before
       // anything decides what the traveller should be doing instead -- so he jogs on the spot for
@@ -3023,10 +3016,10 @@ export class WorldScene extends Phaser.Scene {
     }
 
     const held =
-      (this.cursors.up.isDown || this.wasd.up.isDown ? [0, -1] : null) ??
-      (this.cursors.down.isDown || this.wasd.down.isDown ? [0, 1] : null) ??
-      (this.cursors.left.isDown || this.wasd.left.isDown ? [-1, 0] : null) ??
-      (this.cursors.right.isDown || this.wasd.right.isDown ? [1, 0] : null);
+      (this.fieldKeys.held(this.cursors.up) || this.fieldKeys.held(this.wasd.up) ? [0, -1] : null) ??
+      (this.fieldKeys.held(this.cursors.down) || this.fieldKeys.held(this.wasd.down) ? [0, 1] : null) ??
+      (this.fieldKeys.held(this.cursors.left) || this.fieldKeys.held(this.wasd.left) ? [-1, 0] : null) ??
+      (this.fieldKeys.held(this.cursors.right) || this.fieldKeys.held(this.wasd.right) ? [1, 0] : null);
     const delta = held ?? this.pendingStep;
     this.pendingStep = null;
 
