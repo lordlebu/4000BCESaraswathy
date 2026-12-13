@@ -127,11 +127,10 @@ Preserve gameplay, preferences, saves and artwork. Require owner acceptance befo
 | Batch | Review surfaces |
 | --- | --- |
 | V2 | Merged in [#320](https://github.com/lordlebu/4000BCESaraswathy/pull/320) at `602b6fb`. Main CI and Pages passed. |
-| V3 | Manuscripts implemented. Integrated review pending. |
-| V4 | Management ledgers implemented. Integrated review pending. |
-| V5 | Navigation, action docks, location labels and archery |
-| V6 | Opening, arrival, travel, ritual and ending screens |
-| V7 | Cross-screen visual acceptance and closure |
+| V3–V4 | Owner approved and merged in [#321](https://github.com/lordlebu/4000BCESaraswathy/pull/321) at `8b85e09`. Main CI and Pages passed. |
+| V5 | Compact controls and roster spacing implemented. Integrated review pending. |
+| V6 | Narrative transitions implemented. Integrated review pending. |
+| V7 | Production consumer audit below. Owner acceptance and deployed verification pending. |
 
 ### V2 migration
 
@@ -161,5 +160,22 @@ also covers the people selector. The Soma orders scrollport stays inside its exi
 Stone controls keep V2 meanings, with soapstone for native selectors. Portrait and plate
 triggers, inline journal entries and illustrated inventory rows keep their original artwork.
 
-Integrated owner acceptance and both CI runs are required before merge. Persistent docks,
-the satchel strip, station scenery, journey transitions and the vigil remain for V5–V6.
+### V7 production migration matrix
+
+| Treatment | Production consumers | Boundaries |
+| --- | --- | --- |
+| Bound manuscript | Diary, RecordTabs, GoalsPanel, PeoplePanel, CollectionPanel, FieldKit, Profile, Specimen | Record tabs retain notebook marks. Small entries and illustrated plates omit rings. |
+| Framed narrative | ConversationWindow callers, Negotiation, EventCard, ActivityModal, App arrival page, Ending, SomaVigilPanel including all Three Pressings | Paper surrounds the words. The ritual keeps its dedicated modal, botanical plate and stages. |
+| Framed narrative, full screen | FrontDoor, Opening, Journey, Soma expedition transfer | The fixed canvas takes the fibre and inset edge. Paintings, prologue lettering and travel timing stay intact. |
+| Practical ledger | SheetPanel, railway Journey and station information, ExpeditionRoster, expedition and Soma preparation, live orders, camp, SatchelPanel, WorkshopPanel | The roster keeps its height cap and scrollport. Names and statuses align at the top with tighter row gaps. |
+| Compact furniture | Controls and map menu, Overworld, SatchelStrip, DiscoveryNotice, Here, PlacePanel, ExamineWindow, Fallback | The location and sky dial share the dock header. The grab handle, portrait triggers and inline marks keep their own hit areas. |
+| Compact furniture | ActionDock and TileActions, ArcheryControls, expedition and Soma rails, RailDock, station and coach headers and markers | Shallow bevels retain the existing control boxes. Railway scenery, canvas, movement and aim stay separate. The travel montage only changes its skip button. |
+
+The production entry imports furniture paint. The ornament proof entry remains separate.
+V5 uses basalt for ceasefire and soapstone for selectors. Explicit cancellations keep carnelian.
+Live settlement arrival text stays inside the compact place panel.
+
+**Evidence and closure.** #321 retained roster and camp captures. Its reports lacked Diary,
+Records, Bestiary, Profile and crafting Workshop captures. Check available final CI images and
+review uncovered screens in game. Close Phase II only after exact-head push and PR checks,
+integrated owner acceptance, owner merge, main CI, Pages deployment and a deployed theme check.

@@ -1,3 +1,4 @@
+import { NarrativeCorners } from './NarrativePaper';
 import { useEffect, useState } from 'react';
 import { advanceSomaVigil, beginSomaVigil, mayBeginSomaVigil, recoverSomaVigil } from '../content/somaVigil';
 import { SOMA_ATELIER, somaVigilHours } from '../content/somaVigilState';
@@ -101,25 +102,26 @@ export function useSomaVigil(scope: SomaScope, dialogue: SomaVigilDialogue | und
     shareNotes: canBegin ? shareNotes : undefined,
     panel: open && (
       <Modal open label="The Three Pressings" onClose={active ? undefined : close} veilClassName="diary-veil activity-veil">
-        <section className="diary expedition-prep soma-preparation">
+        <section className="diary expedition-prep soma-preparation folio folio-framed transition-paper notebook-settings" data-paper="fibre">
+          <NarrativeCorners />
           <h2>The Three Pressings</h2>
           <Artwork sources={[plateFor('soma')]} className="soma-botanical-plate" alt="Botanical study of Soma" />
           {vigil?.stage === 'recovery' ? <>
             <p role="status">Vigil recovery</p>
             <p>The saved pressing could not be restored. Ila can resume the vigil from {vigil.resume} using the specimen already committed. The journey clock will stay where it is.</p>
-            <button className="offer" onClick={recover}>Resume the vigil</button>
+            <button className="offer folio-stone" data-stone="lapis" onClick={recover}>Resume the vigil</button>
           </> : vigil ? <>
             <p role="status">{vigil.stage === 'dawn' ? 'Dawn' : vigil.stage === 'noon' ? 'Noon' : 'Dusk'}</p>
             <p>{dialogue?.[vigil.stage]}</p>
-            {vigil.stage === 'dawn' && <button className="offer" onClick={() => advance('noon')}>Keep watch until noon</button>}
-            {vigil.stage === 'noon' && <button className="offer" onClick={() => advance('dusk')}>Keep watch until dusk</button>}
-            {vigil.stage === 'dusk' && <button className="offer" onClick={close}>Return to the Atelier</button>}
+            {vigil.stage === 'dawn' && <button className="offer folio-stone" data-stone="lapis" onClick={() => advance('noon')}>Keep watch until noon</button>}
+            {vigil.stage === 'noon' && <button className="offer folio-stone" data-stone="lapis" onClick={() => advance('dusk')}>Keep watch until dusk</button>}
+            {vigil.stage === 'dusk' && <button className="offer folio-stone" data-stone="slate" onClick={close}>Return to the Atelier</button>}
           </> : schedule && <>
             <p>{dialogue?.introduction}</p>
             <p>{dialogue?.keeping}</p>
             <p>Next dawn is at 6:00 a.m. Beginning commits the one specimen and includes {dawnWait(Math.ceil((schedule.dawn - schedule.travelled) * 1440 / DAY_MS))}. The vigil ends at 6:00 p.m. after another 12 in-game hours. You can reload to resume at the last pressing.</p>
-            <button className="offer" onClick={begin}>Begin at dawn</button>
-            <button className="offer" onClick={close}>Come back later</button>
+            <button className="offer folio-stone" data-stone="lapis" onClick={begin}>Begin at dawn</button>
+            <button className="offer folio-stone" data-stone="slate" onClick={close}>Come back later</button>
           </>}
         </section>
       </Modal>

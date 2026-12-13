@@ -68,7 +68,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
 
   return (
     <Modal open label="The road" onClose={onDone} initialFocus={next}>
-      <section className="opening journey" data-card={card}>
+      <section className="opening journey folio folio-framed transition-paper notebook-settings" data-card={card}>
         {card === 'depart' && (
           <>
             <p className="journey-where">
@@ -122,10 +122,10 @@ export function JourneyCardControls({ at, count, onSkip, onNext, nextLabel, next
   nextLabel: string; nextRef?: React.Ref<HTMLButtonElement>;
 }) {
   return <footer className="opening-foot">
-    <button type="button" className="opening-skip" onClick={onSkip}>Skip</button>
+    <button type="button" className="opening-skip folio-stone" data-stone="slate" onClick={onSkip}>Skip</button>
     <span className="opening-count" aria-hidden="true">
       {count > 1 && Array.from({ length: count }, (_, index) => <i key={index} data-on={index <= at} />)}
     </span>
-    <button type="button" ref={nextRef} className="opening-next" onClick={onNext}>{nextLabel}</button>
+    <button type="button" ref={nextRef} className="opening-next folio-stone" data-stone="lapis" onClick={onNext}>{nextLabel}</button>
   </footer>;
 }

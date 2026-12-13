@@ -34,7 +34,7 @@ function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
   const outbound = soma.trip?.phase === 'outbound';
   const cards = outbound ? soma.text?.outbound : soma.text?.inbound;
   return <Modal open label="Soma expedition journey" onClose={soma.loading ? () => {} : soma.cancelLeg}>
-    <section className="opening journey" data-card={['depart', 'road', 'arrive'][card]}>
+    <section className="opening journey folio folio-framed transition-paper notebook-settings" data-card={['depart', 'road', 'arrive'][card]}>
       <h2>{soma.leg?.from.name} to {soma.leg?.to.name}</h2>
       <p>{!outbound && card === 2 && soma.returningWithSpecimen ? 'The Rail-Head comes into view. The field notes and specimen are ready for Ila.'
         : cards?.[card] ?? 'The party prepares to cross between Aravali and Mount Meru.'}</p>
@@ -43,7 +43,7 @@ function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
         <JourneyCardControls at={card} count={3} onSkip={soma.travel}
           onNext={card === 2 || soma.error ? soma.travel : () => setCard(card + 1)}
           nextLabel={soma.error ? 'Retry arrival' : card === 2 ? 'Arrive' : 'Continue'} />}
-      {!soma.loading && <button type="button" className="offer" onClick={soma.cancelLeg}>Go back</button>}
+      {!soma.loading && <button type="button" className="offer folio-stone" data-stone="slate" onClick={soma.cancelLeg}>Go back</button>}
     </section>
   </Modal>;
 }

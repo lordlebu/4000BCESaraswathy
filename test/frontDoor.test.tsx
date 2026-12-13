@@ -31,6 +31,8 @@ describe('the front door', () => {
     expect(left.textContent).toContain('Carry basket: 2 more any fibre.');
     // Above the button, so it is read before it is pressed.
     const go = screen.getByRole('button', { name: 'Go on walking' });
+    expect(go.closest('.front-door.folio-framed')).toBeTruthy();
+    expect(go.dataset.stone).toBe('lapis');
     expect(left.compareDocumentPosition(go) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

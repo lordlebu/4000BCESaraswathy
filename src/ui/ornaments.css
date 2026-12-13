@@ -109,7 +109,7 @@
 }
 /* Foreground pairs are explicit. Paint the bevel behind the label and leave focus outside. */
 :is(.folio-stone, :where(.narrative-paper) .dialogue-on),
-.folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools) .folio-stone {
+.folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools, .transition-paper) .folio-stone {
   min-width: 44px;
   min-height: 44px;
   color: var(--letter);

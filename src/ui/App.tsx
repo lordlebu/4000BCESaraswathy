@@ -1,5 +1,5 @@
 import { ConversationWindow } from './ConversationWindow';
-import { NarrativePaper } from './NarrativePaper';
+import { NarrativeCorners, NarrativePaper } from './NarrativePaper';
 import { somaVigilResume } from '../content/somaVigilState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
@@ -2063,7 +2063,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           floating over it: both draw a full-screen veil, so anything positioned above the page
           sits underneath them. */}
       {surface === 'progress' && <Suspense fallback={<Modal open label="Field diary" onClose={() => dispatch({ type: 'close' })}>
-        <p role="status">Opening diary…</p><button type="button" onClick={() => dispatch({ type: 'close' })}>Close</button>
+        <p role="status">Opening diary…</p><button type="button" className="folio-stone" data-stone="slate" onClick={() => dispatch({ type: 'close' })}>Close</button>
       </Modal>}>
       <Progress
         readingSize={readingSize}
@@ -2345,15 +2345,16 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         veilClassName="arrival-veil"
       >
         {arrivalPage && (
-          <section className="arrival" aria-live="polite">
+          <section className="arrival folio folio-framed transition-paper notebook-settings" data-paper="fibre" aria-live="polite">
+            <NarrativeCorners />
             <h2>{arrivalPage.title}</h2>
             <p>{arrivalPage.body}</p>
             <p className="arrival-closing">{arrivalPage.closing}</p>
             <div className="arrival-actions">
-              <button type="button" onClick={exportImage}>
+              <button type="button" className="folio-stone" data-stone="lapis" onClick={exportImage}>
                 Keep this page
               </button>
-              <button type="button" className="ghost" onClick={() => setArrivalPage(null)}>
+              <button type="button" className="ghost folio-stone" data-stone="slate" onClick={() => setArrivalPage(null)}>
                 Close the journal
               </button>
             </div>

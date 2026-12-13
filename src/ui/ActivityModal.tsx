@@ -31,6 +31,7 @@
 // `content/activity.ts`. This owns the pixels and nothing else, which is what lets the whole layer
 // be unit-tested without a browser.
 
+import { NarrativePaper } from './NarrativePaper';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Grade, type Preparation, attemptLine, gradeOf, settle } from '../content/activity';
 import { GESTURE_VERB, gestureLine, type Gesture } from '../content/gestures';
@@ -262,7 +263,7 @@ export function ActivityModal({
           </div>
         )} />
 
-        <div className="activity-body">
+        <NarrativePaper>
           <h2 className="activity-title">{GESTURE_VERB[gesture]}</h2>
           <p className="activity-prose">
             {/* Only a stalk or a cast is about the animal; everything else is about the material.
@@ -334,20 +335,21 @@ export function ActivityModal({
             */}
           <div className="activity-choices">
             {!done && (
-              <button type="button" className="activity-choice primary" onClick={commit}>
+              <button type="button" className="activity-choice primary folio-stone" data-stone="lapis" onClick={commit}>
                 {GESTURE_VERB[gesture]}
                 <kbd className="activity-key" aria-hidden="true">
                   ↵
                 </kbd>
               </button>
             )}
-            <button type="button" ref={closeRef} className="activity-choice" onClick={onClose}>
+            <button type="button" ref={closeRef} className="activity-choice folio-stone"
+              data-stone={done || gesture === 'rest' ? 'lapis' : 'carnelian'} onClick={onClose}>
               {done
                 ? WAY_OUT_DONE[gesture] ?? 'Put it in the satchel'
                 : WAY_OUT[gesture] ?? 'Leave it'}
             </button>
           </div>
-        </div>
+        </NarrativePaper>
       </section>
     </Modal>
   );

@@ -159,7 +159,7 @@ export function EventCardBody({
                   </button>
                 ))}
                 {(followUps || branch.length > 1) && (
-                  <button type="button" className={choiceClass} data-stone={framed ? "slate" : undefined} onClick={() => setBranch([])}>
+                  <button type="button" className={choiceClass} data-stone="slate" onClick={() => setBranch([])}>
                     Back to topics
                   </button>
                 )}

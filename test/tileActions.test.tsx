@@ -14,6 +14,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ActionDock } from '../src/ui/ActionDock';
 import { TileActions, type TileAction } from '../src/ui/TileActions';
 
 afterEach(cleanup);
@@ -28,6 +29,17 @@ const take = (over: Partial<TileAction> = {}): TileAction => ({
 });
 
 describe('what can be done here', () => {
+  it('keeps a compact cancellation on its existing action rail', () => {
+    const onDo = vi.fn();
+    render(<ActionDock label="Camp" height="peek" occupant="expedition"
+      actions={[take({ label: 'Cancel activity', stone: 'carnelian', onDo })]} />);
+    const button = screen.getByRole('button', { name: /Cancel activity/ });
+    expect(button.closest('.dock.folio-compact .tile-actions-rail .tile-action')).toBeTruthy();
+    expect(button.dataset.stone).toBe('carnelian');
+    fireEvent.click(button);
+    expect(onDo).toHaveBeenCalledOnce();
+  });
+
   it('offers what is under foot, and calls back when it is taken', () => {
     const onDo = vi.fn();
     render(<TileActions actions={[take({ detail: 'Reed fibre, mud crab.', onDo })]} />);

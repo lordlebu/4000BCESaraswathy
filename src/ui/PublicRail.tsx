@@ -178,7 +178,7 @@ export default function PublicRail({ seed }: { seed: string }) {
 
   if (montage && !montage.inside) return <main className="rail-play"><section className="diary rail-station rail-full">
     <h1>{montage.sleep ? 'Sleeping until the next station' : 'On the railway'}</h1><div className={montage.sleep ? 'rail-montage rail-sleep' : 'rail-montage'}><RailExterior frameAt={frame} /></div>
-    <button autoFocus className="offer" onClick={revealArrival}>Skip travel scene</button>
+    <button autoFocus className="offer folio-stone" data-stone="slate" onClick={revealArrival}>Skip travel scene</button>
   </section></main>;
 
   const scheduleTime = (offset: number) => {
