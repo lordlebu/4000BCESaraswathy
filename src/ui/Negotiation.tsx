@@ -167,7 +167,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
                   );
                 })}
                 {/* Leaving is always an answer too, and loses nothing: what was eased stays eased. */}
-                <button type="button" className="activity-choice folio-stone" data-stone="carnelian" onClick={onClose}>
+                <button type="button" className="activity-choice ghost folio-stone" data-stone="carnelian" onClick={onClose}>
                   Leave it for now
                 </button>
               </>

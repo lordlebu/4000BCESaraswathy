@@ -226,13 +226,14 @@ button:disabled {
   cursor: default;
 }
 
-button.ghost {
+/* A stone cancellation keeps its ghost class for answer selection. */
+button.ghost:where(:not(.folio-stone)) {
   background: transparent;
   color: var(--accent);
   border-color: rgba(164, 92, 64, 0.5);
 }
 
-button.ghost:hover:not(:disabled) {
+button.ghost:where(:not(.folio-stone)):hover:not(:disabled) {
   background: rgba(164, 92, 64, 0.1);
   filter: none;
 }
