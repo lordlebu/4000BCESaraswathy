@@ -1,4 +1,5 @@
 import { ConversationWindow } from './ConversationWindow';
+import { NarrativePaper } from './NarrativePaper';
 import { somaVigilResume } from '../content/somaVigilState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
@@ -2245,7 +2246,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {/* One surface, two layers: the notes are the floor, a place sits over them, and canon
           is a section inside the notes rather than a panel of its own. */}
       {talkingTo && <ConversationWindow label="Conversation" onClose={() => dispatch({ type: 'stop-talking' })}>
-        <section className="activity-card"><div className="activity-body">
+        <section className="activity-card"><NarrativePaper>
           <Suspense fallback={<p role="status">Opening conversation…</p>}>
             <Conversation key={talkingTo} npcId={talkingTo} flags={journeyFlags.current}
               progress={progress} satchel={satchel} traits={travellerTraits} onListen={listen}
@@ -2255,7 +2256,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
                 soma.shareNotes?.();
               } : undefined} />
           </Suspense>
-        </div></section>
+        </NarrativePaper></section>
       </ConversationWindow>}
 
       <Here

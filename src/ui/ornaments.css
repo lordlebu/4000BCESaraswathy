@@ -84,7 +84,7 @@
 .ornament-studded { fill: var(--folio-stud, #913f2d); }
 
 /* Foreground pairs are explicit. Paint the bevel behind the label and leave focus outside. */
-.folio-stone {
+:is(.folio-stone, :where(.narrative-paper) .dialogue-on) {
   --stone: #bea77a;
   --letter: var(--ink);
   min-width: 44px;
@@ -102,16 +102,16 @@
 .folio-stone[data-stone="slate"] { --stone: #495661; --letter: var(--paper); }
 .folio-stone[data-stone="basalt"] { --stone: #39363f; --letter: var(--paper); }
 .folio-stone[data-stone="carnelian"] { --stone: #913f2d; --letter: var(--paper); }
-.folio-stone[data-stone="lapis"] { --stone: #2a3568; --letter: var(--paper); }
-.folio-stone:is(:hover, [data-state="hover"]):enabled {
+.folio-stone[data-stone="lapis"], .narrative-paper .dialogue-on { --stone: #2a3568; --letter: var(--paper); }
+:is(.folio-stone, :where(.narrative-paper) .dialogue-on):is(:hover, [data-state="hover"]):enabled {
   filter: none;
   background-image: linear-gradient(115deg, #ffffff20, transparent 60%);
 }
-.folio-stone:is(:focus-visible, [data-state="focus"]) {
+:is(.folio-stone, :where(.narrative-paper) .dialogue-on):is(:focus-visible, [data-state="focus"]) {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
-.folio-stone:is(:active, [data-state="pressed"]):enabled {
+:is(.folio-stone, :where(.narrative-paper) .dialogue-on):is(:active, [data-state="pressed"]):enabled {
   box-shadow: inset var(--folio-bevel) var(--folio-bevel) #28182950;
 }
 .folio .folio-stone:disabled {

@@ -1,0 +1,51 @@
+/* Use the existing activity card and scroll region, with one frame around the paper below the art. */
+.activity-body.narrative-paper {
+  --paper-border: 2px;
+  --lift: 0 0 transparent;
+  font: var(--notebook-size)/1.5 var(--notebook-prose);
+}
+.narrative-paper :is(button, select) {
+  min-height: 44px;
+  font: var(--notebook-control-size)/1.3 var(--notebook-ui);
+}
+.narrative-paper .dialogue-on { opacity: 1; }
+.narrative-paper .profile-open {
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+/* Legacy choice hover rules use the background shorthand. Keep the stone face under the bevel. */
+.narrative-paper .folio-stone:enabled:hover { background-color: var(--stone); }
+.narrative-paper .activity-choice[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  background-color: var(--stone);
+}
+.narrative-paper :is(.dialogue-on, .folio-stone):focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--letter);
+}
+.narrative-paper .activity-choice.tried {
+  opacity: 1;
+  border-style: dashed;
+}
+.narrative-corners {
+  position: absolute;
+  inset: 4px 4px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.narrative-corners .ornament { --mark-size: clamp(10px, 3vw, 14px); }
+.narrative-corners .ornament:last-child { transform: scaleX(-1); }
+.narrative-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: .9rem;
+  margin-top: -.9rem;
+  pointer-events: none;
+}
+.narrative-divider .ornament-seal { --mark-size: 12px; }
+.narrative-divider .ornament-divider { --mark-size: 48px; }

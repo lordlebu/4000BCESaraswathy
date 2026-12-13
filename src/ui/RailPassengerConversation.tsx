@@ -19,7 +19,7 @@ export function RailPassengerConversation({ passenger, destination, day, onClose
     .map(topic => ({ ...topic, label: topic.id === 'news' ? 'Ask about their destination'
       : topic.id === 'work' ? 'Ask about travelling light' : topic.label }));
   return <ConversationWindow label={title} onClose={onClose}>
-    <EventCardBody
+    <EventCardBody framed
       event={{
         id: 'rail-passenger-talk', subjectId: passenger.id, title, occasion: 'road', prose: '',
         conditions: { shelter: [], fieldMaps: [], fromDay: 0, requires: [], pois: [], camps: [] },
@@ -28,7 +28,7 @@ export function RailPassengerConversation({ passenger, destination, day, onClose
       }}
       holds={[]} onChoose={onClose} onClose={onClose}
       alternatives={<div className="activity-choices">{children}
-        <button type="button" className="activity-choice" onClick={onClose}>Back</button>
+        <button type="button" className="activity-choice folio-stone" data-stone="slate" onClick={onClose}>Back</button>
       </div>}
     />
   </ConversationWindow>;

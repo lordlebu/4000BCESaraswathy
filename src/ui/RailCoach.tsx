@@ -222,7 +222,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       destination={stationNames[neighbour.destination]!} day={Math.floor(getFrame().minute / 1440)} onClose={() => setTalkingTo(undefined)}>
       {neighbour.role === 'vendor' && trade && satchel && run.vendorSales !== null && railVendorOffers.map(offer => {
         const sold = run.vendorSales?.[offer.id] ?? 0;
-        return <button key={offer.id} className="activity-choice"
+        return <button key={offer.id} className="activity-choice folio-stone" data-stone="lapis"
           disabled={sold >= offer.limit || count(satchel, offer.payment.id) < offer.payment.quantity}
           onClick={() => {
             if (trade(offer.id, sold)) {

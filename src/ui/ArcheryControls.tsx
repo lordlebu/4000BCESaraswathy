@@ -1,4 +1,5 @@
 import { ConversationWindow } from './ConversationWindow';
+import { NarrativePaper } from './NarrativePaper';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { EventBus } from '../game/EventBus';
 import type { ActorId, GroundPoint, RangeCommand, RangeView } from '../world/archery';
@@ -272,14 +273,14 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
       </ActionDock>
         {talking && instructor && (
           <ConversationWindow label={instructor.name} onClose={() => setTalking(false)}>
-          <section className="activity-card"><div className="activity-body archery-training person-speaking" role="region" aria-label="Training conversation">
+          <section className="activity-card"><NarrativePaper className="archery-training person-speaking" role="region" aria-label="Training conversation">
             {instructor.portraitId && (
               <Artwork sources={bindingCandidates(strangerFaceBinding(instructor.portraitId))} width={56} height={56} alt="" />
             )}
             <div className="person-words">
               <div className="archery-actions">
                 <strong>{instructor.name}</strong>
-                <button type="button" onClick={() => setTalking(false)}>Close training</button>
+                <button type="button" className="folio-stone" data-stone="slate" onClick={() => setTalking(false)}>Close training</button>
               </div>
               <select aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
                 <option value="" disabled>Choose a drill</option>
@@ -287,7 +288,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
               </select>
               {drill !== null && <Dialogue beats={drills[drill]!.beats} onDone={() => setDrill(null)} />}
             </div>
-          </div></section>
+          </NarrativePaper></section>
           </ConversationWindow>
         )}
       {showParty && offersParty && view && (

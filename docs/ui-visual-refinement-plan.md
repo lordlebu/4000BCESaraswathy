@@ -96,22 +96,25 @@ The bronze ring and carnelian stud assignments remain open for review.
 
 ## Owner selection checklist
 
-Record the chosen IDs or omit a family. Compare at actual size before inspecting the enlargement.
+The owner accepted the V0/V1 artwork, papers, SVG marks and seven stone finishes on
+[PR #319](https://github.com/lordlebu/4000BCESaraswathy/pull/319) at
+`cdb36cd318318a27f063d535fa53a32dfda10eb2`, including the four compositions and the
+adjusted comparison. Main received the approved toolkit at `df844ab9`.
 
-- [ ] Seal — bull, elephant, rhino
-- [ ] Paper for each composition — current diary, fine-fibre, layered or ruled
-- [ ] Page count, layer depth, border thickness and texture intensity
-- [ ] Corner — steps, lozenge, cross or engraved
-- [ ] Ornament scale and ink stroke
-- [ ] Bronze ring — plain or etched, binding size and bronze finish
-- [ ] Divider — diamond, studded, double
+- [x] Seal — bull, elephant, rhino
+- [x] Paper for each composition — current diary, fine-fibre, layered or ruled
+- [x] Page count, layer depth, border thickness and texture intensity
+- [x] Corner — steps, lozenge, cross or engraved
+- [x] Ornament scale and ink stroke
+- [x] Bronze ring — plain or etched, binding size and bronze finish
+- [x] Divider — diamond, studded, double
 - [x] Preserve button finishes — sandstone, soapstone, steatite, slate, basalt, carnelian, lapis
-- [ ] Approve the four compositions or record adjustments to relief, line weight and texture
-- [ ] Confirm visual acceptance on the reviewed PR head before merging
+- [x] Approve the four compositions or record adjustments to relief, line weight and texture
+- [x] Confirm visual acceptance on the reviewed PR head before merging
 
 ## Integration gates and sequence
 
-Keep V1 isolated. Run TypeScript, the stylesheet guard and ornament, notebook and Records tests.
+The proof workshop stays isolated. Run TypeScript, the stylesheet guard and directly affected unit tests.
 Use existing push and PR CI for integration, browser coverage, production build and bundle budgets.
 A green game run cannot establish how the separate proof page looks. Review it independently.
 
@@ -123,9 +126,23 @@ Preserve gameplay, preferences, saves and artwork. Require owner acceptance befo
 
 | Batch | Review surfaces |
 | --- | --- |
-| V2 | Consolidated NPC conversation and narrative cards |
+| V2 | Implemented in the V2 PR. Owner acceptance pending. |
 | V3 | Diary, bestiary, records, goals and profiles |
 | V4 | Railway, party orders, camp, Soma, satchel and workshop |
 | V5 | Navigation, action docks, location labels and archery |
 | V6 | Opening, arrival, travel, ritual and ending screens |
 | V7 | Cross-screen visual acceptance and closure |
+
+### V2 migration
+
+Named residents, wandering NPCs, quest conversations, railway passengers and vendors, archery
+instructors, expedition roster contacts, settlement negotiation and modal event cards use the
+same fine-fibre narrative frame. Existing art stays in its original slot. The paper uses a 2px
+inset edge and engraved corners. Modal events add the approved bull seal and diamond divider.
+
+Lapis marks commitment and dialogue continuation. Sandstone marks peer choices and questions,
+steatite marks the selected topic, slate marks back navigation and carnelian marks explicit
+cancellation. The remaining finishes stay available for later batches.
+
+Dock examinations retain their compact layout and shared event body. Camp orders, expedition
+preparation, written permissions and the Three Pressings retain their dedicated interfaces.

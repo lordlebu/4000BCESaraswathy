@@ -149,7 +149,7 @@ function Person({
         <div className="person-words">
           <header className="conversation-head">
             <div><h2>{person.name}</h2><p className="muted">{person.role}</p></div>
-            <button type="button" className="diary-close" onClick={onClose}>Back</button>
+            <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>Back</button>
           </header>
           {talking ? (
             <Dialogue
@@ -168,7 +168,7 @@ function Person({
               the pause -- so the offer belongs here, between the question and the reply, rather
               than as a transaction the panel completes on his behalf. */}
           {offer && !given && (
-            <button type="button" className="offer" onClick={() => setGiven(offer)}>
+            <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => setGiven(offer)}>
               {handOver(person.name, offer.line.costs!)}
             </button>
           )}
@@ -274,11 +274,11 @@ export function Conversation({
       <Person person={person} progress={progress} satchel={satchel} onListen={onListen} onClose={onClose} flags={flags} />
 
       {person.id === 'npc_ila' && shareSomaNotes &&
-        <button type="button" className="offer" onClick={shareSomaNotes}>Share the field notes</button>}
+        <button type="button" className="offer folio-stone" data-stone="lapis" onClick={shareSomaNotes}>Share the field notes</button>}
       {soma && !somaInvitation.accepted && <section className="conversation-ask" aria-label="Soma expedition invitation">
         <p>{soma.invitation}</p>
-        <button type="button" className="offer" onClick={somaInvitation.accept}>Accept the expedition</button>
-        <button type="button" className="offer" onClick={onClose}>Defer the invitation</button>
+        <button type="button" className="offer folio-stone" data-stone="lapis" onClick={somaInvitation.accept}>Accept the expedition</button>
+        <button type="button" className="offer folio-stone" data-stone="carnelian" onClick={onClose}>Defer the invitation</button>
       </section>}
 
       {questions.map((ask) => (
@@ -293,7 +293,7 @@ export function Conversation({
           ) : (
             <button
               type="button"
-              className="offer"
+              className="offer folio-stone"
               onClick={() => {
                 const answer = ask.onAsk();
                 if (answer) setReplies({ npcId, said: { ...said, [ask.label]: answer } });

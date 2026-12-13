@@ -30,13 +30,13 @@ it('shows every external symbol at two scales, outside the focus and accessibili
   expect(container.querySelectorAll('section button:disabled')).toHaveLength(7);
 });
 
-it('keeps review paint opt-in and preserves target sizes', () => {
-  expect(entry + app).not.toMatch(/from ["'][^"']*ornament|import ["'][^"']*ornament/i);
+it('keeps ornament paint opt-in and preserves target sizes', () => {
+  expect(entry + app).not.toMatch(/ornamentProofs/i);
   const css = readFileSync('src/ui/ornaments.css', 'utf8');
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter(s => s.trim());
-  for (const rule of rules) expect(rule.trim()).toMatch(/^\.(folio|ornament)\b/);
+  for (const rule of rules) expect(rule.trim()).toMatch(/^(?:\.(folio|ornament)\b|:is\(\.folio-stone, :where\(\.narrative-paper\) \.dialogue-on\))/);
   expect(css).toMatch(/\.ornament\s*\{[^}]*pointer-events: none/);
-  expect(css).toMatch(/\.folio-stone\s*\{[^}]*min-width: 44px;[^}]*min-height: 44px/);
+  expect(css).toMatch(/\.folio-stone[^{}]*\{[^}]*min-width: 44px;[^}]*min-height: 44px/);
 });
 
 it('applies the selected sheet to all scenes and resets papers independently of adjustments', () => {

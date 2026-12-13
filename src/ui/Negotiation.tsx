@@ -26,6 +26,7 @@ import { bindingCandidates } from './visualBinding';
 import { negotiationBinding } from './journeyArt';
 import { Artwork } from './Artwork';
 import { ConversationWindow } from './ConversationWindow';
+import { NarrativePaper } from './NarrativePaper';
 import { PersonPortrait } from './PersonPortrait';
 import { ProfileButton } from './Profile';
 
@@ -109,7 +110,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
     <ConversationWindow label={`${ground.name}: talking it through`} onClose={onClose}>
       <section className="activity-card negotiation">
         <Artwork sources={pictures} className="activity-scene" aria-hidden="true" />
-        <div className="activity-body">
+        <NarrativePaper>
           <div className="event-heading">
             {holder && (
               <ProfileButton who={{ kind: 'named', npc: holder }} name={holder.name}>
@@ -144,7 +145,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
 
           <div className="activity-choices">
             {done ? (
-              <button type="button" className="activity-choice primary" onClick={onClose}>
+              <button type="button" className="activity-choice primary folio-stone" data-stone="lapis" onClick={onClose}>
                 Go and build
               </button>
             ) : (
@@ -157,7 +158,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
                     <button
                       key={keyOf(option)}
                       type="button"
-                      className={spent ? 'activity-choice tried' : 'activity-choice'}
+                      className={spent ? 'activity-choice folio-stone tried' : 'activity-choice folio-stone'}
                       onClick={() => answer(option)}
                     >
                       {option.label}
@@ -166,13 +167,13 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
                   );
                 })}
                 {/* Leaving is always an answer too, and loses nothing: what was eased stays eased. */}
-                <button type="button" className="activity-choice ghost" onClick={onClose}>
+                <button type="button" className="activity-choice folio-stone" data-stone="carnelian" onClick={onClose}>
                   Leave it for now
                 </button>
               </>
             )}
           </div>
-        </div>
+        </NarrativePaper>
       </section>
     </ConversationWindow>
   );
