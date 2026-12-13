@@ -18,6 +18,7 @@ export type SomaView = {
   campStatus?: string;
   shareNotes?: () => void;
   vigilOpen?: boolean;
+  encounterBlocked?: boolean;
   recover?: () => void;
   invitation?: { accepted: boolean; accept: () => void };
 };
@@ -106,6 +107,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       compactRail: exploring,
       campStatus: exploring ? campStatus : undefined,
       vigilOpen: vigil.open,
+      encounterBlocked: Boolean(vigil.open || soma.open || soma.leg || showOrders || fieldSheet || foot?.recovery),
       shareNotes: canShareNotes ? () => shareNotes.current?.() : undefined,
       recover: atOrigin && phase === 'recovery' ? () => live.current.recover() : undefined,
       invitation: text && map === origin.map && (atOrigin || poi === 'poi_quiet_atelier')
@@ -113,7 +115,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     });
     return () => report({});
   }, [accepted, text, phase, report, map, poi, atOrigin, atCamp, exploring, habitat, canOrder,
-    showOrders, camp, campStatus, canUseCamp, clearSite, regrouped, canShareNotes, vigil.open]);
+    showOrders, camp, campStatus, canUseCamp, clearSite, regrouped, canShareNotes, vigil.open, soma.open, Boolean(soma.leg), fieldSheet, foot?.recovery]);
   useEffect(() => {
     const update = (view: SomaFootView) => {
       const current = record.current;

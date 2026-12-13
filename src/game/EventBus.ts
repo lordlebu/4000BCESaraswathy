@@ -44,8 +44,8 @@ export interface GameToUi {
   'archery-visibility': { open: boolean; failed?: boolean };
   'archery-status': RangeView;
   'archery-point-picked': undefined;
-  'caravan-witnessed': { id: string; moment: 'arrival' | 'departure' };
-  'beedu-sighted': {flightId:string};
+  'caravan-witnessed': { world: World; id: string; moment: 'arrival' | 'departure' };
+  'beedu-sighted': { world: World; flightId: string };
   'beedu-nearby': {near:boolean; safe?:boolean};
   /** The scene's actual movement capabilities, for route-aware guidance. */
   'navigation-changed': { boat: boolean; afloat: boolean };
@@ -55,7 +55,8 @@ export interface GameToUi {
    * React needs it to ask whether a homestead's ground has dry land near enough to build on.
    */
   'world-load-failed': undefined;
-  'world-ready': { world: World; places?: { poiId: string; at: Point }[]; railStation?: { id: string; at: Point } };
+  'ride-active': boolean;
+  'world-ready': { seed: string; fieldMapId: string; world: World; places?: { poiId: string; at: Point }[]; railStation?: { id: string; at: Point } };
   /**
    * Who the scene is actually drawing.
    *
@@ -67,6 +68,7 @@ export interface GameToUi {
   'character-changed': { characterId: string };
   /** The player finished a step onto this tile. */
   'tile-entered': {
+    world: World;
     fieldMapId: string;
     walked: boolean;
     at: Point;
@@ -119,7 +121,7 @@ export interface GameToUi {
     travelled: number;
   };
   /** Fog state changed and should be persisted. */
-  'journey-changed': { discovered: string[] };
+  'journey-changed': { world: World; discovered: string[] };
   /** The player reached the landmark. Fires once per journey — this is the end of the session. */
   'landmark-reached': { title: string; body: string; closing: string };
 
@@ -176,6 +178,7 @@ export interface GameToUi {
    * would say about where they are headed.
    */
   'travellers-changed': {
+    world: World;
     travellers: { id: string; npcId: string | null; state: TravellerState }[];
   };
 
@@ -186,6 +189,7 @@ export interface GameToUi {
    * turns this into a row on the action rail, "Talk to Kunch", and needs to know who, not where.
    */
   'travellers-nearby': {
+    world: World;
     travellers: {
       id: string;
       npcId: string | null;
@@ -211,7 +215,7 @@ export interface GameToUi {
    * Once per meeting, from `WandererView.reportBeside`. `vehicle` is set for a craft on its patrol --
    * the Sinauli wagon -- and null for an animal. React decides whether anything comes of it.
    */
-  'wanderer-alongside': { id: string; vehicle: string | null; at: Point };
+  'wanderer-alongside': { world: World; id: string; vehicle: string | null; at: Point };
 
   /**
    * The traveller reached an authored place for the first time this journey.
@@ -220,10 +224,10 @@ export interface GameToUi {
    * on leaving as well as arriving, and re-fires when you walk back — so overloading it with
    * "and this is the first time" would make one message mean two things.
    */
-  'poi-reached': { poiId: string; fieldMapId: string };
+  'poi-reached': { world: World; poiId: string; fieldMapId: string };
 
   /** Entering a previously visited valley place, without replaying its camera beat. */
-  'poi-returned': { poiId: string; fieldMapId: string };
+  'poi-returned': { world: World; poiId: string; fieldMapId: string };
 
   /**
    * Somebody who came over has reached the traveller, and is standing beside them now.
@@ -231,7 +235,7 @@ export interface GameToUi {
    * The scene says so because only the scene knows when the walk ends; React opens their
    * conversation on hearing it. See `content/visitors.ts`.
    */
-  approached: { npcId: string };
+  approached: { world: World; npcId: string };
 
   /**
    * A night passed. The clock has moved to first light.
@@ -241,6 +245,7 @@ export interface GameToUi {
    * the sleep, which is what keeps a roof worth walking to.
    */
   'night-passed': {
+    world: World;
     at: Point;
     hostedBy?: Encampment;
     campResidents?: string[];
@@ -265,7 +270,7 @@ export interface GameToUi {
    * somewhere but that you are *still there*, so a panel you closed can be opened again
    * without walking off the tile and back on to re-trigger it.
    */
-  'standing-on': { poiId: string | null; fieldMapId: string };
+  'standing-on': { world: World; poiId: string | null; fieldMapId: string };
 }
 
 /**
@@ -301,7 +306,10 @@ export interface UiToGame {
   /** Bed down for the night. Ignored unless standing at a camp after dark. */
   'camp': { hospitality?: string };
   /** Lay down a different field map. The overworld sends this. */
-  'travel-to': { fieldMapId: string; seed: string; ride?: number; regional?: RegionalCrossing };
+  'travel-to': { fieldMapId: string; seed: string } & (
+    { regional: RegionalCrossing } |
+    { regional?: never; from: string; ride: number; onDeparture: () => void }
+  );
   'soma-gathering': { poi: string; party: ExpeditionParty; foot?: SomaFootState; footNeedsRecovery?: true } | null;
   'soma-foot-command': SomaFootCommand;
   'soma-foot-camp': CampTrip | undefined;

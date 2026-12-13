@@ -13,6 +13,7 @@ import type { AmbientTopic } from '../content/npcDialogue';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { EventBus, type GameToUi } from '../game/EventBus';
 import { isComplete, receiveAll, type Progress, type WorldMoment } from '../journey';
+import { poi } from '../content/places';
 import { events, type Choice, type GameEvent, type Occasion } from '../content/events';
 import type { happeningNow, surroundingsAt, CampTalk, Talk, Wanted } from '../content/happenings';
 import { atCamp, campIsOpen, encampmentOn, hospitalityFlag, type Encampment } from '../content/encampments';
@@ -20,7 +21,8 @@ import { rumourAt } from '../content/rumours';
 import { APPROACHES, approachAt, approachId } from '../content/visitors';
 import { beatNow, type BeatWhen } from '../content/storylines';
 import { add as addToSatchel, remove as takeFromSatchel, type Satchel } from '../content/satchel';
-import { hasLeftArrival, type EncounterState, type PendingSighting } from '../content/encounterState';
+import { matchingTile, unexpectedEncounter } from './encounterContext';
+import { belongsToMap, enterMap, hasLeftArrival, type EncounterState, type PendingSighting } from '../content/encounterState';
 import { caravanWitnessEvent } from '../content/campHospitality';
 import { tileHash } from '../world/rng';
 import type { World } from '../world/types';
@@ -57,6 +59,7 @@ export interface Latest {
 
 export function useHappenings({
   fieldSession,
+  scene,
   latest,
   seenEvents,
   eventDays,
@@ -78,6 +81,7 @@ export function useHappenings({
   examining = false,
   blocked
 }: {
+  scene: MutableRefObject<GameToUi['world-ready'] | null>;
   fieldSession: { happeningNow: typeof happeningNow; surroundingsAt: typeof surroundingsAt } | null;
   latest: MutableRefObject<Latest>;
   seenEvents: MutableRefObject<string[]>;
@@ -125,12 +129,14 @@ export function useHappenings({
   const happens = useRef<Happens | null>(null);
   // The story check, handed out of the effect like `happens`; see `storyNow`.
   const storyRef = useRef<((when: BeatWhen, poiId: string | null, requestedArc?: string) => boolean) | null>(null);
-  const road = useRef<{ at: { x: number; y: number }; day: number; map: string } | null>(null);
+  const road = useRef<{ world: World; at: { x: number; y: number }; day: number; map: string } | null>(null);
 
   useEffect(() => {
     // The visual review links use a quiet map. Manual actions and witnessed scenes remain available.
     const ambient = new URLSearchParams(window.location.search).get('events') !== 'off';
-    const canOpen = () => !blocked.current && !latest.current.activityOpen &&
+    const inRegion = () => !!fieldRules.current && !!scene.current && scene.current.world === latest.current.world &&
+      scene.current.fieldMapId === latest.current.fieldMapId && encounters.current?.map === latest.current.fieldMapId;
+    const canOpen = () => inRegion() && !encounters.current?.road && !blocked.current && !latest.current.activityOpen &&
       !cardOpenRef.current && !pageOpenRef.current && !crossing.current;
     const openCard = (event: GameEvent, remember = true) => {
       if (remember) {
@@ -142,9 +148,12 @@ export function useHappenings({
       setHappening({ event });
     };
 
-    const enqueue = (item: PendingSighting) => {
+    const enqueue = (world: World, item: PendingSighting) => {
       const visit = encounters.current;
-      if (!visit) return;
+      if (!visit || scene.current?.world !== world || visit.map !== scene.current.fieldMapId || !belongsToMap(item, visit.map)) {
+        unexpectedEncounter('Foreign ' + item.kind, visit?.map ?? 'no visit');
+        return;
+      }
       if (visit.pending.some((p) => p.kind === item.kind && p.id === item.id &&
         (p.kind !== 'caravan' || item.kind !== 'caravan' || p.moment === item.moment))) return;
       visit.pending.push(item);
@@ -179,7 +188,11 @@ export function useHappenings({
     ): boolean => {
       const world = latest.current.world;
       const rules = fieldRules.current;
-      if (!world || !rules || pageOpenRef.current) return false;
+      if (!world || !rules || !inRegion() || pageOpenRef.current || crossing.current) return false;
+      if (extra.poiId && poi(extra.poiId)?.fieldMap !== latest.current.fieldMapId) {
+        unexpectedEncounter('Foreign event place', latest.current.fieldMapId);
+        return false;
+      }
       const p = latest.current.progress;
       // Seeded on the tile and the salt, like every other roll in this codebase: the same seed
       // must produce the same journal text, and `Math.random` here would make a seed
@@ -254,7 +267,8 @@ export function useHappenings({
      * **`night-passed` had no listener at all** before events: emitted every time somebody slept,
      * carrying where they were and what shelter they had, and read by nothing.
      */
-    const onNight = ({ at, shelter, hostedBy, hospitality, startDay, campResidents }: GameToUi['night-passed']) => {
+    const onNight = ({ world: source, at, shelter, hostedBy, hospitality, startDay, campResidents }: GameToUi['night-passed']) => {
+      if (source !== scene.current?.world) return;
       for (const resident of campResidents ?? []) eventDays.current[`ambient:${resident}:night`] = startDay ?? latest.current.day;
       if (hospitality) {
         completedHospitality.current = { visit: hospitality, day: startDay, residents: campResidents };
@@ -280,7 +294,10 @@ export function useHappenings({
      * every time you walk back onto the tile, so an arrival event would replay on every visit.
      * This one means what its name says.
      */
-    const openArrival = ({ id: poiId, at: here, returning }: Extract<PendingSighting, { kind: 'place' }>) => {
+    type Place = Extract<PendingSighting, { kind: 'place' }>;
+    let walking: { npcId: string; world: World; place: Place } | undefined;
+    const openArrival = (place: Place) => {
+      const { id: poiId, at: here, returning } = place;
       if (storyNow('arriving', poiId)) return;
       // Somebody who comes over, the first time you arrive where they are. They take the arrival:
       // a card and a person walking up at once would be two things asking for the same moment.
@@ -292,8 +309,13 @@ export function useHappenings({
       }
       const approach = approachAt(poiId, seenEvents.current);
       if (approach) {
-        EventBus.emitEvent('approach', { npcId: approach.npcId, sheet: approach.sheet });
-        return;
+        // Keep the original arrival in the save until the scene acknowledges the walk.
+        walking = { npcId: approach.npcId, world: latest.current.world!, place };
+        if (!EventBus.emitEvent('approach', { npcId: approach.npcId, sheet: approach.sheet })) {
+          walking = undefined;
+          defer(place);
+        }
+        return 'waiting';
       }
       // A place a stranger sent you to keeps the promise first, unrationed: see `rumourKept`.
       if (
@@ -311,30 +333,31 @@ export function useHappenings({
       maybeHappens('arriving', here, null, `arriving:${poiId}`, { poiId });
     };
 
-    const onTile = ({ at, day, fieldMapId, walked }: GameToUi['tile-entered']) => {
-      let visit = encounters.current;
-      if (!visit || visit.map !== fieldMapId) {
-        visit = { map: fieldMapId, arrival: at, leftArrival: false, roadDay: visit?.roadDay, pending: [] };
-        encounters.current = visit;
-        road.current = null;
+    const onTile = (message: GameToUi['tile-entered']) => {
+      const { at, day, fieldMapId, walked } = message;
+      if (!matchingTile(scene.current, message)) {
+        unexpectedEncounter('Stale tile', fieldMapId);
+        return;
       }
+      const visit = enterMap(encounters.current, fieldMapId, at);
+      if (visit !== encounters.current || road.current?.world !== message.world) road.current = null;
+      encounters.current = visit;
       if (walked && hasLeftArrival(visit.arrival, at)) visit.leftArrival = true;
       if (!ambient) return;
-      if (walked && visit.roadDay !== day && road.current?.day !== day) road.current = { at, day, map: fieldMapId };
-      const world = latest.current.world;
-      if (!world || latest.current.fieldMapId !== fieldMapId) return;
+      if (walked && visit.roadDay !== day && road.current?.day !== day) road.current = { world: message.world, at, day, map: fieldMapId };
+      const world = message.world;
       const camp = encampmentOn(world, fieldMapId, fieldPlaced.current, day);
       if (camp && campIsOpen(world, camp, day) && atCamp(camp, at) &&
           !seenEvents.current.includes(`woven:camp:${camp.id}`)) {
-        enqueue({ kind: 'camp', id: camp.id, at, day });
+        enqueue(world, { kind: 'camp', id: camp.id, at, day });
       }
     };
 
-    const onAlongside = ({ id, vehicle, at }: GameToUi['wanderer-alongside']) => {
+    const onAlongside = ({ world, id, vehicle, at }: GameToUi['wanderer-alongside']) => {
       const visit = encounters.current;
       if (!vehicle || visit?.map !== 'field_map_dwarka' || !visit.leftArrival ||
           seenEvents.current.includes(`woven:passing:${id}`)) return;
-      enqueue({ kind: 'wagon', id, vehicle, at });
+      enqueue(world, { kind: 'wagon', id, vehicle, at });
     };
 
     // Handed out of the effect so the activity card can ask too: a take is not a bus event, it is a
@@ -346,7 +369,7 @@ export function useHappenings({
      */
     const storyNow = (when: BeatWhen, poiId: string | null, requestedArc?: string): boolean => {
       // Nothing of a story over the crossing's cards; an arrival is held until stepping down anyway.
-      if (pageOpenRef.current || crossing.current) return false;
+      if (!inRegion() || pageOpenRef.current || crossing.current || encounters.current?.road) return false;
       const p = latest.current.progress;
       const carried = latest.current.satchel;
       const event = beatNow(when, {
@@ -367,68 +390,98 @@ export function useHappenings({
     storyRef.current = storyNow;
 
     happens.current = maybeHappens;
-    const queuePlace = (poiId: string, returning: boolean) => {
+    const queuePlace = (world: World, poiId: string, returning: boolean) => {
       if (!ambient) return;
       const at = fieldPlaced.current.find(place => place.poiId === poiId)?.at;
-      if (at) enqueue({ kind: 'place', id: poiId, at, returning });
+      if (at) enqueue(world, { kind: 'place', id: poiId, at, returning });
     };
-    const onArrived = ({ poiId }: GameToUi['poi-reached']) => queuePlace(poiId, false);
-    const onReturned = ({ poiId, fieldMapId }: GameToUi['poi-returned']) => {
-      if (fieldMapId === encounters.current?.map) queuePlace(poiId, true);
+    const onArrived = ({ world, poiId, fieldMapId }: GameToUi['poi-reached']) => {
+      if (fieldMapId === encounters.current?.map) queuePlace(world, poiId, false);
     };
-    const onApproached = ({ npcId }: GameToUi['approached']) => enqueue({ kind: 'approach', id: npcId });
+    const onReturned = ({ world, poiId, fieldMapId }: GameToUi['poi-returned']) => {
+      if (fieldMapId === encounters.current?.map) queuePlace(world, poiId, true);
+    };
+    const onApproached = ({ world, npcId }: GameToUi['approached']) => {
+      if (world !== scene.current?.world) return;
+      if (walking?.npcId === npcId && walking.world === world) {
+        const pending = encounters.current?.pending;
+        const index = pending?.indexOf(walking.place) ?? -1;
+        if (index >= 0) pending?.splice(index, 1);
+        walking = undefined;
+      }
+      enqueue(world, { kind: 'approach', id: npcId });
+    };
     /**
      * The inspector for approaches, beside `__happen`: bring somebody over now, wherever you are.
      * The same bus message a first arrival sends, so what it proves is the walk and the wiring.
      */
     (window as unknown as { __approach?: (npcId: string) => boolean }).__approach = (npcId) => {
       const approach = APPROACHES.find((a) => a.npcId === npcId);
-      if (!approach || !latest.current.at) return false;
+      if (!approach || !latest.current.at || !belongsToMap({ kind: 'approach', id: npcId }, latest.current.fieldMapId)) return false;
       EventBus.emitEvent('approach', { npcId: approach.npcId, sheet: approach.sheet });
       return true;
     };
 
-    const onCaravanWitnessed = ({ id, moment }: GameToUi['caravan-witnessed']) => {
+    const onCaravanWitnessed = ({ world, id, moment }: GameToUi['caravan-witnessed']) => {
       if (encounters.current?.map === 'field_map_twins' &&
-          !seenEvents.current.includes(`woven:elamite-${moment}:${id}`)) enqueue({ kind: 'caravan', id, moment });
+          !seenEvents.current.includes(`woven:elamite-${moment}:${id}`)) enqueue(world, { kind: 'caravan', id, moment });
     };
-    const sight = ({ flightId }: GameToUi['beedu-sighted']) => {
-      if (!seenEvents.current.includes('happening_twin_beedu_flight')) enqueue({ kind: 'beedu', id: flightId });
+    const sight = ({ world, flightId }: GameToUi['beedu-sighted']) => {
+      if (!seenEvents.current.includes('happening_twin_beedu_flight')) enqueue(world, { kind: 'beedu', id: flightId });
     };
     const nearby = ({ near, safe = true }: GameToUi['beedu-nearby']) => {
       beeduSafe.current = safe;
       setBeeduNearby(near);
     };
+    // A missing forced template cannot become available by polling the same world.
+    // Keep it in the save, without blocking other witnesses, until the next visit.
+    let deferred = new WeakSet<PendingSighting>();
+    let deliveryWorld: World | null = null;
+    const defer = (item: PendingSighting) => {
+      deferred.add(item);
+      unexpectedEncounter('Unavailable ' + item.kind, latest.current.fieldMapId);
+    };
     const deliver = () => {
       const visit = encounters.current;
       const current = latest.current;
       if (!canOpen() || !current.world || !visit || visit.map !== current.fieldMapId) return;
-      const index = visit.pending.findIndex(({ kind }) =>
-        (ambient || (kind !== 'place' && kind !== 'camp')) && (kind !== 'beedu' || beeduSafe.current)
+      if (walking?.world === current.world) return;
+      walking = undefined;
+      if (deliveryWorld !== current.world) {
+        deliveryWorld = current.world;
+        deferred = new WeakSet();
+      }
+      const index = visit.pending.findIndex(item =>
+        !deferred.has(item) && (ambient || (item.kind !== 'place' && item.kind !== 'camp')) && (item.kind !== 'beedu' || beeduSafe.current)
       );
-      const pending = index >= 0 ? visit.pending.splice(index, 1)[0] : undefined;
+      const pending = visit.pending[index];
       if (pending) {
         switch (pending.kind) {
-          case 'place': openArrival(pending); break;
+          case 'place':
+            if (openArrival(pending) === 'waiting') return;
+            break;
           case 'approach': {
             const approach = APPROACHES.find(({ npcId }) => npcId === pending.id);
             if (approach && !seenEvents.current.includes(approachId(approach))) {
-              seenEvents.current = [...seenEvents.current, approachId(approach)];
               dispatch({ type: 'talk-to', npcId: pending.id });
+              seenEvents.current = [...seenEvents.current, approachId(approach)];
             }
             break;
           }
           case 'camp': {
-            const camp = encampmentOn(current.world, visit.map, fieldPlaced.current, pending.day);
-            if (camp?.id === pending.id) maybeHappens('arriving', pending.at, null, `camp:${camp.id}`, {
+            // A parked visit cannot resurrect a camp that packed up while we were away.
+            const camp = encampmentOn(current.world, visit.map, fieldPlaced.current, current.day);
+            if (camp?.id !== pending.id || seenEvents.current.includes(`woven:camp:${pending.id}`)) break;
+            if (!maybeHappens('arriving', pending.at, null, `camp:${camp.id}`, {
               camp, force: { kind: 'camp', asked: true }
-            });
+            })) return defer(pending);
             break;
           }
           case 'wagon': {
-            maybeHappens('road', pending.at, null, `passing:${pending.id}`, {
+            if (seenEvents.current.includes(`woven:passing:${pending.id}`)) break;
+            if (!maybeHappens('road', pending.at, null, `passing:${pending.id}`, {
               passing: { id: pending.id, vehicle: pending.vehicle }, force: { kind: 'passing', asked: true }
-            });
+            })) return defer(pending);
             break;
           }
           case 'caravan': {
@@ -438,13 +491,20 @@ export function useHappenings({
           }
           case 'beedu': {
             const event = events.find(e => e.id === 'happening_twin_beedu_flight');
-            if (event && pending.id.startsWith(current.world.seed + ':') && !seenEvents.current.includes(event.id)) {
+            if (!event) return defer(pending);
+            if (pending.id.slice(0, pending.id.lastIndexOf(':')) !== current.world.seed) {
+              unexpectedEncounter('Stale flight', visit.map);
+              break;
+            }
+            if (!seenEvents.current.includes(event.id)) {
               if (!journeyFlags.current.includes('beedu:witnessed')) journeyFlags.current = [...journeyFlags.current, 'beedu:witnessed'];
               openCard(event);
             }
             break;
           }
         }
+        // No dequeue until the regional rules have evaluated the sighting or opened its card.
+        visit.pending.splice(index, 1);
         return;
       }
       const next = road.current;

@@ -64,7 +64,7 @@ export class VisitorView {
     // **Out on the water with no shore near, nobody walks up.** The conversation still opens -- React
     // is waiting for `approached` -- but nobody is drawn standing in the sea to have it.
     if (!route) {
-      EventBus.emitEvent('approached', { npcId });
+      EventBus.emitEvent('approached', { world: this.host.world, npcId });
       return;
     }
     const frame = frameOf(sheet);
@@ -114,7 +114,7 @@ export class VisitorView {
         const { key, flipX } = animFor(visitor.sheet, facing, 'idle');
         visitor.sprite.play(key, true).setFlipX(flipX);
         visitor.walk = null;
-        EventBus.emitEvent('approached', { npcId: visitor.npcId });
+        EventBus.emitEvent('approached', { world: this.host.world, npcId: visitor.npcId });
         continue;
       }
       const from = route[leg]!;
