@@ -1,4 +1,10 @@
 /* Opt-in paint only. The diary baseline has plain paper and a one-pixel edge. */
+.folio, .folio-compact {
+  --folio-grain: var(--texture, .5);
+  --fibre: radial-gradient(ellipse at center, #fff6dfb8 10%, transparent 85%),
+    repeating-linear-gradient(101deg, rgb(120 96 62 / calc(.045 * var(--folio-grain))) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(7deg, rgb(120 96 62 / calc(.035 * var(--folio-grain))) 0 1px, transparent 1px 7px);
+}
 .folio {
   --folio-line: var(--accent);
   --folio-bronze: #b08255;
@@ -7,10 +13,6 @@
   --folio-border: 1px;
   --paper-line: var(--paper-border, 1px);
   --folio-rim: inset 0 0 0 var(--paper-line) var(--edge);
-  --folio-grain: var(--texture, .5);
-  --fibre: radial-gradient(ellipse at center, #fff6dfb8 10%, transparent 85%),
-    repeating-linear-gradient(101deg, rgb(120 96 62 / calc(.045 * var(--folio-grain))) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(7deg, rgb(120 96 62 / calc(.035 * var(--folio-grain))) 0 1px, transparent 1px 7px);
   color: var(--ink);
   background: var(--paper);
   box-shadow: var(--folio-rim);
@@ -101,7 +103,10 @@
   --folio-bevel: 2px;
 }
 
-:is(.folio-stone, :where(.narrative-paper) .dialogue-on) { --stone: #bea77a; --letter: var(--ink); }
+.folio-compact, :is(.folio-stone, :where(.narrative-paper) .dialogue-on) { --stone: #bea77a; --letter: var(--ink); }
+.folio-compact, .folio-stone, .narrative-paper .dialogue-on {
+  --stone-face: linear-gradient(115deg, #ffffff12 22%, transparent 22% 78%, #00000010 78%);
+}
 /* Foreground pairs are explicit. Paint the bevel behind the label and leave focus outside. */
 :is(.folio-stone, :where(.narrative-paper) .dialogue-on),
 .folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools) .folio-stone {
@@ -109,18 +114,22 @@
   min-height: 44px;
   color: var(--letter);
   background-color: var(--stone);
-  background-image: linear-gradient(115deg, #ffffff12 22%, transparent 22% 78%, #00000010 78%);
-  border: var(--folio-border) solid var(--ink);
+  background-image: var(--stone-face);
+  border: var(--folio-border, 1px) solid var(--ink);
   border-radius: 5px;
-  box-shadow: inset var(--folio-bevel) var(--folio-bevel) #ffffff40,
-    inset calc(-1 * var(--folio-bevel)) calc(-1 * var(--folio-bevel)) #28182950;
+  box-shadow: inset var(--folio-bevel, 2px) var(--folio-bevel, 2px) #ffffff40,
+    inset calc(-1 * var(--folio-bevel, 2px)) calc(-1 * var(--folio-bevel, 2px)) #28182950;
 }
-.folio-stone[data-stone="soapstone"] { --stone: #cbd4cf; }
-.folio-stone[data-stone="steatite"], .folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools) .folio-stone[aria-pressed="true"] { --stone: #9aa49c; }
-.folio-stone[data-stone="slate"] { --stone: #495661; --letter: var(--paper); }
-.folio-stone[data-stone="basalt"] { --stone: #39363f; --letter: var(--paper); }
-.folio-stone[data-stone="carnelian"] { --stone: #913f2d; --letter: var(--paper); }
-.folio-stone[data-stone="lapis"], .narrative-paper .dialogue-on { --stone: #2a3568; --letter: var(--paper); }
+.folio-stone[data-stone="soapstone"], .folio-compact [data-stone="soapstone"],
+.folio-compact :is(select, .traveller, .satchel-strip-open, .showing, .who, .pinned-recipe, .guide-line) { --stone: #cbd4cf; }
+.folio-stone[data-stone="steatite"], .folio-compact [data-stone="steatite"],
+.folio-compact:not(.folio) :is(.is-on, .control-on, [aria-pressed="true"], [aria-expanded="true"]):not(.folio *), .folio.notebook-settings:where(.folio-bound, .folio-ledger, .records-shell-tools) .folio-stone[aria-pressed="true"] { --stone: #9aa49c; }
+.folio-stone[data-stone="slate"], .folio-compact [data-stone="slate"],
+.folio-compact :is(.sheet-close, .diary-close, .satchel-strip-hide, .ghost) { --stone: #495661; --letter: var(--paper); }
+.folio-stone[data-stone="basalt"], .folio-compact [data-stone="basalt"] { --stone: #39363f; --letter: var(--paper); }
+.folio-stone[data-stone="carnelian"], .folio-compact [data-stone="carnelian"] { --stone: #913f2d; --letter: var(--paper); }
+.folio-stone[data-stone="lapis"], .folio-compact [data-stone="lapis"],
+.folio-compact :is(.primary, [type="submit"]), .narrative-paper .dialogue-on { --stone: #2a3568; --letter: var(--paper); }
 :is(.folio-stone, :where(.narrative-paper) .dialogue-on):is(:hover, [data-state="hover"]):enabled {
   filter: none;
   background-image: linear-gradient(115deg, #ffffff20, transparent 60%);
@@ -130,7 +139,7 @@
   outline-offset: 3px;
 }
 :is(.folio-stone, :where(.narrative-paper) .dialogue-on):is(:active, [data-state="pressed"]):enabled {
-  box-shadow: inset var(--folio-bevel) var(--folio-bevel) #28182950;
+  box-shadow: inset var(--folio-bevel, 2px) var(--folio-bevel, 2px) #28182950;
 }
 .folio .folio-stone:disabled {
   background: var(--paper);

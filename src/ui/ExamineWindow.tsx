@@ -18,7 +18,7 @@ function ExaminationCard({ alternatives, blocked, onSelect, onContinue, next, on
   useLayoutEffect(() => { heading.current?.focus(); }, []);
 
   return (
-    <div className="examine-frame" ref={heading} tabIndex={-1} aria-label={card.event.title}>
+    <div className="examine-frame folio-compact" ref={heading} tabIndex={-1} aria-label={card.event.title}>
       <EventCardBody
         {...card}
         onClose={onContinue}
@@ -40,8 +40,8 @@ function ExaminationCard({ alternatives, blocked, onSelect, onContinue, next, on
         )}
       >
         <div className="examine-footer">
-          {onBackOut && <button type="button" className="examine-link" onClick={onBackOut}>Back out</button>}
-          <button type="button" className="examine-link" onClick={card.onClose}>Set aside</button>
+          {onBackOut && <button type="button" className="examine-link" data-stone="slate" onClick={onBackOut}>Back out</button>}
+          <button type="button" className="examine-link" data-stone="slate" onClick={card.onClose}>Set aside</button>
         </div>
       </EventCardBody>
     </div>

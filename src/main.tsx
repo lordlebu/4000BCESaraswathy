@@ -9,6 +9,7 @@ import './ui/styles.css';
 import './ui/notebook.css';
 import './ui/ornaments.css';
 import './ui/narrative.css';
+import './ui/furniture.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root — index.html and main.tsx have drifted apart.');

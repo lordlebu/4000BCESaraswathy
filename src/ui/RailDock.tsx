@@ -3,7 +3,9 @@ import { ActionDock } from './ActionDock';
 import type { TileAction } from './TileActions';
 
 export function railAction(id: string, label: string, onDo: () => void, blocked: string | null = null): TileAction {
-  return { id, label, onDo, blocked, mark: null };
+  const boarding = id.startsWith('rail-board-') || id === 'rail-reboard' || id === 'rail-leave-region';
+  return { id, label, onDo, blocked, mark: null,
+    stone: boarding ? 'lapis' : id === 'rail-skip-arrival' ? 'slate' : undefined };
 }
 
 export function RailDock({ label, actions, compact, children }: {

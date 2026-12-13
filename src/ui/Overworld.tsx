@@ -112,7 +112,7 @@ export function Overworld({ current, progress, met, standingOn: at = null, open,
 
   return (
     <Modal open label="Where to go" onClose={onClose}>
-      <section className="diary diary-filling">
+      <section className="diary diary-filling folio-compact">
         <header className="diary-head">
           <div>
             <h2>Where to go</h2>
@@ -162,7 +162,7 @@ export function Overworld({ current, progress, met, standingOn: at = null, open,
                         ` · ${STANDING_WORDS[standingOn(m.id, { finished: (id) => isComplete(progress, id), met }).standing]}`}
                     </p>
                   </div>
-                  <button type="button" onClick={() => onTravel(m.id)} disabled={!leave.ok}>
+                  <button type="button" data-stone="lapis" onClick={() => onTravel(m.id)} disabled={!leave.ok}>
                     Travel
                   </button>
                 </div>

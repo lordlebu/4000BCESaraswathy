@@ -189,8 +189,8 @@ export default function RailStation({ id, seed, character, party, journal, onClo
   }
   return <Modal open label={station?.name ?? 'Passenger station'} onClose={onClose}>
     <section className="diary rail-station rail-full">
-      <header className="rail-hud"><h2>{station?.name ?? 'Passenger station'}</h2>
-        <button type="button" className="offer" onClick={onClose}>Leave station</button></header>
+      <header className="rail-hud folio-compact"><h2>{station?.name ?? 'Passenger station'}</h2>
+        <button type="button" className="offer" data-stone="slate" onClick={onClose}>Leave station</button></header>
       {station && service && <RailPlatform service={service} station={station} members={members} minute={minute} onBoard={board} publicBoarding />}
       {error && <p role="status">{error}</p>}
       {reviewHref && <a href={reviewHref} className="offer">Open boarding review</a>}

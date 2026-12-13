@@ -139,7 +139,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
     if (held.current.delete(event.pointerId)) updateMovement();
   };
   const commandButton = (command: RangeCommand, label: string) => (
-    <button type="button" key={label}
+    <button type="button" key={label} data-stone={command.type === 'ceasefire' ? 'basalt' : undefined}
       onPointerDown={event => {
         if (event.pointerType !== 'touch') return;
         event.preventDefault();
@@ -155,11 +155,11 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
 
   return (
     <section className="archery-controls" aria-label="Archery Ground controls">
-      <header ref={header} className="archery-header">
+      <header ref={header} className="archery-header folio-compact">
         <h1 ref={heading} tabIndex={-1}>{layout.title}</h1>
-        <button type="button" onClick={exit}>Exit Archery Ground</button>
+        <button type="button" data-stone="slate" onClick={exit}>Exit Archery Ground</button>
       </header>
-      <div className="archery-movement" role="group" aria-label="Movement">
+      <div className="archery-movement folio-compact" role="group" aria-label="Movement">
         {directions.map(([direction, arrow]) =>
           <button key={direction} type="button" data-direction={direction} aria-label={`Move ${direction}`}
             onPointerDown={event => hold(DIRECTION[direction], event)} onPointerUp={release}
@@ -178,7 +178,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
             {layout.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
           </select>
           {view?.preparing
-            ? <button type="button" disabled={!view.canRelease} onClick={() => send({ type: 'release' })}>Release</button>
+            ? <button type="button" data-stone="lapis" disabled={!view.canRelease} onClick={() => send({ type: 'release' })}>Release</button>
             : <button type="button" disabled={!view?.canPrepare} onClick={() => send({ type: 'prepare' })}>Prepare Shot</button>}
           <button type="button" aria-label="Crouch / stand" aria-pressed={view?.crouching ?? false}
             onClick={() => send({ type: 'stance' })}>{view?.crouching ? 'Stand' : 'Crouch'}</button>
@@ -267,7 +267,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
               <option value="">Choose a position</option>
               {layout.stations.map(station => <option key={station.id} value={station.id}>{station.name}</option>)}
             </select>
-            <button type="button" onClick={() => selectPoint(false)}>Cancel</button>
+            <button type="button" data-stone="carnelian" onClick={() => selectPoint(false)}>Cancel</button>
           </div>
         )}
       </ActionDock>
@@ -282,7 +282,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
                 <strong>{instructor.name}</strong>
                 <button type="button" className="folio-stone" data-stone="slate" onClick={() => setTalking(false)}>Close training</button>
               </div>
-              <select aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
+              <select className="folio-stone" data-stone="soapstone" aria-label="Training drill" value={drill ?? ''} onChange={event => setDrill(Number(event.currentTarget.value))}>
                 <option value="" disabled>Choose a drill</option>
                 {drills.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
               </select>

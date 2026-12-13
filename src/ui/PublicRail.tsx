@@ -187,7 +187,7 @@ export default function PublicRail({ seed }: { seed: string }) {
   };
   const remaining = progress && (progress.terminal.offset - progress.current.offset) / 60;
   return <main className="rail-play"><section className="diary rail-station rail-full">
-    <header className="rail-hud">
+    <header className="rail-hud folio-compact">
       <h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
       {progress && timeline && <span>{scheduleTime(progress.current.offset)}</span>}
     </header>
@@ -201,7 +201,7 @@ export default function PublicRail({ seed }: { seed: string }) {
     </div>}
     {!progress || !timeline || !currentStation || !passengersVerified || (run.onPlatform && moving) ? <>
       <p>This journey needs a verified station to resume.</p>
-      <button className="offer" onClick={() => land(true)}>Recover to station</button>
+      <button className="offer folio-stone" data-stone="lapis" onClick={() => land(true)}>Recover to station</button>
     </> : run.onPlatform ? <>
       <RailPlatform service={service} station={currentStation} members={members} minute={Math.floor((timeline.firstMinute + progress.current.offset) % 1440)} boardedHere onReboard={() => platform(false)} leaveRegion={() => land()} />
     </> : <>
@@ -233,6 +233,6 @@ export default function PublicRail({ seed }: { seed: string }) {
       </>} />
     </>}
     {error && <p role="status">{error}</p>}
-    {error && progress && <button className="offer" onClick={() => land(true)}>Recover at last verified station</button>}
+    {error && progress && <button className="offer folio-stone" data-stone="lapis" onClick={() => land(true)}>Recover at last verified station</button>}
   </section></main>;
 }

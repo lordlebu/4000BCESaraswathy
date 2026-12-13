@@ -49,7 +49,7 @@ export function SatchelStrip({ satchel, onOpen, onHide }: SatchelStripProps) {
   const held = [...materialsHeld(satchel), ...itemsHeld(satchel)];
 
   return (
-    <div className="satchel-strip">
+    <div className="satchel-strip folio-compact">
       <button
         type="button"
         className="satchel-strip-open"
