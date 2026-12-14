@@ -58,3 +58,32 @@ Run `npx vitest run test/caravan.test.ts test/expedition.test.ts` and
 point PLAYWRIGHT_BASE_URL at the production preview and set PINAKA_RECORD_VIDEO
 to 1. Inspect the clearing, both segment changes and the final regional landing.
 See [testing](testing.md) for the full CI and regression commands.
+
+## Arrival, rendering and review
+
+The last `arrived` road checkpoint is the durable retry point. The Arrive
+action publishes the intended address before requesting the next scene.
+A reload before the matching scene acknowledgement resumes at the saved
+departure camp with the cart still packed. A failed acknowledgement restores
+that address. A successful one synchronously commits the map, unpacked
+inventory, returned vehicle record and diary entry through the existing
+journey save. No second time charge is made. The four-person browser test
+holds the next animation frame to exercise the interruption window.
+
+Each corridor segment selects a roadside profile. Its regional traveller pool,
+habitat, observations, dialogue by duty and allowed actions load at preparation.
+The menu and simulation use the same permissions. Visit keys remain per
+segment even if a future corridor repeats a habitat.
+
+Road curves follow the ordered checkpoints. Surface wear, windblown edges,
+the lay-by and clustered ground cover are rendered over the existing signed
+terrain. They add no blocking objects. The shared moisture field carries the
+riverbank colours across the map edges. Existing regional flora, overdraw and
+feature sheets supply the planting and rock art.
+
+Open the Playwright HTML reports attached to the CI run for the PR head.
+The caravan tests include the three stretches, a moving cart, a four-person
+party and daylight and night camps. Compare with the base camp and habitat
+captures in `meru.spec.ts` and the four-person clearing in
+`soma-foothills.spec.ts`. The Meru review URL requires the development server.
+The caravan and Soma clearing tests also run against a production preview.

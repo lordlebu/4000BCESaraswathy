@@ -80,3 +80,52 @@ it('uses the shared checkpoint and ledger when turning around across a segment b
   expect(verifyRoad({...back,route:[...first].reverse()},road)).toBe(false);
   expect(crossSegment(back,road)).toBe(back);
 });
+
+it('drives back through the same supply stop without refreshing the claim or the terrain', () => {
+  const seed = 'return-by-the-bank';
+  const road = caravanRoad(reverse, seed);
+  const signatures = road.map(part => part.signature);
+  const party = (['leadership','scouting','archery','supplies'] as const)
+    .map(duty => ({id:duty, name:duty, duty, art:''}));
+  let steps = 0;
+  function enter(record: ActiveExpedition) {
+    const saved = readActiveExpedition(JSON.parse(JSON.stringify(record)))!;
+    const restored = caravanRoad(saved, saved.caravan!.seed);
+    expect(verifyRoad(saved, restored)).toBe(true);
+    expect(restored.map(part => part.signature)).toEqual(signatures);
+    return new ExpeditionTravel(saved, restored[saved.caravan!.segment]!.world, party,
+      (_, crossed) => { if (crossed) steps++; });
+  }
+  function drive(sim: ExpeditionTravel, stop: 'station' | 'arrived' | 'returned') {
+    sim.command({ type: stop === 'station' ? 'halt-at-campsite' : 'continue' });
+    const reached = () => stop === 'station' ? sim.view().campsite?.canPitch : sim.trip.phase === stop;
+    for (let tick = 0; tick < 5000 && !reached(); tick++) sim.step();
+    expect(reached()).toBe(true);
+  }
+  const outward = enter({ ...reverse, phase:'outbound', route:road[1]!.route,
+    caravan:{version:1,seed,segment:1,signatures,visited:[],quivers:{}} });
+  drive(outward,'station');
+  const station = outward.trip.checkpoint;
+  const claim = { type:'roadside', action:{ type:'supplies' } } as const;
+  outward.command(claim);
+  expect(outward.trip.cargo[reserveId]).toBe(5);
+  drive(outward,'arrived');
+  const beyond = enter(crossSegment(outward.trip, road));
+  expect(beyond.trip.caravan!.segment).toBe(2);
+  drive(beyond,'station');
+  beyond.command(claim);
+  expect(beyond.trip.cargo[reserveId]).toBe(5);
+  const distance = steps;
+  beyond.command({ type:'return' });
+  drive(beyond,'returned');
+  const back = enter(crossSegment(beyond.trip,road));
+  expect(back.trip.phase).toBe('returning');
+  drive(back,'station');
+  expect(back.trip.checkpoint).toBe(station);
+  expect(back.trip.caravan!.visited).toEqual(['1/supplies']);
+  const prior = back.trip;
+  back.command(claim);
+  expect(back.trip).toBe(prior);
+  expect(back.trip.cargo[reserveId]).toBe(5);
+  expect(steps).toBe(2*distance - station);
+});

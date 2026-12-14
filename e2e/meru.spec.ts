@@ -1,3 +1,4 @@
+import { expeditionScreenshot } from './expedition-screenshot';
 import { expect, test, type Page } from '@playwright/test';
 import { worldStorageKey } from '../src/storageKeys';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
@@ -47,13 +48,13 @@ test('Meru review keeps the headquarters, habitat notes and ordinary journey sep
   await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
   await expect.poll(() => walker(page)).toMatchObject({ meru: { terrain: 'meru-foothill-terrain', fogImages: 1,
     headquarters: 'meru:headquarters', art: 'meru:foothills-art' } });
-  await page.screenshot({ path: info.outputPath('base-camp.png') });
+  await expeditionScreenshot(page, info, 'base-camp.png');
   const ordinarySave = await read(page, ordinaryKey);
   const originalBake = await read(page, bakeKey);
   expect(originalBake).not.toBeNull();
 
   await approachHabitat(page, 'poi_meru_west_habitat', 'Western Foothill Habitat');
-  await page.screenshot({ path: info.outputPath('western-habitat.png') });
+  await expeditionScreenshot(page, info, 'western-habitat.png');
   await examineFirst(page);
   await approachHabitat(page, 'poi_meru_east_habitat', 'Eastern Foothill Habitat');
   await examineFirst(page);
@@ -126,7 +127,7 @@ test.describe('portrait Meru review', () => {
     })));
     await page.goto(`${setup}&hour=10&at=poi_meru_east_clearing`);
     await expect(place(page)).toHaveText('East Path Clearing', { timeout: 25_000 });
-    await page.screenshot({ path: info.outputPath('east-clearing-portrait.png') });
+    await expeditionScreenshot(page, info, 'east-clearing-portrait.png');
     await page.goto(`${setup}&hour=22&at=poi_meru_east_clearing`);
     await expect(place(page)).toHaveText('East Path Clearing', { timeout: 25_000 });
     await page.getByRole('button', { name: 'Leave', exact: true }).tap();
