@@ -2116,7 +2116,7 @@
       "id": "item_practice_arrow",
       "type": "item",
       "name": "Practice arrow",
-      "kind": "supplies",
+      "kind": "tool",
       "affords": []
     },
     {
