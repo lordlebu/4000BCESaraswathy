@@ -14,7 +14,8 @@ export function finishExpeditionJourney(current: ActiveExpedition, trip: ActiveE
   const origin = definition?.origin.name;
   const destination = definition?.destination.name;
   const eventId = definition ? `${definition.id}-return` : 'expedition-recovery';
-  const outcome = recovered
+  const arrived = !recovered && !!trip.caravan && trip.phase === 'arrived';
+  const outcome = arrived ? `We brought the Gorur Gari to ${destination} and unpacked the cart.` : recovered
     ? `The party recovered${origin ? ` at ${origin}` : ''} after the saved expedition could no longer continue.`
     : trip.delivered ? `We completed the delivery and returned safely to ${origin}.`
       : trip.visited ? `We reached ${destination} and returned to ${origin} with the delivery unfinished.`
@@ -29,10 +30,10 @@ export function finishExpeditionJourney(current: ActiveExpedition, trip: ActiveE
   const entry: DiaryEventEntry = {
     id: occurrenceId(eventId, entries), eventId, origin: 'woven', title: definition?.name ?? 'Expedition recovery',
     prose: destination ? `${members.join(', ')} set out for ${destination}.` : `${members.join(', ')} returned with the remaining cargo.`,
-    choiceId: recovered ? 'recovered' : trip.delivered ? 'delivered' : trip.visited ? 'undelivered' : 'early-return',
-    choiceLabel: recovered ? origin ? `Recovered at ${origin}` : 'Expedition recovered' : `Returned to ${origin}`,
-    outcome: [outcome, ...activities].join(' '), day, fieldMapId: definition?.origin.map ?? fieldMapId,
-    poiId: definition?.origin.poi, art: null
+    choiceId: arrived ? 'arrived' : recovered ? 'recovered' : trip.delivered ? 'delivered' : trip.visited ? 'undelivered' : 'early-return',
+    choiceLabel: arrived ? 'Arrived at ' + destination : recovered ? origin ? `Recovered at ${origin}` : 'Expedition recovered' : `Returned to ${origin}`,
+    outcome: [outcome, ...activities].join(' '), day, fieldMapId: arrived ? definition!.destination.map : definition?.origin.map ?? fieldMapId,
+    poiId: arrived ? definition!.destination.poi : definition?.origin.poi, art: null
   };
   return { ...settled, entries: [...entries, entry] };
 }

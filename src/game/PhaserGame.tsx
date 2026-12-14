@@ -94,25 +94,25 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     let expeditionLoading = false;
     let expeditionOpen = false;
     let stationOpen = false;
-    const enterArchery = async ({ seed, party }: UiToGame['enter-archery']) => {
+    const enterArchery = async ({ seed, party, practice }: UiToGame['enter-archery']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
-      if (stationOpen || rangeLoading || rangeOpen || expeditionLoading || expeditionOpen || !world.canEnterArchery()) return;
+      if (stationOpen || rangeLoading || rangeOpen || expeditionLoading || (practice ? !expeditionOpen : expeditionOpen || !world.canEnterArchery())) return;
       rangeLoading = true;
       try {
         const { ArcheryScene } = await import('./scenes/ArcheryScene');
-        const rangeId = world.canEnterArchery();
+        const rangeId = practice ? 'lothal' : world.canEnterArchery();
         if (game.current !== instance || !rangeId) return;
         if (!instance.scene.keys.ArcheryRange) instance.scene.add('ArcheryRange', ArcheryScene);
         world.clearArcheryInput();
-        instance.scene.sleep('WorldScene');
+        instance.scene.sleep(practice ? 'ExpeditionTravel' : 'WorldScene');
         rangeOpen = true;
         EventBus.emitEvent('archery-visibility', { open: true });
-        instance.scene.start('ArcheryRange', { seed, rangeId, party });
+        instance.scene.start('ArcheryRange', { seed, rangeId, party, practice });
       } catch (error) {
         console.error('[archery] could not open the range', error);
         if (game.current !== instance) return;
         rangeOpen = false;
-        instance.scene.wake('WorldScene');
+        instance.scene.wake(expeditionOpen ? 'ExpeditionTravel' : 'WorldScene');
         EventBus.emitEvent('archery-visibility', { open: false, failed: true });
       } finally {
         rangeLoading = false;
@@ -123,7 +123,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       instance.scene.stop('ArcheryRange');
       const world = instance.scene.getScene('WorldScene') as WorldScene;
       world.clearArcheryInput();
-      instance.scene.wake('WorldScene');
+      instance.scene.wake(expeditionOpen ? 'ExpeditionTravel' : 'WorldScene');
       rangeOpen = false;
       EventBus.emitEvent('archery-visibility', { open: false });
     };

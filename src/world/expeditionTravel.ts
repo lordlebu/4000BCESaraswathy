@@ -30,7 +30,11 @@ export interface TravelWalker extends TravelMember, GroundPoint {
   sitting?: boolean;
 }
 
+import { roadside, type RoadsideAction } from '../content/roadside';
+
 export type TravelCommand =
+  | { type: 'practice' }
+  | { type: 'roadside'; action: RoadsideAction }
   | { type: 'continue' | 'halt' | 'return' | 'deliver' | 'halt-at-campsite' | 'make-camp' | 'pack-camp' | 'cancel-activity' }
   | { type: 'cancel-camp-setup' | 'pack-and-regroup' }
   | { type: 'camp-activity'; activity: CampActivity }
@@ -183,6 +187,12 @@ export class ExpeditionTravel {
     const camp = this.trip.camp;
     const ready = !camp || camp.stage === 'ready' && this.formedUp;
     switch (command.type) {
+      case 'roadside': {
+        if (!this.campsite?.atStop || !this.formedUp) break;
+        const result = roadside(this.trip, command.action);
+        if (result) this.publish(result, null, command.action.type === 'transfer' ? 0 : command.action.type === 'spend' ? 1 : 10);
+        break;
+      }
       case 'continue':
         if (!ready || this.state === 'Route blocked' || this.trip.phase === 'arrived' || this.trip.phase === 'returned') break;
         for (const walker of this.walkers) walker.order = null;

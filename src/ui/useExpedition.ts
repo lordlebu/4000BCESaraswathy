@@ -4,10 +4,12 @@ import {
   underway, type ActiveExpedition
 } from '../content/expedition';
 import { regionalExpedition, vehicleExpedition, type ExpeditionRecord } from '../content/somaExpedition';
+import { fieldMap } from '../content/places';
 import { expeditionAt, resolveExpedition } from '../content/expeditionDefinitions';
 import { acceptsExpeditionCommit } from '../content/expeditionCamp';
 import { finishExpeditionJourney } from '../content/expeditionDiary';
-import type { DiaryEventEntry } from '../content/diaryEvents';
+import { roadStory } from '../content/roadside';
+import { occurrenceId, type DiaryEventEntry } from '../content/diaryEvents';
 import type { ExpeditionParty } from '../content/expeditionParty';
 import type { Satchel } from '../content/satchel';
 import { stepCostOn } from '../content/species';
@@ -17,8 +19,13 @@ import type { TravelView } from '../world/expeditionTravel';
 import type { Point, World } from '../world/types';
 
 export function useExpedition({
-  record, party, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
+  record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
 }: {
+  inFlight: RefObject<import('../game/EventBus').RegionalCrossing | undefined>;
+  crossing: RefObject<boolean>;
+  discovered: RefObject<string[]>;
+  characterId: string;
+  setFieldMapId: (map: string) => void;
   record: RefObject<ExpeditionRecord | undefined>;
   party: RefObject<ExpeditionParty | undefined>;
   latest: RefObject<{ satchel: Satchel; diaryEvents: readonly DiaryEventEntry[]; fieldMapId: string;
@@ -38,7 +45,7 @@ export function useExpedition({
   const [preparing, setPreparing] = useState(false);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<TravelView | null>(null);
-  const [checked, setChecked] = useState<{ world: World; route: readonly Point[]; hours: number }>();
+  const [checked, setChecked] = useState<{ world: World; route: readonly Point[]; hours: number; steps?: number }>();
   const routeUsable = Boolean(checked && checked.world === latest.current.world && checked.route === trip?.route);
   const reset = useCallback((next: ExpeditionRecord | undefined) => {
     session.current++;
@@ -72,6 +79,51 @@ export function useExpedition({
     return true;
   }, [commit, latest, setDiaryEvents, travelled, onFailure]);
 
+  const arrive = () => {
+    const current = vehicleExpedition(record.current);
+    if (!current?.caravan || current.phase !== 'arrived' || inFlight.current || crossing.current ||
+        current.caravan.segment !== current.caravan.signatures.length - 1 ||
+        current.checkpoint !== current.route.length - 1) return;
+    const def = resolveExpedition(current)?.definition;
+    if (!def?.corridor) return;
+    const payload = { revision: current.revision ?? 0, characterId, travelled: travelled.current,
+      fieldMapId: def.destination.map, arrivalPoi: def.destination.poi, discovered: [],
+      from: { fieldMapId: def.origin.map, arrivalPoi: def.origin.poi, characterId,
+        discovered: [...discovered.current], travelled: travelled.current } };
+    if (!finishExpeditionJourney(current, current, latest.current.satchel, latest.current.diaryEvents,
+        0, def.destination.map, [], false)) {
+      onFailure('Free enough space to unpack the caravan.');
+      return;
+    }
+    inFlight.current = payload;
+    crossing.current = true;
+    EventBus.emitEvent('exit-expedition', { travelled: travelled.current });
+    EventBus.emitEvent('travel-to', { seed, fieldMapId: payload.fieldMapId, regional: payload });
+  };
+  useEffect(() => {
+    const receive = (message: GameToUi['regional-arrival']) => {
+      const current = vehicleExpedition(record.current);
+      const pending = inFlight.current;
+      if (!current?.caravan || current.phase !== 'arrived' || !pending || pending.revision !== message.revision ||
+          current.revision !== pending.revision) return;
+      inFlight.current = undefined;
+      crossing.current = false;
+      if ('failed' in message || message.map !== pending.fieldMapId || message.poi !== pending.arrivalPoi) {
+        onFailure('The destination could not open. Resume the caravan to retry.');
+        return;
+      }
+      discovered.current = message.discovered;
+      setFieldMapId(message.map);
+      const url = new URL(location.href);
+      url.searchParams.set('map', message.map);
+      url.searchParams.set('at', message.poi);
+      history.replaceState(null, '', url);
+      settle(current, current, ['Varuna', 'Mithra', ...(party.current?.recruits.length ? ['our companions'] : [])], false);
+    };
+    EventBus.onEvent('regional-arrival', receive);
+    return () => { EventBus.offEvent('regional-arrival', receive); };
+  }, [settle, inFlight, record, crossing, discovered, setFieldMapId, party, onFailure]);
+
   const launch = (next: ActiveExpedition, members: ExpeditionParty) => {
     if (launching.current || open) return;
     launching.current = true;
@@ -90,6 +142,15 @@ export function useExpedition({
       const current = vehicleExpedition(record.current);
       if (!current || source !== session.current || !acceptsExpeditionCommit(current, next, elapsed)) return;
       travelled.current += elapsed;
+      const event = next.caravan?.visited.at(-1);
+      if (event && current.caravan && !current.caravan.visited.includes(event) && !event.endsWith('/supplies')) {
+        const story = roadStory(next, event.endsWith('/visit'));
+        const eventId = 'old-river-' + event;
+        const entries = latest.current.diaryEvents;
+        setDiaryEvents([...entries, { ...story, eventId, id: occurrenceId(eventId, entries), origin: 'woven',
+          day: Math.floor(travelled.current / DAY_MS), fieldMapId: latest.current.fieldMapId,
+          choiceId: event, choiceLabel: 'Explore clearing', art: null }]);
+      }
       if (next.phase === 'returned') {
         if (!settle(current, next, members ?? ['Varuna', 'Mithra'], false)) {
           commit({ ...next, phase: 'recovery', recoveryAfterDeparture: true });
@@ -105,7 +166,7 @@ export function useExpedition({
       EventBus.offEvent('expedition-checkpoint', checkpoint);
       EventBus.offEvent('expedition-status', setView);
     };
-  }, [commit, travelled, record, onFailure, settle]);
+  }, [commit, travelled, record, onFailure, settle, latest, setDiaryEvents]);
 
   const prepare = async () => {
     const current = vehicleExpedition(record.current);
@@ -131,6 +192,30 @@ export function useExpedition({
       const next = current && current.phase !== 'returned'
         ? current : prepareExpedition(definition, definition.vehicles[0]!, [], previous);
       const plan = roadExpedition(next);
+      if (definition.corridor && plan) {
+        const [{ caravanRoad, verifyRoad }, { worldFor }] = await Promise.all([
+          import('../world/caravan'), import('../world/bake')
+        ]);
+        if (token !== request.current || record.current !== previous || latest.current.poiId !== poiId) return;
+        const roadSeed = next.caravan?.seed ?? seed + '/old-river/' + travelled.current;
+        const road = caravanRoad(next, roadSeed);
+        const staged: ActiveExpedition = next.caravan ? next : { ...next, route: road[0]!.route,
+          caravan: { seed: roadSeed, version: 1, segment: 0, signatures: road.map(s => s.signature), quivers: {}, visited: [] } };
+        const destination = fieldMap(definition.destination.map);
+        const landing = destination && worldFor(destination, seed).placed.find(p => p.poi.id === definition.destination.poi);
+        const valid = !!landing && verifyRoad(staged, road) && places.current.some(p => p.poiId === definition.origin.poi);
+        const steps = road.reduce((sum, s) => sum + s.route.length - 1, 0);
+        const hours = road.reduce((sum, s) => sum + s.route.slice(1).reduce((cost, p) =>
+          cost + travelTimeMs(stepCostOn(s.world.tiles[p.y]![p.x]!)), 0), 0) * 24 / DAY_MS;
+        setChecked(valid ? { world, route: staged.route, hours, steps } : undefined);
+        if (resuming && valid && party.current && partyFitsTransport(2 + party.current.recruits.length, plan.transport)) {
+          launch(staged, party.current);
+        } else {
+          if (!resuming) commit(staged);
+          setPreparing(true);
+        }
+        return;
+      }
       const tripToCheck = !resuming && plan ? {
         ...next, route: expeditionRoute(definition, plan.transport, map, world, places.current)
       } : next;
@@ -145,12 +230,16 @@ export function useExpedition({
       if (!resuming) commit(tripToCheck);
       setPreparing(true);
     } catch {
+      if (token === request.current && current?.caravan && underway(current)) {
+        setChecked(undefined);
+        setPreparing(true);
+      }
       if (token === request.current) onFailure('The expedition route could not be checked. Try again at the departure point.');
     }
   };
 
   return {
-    hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
+    arrive, steps: checked?.steps, hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
     cancel() {
       const current = vehicleExpedition(record.current);
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;

@@ -121,7 +121,7 @@ export class ArcheryScene extends Phaser.Scene {
     };
   }
 
-  create({ seed, rangeId, party }: UiToGame['enter-archery'] & { rangeId: RangeId }) {
+  create({ seed, rangeId, party, practice }: UiToGame['enter-archery'] & { rangeId: RangeId }) {
     const layout = ARCHERY_RANGES[rangeId];
     const ownedSheets = new Set<string>();
     const ownedActionArt = new Set<string>();
@@ -133,7 +133,7 @@ export class ArcheryScene extends Phaser.Scene {
       if (art === key) ownedSheets.add(key);
       return { ...actor, art };
     });
-    this.range = new ArcheryRange(seed, layout, roster);
+    this.range = new ArcheryRange(seed, layout, practice ? [] : roster, practice);
     this.range.setExpeditionParty(party);
     this.accumulator = 0;
     this.published = '';

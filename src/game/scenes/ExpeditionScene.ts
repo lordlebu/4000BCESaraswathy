@@ -19,7 +19,9 @@ import { lookKey } from '../../content/looks';
 import { characterFor } from '../characters';
 import { bakeTerrainProfile } from '../twinTerrainTextures';
 import { expeditionTerrainProfile, TERRAIN_STEP } from '../twinTerrain';
-import { TWIN_KEYS } from '../twinArt';
+import { pathMask } from '../pathMask';
+import { caravanRoad, crossSegment, type Stretch } from '../../world/caravan';
+import { loadTwinArt, TWIN_KEYS } from '../twinArt';
 import { offsetTravel, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
 
 const TERRAIN = 'expedition-terrain';
@@ -55,14 +57,18 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   preload() {
+    loadTwinArt(this, new Set([TWIN_KEYS.ground, TWIN_KEYS.highlandGround, TWIN_KEYS.courtyard,
+      'twins-nes-landmarks','twins-surfaces','twins-homes-painted','twins-shrubs','twins-dry-props']));
     const { texture, url, frameWidth, frameHeight } = this.rigArt;
     if (!this.textures.exists(texture)) this.load.spritesheet(texture, url, { frameWidth, frameHeight });
   }
 
-  create({ seed, world, trip, party, session, travelled, phaseOrigin }: {
+  create({ seed, world, trip, party, session, travelled, phaseOrigin, road: previousRoad }: {
     seed: string; world: World; trip: ActiveExpedition; party: ExpeditionParty;
-    session: number; travelled: number; phaseOrigin: number;
+    session: number; travelled: number; phaseOrigin: number; road?: Stretch[];
   }) {
+    const road = previousRoad ?? (trip.caravan && caravanRoad(trip, trip.caravan.seed));
+    if (road && trip.caravan) world = road[trip.caravan.segment]!.world;
     this.accumulator = 0;
     this.travelled = travelled;
     this.phaseOrigin = phaseOrigin;
@@ -88,6 +94,11 @@ export class ExpeditionScene extends Phaser.Scene {
       const elapsed = time === 'overnight' ? dawn() : time !== undefined ? time * DAY_MS / 1440
         : crossed ? travelTimeMs(stepCostOn(world.tiles[crossed.y]![crossed.x]!)) : 0;
       this.travelled += elapsed;
+      const transition = road && crossSegment(next, road);
+      if (transition && transition !== next) {
+        next = transition;
+        this.scene.restart({ seed, world, trip: next, party, session, travelled: this.travelled, phaseOrigin, road });
+      }
       EventBus.emitEvent('expedition-checkpoint', {
         trip: next, elapsed, session, members: next.phase === 'returned' ? members.map(actor => actor.name) : undefined
       });
@@ -112,7 +123,21 @@ export class ExpeditionScene extends Phaser.Scene {
       const shadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .45, TILE_SIZE * .17);
       this.figures.set(actor.id, { sprite, shadow });
     }
-    const onCommand = (command: TravelCommand) => this.travel.command(command);
+    const onCommand = (command: TravelCommand) => {
+      if (command.type !== 'practice') return this.travel.command(command);
+      const { trip, campsite, formedUp } = this.travel.view();
+      if (!trip.caravan || trip.camp || !campsite?.atStop || !formedUp) return;
+      const run = this.travel;
+      EventBus.emitEvent('enter-archery', { seed, practice: {
+        quivers: trip.caravan.quivers,
+        spend: actor => {
+          if (this.travel !== run) return false;
+          const before = run.trip;
+          run.command({ type: 'roadside', action: { type: 'spend', actor } });
+          return run.trip !== before;
+        }
+      } });
+    };
     const onLayout = (inset: { top: number; bottom: number }) => { this.inset = inset; };
     EventBus.onEvent('expedition-command', onCommand);
     EventBus.onEvent('expedition-inset', onLayout);
@@ -137,8 +162,30 @@ export class ExpeditionScene extends Phaser.Scene {
     this.textures.get(atlas.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     bakeVergeTones(this, terrain);
     this.add.image(0, 0, VERGE_TONES).setOrigin(0)
-      .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10);
-    bakeRoadSurface(this);
+      .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10).setAlpha(this.travel.trip.caravan ? .53 : 1);
+    if (this.travel.trip.caravan) {
+      const w = terrain.width * 32, h = terrain.height * 32;
+      const worn = pathMask(terrain,w,h,1.7);
+      const track = pathMask(terrain,w,h,1.2);
+      const trail = pathMask(terrain,w,h,.75,t => Boolean(layout.trails?.has(t.x + ',' + t.y)));
+      const texture = this.textures.createCanvas(ROAD,w,h)!;
+      const ctx = texture.getContext();
+      const ink = ctx.createImageData(w,h);
+      for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+        const i = (y*w+x)*4;
+        const tile = terrain.tiles[y>>5]![x>>5]!;
+        const shoulder = tile.biome === 'hills' ? .15 : tile.biome === 'desert' ? .72 : .48;
+        const width = shoulder + .12 * Math.sin(x/27+y/40);
+        const opacity = Math.max(trail[i+3]!*.58, worn[i+3]!*width + track[i+3]!*(1-width));
+        if (!opacity) continue;
+        const grain = Math.sin(x/9+y/5)*4 + Math.cos(x/14-y/7)*5;
+        ink.data.set([178+grain,142+grain,97+grain,opacity*.76],i);
+      }
+      ctx.putImageData(ink,0,0);
+      texture.refresh();
+      texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.add.image(0,0,ROAD).setOrigin(0).setDisplaySize(terrain.width*TILE_SIZE,terrain.height*TILE_SIZE).setDepth(65);
+    } else bakeRoadSurface(this);
     this.terrainTiles = [];
     const connected = (x: number, y: number) => road.has(`${x},${y}`);
     for (const row of terrain.tiles) for (const tile of row) {
@@ -147,7 +194,7 @@ export class ExpeditionScene extends Phaser.Scene {
         .image((x + .5) * TILE_SIZE, (y + .5) * TILE_SIZE, key, frame)
         .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(depth).setVertexRoundMode('full');
       const images = [add(atlas.key, atlas.frames[y]![x]!, 0)];
-      if (tile.road) {
+      if (tile.road && !this.travel.trip.caravan) {
         const mask = runSides(x, y, connected);
         images.push(add(ROAD, mask, 65));
         if (tile.biome === 'settlement' && (x + y * 2) % 3 !== 0) {
@@ -220,7 +267,8 @@ export class ExpeditionScene extends Phaser.Scene {
       sprite.setFlipX(motion.flipX).play(motion.key, true);
     }
     const camera = this.cameras.main;
-    const baseZoom = Math.min(.85, Math.max(.56, camera.width / (TILE_SIZE * 12)));
+    const baseZoom = travel.trip.caravan ? Math.min(.72, Math.max(.46, camera.width / (TILE_SIZE * 16)))
+      : Math.min(.85, Math.max(.56, camera.width / (TILE_SIZE * 12)));
     const { width, height } = travel.layout.terrain;
     const centre = (p: number, high: number, half: number) =>
       high < half * 2 ? high / 2 : Math.max(half, Math.min(high - half, p));
@@ -268,6 +316,9 @@ export class ExpeditionScene extends Phaser.Scene {
 function sceneryArt(prop: TravelScenery) {
   const potteryCourt = 'twins-nes-landmarks';
   switch (prop.kind) {
+    case 'well': return { key: potteryCourt, frame: 12, scale: 2.1, base: .94 };
+    case 'shrub': return { key: 'twins-shrubs', frame: prop.variant, scale: .46, base: 1 };
+    case 'stone': return { key: 'twins-dry-props', frame: 3, scale: .64 + prop.variant * .16, base: 1 };
     case 'workshop': return { key: potteryCourt, frame: 0, scale: 3.2, base: 44 / 48 };
     case 'home': return { key: 'twins-homes-painted', frame: Number(prop.variant === 1), scale: 1.13, base: 136 / 144 };
     case 'tree': return { key: TWIN_KEYS.courtyard, frame: 0, scale: .77 + prop.variant * .085, base: 1 };

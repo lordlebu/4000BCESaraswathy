@@ -458,9 +458,6 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   }, []);
 
 
-  const expeditionTravel = useExpedition({ record: activeExpedition, party: expedition, latest, setSatchel,
-    travelled: travelledRef, flush: flushJourney, places: fieldPlaced, seed, onFailure: setMemory, setDiaryEvents });
-
   // The three scales. `fieldMapId` is the country under foot; `poiId` is the authored place
   // being stood in, if any; a sub-location opens inside the place panel rather than here,
   // because going deeper into a ruin is not leaving it.
@@ -490,6 +487,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     committedMap.current = map;
     setFieldMap(map);
   }, []);
+  const somaInFlight = useRef<RegionalCrossing | undefined>(undefined);
+  const discovered = useRef<string[]>(initialJourney.current.discovered);
+  const expeditionTravel = useExpedition({ record: activeExpedition, party: expedition, crossing, inFlight: somaInFlight, discovered, characterId, setFieldMapId, latest, setSatchel,
+    travelled: travelledRef, flush: flushJourney, places: fieldPlaced, seed, onFailure: setMemory, setDiaryEvents });
+
   // What this map has had drawn from it. Everything below reads `nodes` as before and never sees
   // another map's; `setNodes` writes back under the map that is under foot.
   const nodes = useMemo(() => nodesByMap[fieldMapId] ?? noNodes(), [nodesByMap, fieldMapId]);
@@ -597,10 +599,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // re-render the whole panel each tile. The scene owns it; this ref only carries it to the save.
   const [seenRevision, setSeenRevision] = useState(0);
   const [navigation, setNavigation] = useState({ boat: false, afloat: false });
-  const discovered = useRef<string[]>(initialJourney.current.discovered);
+
 
   const somaFog = useRef(initialJourney.current.somaFog);
-  const somaInFlight = useRef<RegionalCrossing | undefined>(undefined);
+
   const somaActions = useRef<SomaActions | null>(null);
 
   useEffect(() => {
@@ -668,7 +670,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setArcheryOpen(open);
       if (!open) setArcheryView(null);
       if (failed) setMemory('The archery ground could not open. Try again.');
-      if (open) {
+      if (open && !(!regionalExpedition(activeExpedition.current) && activeExpedition.current?.caravan)) {
         railArrival.current = undefined;
         returnToArchery.current = true;
         flushJourney.current();
@@ -1374,6 +1376,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           } });
         }
       }] : []),
+      ...(expeditionAt(fieldMapId, standingOn)?.corridor && !canResume ? [{
+        id: 'prepare-caravan', label: 'Prepare caravan', mark: '☀', blocked: null,
+        onDo: () => {
+          if (!expedition.current) updateParty({ type: 'form' });
+          void expeditionTravel.prepare();
+        }
+      }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
         id: 'archery-ground',
         label: canResume ? 'Resume expedition' : 'Enter Archery Ground',
@@ -1900,7 +1909,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined} data-expedition={expeditionTravel.open || expeditionTravel.preparing || undefined}>
+    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}
@@ -1917,14 +1926,14 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         />
       )}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
-        <ArcheryControls view={archeryView} seed={seed} party={party} updateParty={updateParty}
-          prepareExpedition={expeditionAt(fieldMapId, standingOn) ? expeditionTravel.prepare : undefined} />
+        <ArcheryControls roadside={expeditionTravel.open} view={archeryView} seed={seed} party={party} updateParty={updateParty}
+          prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) ? expeditionTravel.prepare : undefined} />
       </Suspense>}
       {expeditionTravel.preparing && expeditionTravel.trip && <Suspense fallback={null}>
         <ExpeditionPreparation expedition={expeditionTravel} satchel={satchel} party={party} seed={seed} />
       </Suspense>}
-      {expeditionTravel.open && <Suspense fallback={null}>
-        <ExpeditionTravelControls trip={expeditionTravel.trip} view={expeditionTravel.view} onRecover={expeditionTravel.recover} />
+      {expeditionTravel.open && !archeryOpen && <Suspense fallback={null}>
+        <ExpeditionTravelControls onArrive={expeditionTravel.arrive} trip={expeditionTravel.trip} view={expeditionTravel.view} onRecover={expeditionTravel.recover} />
       </Suspense>}
       {stationOpen && <Suspense fallback={<Modal open label="Passenger station" onClose={() => setStationOpen(undefined)}>
         <p role="status">Opening the station…</p>

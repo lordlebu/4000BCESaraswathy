@@ -1,6 +1,7 @@
 import type { ExpeditionDefinition } from '../content/expeditionDefinitions';
 import { roadGround, type RoadTransport } from './expeditionTransport';
 import type { GroundPoint } from './archeryLayout';
+import { findPath } from './pathfind';
 import { tileHash } from './rng';
 import type { Point, Tile, World } from './types';
 import { fitExpeditionCamp, type CampSite } from './expeditionCampLayout';
@@ -45,12 +46,13 @@ export function overlapsFootprint(at: GroundPoint, footprint: TravelFootprint, r
 }
 
 export interface TravelScenery extends TravelFootprint {
-  kind: 'home' | 'workshop' | 'tree' | 'vessels' | 'garden' | 'shade' | 'grasses';
+  kind: 'well' | 'shrub' | 'stone' | 'home' | 'workshop' | 'tree' | 'vessels' | 'garden' | 'shade' | 'grasses';
   variant: number;
   solid: boolean;
 }
 
 export interface ExpeditionLayout {
+  trails?: Set<string>;
   terrain: World;
   checkpoints: readonly GroundPoint[];
   road: ReadonlySet<string>;
@@ -101,6 +103,12 @@ export function buildExpeditionLayout(world: World, route: readonly Point[], def
       road.add(tileId(Math.floor(previous.x + dx * i), Math.floor(previous.d + dy * i)));
     }
   }
+  if (definition.corridor) {
+    for (const edge of [checkpoints[0]!, checkpoints.at(-1)!]) {
+      const sign = edge.x < width / 2 ? -1 : 1;
+      for (let n = 1; n <= VERGE; n++) road.add(tileId(Math.floor(edge.x) + sign*n, Math.floor(edge.d)));
+    }
+  }
   const tiles: Tile[][] = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => {
     const onRoad = road.has(tileId(x, y));
     const variation = tileHash(world.seed, x, y, 'expedition:verge');
@@ -139,14 +147,34 @@ export function buildExpeditionLayout(world: World, route: readonly Point[], def
     if (campSite) break;
   }
 
+  const trails = new Set<string>();
+  if (definition.corridor && layBy) {
+    const point = (a: GroundPoint) => ({ x: Math.floor(a.x), y: Math.floor(a.d) });
+    const links = [[checkpoints[layBy.checkpoint]!, layBy.area],
+      [checkpoints[Math.floor(checkpoints.length * .3)]!, offsetTravel(checkpoints[Math.floor(checkpoints.length * .3)]!, 'right', -2, -4)]] as const;
+    for (const [from, to] of links) {
+      const path = findPath(tiles, width, height, point(from), point(to), t => roadGround(transport,t),
+        t => t.road ? 2 : 1 + (tileHash(world.seed,t.x,t.y,'branch') % 7) / 10);
+      for (const t of [point(from), ...path]) trails.add(tileId(t.x,t.y));
+    }
+  }
   const scenery: TravelScenery[] = [];
   const add = (prop: TravelScenery) => {
-    if (!roadGroundUnder(transport, tiles, prop) || roadPoints.some(road => footprintsOverlap(prop, road, prop.solid ? 1.28 : .24)) ||
+    if (trails.has(tileId(Math.floor(prop.x),Math.floor(prop.d))) ||
+        !roadGroundUnder(transport, tiles, prop) || roadPoints.some(road => footprintsOverlap(prop, road, prop.solid ? 1.28 : .24)) ||
         (layBy && footprintsOverlap(prop, layBy.area, .45)) ||
         scenery.some(other => footprintsOverlap(prop, other, prop.solid && other.solid ? .25 : .08))) return false;
     scenery.push(prop);
     return true;
   };
+  if (definition.corridor && layBy) {
+    for (const [i,kind] of (['well','shade'] as const).entries()) {
+      for (const dx of [2.65,-2.65,0]) {
+        if (add({kind,x:layBy.area.x + dx,d:layBy.area.d + (i ? .45 : -.45),
+          variant:0,solid:true,halfX:.42,halfD:.32})) break;
+      }
+    }
+  }
   const destination = checkpoints.at(-1)!;
   const sites = [[-2.65, -.35], [.2, -2.65], [-.2, 2.65], [2.65, .35]];
   for (const [x, d] of definition.destinationScenery === 'workshop' ? sites : []) {
@@ -172,7 +200,9 @@ export function buildExpeditionLayout(world: World, route: readonly Point[], def
     const grove = tileHash(world.seed, Math.floor(x / 3), Math.floor(y / 3), 'expedition:groves') % 3 === 0;
     if (hash % (village || grove ? 3 : 9) !== 0) continue;
     const nearWorkshop = definition.destinationScenery === 'workshop' && Math.hypot(x + .5 - destination.x, y + .5 - destination.d) < 4.5;
-    const choices = village ? nearWorkshop ? ['vessels', 'garden', 'tree', 'home'] as const
+    const choices = definition.corridor ? tile.biome === 'desert' || tile.biome === 'hills'
+      ? ['stone','shrub','grasses','stone','grasses'] as const
+      : ['tree','shrub','tree','grasses','shrub'] as const : village ? nearWorkshop ? ['vessels', 'garden', 'tree', 'home'] as const
       : ['home', 'garden', 'tree'] as const : ['tree', 'grasses', 'grasses'] as const;
     const kind = choices[(hash >>> 8) % choices.length]!;
     const size = kind === 'home' ? [.49, .35] : kind === 'tree' ? [.16, .17] : [.28, .21];
@@ -185,5 +215,5 @@ export function buildExpeditionLayout(world: World, route: readonly Point[], def
     add({ x: x + .38 + ((hash >>> 8) % 5) * .09, d: y + .7,
       halfX: .14, halfD: .12, kind: 'grasses', variant: (hash >>> 16) % 3, solid: false });
   }
-  return { terrain, checkpoints, road, scenery, layBy, campSite };
+  return { terrain, checkpoints, road, scenery, layBy, campSite, trails };
 }
