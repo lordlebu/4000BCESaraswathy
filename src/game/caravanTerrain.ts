@@ -36,37 +36,47 @@ export function caravanGround(ctx: CanvasRenderingContext2D, layout: ExpeditionL
   const phase = tileHash(terrain.seed,0,0,'bank') % 63;
   const centre = layBy?.area;
   const bound = (n: number, max: number) => Math.max(0, Math.min(max - 1, Math.round(n)));
+  // Sample broad banks between cell centres. The warp displaces colour only,
+  // leaving collision, overdraw placement and the wheel line independent.
+  const soil = terrain.tiles.map(row => row.map(tile => {
+    const arid = tile.biome === 'desert' ? 1 : 0;
+    const water = tile.biome === 'river' ? 1 : 0;
+    const silt = Math.max(0, 1 - Math.abs(tile.moisture - .37) * 5);
+    const lush = Math.max(0, Math.min(1, (tile.moisture - .4) * 4));
+    return [arid, water, 159 + arid*(58-58*silt) - lush*38 - water*49,
+      160 + arid*(9-19*silt) - lush*7 - water*20, 91 + arid*14 - lush*5, silt];
+  }));
+  const blend = new Float32Array(6);
   for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
-    const tile = terrain.tiles[y>>5]![x>>5]!;
-    if (tile.biome === 'river') continue;
-    // Moisture follows the shared river axis across map boundaries. Carry a
-    // band of olive alluvium through the sandy middle reaches.
-    const alluvium = Math.max(0, 1 - Math.abs(tile.moisture - .37) * 5);
-    const dry = tile.biome === 'desert';
     const bank = Math.sin(x/43+y/31+phase) + Math.cos(y/19-x/37);
     const ripple = Math.sin(y/6 + x/11) + Math.cos(x/4-y/8);
     const grain = ((Math.imul(x+31,73856093) ^ Math.imul(y+17,19349663)) >>> 9) % 11 - 5;
     const u = bound(x + 4*Math.sin(y/37+phase) + ripple + grain*.19,w);
     const v = bound(y + 4*Math.sin(x/41+phase) + ripple + grain*.19,h);
+    const sx = Math.max(0,Math.min(terrain.width-1, u/32-.5 + .38*bank + .06*ripple));
+    const sy = Math.max(0,Math.min(terrain.height-1, v/32-.5 + .29*Math.cos(x/17+y/23) + .07*ripple));
+    const left = Math.floor(sx), right = Math.ceil(sx), top = Math.floor(sy), bottom = Math.ceil(sy);
+    const a = soil[top]![left]!, b = soil[top]![right]!, c = soil[bottom]![left]!, d = soil[bottom]![right]!;
+    const fx = sx-left, fy = sy-top;
+    for (let j=0; j<blend.length; j++) {
+      blend[j] = (a[j]!*(1-fx)+b[j]!*fx)*(1-fy)+(c[j]!*(1-fx)+d[j]!*fx)*fy;
+    }
+    const dry = blend[0]!, water = blend[1]!;
+    if (water >= 1) continue;
     const k = (v*w+u)*4+3;
     const edge = line[k]! / 255;
-    const bed = Math.min(1,edge * (dry ? 1.26 : .98) + edge*(bank*.16+ripple*.09));
+    const bed = Math.min(1,edge * (.98 + dry*.28) + edge*(bank*.16+ripple*.09));
     const yard = centre ? Math.max(0,1 - ((u/32-centre.x)/2.32)**2 - ((v/32-centre.d)/1.9)**2) : 0;
     const wear = Math.max(bed,trail[k]!/380,yard*.86);
     const i = (y*w+x)*4;
     const value = bank*6+ripple*2+grain*.64 + (edge > .6 && edge < .94 ? -12 : 0);
-    if (wear > 0) {
-      ink.data[i] = (dry ? 197 : 184)+value;
-      ink.data[i+1] = (dry ? 149 : 142)+value;
-      ink.data[i+2] = 90+value;
-      ink.data[i+3] = 221*wear;
-    } else {
-      const lush = tile.moisture > .48;
-      ink.data[i] = (dry ? 223 - 93*alluvium : lush ? 68 : 145)+value;
-      ink.data[i+1] = (dry ? 151 - 12*alluvium : lush ? 134 : 149)+value;
-      ink.data[i+2] = (dry ? 97 : 81)+value;
-      ink.data[i+3] = 71+alluvium*45+bank*24+ripple*8;
-    }
+    const mix = Math.min(1,wear*1.15);
+    const rim = 4*(dry*(1-dry) + water*(1-water));
+    const cover = Math.min(245, 109 + blend[5]!*23 + bank*17 + ripple*7 + rim*156);
+    ink.data[i] = blend[2]!*(1-mix) + (184+dry*13)*mix + value;
+    ink.data[i+1] = blend[3]!*(1-mix) + (142+dry*7)*mix + value;
+    ink.data[i+2] = blend[4]!*(1-mix) + 90*mix + value;
+    ink.data[i+3] = Math.max(cover*(1-water), 226*wear);
   }
   ctx.putImageData(ink,0,0);
 }
