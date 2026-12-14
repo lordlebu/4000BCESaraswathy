@@ -44,13 +44,13 @@ export function roadStory(trip: ActiveExpedition, visit: boolean) {
       '“My mother crossed here by boat. I come this way on foot.”',
       '“See the dust settle there? The ground dips again before the camp.”'
     ];
-    return { title: 'Company on the road', prose: (stranger?.name ?? 'A passing traveller') + ' stopped beside our cart.',
+    return { subjectId: undefined, title: 'Company on the road', prose: (stranger?.name ?? 'A passing traveller') + ' stopped beside our cart.',
       outcome: lines[profile]! };
   }
   const creature = creatureFor({ x: profile, y: 0, biome: profile === 0 ? 'wetland' : profile === 1 ? 'plains' : 'desert' }, c.seed);
-  return { title: creature?.name ?? 'Sign beside the road',
+  return { subjectId: creature?.id, title: creature?.name ?? 'Sign beside the road',
     prose: ['Mithra parted the reeds by the water.', 'We followed a line of tracks down the old bank.',
       'Varuna found a trail crossing our wheel marks.'][profile]!,
-    outcome: creature ? 'We waited in the shade and watched. ' + creature.name + ' entered our field notes.' :
+    outcome: creature ? creature.journalPrompt || 'We waited in the shade and watched.' :
       'A gust of wind filled in the tracks as we watched.' };
 }

@@ -25,7 +25,7 @@ type Facing = TravelFacing;
 export interface TravelWalker extends TravelMember, GroundPoint {
   facing: Facing;
   moving: boolean;
-  order: 'hold' | 'follow' | 'regroup' | null;
+  order: 'hold' | 'follow' | 'regroup' | 'withdraw' | null;
   activity?: string;
   sitting?: boolean;
 }
@@ -158,7 +158,7 @@ export class ExpeditionTravel {
   }
 
   private spot(walker: TravelWalker, i: number, occupied: readonly GroundPoint[]) {
-    const along = walker.order === 'regroup' || walker.order === 'follow' ? -.8 : formations[walker.duty];
+    const along = walker.order === 'withdraw' ? -2.2 : walker.order === 'regroup' || walker.order === 'follow' ? -.8 : formations[walker.duty];
     const side = (i % 2 ? 1 : -1) * (.94 + Math.floor(i / 2) * .53);
     const slots = [
       [along, side], [along, -side], [-.85, side], [-.85, -side],
@@ -267,7 +267,7 @@ export class ExpeditionTravel {
       case 'order': {
         const members = this.walkers.filter(walker => acceptsRecipient(command.recipient, walker.id, this.controlled));
         for (const walker of members) walker.order = command.order === 'resume-duties' ? null : command.order;
-        if (command.order === 'regroup' && members.length) {
+        if ((command.order === 'regroup' || command.order === 'withdraw') && members.length) {
           this.guidingToCamp = false;
           this.running = false;
         }
@@ -392,6 +392,7 @@ export class ExpeditionTravel {
           if (!walker.moving) this.walk(walker, { x: vector.d, d: -vector.x }, false);
         }
         if (waypoint && separation(walker, waypoint) < .12) this.detours.delete(walker.id);
+        if (walker.order === 'withdraw' && separation(walker, destination) < .025) walker.order = 'hold';
         if (walker.order === 'regroup' && separation(walker, destination) < .025) walker.order = null;
       }
     }

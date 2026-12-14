@@ -62,14 +62,21 @@ export function fitExpeditionCamp(terrain: World, checkpoint: number, parked: Gr
   const stations = [...seats, watch, ...Object.values(work)];
   if (stations.some(at => !clear(at)) || seats.some((at, i) => seats.slice(i + 1).some(other =>
     Math.hypot(other.x - at.x, other.d - at.d) < PARTY_SPACING + .06))) return;
-  const cells: Tile[][] = terrain.tiles.flatMap((row, y) => [0, 1].map(d =>
-    row.flatMap((tile, x) => [0, 1].map(a => ({ ...tile, x: x * 2 + a, y: y * 2 + d })))));
-  const atGrid = ({ x, y }: Tile) => ({ x: (x + .5) / 2, d: (y + .5) / 2 });
-  const reachable = routeDistances(cells, terrain.width * 2, terrain.height * 2, nav(watch), tile => clear(atGrid(tile)));
-  if (stations.some(at => !reachable.has(pointKey(nav(at)))) ||
+  // A caravan camp must be usable locally. A detour through a distant bend
+  // cannot establish access from the parked vehicle. Keep workshop bakes intact.
+  const local = Boolean(transport.parts.cargo);
+  const x0 = local ? Math.max(0, Math.floor(parked.x) - 7) : 0;
+  const y0 = local ? Math.max(0, Math.floor(parked.d) - 7) : 0;
+  const cells: Tile[][] = terrain.tiles.slice(y0, local ? y0+15 : undefined).flatMap((row, y) =>
+    [0, 1].map(d => row.slice(x0, local ? x0+15 : undefined).flatMap((tile, x) =>
+      [0, 1].map(a => ({ ...tile, x: x * 2 + a, y: y * 2 + d })))));
+  const cell = (at: GroundPoint) => nav({ x: at.x - x0, d: at.d - y0 });
+  const atGrid = ({ x, y }: Tile) => ({ x: x0 + (x + .5) / 2, d: y0 + (y + .5) / 2 });
+  const reachable = routeDistances(cells, cells[0]!.length, cells.length, cell(watch), tile => clear(atGrid(tile)));
+  if (stations.some(at => !reachable.has(pointKey(cell(at)))) ||
     ![...reachable.keys()].some(key => {
       const [x, y] = key.split(',').map(Number);
-      return Math.hypot((x! + .5) / 2 - parked.x, (y! + .5) / 2 - parked.d) <= 1.3;
+      return Math.hypot(x0 + (x! + .5) / 2 - parked.x, y0 + (y! + .5) / 2 - parked.d) <= 1.3;
     })) return;
   return { id: `lay-by:${checkpoint}:${area.x}:${area.d}`, checkpoint, area, props, work, seats, watch };
 }

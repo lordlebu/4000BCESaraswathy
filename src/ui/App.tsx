@@ -7,7 +7,7 @@ import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
 import { MERU_MAP, meruReviewSeed } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
-import { expeditionAt } from '../content/expeditionDefinitions';
+import { expeditionAt, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
 import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
 import type { RangeView } from '../world/archery';
@@ -465,9 +465,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const somaVigil = useRef(initialJourney.current.somaVigil);
   const railJourney = useRef(initialJourney.current.railJourney);
   const bootExpedition = initialJourney.current.activeExpedition;
+  const caravanOrigin = useRef(!regionalExpedition(bootExpedition) && underway(bootExpedition) && bootExpedition.caravan
+    ? resolveExpedition(bootExpedition)?.definition.origin : undefined);
   const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     (railArrival.current ? undefined : somaResumePlace(bootExpedition)));
-  const bootFieldMap = useRef(bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const bootFieldMap = useRef(caravanOrigin.current?.map || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const bootSomaParty = bootSoma.current?.map === MERU_MAP || (bootFieldMap.current === MERU_MAP &&
     regionalExpedition(bootExpedition) && bootExpedition.phase === 'arrived');
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
@@ -1922,7 +1924,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           lent={lentVehicles(initialJourney.current.flags ?? [])}
           fieldMapId={bootFieldMap.current}
           characterId={bootSomaParty ? somaController(characterId) : characterId}
-          arrivalPoi={bootSoma.current?.poi}
+          arrivalPoi={caravanOrigin.current?.poi ?? bootSoma.current?.poi}
         />
       )}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
@@ -2019,6 +2021,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           // A new walk starts where the address asks, else on the opening map -- never on the map
           // the old walk ended on.
           const map = fieldMapFromUrl();
+          caravanOrigin.current = undefined;
           bootSoma.current = undefined;
           bootFieldMap.current = map;
           setFieldMapId(map);
