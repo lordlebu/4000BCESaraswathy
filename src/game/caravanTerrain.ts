@@ -1,3 +1,4 @@
+import type { FieldSprite } from './caravanScenery';
 import type { ExpeditionLayout } from '../world/expeditionLayout';
 import { tileHash } from '../world/rng';
 import { pathMask } from './pathMask';
@@ -27,12 +28,32 @@ function wheelLine(layout: ExpeditionLayout, width: number, height: number) {
 
 // Bake once on scene entry. None of these marks changes the signed road,
 // changes a walking surface or introduces an obstacle.
-export function caravanGround(ctx: CanvasRenderingContext2D, layout: ExpeditionLayout) {
+export function caravanGround(ctx: CanvasRenderingContext2D, layout: ExpeditionLayout,
+  plants: FieldSprite[], materials: Uint8ClampedArray[]) {
   const { terrain, layBy } = layout;
   const { width: w, height: h } = ctx.canvas;
   const line = wheelLine(layout,w,h);
   const trail = pathMask(terrain,w,h,.86,t => Boolean(layout.trails?.has(t.x + ',' + t.y)));
   const ink = ctx.createImageData(w,h);
+  // Reuse the approved meadow, moss, shale and cultivated earth patches
+  // from the foothills. The influence falls off before the wheel ruts.
+  const influence = new Uint8Array(w*h);
+  const material = new Uint8Array(w*h);
+  for (const plant of plants) {
+    if (!plant.shadow) continue;
+    const cultivated = plant.art.startsWith('orchard') || plant.art === 'woven-bed';
+    const layer = cultivated ? 4 : plant.art === 'boulders' || plant.art === 'termite-spire' ? 2 : 1;
+    const x0 = Math.round(plant.x*32), y0 = Math.round(plant.d*32);
+    const rx = cultivated ? 58 : 44, ry = cultivated ? 42 : 31;
+    for (let y=Math.max(0,y0-ry); y<Math.min(h,y0+ry); y++) {
+      for (let x=Math.max(0,x0-rx); x<Math.min(w,x0+rx); x++) {
+        const weight = Math.floor(255*(1-((x-x0)/rx)**2-((y-y0)/ry)**2));
+        if (weight <= influence[y*w+x]!) continue;
+        influence[y*w+x] = weight;
+        material[y*w+x] = layer;
+      }
+    }
+  }
   const phase = tileHash(terrain.seed,0,0,'bank') % 63;
   const centre = layBy?.area;
   const bound = (n: number, max: number) => Math.max(0, Math.min(max - 1, Math.round(n)));
@@ -76,7 +97,16 @@ export function caravanGround(ctx: CanvasRenderingContext2D, layout: ExpeditionL
     ink.data[i] = blend[2]!*(1-mix) + (184+dry*13)*mix + value;
     ink.data[i+1] = blend[3]!*(1-mix) + (142+dry*7)*mix + value;
     ink.data[i+2] = blend[4]!*(1-mix) + 90*mix + value;
-    ink.data[i+3] = Math.max(cover*(1-water), 226*wear);
+    const zone = v*w+u;
+    const strength = influence[zone]!/255;
+    const layer = material[zone]!;
+    const patch = materials[layer]!;
+    const pixel = (((y+layer*23)&127)*128 + ((x+layer*11)&127))*4;
+    const amount = (.28 + strength*.68)*(1-mix)*(1-water);
+    for (let c=0; c<3; c++) {
+      ink.data[i+c] = ink.data[i+c]!*(1-amount) + patch[pixel+c]!*amount;
+    }
+    ink.data[i+3] = Math.max((cover+strength*80)*(1-water), 226*wear);
   }
   ctx.putImageData(ink,0,0);
 }

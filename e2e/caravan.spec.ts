@@ -25,6 +25,12 @@ test.describe('Private caravan', () => {
     const errors: string[] = [];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if (/has no frame|texture .*not found/i.test(m.text())) errors.push(m.text());});
+    const atlasLoads: string[] = [];
+    page.on('response', response => {
+      if (response.request().resourceType() === 'script') return;
+      const path = new URL(response.url()).pathname;
+      if (response.ok() && /\/caravan-flora(?:-[\w-]+)?\.(?:json|png)$/.test(path)) atlasLoads.push(path);
+    });
     await depart(page);
     const camp = page.getByTestId('camp-status');
     await button(page,'Halt at campsite').click();
@@ -74,6 +80,8 @@ test.describe('Private caravan', () => {
     expect(end.activeExpedition.phase).toBe('returned');
     expect(end.satchel.item_practice_arrow).toBe(14);
     expect(end.activeExpedition.cargo).toEqual({});
+    // Loading the approved atlas once must suffice across both scene restarts.
+    for (const ext of ['.json', '.png']) expect(atlasLoads.filter(path => path.endsWith(ext))).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 });

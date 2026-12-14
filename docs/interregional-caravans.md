@@ -87,3 +87,26 @@ party and daylight and night camps. Compare with the base camp and habitat
 captures in `meru.spec.ts` and the four-person clearing in
 `soma-foothills.spec.ts`. The Meru review URL requires the development server.
 The caravan and Soma clearing tests also run against a production preview.
+
+## Environmental artwork
+
+On 14 December 2026 the owner selected all 16 frames of the old-river sheet.
+The source PNG and crop ledger live in `assets/source/expedition/`. Each row
+records the stable frame ID, intended habitat, source rectangle and width in
+world pixels. Run `node tools/build-caravan-flora.js` to repack the atlas or
+add `--check` to compare both production files. The builder samples the
+approved RGBA pixels at half display scale. The scene draws them at 2× with
+nearest-neighbour filtering.
+
+The caravan scene loads the river atlas and shares the Meru landscape sheet.
+The workshop keeps the courtyard neem. `caravanScenery.ts` groups existing
+obstacle positions into groves, thorn country, riverbanks and rocky ground.
+Orchards use level delta sites with a preference for groups visible from the
+same bend. Reed clumps follow marsh and water margins. Only walking-height
+ground cover extends past the signed anchors. The same planting plan guides
+the meadow, moss, stone and earth patches under the props.
+
+The two reference seeds are `road-company` and `herons-at-dawn`. The scenery
+test checks their six pre-art signatures, compares the solid positions,
+checks the road and camp exclusions and verifies all 16 frames are used.
+The browser crossing checks atlas reuse between stretches.

@@ -1,5 +1,9 @@
 import { roadProfile } from '../../content/roadside';
 import Phaser from 'phaser';
+import floraAtlas from '../../../assets/caravan-flora.png?no-inline';
+import floraFrames from '../../../assets/caravan-flora.json?url&no-inline';
+import { caravanScenery, type FieldArt } from '../caravanScenery';
+import { MERU_ATLAS, loadFoothillAtlas, sampleMaterials } from '../meruTerrain';
 import { expeditionVehicleArt, type ExpeditionVehicleArt } from '../expeditionVehicleArt';
 import { rangePeople } from '../../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
@@ -15,7 +19,7 @@ import { ExpeditionCampView, EXPEDITION_SKY_DEPTH } from '../expeditionCampView'
 import { fitCampFrame } from '../expeditionFraming';
 import { depthFor, ROW_SLOT, runSides, overdrawFrame } from '../frames';
 import { animFor, createCharacterAnimations, dyeSheet, figureScale, forgetSheet, frameOf } from '../player';
-import { SHADOW_TEXTURE, TILE_SIZE, OVERDRAW_SHEET, FLORA_SHEET, FEATURE_SHEET } from '../tileTextures';
+import { SHADOW_TEXTURE, TILE_SIZE, OVERDRAW_SHEET, FLORA_SHEET } from '../tileTextures';
 import { lookKey } from '../../content/looks';
 import { characterFor } from '../characters';
 import { bakeTerrainProfile } from '../twinTerrainTextures';
@@ -26,6 +30,7 @@ import { caravanRoad, crossSegment, type Stretch } from '../../world/caravan';
 import { loadTwinArt, TWIN_KEYS } from '../twinArt';
 import { offsetTravel, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
 
+const RIVER_ART = 'caravan-flora';
 const TERRAIN = 'expedition-terrain';
 const VERGE_TONES = 'expedition-verge-tones';
 const ROAD = 'expedition-road-surface';
@@ -33,6 +38,7 @@ const WALKER_SCALE = Math.max(1, figureScale(TILE_SIZE) - 1);
 const footDepth = (d: number) => depthFor(Math.floor(d), ROW_SLOT.walker) + (d % 1) * 2;
 
 export class ExpeditionScene extends Phaser.Scene {
+  private interregional = false;
   private travel!: ExpeditionTravel;
   private rigArt!: ExpeditionVehicleArt;
   private rig: Phaser.GameObjects.Image[] = [];
@@ -55,11 +61,16 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   init({ trip }: { trip: ActiveExpedition }) {
+    this.interregional = Boolean(trip.caravan);
     this.rigArt = expeditionVehicleArt(trip.vehicle);
   }
 
   preload() {
-    loadTwinArt(this, new Set([TWIN_KEYS.ground, TWIN_KEYS.highlandGround, TWIN_KEYS.courtyard,
+    if (this.interregional) {
+      if (!this.textures.exists(RIVER_ART)) this.load.atlas(RIVER_ART, floraAtlas, floraFrames);
+      loadFoothillAtlas(this);
+    }
+    loadTwinArt(this, new Set([TWIN_KEYS.ground, TWIN_KEYS.highlandGround, ...(this.interregional ? [] : [TWIN_KEYS.courtyard]),
       'twins-nes-landmarks','twins-surfaces','twins-homes-painted','twins-shrubs','twins-dry-props']));
     const { texture, url, frameWidth, frameHeight } = this.rigArt;
     if (!this.textures.exists(texture)) this.load.spritesheet(texture, url, { frameWidth, frameHeight });
@@ -160,15 +171,17 @@ export class ExpeditionScene extends Phaser.Scene {
 
   private drawLocalMap(layout: ExpeditionLayout) {
     const { terrain, road, scenery } = layout;
+    const profile = this.interregional && roadProfile(this.travel.trip);
+    const planting = profile && caravanScenery(layout, profile.biome);
     const atlas = bakeTerrainProfile(this, terrain, expeditionTerrainProfile(), TERRAIN);
     this.textures.get(atlas.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     bakeVergeTones(this, terrain, Boolean(this.travel.trip.caravan));
     this.add.image(0, 0, VERGE_TONES).setOrigin(0)
       .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10).setAlpha(this.travel.trip.caravan ? .53 : 1);
-    if (this.travel.trip.caravan) {
+    if (planting) {
       const w = terrain.width * 32, h = terrain.height * 32;
       const texture = this.textures.createCanvas(ROAD,w,h)!;
-      caravanGround(texture.getContext(),layout);
+      caravanGround(texture.getContext(),layout,planting,sampleMaterials(this));
       texture.refresh();
       texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.add.image(0,0,ROAD).setOrigin(0).setDisplaySize(terrain.width*TILE_SIZE,terrain.height*TILE_SIZE).setDepth(65);
@@ -205,12 +218,23 @@ export class ExpeditionScene extends Phaser.Scene {
       }
       this.terrainTiles.push({ x, y, images });
     }
+    if (planting) {
+      for (const prop of planting) {
+        const art = fieldArt(prop.art);
+        const x = prop.x*TILE_SIZE, y = prop.d*TILE_SIZE;
+        const depth = footDepth(prop.d);
+        const images = this.terrainTiles[Math.floor(prop.d)*terrain.width + Math.floor(prop.x)]!.images;
+        if (prop.shadow) images.push(this.add.image(x,y-5,SHADOW_TEXTURE)
+          .setDisplaySize(Math.max(.52,prop.shadow)*TILE_SIZE, TILE_SIZE*.22).setDepth(depth-.07));
+        const image = this.add.image(x,y,art.key,art.frame).setOrigin(.5,art.base).setScale(art.scale)
+          .setDepth(prop.shadow ? depth : 81);
+        image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        images.push(image);
+      }
+      return;
+    }
     for (const prop of scenery) {
-      const art = this.travel.trip.caravan && prop.kind === 'shrub'
-        ? {key:FLORA_SHEET,frame:2+prop.variant%2,scale:.42+prop.variant*.09,base:1}
-        : this.travel.trip.caravan && prop.kind === 'stone' && prop.variant === 2
-          ? {key:FEATURE_SHEET,frame:23,scale:.76,base:1}
-          : sceneryArt(prop);
+      const art = workshopArt(prop);
       const x = prop.x * TILE_SIZE;
       const y = prop.d * TILE_SIZE;
       const depth = footDepth(prop.d + prop.halfD);
@@ -295,7 +319,7 @@ export class ExpeditionScene extends Phaser.Scene {
     const left = Math.floor((cx - camera.width / zoom / 2) / TILE_SIZE) - 1;
     const right = Math.ceil((cx + camera.width / zoom / 2) / TILE_SIZE) + 1;
     const top = Math.floor((cy - camera.height / zoom / 2) / TILE_SIZE) - 1;
-    const bottom = Math.ceil((cy + camera.height / zoom / 2) / TILE_SIZE) + 1;
+    const bottom = Math.ceil((cy + camera.height / zoom / 2) / TILE_SIZE) + (this.interregional ? 2 : 1);
     const cullKey = `${left}:${right}:${top}:${bottom}`;
     if (cullKey !== this.cullKey) {
       this.cullKey = cullKey;
@@ -318,7 +342,24 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 }
 
-function sceneryArt(prop: TravelScenery) {
+function fieldArt(art: FieldArt) {
+  switch (art) {
+    case 'shade-tree': return { key: MERU_ATLAS, frame: art, scale: 3.25, base: 1 };
+    case 'boulders': return { key: MERU_ATLAS, frame: art, scale: 3, base: 1 };
+    case 'verge': return { key: MERU_ATLAS, frame: art, scale: 2, base: 1 };
+    case 'shelter': return { key: MERU_ATLAS, frame: art, scale: 3.5, base: 1 };
+    case 'scrub-a':
+    case 'scrub-b': return { key: FLORA_SHEET, frame: art === 'scrub-a' ? 2 : 3, scale: .48, base: 1 };
+    case 'grass': return { key: 'twins-nes-landmarks', frame: 10, scale: .8, base: .92 };
+    case 'pebbles': return { key: 'twins-dry-props', frame: 3, scale: .63, base: 1 };
+    case 'shade':
+    case 'well': return { key: 'twins-nes-landmarks', frame: art === 'shade' ? 3 : 12, scale: 2.1, base: .94 };
+    default: return { key: RIVER_ART, frame: art, scale: 2, base: .96 };
+  }
+}
+
+// The local workshop keeps its approved courtyard art.
+function workshopArt(prop: TravelScenery) {
   const potteryCourt = 'twins-nes-landmarks';
   switch (prop.kind) {
     case 'well': return { key: potteryCourt, frame: 12, scale: 2.1, base: .94 };

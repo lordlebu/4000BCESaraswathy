@@ -26,12 +26,16 @@ const mirror = (n: number) => {
   return wrap < PATCH ? wrap : PATCH * 2 - wrap - 1;
 };
 
-export function loadMeruArt(scene: Phaser.Scene): void {
+export function loadFoothillAtlas(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MERU_ATLAS)) scene.load.atlas(MERU_ATLAS, atlas, frames);
+}
+
+export function loadMeruArt(scene: Phaser.Scene): void {
+  loadFoothillAtlas(scene);
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
 
-function sampleMaterials(scene: Phaser.Scene) {
+export function sampleMaterials(scene: Phaser.Scene) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PATCH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;

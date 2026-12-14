@@ -1,0 +1,148 @@
+{
+  "frames": {
+    "banyan": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 97,
+        "h": 82
+      },
+      "habitat": "Shaded lay-bys"
+    },
+    "orchard-gold": {
+      "frame": {
+        "x": 130,
+        "y": 2,
+        "w": 62,
+        "h": 63
+      },
+      "habitat": "Delta orchard"
+    },
+    "orchard-red": {
+      "frame": {
+        "x": 258,
+        "y": 2,
+        "w": 55,
+        "h": 72
+      },
+      "habitat": "Delta orchard"
+    },
+    "orchard-bloom": {
+      "frame": {
+        "x": 386,
+        "y": 2,
+        "w": 61,
+        "h": 58
+      },
+      "habitat": "Orchard edge"
+    },
+    "flat-thorn": {
+      "frame": {
+        "x": 2,
+        "y": 130,
+        "w": 82,
+        "h": 64
+      },
+      "habitat": "Dry grassland"
+    },
+    "wind-thorn": {
+      "frame": {
+        "x": 130,
+        "y": 130,
+        "w": 74,
+        "h": 62
+      },
+      "habitat": "Exposed ridge"
+    },
+    "river-willow": {
+      "frame": {
+        "x": 258,
+        "y": 130,
+        "w": 81,
+        "h": 81
+      },
+      "habitat": "Channel margin"
+    },
+    "stilt-root": {
+      "frame": {
+        "x": 386,
+        "y": 130,
+        "w": 72,
+        "h": 73
+      },
+      "habitat": "Wet riverbank"
+    },
+    "sapling": {
+      "frame": {
+        "x": 2,
+        "y": 258,
+        "w": 27,
+        "h": 38
+      },
+      "habitat": "Grove margins"
+    },
+    "snag": {
+      "frame": {
+        "x": 130,
+        "y": 258,
+        "w": 52,
+        "h": 52
+      },
+      "habitat": "Old riverbed"
+    },
+    "root-stump": {
+      "frame": {
+        "x": 258,
+        "y": 258,
+        "w": 29,
+        "h": 18
+      },
+      "habitat": "Woodland edge"
+    },
+    "thorn-scrub": {
+      "frame": {
+        "x": 386,
+        "y": 258,
+        "w": 36,
+        "h": 26
+      },
+      "habitat": "Dry thickets"
+    },
+    "reed-bed": {
+      "frame": {
+        "x": 2,
+        "y": 386,
+        "w": 36,
+        "h": 34
+      },
+      "habitat": "Marsh edge"
+    },
+    "termite-spire": {
+      "frame": {
+        "x": 130,
+        "y": 386,
+        "w": 34,
+        "h": 34
+      },
+      "habitat": "Dry banks"
+    },
+    "fallen-limb": {
+      "frame": {
+        "x": 258,
+        "y": 386,
+        "w": 36,
+        "h": 24
+      },
+      "habitat": "Grove floor"
+    },
+    "woven-bed": {
+      "frame": {
+        "x": 386,
+        "y": 386,
+        "w": 58,
+        "h": 44
+      },
+      "habitat": "Cultivated plots"
+    }
+  }
+}
