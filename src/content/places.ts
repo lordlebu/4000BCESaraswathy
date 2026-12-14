@@ -22,6 +22,7 @@ export const DEFAULT_FIELD_MAP = 'field_map_lothal';
  * `field_map.roads`, stated from both ends. The game owns how long it takes (`CROSSING_MS`).
  */
 export interface Road {
+  private_expedition_vehicles?: string[];
   to: string;
   by: string;
   art: string;
@@ -348,7 +349,7 @@ const maps: FieldMap[] = raw.field_maps.map((m) => ({
   arrivesAt: m.arrives_at ?? null,
   arrival: m.arrival ?? '',
   prologue: m.prologue ? { opening: m.prologue.opening, plates: m.prologue.plates.map((p) => ({ art: p.art, lines: p.lines, saying: p.saying ?? null })) } : null,
-  roads: (m.roads ?? []).map((r) => ({ to: r.to, by: r.by, art: r.art, prose: r.prose, keeper: { npc: r.keeper.npc, line: r.keeper.line } })),
+  roads: (m.roads ?? []).map((r) => ({ to: r.to, by: r.by, private_expedition_vehicles: r.private_expedition_vehicles, art: r.art, prose: r.prose, keeper: { npc: r.keeper.npc, line: r.keeper.line } })),
   firsts: (m.firsts ?? []).map((f) => ({
     id: f.id,
     vehicle: f.vehicle,

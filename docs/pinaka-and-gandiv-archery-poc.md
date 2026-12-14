@@ -72,7 +72,7 @@ Incremental artwork follow-ups include more detailed reed mats, clearer road sur
 
 ## Regional expedition foundation
 
-The expedition registry defines the departure and destination POIs, eligible transport, supplies, delivery and campsite availability. Harappa to the Earthen Workshop is the only offered trip. The Gorur Gari profile uses the existing vehicle adapter for capacity and terrain permissions. The road layout checks the whole rig along each leg in both directions, and the convoy uses the same footprints for movement and camp clearance. Route planning, the scene and vehicle artwork load on demand.
+The expedition registry defines the departure and destination POIs, eligible transport, supplies, delivery and campsite availability. Harappa to the Earthen Workshop remains the local delivery. The [old river caravan](interregional-caravans.md) connects Lothal and North Dwarka. The Gorur Gari profile uses the existing vehicle adapter for capacity and terrain permissions. The road layout checks the whole rig along each leg in both directions, and the convoy uses the same footprints for movement and camp clearance. Route planning, the scene and vehicle artwork load on demand.
 
 The existing journey version and `harappa-workshop` save keys are unchanged. A saved route is checked against the loaded map, never replaced on resume. An unavailable definition or transport exposes **Recover expedition cargo** in the Map sheet. Recovery settles the remaining cargo and any diary entry together. The returned record retains the one-time starter issue, including when the next expedition uses a different definition or transport.
 

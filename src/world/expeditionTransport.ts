@@ -30,6 +30,9 @@ export function roadExpedition(trip: ActiveExpedition) {
   const rig = roadRigs[trip.vehicle];
   if (!resolved || resolved.transport.mode !== 'road' || !rig) return;
   const transport: RoadTransport = { ...resolved.transport, ...rig, mode: 'road' };
+  if (resolved.definition.corridor) transport.parts = {
+    ...rig.parts, cargo: { along: -.12, halfLength: .39, halfWidth: .47 }
+  };
   return { definition: resolved.definition, transport };
 }
 

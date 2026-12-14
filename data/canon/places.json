@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.13.0",
+  "canon_version": "3.14.0",
   "regions": [
     {
       "id": "region_aravali",
@@ -520,6 +520,9 @@
         {
           "to": "field_map_lothal",
           "by": "vehicle_elephantbird_cart",
+          "private_expedition_vehicles": [
+            "vehicle_ox_cart"
+          ],
           "art": "journey-dwarka-lothal",
           "prose": [
             "The cart road west follows a river that is no longer there.",
@@ -597,6 +600,9 @@
         {
           "to": "field_map_dwarka",
           "by": "vehicle_elephantbird_cart",
+          "private_expedition_vehicles": [
+            "vehicle_ox_cart"
+          ],
           "art": "journey-dwarka-lothal",
           "prose": [
             "The cart road west follows a river that is no longer there.",

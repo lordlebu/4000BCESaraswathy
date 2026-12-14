@@ -5,6 +5,8 @@ import {
 } from '../content/expedition';
 import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import { mealShortfall } from '../content/expeditionCamp';
+import { plateBinding } from './plates';
+import { roadProfile, roadStory } from '../content/roadside';
 import { count, type Satchel } from '../content/satchel';
 import { KM_PER_TILE } from '../game/dayNight';
 import { EventBus } from '../game/EventBus';
@@ -47,7 +49,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
           <button type="button" className="folio-stone" data-stone="lapis" onClick={expedition.recover}>Recover at {definition.origin.name}</button>
         </> : <>
           <p>{transport.name}{expedition.routeUsable &&
-            ` · ${((trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${expedition.hours.toFixed(1)} hours`}</p>
+            ` · ${((expedition.steps ?? trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${expedition.hours.toFixed(1)} hours`}</p>
           <p>{definition.objective.instruction}</p>
           {!fits && <p role="status">This transport cannot serve the current party.</p>}
           {party && <ul aria-label="Expedition members">
@@ -93,7 +95,7 @@ const walkKeys: Record<string, GroundPoint> = {
   KeyS: directions[2][2], ArrowDown: directions[2][2], KeyD: directions[3][2], ArrowRight: directions[3][2]
 };
 
-export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }: { trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
+export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, onArrive }: { onArrive?: () => void; trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
   const dock = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const held = useRef(new Map<string | number, GroundPoint>());
@@ -156,9 +158,15 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
   const end = (event: PointerEvent<HTMLButtonElement>) => {
     if (held.current.delete(event.pointerId)) publishMovement();
   };
+  const [roadMenu, setRoadMenu] = useState(false);
   const trip = view?.trip ?? openingTrip;
+  const caravan = trip?.caravan;
   const resolved = trip && resolveExpedition(trip);
   const definition = resolved?.definition;
+  const corridor = definition?.corridor;
+  const profile = caravan && corridor?.segments[corridor.westbound
+    ? caravan.signatures.length - 1 - caravan.segment : caravan.segment];
+  const clearing = trip && roadProfile(trip);
   const arrived = trip?.phase === 'arrived';
   const camp = trip?.camp;
   const blocked = view?.state === 'Route blocked';
@@ -207,8 +215,11 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
       ? choice('Make camp', () => send({ type: 'make-camp' }), campsite.canPitch ? null : 'Regroup near the cart and keep the clearing open.', 'lapis')
       : choice('Halt at campsite', () => send({ type: 'halt-at-campsite' }),
         campsite.guiding ? 'The party is already approaching camp.' : roadBlock));
+    if (caravan && campsite?.atStop && !camp) actions.push(choice('Explore clearing', () => setRoadMenu(true),
+      view?.formedUp ? null : 'Regroup the party first.', 'lapis'));
     if (trip?.phase !== 'returning') actions.push(choice('Return', () => send({ type: 'return' }), !view ? 'The road is opening.' : roadBlock, 'slate'));
-    if (arrived && definition && !trip.delivered) actions.push(choice(definition.objective.action, () => send({ type: 'deliver' }),
+    if (arrived && definition?.corridor && onArrive) actions.push(choice('Arrive', onArrive, null, 'lapis'));
+    else if (arrived && definition && 'cargo' in definition.objective && !trip.delivered) actions.push(choice(definition.objective.action, () => send({ type: 'deliver' }),
       count(trip.cargo, definition.objective.cargo) < definition.objective.quantity ? 'There is not enough cargo to deliver.' : null, 'lapis'));
   }
   if (blocked && definition) actions.push(choice(`Recover at ${definition.origin.name}`, onRecover));
@@ -238,7 +249,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
         className="archery-dock expedition-dock scene-dock" actions={actions}>
         <p className="archery-result" role="status">
           <strong>{resolved?.transport.name}</strong> <span data-testid="cart-state">{view?.state === 'At destination' ? definition?.arrivalLabel ?? view.state : view?.state ?? 'Opening the road…'}</span>
-          {trip && <span data-testid="expedition-progress">Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
+          {trip && <span data-testid="expedition-progress">{trip.caravan && (profile?.name + ' · Segment ' + (trip.caravan.segment + 1) + ' of ' + trip.caravan.signatures.length + ' · ')}Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
         </p>
         {trip && definition && <p className="archery-result" aria-label="Expedition cargo">
           {definition.supplies.map(({ id, label }) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
@@ -256,6 +267,29 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
           <p className="archery-result">Regroup near the cart and keep the clearing open.</p>}
         {!inCamp && arrived && trip.delivered && definition && <span role="status">{definition.objective.completed}</span>}
       </ActionDock>
+      {roadMenu && caravan && trip && <MenuSheet compact title="Roadside clearing" onClose={() => setRoadMenu(false)}>
+        <details>
+          <summary>Talk with the party</summary>
+          {view?.walkers.map(actor => <p key={actor.id}><strong>{actor.name}</strong> {clearing?.party[actor.duty]}</p>)}
+        </details>
+        <p>Cart reserve · {count(trip.cargo, 'item_practice_arrow')} arrows</p>
+        {(['observe','visit','supplies'] as const).map((type,i) => clearing?.activities.includes(type) &&
+          <button key={type} className="offer folio-stone" disabled={caravan.visited.includes(caravan.segment + '/' + type)}
+            onClick={() => send({ type: 'roadside', action: { type } })}>
+            {['Look for wildlife','Meet a traveller','Collect five practice arrows'][i]}</button>)}
+        {(['observe','visit'] as const).map(key => {
+          if (!caravan.visited.includes(caravan.segment + '/' + key)) return null;
+          const story = roadStory(trip, key === 'visit');
+          const art = story.subjectId && bindingCandidates(plateBinding(story.subjectId));
+          return <p key={key}>{art && art.length > 0 && <Artwork sources={art} width={116} height={84} alt={story.title} />}
+            <strong>{story.title}</strong> {story.prose} {story.outcome}</p>;
+        })}
+        {clearing?.activities.includes('transfer') && (['varuna','mithra'] as const).map(actor => <button key={actor} className="offer folio-stone"
+          disabled={!count(trip.cargo, 'item_practice_arrow') || caravan.quivers[actor] === 5}
+          onClick={() => send({ type: 'roadside', action: { type: 'transfer', actor } })}>
+          Fill {characterFor(actor).name}’s quiver · {caravan.quivers[actor] ?? 0} / 5</button>)}
+        {clearing?.activities.includes('practice') && <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>}
+      </MenuSheet>}
       {campMenu && readyCamp && <MenuSheet compact title="Camp activities" onClose={() => showCampMenu(false)}>
         <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>
         <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'camp-activity', activity: 'overnight' })}>Rest until dawn</button>
@@ -292,10 +326,11 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover }:
             </select>
             <select className="folio-stone" data-stone="soapstone" aria-label="Travel order" value="" disabled={!recipient} onChange={event => {
               const order = event.currentTarget.value;
-              if (recipient && (order === 'follow' || order === 'hold' || order === 'regroup' || order === 'resume-duties')) send({ type: 'order', order, recipient });
+              if (recipient && (order === 'follow' || order === 'hold' || order === 'regroup' || order === 'withdraw' || order === 'resume-duties')) send({ type: 'order', order, recipient });
             }}>
               <option value="">Order</option><option value="follow">Follow cart</option><option value="hold">Hold</option>
               <option value="regroup">Regroup</option>
+              {caravan && !inCamp && <option value="withdraw">Withdraw behind cart</option>}
               {inCamp && <option value="resume-duties">Resume duties</option>}
             </select>
           </div>

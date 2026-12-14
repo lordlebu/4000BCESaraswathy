@@ -25,12 +25,16 @@ type Facing = TravelFacing;
 export interface TravelWalker extends TravelMember, GroundPoint {
   facing: Facing;
   moving: boolean;
-  order: 'hold' | 'follow' | 'regroup' | null;
+  order: 'hold' | 'follow' | 'regroup' | 'withdraw' | null;
   activity?: string;
   sitting?: boolean;
 }
 
+import { roadside, type RoadsideAction } from '../content/roadside';
+
 export type TravelCommand =
+  | { type: 'practice' }
+  | { type: 'roadside'; action: RoadsideAction }
   | { type: 'continue' | 'halt' | 'return' | 'deliver' | 'halt-at-campsite' | 'make-camp' | 'pack-camp' | 'cancel-activity' }
   | { type: 'cancel-camp-setup' | 'pack-and-regroup' }
   | { type: 'camp-activity'; activity: CampActivity }
@@ -154,7 +158,7 @@ export class ExpeditionTravel {
   }
 
   private spot(walker: TravelWalker, i: number, occupied: readonly GroundPoint[]) {
-    const along = walker.order === 'regroup' || walker.order === 'follow' ? -.8 : formations[walker.duty];
+    const along = walker.order === 'withdraw' ? -2.2 : walker.order === 'regroup' || walker.order === 'follow' ? -.8 : formations[walker.duty];
     const side = (i % 2 ? 1 : -1) * (.94 + Math.floor(i / 2) * .53);
     const slots = [
       [along, side], [along, -side], [-.85, side], [-.85, -side],
@@ -183,6 +187,12 @@ export class ExpeditionTravel {
     const camp = this.trip.camp;
     const ready = !camp || camp.stage === 'ready' && this.formedUp;
     switch (command.type) {
+      case 'roadside': {
+        if (!this.campsite?.atStop || !this.formedUp) break;
+        const result = roadside(this.trip, command.action);
+        if (result) this.publish(result, null, command.action.type === 'transfer' ? 0 : command.action.type === 'spend' ? 1 : 10);
+        break;
+      }
       case 'continue':
         if (!ready || this.state === 'Route blocked' || this.trip.phase === 'arrived' || this.trip.phase === 'returned') break;
         for (const walker of this.walkers) walker.order = null;
@@ -257,7 +267,7 @@ export class ExpeditionTravel {
       case 'order': {
         const members = this.walkers.filter(walker => acceptsRecipient(command.recipient, walker.id, this.controlled));
         for (const walker of members) walker.order = command.order === 'resume-duties' ? null : command.order;
-        if (command.order === 'regroup' && members.length) {
+        if ((command.order === 'regroup' || command.order === 'withdraw') && members.length) {
           this.guidingToCamp = false;
           this.running = false;
         }
@@ -382,6 +392,7 @@ export class ExpeditionTravel {
           if (!walker.moving) this.walk(walker, { x: vector.d, d: -vector.x }, false);
         }
         if (waypoint && separation(walker, waypoint) < .12) this.detours.delete(walker.id);
+        if (walker.order === 'withdraw' && separation(walker, destination) < .025) walker.order = 'hold';
         if (walker.order === 'regroup' && separation(walker, destination) < .025) walker.order = null;
       }
     }

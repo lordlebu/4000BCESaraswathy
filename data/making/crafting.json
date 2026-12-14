@@ -2113,6 +2113,13 @@
       "source_index": 32
     },
     {
+      "id": "item_practice_arrow",
+      "type": "item",
+      "name": "Practice arrow",
+      "kind": "tool",
+      "affords": []
+    },
+    {
       "id": "item_water_skin",
       "type": "item",
       "name": "Water skin",

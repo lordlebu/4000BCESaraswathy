@@ -2,7 +2,7 @@ import { MAX_EXPEDITION_ROUTE, type ActiveExpedition } from '../content/expediti
 import type { ExpeditionDefinition } from '../content/expeditionDefinitions';
 import type { GroundPoint } from './archeryLayout';
 import {
-  buildExpeditionLayout, facingBetween, vehicleFootprints, vehicleAreaClear, type ExpeditionLayout
+  buildExpeditionLayout, facingBetween, offsetTravel, WALKER_CLEARANCE, vehicleFootprints, vehicleAreaClear, type ExpeditionLayout
 } from './expeditionLayout';
 import { roadExpedition, roadWaypoint, type RoadTransport } from './expeditionTransport';
 import { findPath, pointKey } from './pathfind';
@@ -58,7 +58,16 @@ export function routeFitsVehicle(layout: ExpeditionLayout, transport: RoadTransp
   // placement on that leg, including the new orientation at a turn or on starting back.
   const clearLeg = (from: GroundPoint, to: GroundPoint) => {
     const mid = { x: (from.x + to.x) / 2, d: (from.d + to.d) / 2 };
-    return vehicleFootprints(transport, mid, facingBetween(from, to)).every(part =>
+    const facing = facingBetween(from, to);
+    const parts = vehicleFootprints(transport, mid, facing);
+    // Reserve two files alongside the rig through the entire sweep. At a
+    // turn both sets of slots must exist, including on the return leg.
+    if (transport.parts.cargo) {
+      for (const along of [-.75,.25]) for (const side of [-.94,.94]) {
+        parts.push({ ...offsetTravel(mid, facing, along, side), halfX: WALKER_CLEARANCE, halfD: WALKER_CLEARANCE });
+      }
+    }
+    return parts.every(part =>
       vehicleAreaClear(layout, transport, { ...part, halfX: part.halfX + Math.abs(to.x - from.x) / 2,
         halfD: part.halfD + Math.abs(to.d - from.d) / 2 }));
   };

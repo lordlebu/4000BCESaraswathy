@@ -7,7 +7,7 @@ import { band } from '../world/classify';
 import { MERU_CLEARINGS, MERU_PROFILE } from '../world/meruFoothills';
 import { tileHash } from '../world/rng';
 import type { World } from '../world/types';
-import { TERRAIN_STEP } from './twinTerrain';
+import { pathMask } from './pathMask';
 
 export const MERU_ATLAS = 'meru:foothills-art';
 export const MERU_SOMA_PLANT = 'meru:soma-plant';
@@ -26,12 +26,16 @@ const mirror = (n: number) => {
   return wrap < PATCH ? wrap : PATCH * 2 - wrap - 1;
 };
 
-export function loadMeruArt(scene: Phaser.Scene): void {
+export function loadFoothillAtlas(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MERU_ATLAS)) scene.load.atlas(MERU_ATLAS, atlas, frames);
+}
+
+export function loadMeruArt(scene: Phaser.Scene): void {
+  loadFoothillAtlas(scene);
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
 
-function sampleMaterials(scene: Phaser.Scene) {
+export function sampleMaterials(scene: Phaser.Scene) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PATCH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -43,35 +47,6 @@ function sampleMaterials(scene: Phaser.Scene) {
     }
     return ctx.getImageData(0, 0, PATCH, PATCH).data;
   });
-}
-
-function pathMask(world: World, width: number, height: number): Uint8ClampedArray {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.lineCap = 'round';
-  for (const [lineWidth, alpha] of [[17, .24], [14, .41], [11, .79]] as const) {
-    ctx.lineWidth = lineWidth;
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    for (const row of world.tiles) for (const tile of row) {
-      if (!tile.road) continue;
-      const x = (tile.x + .5) * CELL;
-      const y = (tile.y + .5) * CELL;
-      const ends = TERRAIN_STEP.filter(([dx, dy]) => world.tiles[tile.y + dy]?.[tile.x + dx]?.road);
-      if (ends.length === 2) {
-        const [a, b] = ends;
-        ctx.moveTo(x + a![0] * CELL / 2, y + a![1] * CELL / 2);
-        ctx.quadraticCurveTo(x, y, x + b![0] * CELL / 2, y + b![1] * CELL / 2);
-      } else for (const [dx, dy] of ends) {
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + dx * CELL / 2, y + dy * CELL / 2);
-      }
-    }
-    ctx.stroke();
-  }
-  return ctx.getImageData(0, 0, width, height).data;
 }
 
 function noiseField(seed: string, width: number, height: number, step: number, salt: string) {

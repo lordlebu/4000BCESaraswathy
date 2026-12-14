@@ -29,7 +29,7 @@ const actionKeys: Record<string, RangeCommand> = {
 const directions = [['north', '↑'], ['west', '←'], ['south', '↓'], ['east', '→']] as const;
 const orders = [['ready', 'Ready bow'], ['fire', 'Fire'], ['practise', 'Practise']] as const;
 
-export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterProps, 'view' | 'onClose'> & { view: RangeView | null }) {
+export function ArcheryControls({ view, roadside, ...expedition }: Omit<ExpeditionRosterProps, 'view' | 'onClose'> & { view: RangeView | null; roadside?: boolean }) {
   const layout = ARCHERY_RANGES[view?.rangeId ?? 'harappa'];
   const offersParty = view && (view.rangeId === 'harappa' || Boolean(expedition.prepareExpedition));
   const drills = trainingDrills(layout);
@@ -157,7 +157,7 @@ export function ArcheryControls({ view, ...expedition }: Omit<ExpeditionRosterPr
   return (
     <section className="archery-controls" aria-label="Archery Ground controls">
       <header ref={header} className="archery-header folio-compact">
-        <h1 ref={heading} tabIndex={-1}>{layout.title}</h1>
+        <h1 ref={heading} tabIndex={-1}>{roadside ? 'Roadside practice ground' : layout.title}</h1>
         <button type="button" data-stone="slate" onClick={exit}>Exit Archery Ground</button>
       </header>
       <div className="archery-movement folio-compact" role="group" aria-label="Movement">

@@ -1,0 +1,18 @@
+[
+ ["banyan","Shaded lay-bys",0,16,346,292,194],
+ ["orchard-gold","Delta orchard",348,36,262,268,124],
+ ["orchard-red","Delta orchard",662,19,217,288,109],
+ ["orchard-bloom","Orchard edge",944,51,267,254,121],
+ ["flat-thorn","Dry grassland",0,345,333,259,164],
+ ["wind-thorn","Exposed ridge",334,351,297,250,148],
+ ["river-willow","Channel margin",631,322,292,294,161],
+ ["stilt-root","Wet riverbank",935,324,289,292,144],
+ ["sapling","Grove margins",85,655,180,254,54],
+ ["snag","Old riverbed",323,632,282,283,103],
+ ["root-stump","Woodland edge",630,750,259,163,58],
+ ["thorn-scrub","Dry thickets",938,692,284,208,72],
+ ["reed-bed","Marsh edge",22,951,283,270,71],
+ ["termite-spire","Dry banks",327,947,273,272,68],
+ ["fallen-limb","Grove floor",617,985,304,203,72],
+ ["woven-bed","Cultivated plots",922,982,309,234,115]
+]

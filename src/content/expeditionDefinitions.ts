@@ -1,5 +1,6 @@
 import { ARCHERY_POI } from './archeryGround';
 import { MERU_BASE_CAMP, MERU_MAP } from './meru';
+import { arrivalPoint, roadBetween } from './places';
 import { vehicles } from './making';
 
 export interface ExpeditionPlace {
@@ -15,7 +16,13 @@ export interface ExpeditionDefinition {
   destination: ExpeditionPlace;
   vehicles: readonly string[];
   mode: 'road' | 'rail';
-  objective: { cargo: string; quantity: number; instruction: string; action: string; completed: string };
+  corridor?: {
+    id: string;
+    westbound: boolean;
+    segments: readonly { name: string; profile: import('./roadside').RoadProfileId }[];
+  };
+  objective: { instruction: string; action: string; completed: string } &
+    ({ cargo: string; quantity: number } | { arrival: true });
   supplies: readonly { id: string; label: string; quantity: number | 'party' }[];
   camping: boolean;
   arrivalLabel?: string;
@@ -52,8 +59,30 @@ export const SOMA_EXPEDITION = {
   mode: 'regional-transfer'
 } as const;
 
+const oldRiver = [
+  { name: 'Dry country', profile: 'dry' },
+  { name: 'The old river', profile: 'channel' },
+  { name: 'Reed banks', profile: 'delta' }
+] as const;
+const kilns = { map: 'field_map_lothal', poi: 'poi_lothal_camp', name: 'The Camp in the Kilns' };
+const ground = { map: 'field_map_dwarka', poi: 'poi_caravan_camp', name: 'The Caravan Ground' };
+
+function privateRoad(origin: ExpeditionPlace, destination: ExpeditionPlace): ExpeditionDefinition[] {
+  const permits = (from: ExpeditionPlace, to: ExpeditionPlace) =>
+    roadBetween(from.map, to.map)?.private_expedition_vehicles?.includes('vehicle_ox_cart') &&
+    arrivalPoint(to.map, from.map) === to.poi;
+  if (!permits(origin, destination) || !permits(destination, origin)) return [];
+  return [{
+    id: 'old-river-' + origin.map, corridor: { id: 'old-river', westbound: origin === kilns, segments: oldRiver }, name: 'Along the old river',
+    origin, destination, vehicles: ['vehicle_ox_cart'], mode: 'road', camping: true,
+    objective: { arrival: true, instruction: 'Follow the old river road. Halt at a clearing to explore or make camp.',
+      action: 'Arrive', completed: 'Arrived' },
+    supplies: [...HARAPPA_WORKSHOP.supplies.slice(0, 3), { id: 'item_practice_arrow', label: 'Spare arrows', quantity: 0 }]
+  }];
+}
+
 export const expeditionDefinitions: readonly (ExpeditionDefinition | typeof SOMA_EXPEDITION)[] =
-  [HARAPPA_WORKSHOP, SOMA_EXPEDITION];
+  [HARAPPA_WORKSHOP, SOMA_EXPEDITION, ...privateRoad(kilns, ground), ...privateRoad(ground, kilns)];
 
 export interface ExpeditionTransport {
   vehicle: (typeof vehicles)[number];

@@ -8,6 +8,7 @@ const phases = ['preparing', 'outbound', 'arrived', 'returning', 'returned', 're
 export const MAX_EXPEDITION_ROUTE = 64;
 
 export interface ActiveExpedition {
+  caravan?: import('../world/caravan').Caravan;
   kind?: 'vehicle';
   id: string;
   origin: string;
@@ -53,7 +54,9 @@ export function prepareExpedition(definition: ExpeditionDefinition, vehicle: str
 export function issueExpeditionSupplies(trip: ActiveExpedition, satchel: Satchel, members: number) {
   const resolved = resolveExpedition(trip);
   if (trip.phase !== 'preparing' || trip.issued || !resolved || !partyFitsTransport(members, resolved.transport)) return null;
-  return grantExpeditionSupplies(trip, satchel, requiredCargo(resolved.definition, members));
+  const stock = requiredCargo(resolved.definition, members);
+  if (resolved.definition.corridor) stock.item_practice_arrow = 10;
+  return grantExpeditionSupplies(trip, satchel, stock);
 }
 
 export function grantExpeditionSupplies<T extends { issued: boolean }>(trip: T, satchel: Satchel, supplies: Satchel) {
@@ -83,14 +86,16 @@ export function moveExpeditionSupplies<T extends { cargo: Satchel }>(trip: T, sa
 
 export function deliverCargo(trip: ActiveExpedition): ActiveExpedition {
   const objective = resolveExpedition(trip)?.definition.objective;
-  if (!objective || trip.phase !== 'arrived' || trip.delivered || count(trip.cargo, objective.cargo) < objective.quantity) return trip;
+  if (!objective || !('cargo' in objective) || trip.phase !== 'arrived' || trip.delivered || count(trip.cargo, objective.cargo) < objective.quantity) return trip;
   return { ...trip, delivered: true, cargo: remove(trip.cargo, objective.cargo, objective.quantity) };
 }
 
 export function settleExpedition(trip: ActiveExpedition, satchel: Satchel) {
-  const refunded = refundExpeditionSupplies(trip.cargo, satchel);
+  const stock = Object.values(trip.caravan?.quivers ?? {}).reduce((a,b) => a+b,0);
+  if (!Number.isSafeInteger(stock + count(trip.cargo, 'item_practice_arrow'))) return null;
+  const refunded = refundExpeditionSupplies(stock ? add(trip.cargo, 'item_practice_arrow', stock) : trip.cargo, satchel);
   if (!refunded) return null;
-  return { trip: { ...trip, phase: 'returned' as const, checkpoint: 0, route: [], cargo: {}, camp: undefined,
+  return { trip: { ...trip, phase: 'returned' as const, caravan: undefined, checkpoint: 0, route: [], cargo: {}, camp: undefined,
     recoveryAfterDeparture: undefined }, satchel: refunded };
 }
 
@@ -120,8 +125,24 @@ export function readActiveExpedition(value: unknown): ActiveExpedition | undefin
     if (typeof identity[key] !== 'string') identity[key] = '';
   }
   const resolved = resolveExpedition(identity);
-  const phase = saved.phase === 'returned' ? 'returned'
+  let phase: ActiveExpedition['phase'] = saved.phase === 'returned' ? 'returned'
     : resolved && saved.phase && phases.includes(saved.phase) ? saved.phase : 'recovery';
+  let caravan: ActiveExpedition['caravan'];
+  if (phase !== 'returned' && (resolved?.definition.corridor || saved.caravan)) {
+    const c = saved.caravan;
+    const quivers: Record<string, number> = {};
+    for (const [name, n] of Object.entries(c?.quivers ?? {})) {
+      if (['varuna', 'mithra'].includes(name) && Number.isInteger(n) && n >= 0 && n <= 5) quivers[name] = n;
+      else phase = 'recovery';
+    }
+    if (!resolved?.definition.corridor || !c || c.version !== 1 || typeof c.seed !== 'string' ||
+        !Array.isArray(c.signatures) || !c.signatures.every(s => typeof s === 'string') ||
+        !Number.isInteger(c.segment) || c.segment < 0 || c.segment >= c.signatures.length ||
+        !Array.isArray(c.visited) || !c.visited.every(key => typeof key === 'string')) {
+      phase = 'recovery';
+      caravan = { version: 1, seed: '', segment: 0, signatures: [], quivers, visited: [] };
+    } else caravan = { version: 1, seed: c.seed, segment: c.segment, signatures: c.signatures, visited: c.visited, quivers };
+  }
   const cargo = phase === 'returned' ? {} : readExpeditionCargo(saved.cargo);
   const issued = saved.issued === true;
   if (phase === 'recovery' && !Object.values(identity).some(Boolean) && !Object.keys(cargo).length && !issued) return;
@@ -135,7 +156,7 @@ export function readActiveExpedition(value: unknown): ActiveExpedition | undefin
   const usableRoute = active && saved.camp !== undefined && (!resolved?.definition.camping || !camp ||
     camp.checkpoint !== checkpoint || checkpoint <= 0 || checkpoint >= checkedRoute.length - 1) ? [] : checkedRoute;
   const history = saved.campHistory;
-  return { ...identity, phase, route: usableRoute, checkpoint: usableRoute.length ? checkpoint : 0,
+  return { ...identity, caravan, phase, route: usableRoute, checkpoint: usableRoute.length ? checkpoint : 0,
     camp: active ? camp : undefined,
     campHistory: history ? { pitched: history.pitched === true, ate: history.ate === true, rested: history.rested === true } : undefined,
     revision: Number.isSafeInteger(saved.revision) && saved.revision! >= 0 ? saved.revision : undefined,

@@ -1,3 +1,4 @@
+import { expeditionScreenshot } from './expedition-screenshot';
 import { expect, test } from '@playwright/test';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
 import { step } from './walk';
@@ -57,7 +58,7 @@ test('four-member foot party resumes away from Base Camp and settles a clearing 
   await expect.poll(async () => (await save()).activeExpedition.revision).toBeGreaterThan(afterMeal.activeExpedition.revision);
   await expect.poll(async () => (await save()).activeExpedition.campHistory.rested, { timeout: 15_000 }).toBe(true);
   expect((await save()).travelled).toBe(beforeMeal.travelled + 225_000);
-  await page.screenshot({ path: info.outputPath('west-foot-camp.png') });
+  await expeditionScreenshot(page, info, 'west-foot-camp.png');
   await activity('Pack camp');
   for (const piece of ['hearth', 'cargo', 'shelter']) {
     await expect.poll(() => equipment(page), { timeout: 20_000, message: `Packing camp removed the ${piece}` }).not.toContain(piece);
