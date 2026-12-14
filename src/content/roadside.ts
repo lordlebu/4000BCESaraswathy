@@ -8,12 +8,70 @@ export type RoadsideAction =
   | { type: 'transfer' | 'spend'; actor: string }
   | { type: 'observe' | 'visit' | 'supplies' };
 
+
+interface RoadProfile {
+  map: string;
+  biome: import('../world/types').BiomeId;
+  observation: string;
+  greeting: string;
+  party: Record<import('./expeditionParty').ExpeditionDuty, string>;
+  activities: readonly (RoadsideAction['type'] | 'practice')[];
+}
+
+const profiles = {
+  dry: {
+    map: 'field_map_dwarka', biome: 'desert',
+    observation: 'Varuna found a trail crossing our wheel marks.',
+    greeting: '“See the dust settle there? The ground dips again before the camp.”',
+    party: {
+      scouting: '“The wheel marks all run together here. We must be near the camp.”',
+      leadership: '“Wait here until everyone catches up.”',
+      archery: '“The wind carries dust right across the targets.”',
+      supplies: '“I can see shade on the far side of the road.”'
+    },
+    activities: ['observe', 'visit', 'transfer', 'practice', 'spend']
+  },
+  channel: {
+    map: 'field_map_dwarka', biome: 'plains',
+    observation: 'We followed a line of tracks down the old bank.',
+    greeting: '“My mother crossed here by boat. I come this way on foot.”',
+    party: {
+      scouting: '“See how the track bends away from the old bank?”',
+      leadership: '“We can follow the channel even without the water.”',
+      archery: '“There are spare arrows at this stop.”',
+      supplies: '“We should count what is left before we pack.”'
+    },
+    activities: ['observe', 'visit', 'transfer', 'practice', 'spend', 'supplies']
+  },
+  delta: {
+    map: 'field_map_lothal', biome: 'wetland',
+    observation: 'Mithra parted the reeds by the water.',
+    greeting: '“That dark seam under the reeds is where the river ran last year.”',
+    party: {
+      scouting: '“The white line on the reeds is where the water stood.”',
+      leadership: '“Let them drink before we go on.”',
+      archery: '“Someone has bound the reeds into practice targets.”',
+      supplies: '“Keep the mats above the damp.”'
+    },
+    activities: ['observe', 'visit', 'transfer', 'practice', 'spend']
+  },
+} satisfies Record<string, RoadProfile>;
+export type RoadProfileId = keyof typeof profiles;
+
+export function roadProfile(trip: ActiveExpedition): RoadProfile | undefined {
+  const corridor = resolveExpedition(trip)?.definition.corridor;
+  if (!corridor || !trip.caravan) return;
+  const { segment } = trip.caravan;
+  const stop = corridor.segments[corridor.westbound ? corridor.segments.length - 1 - segment : segment];
+  return stop && profiles[stop.profile];
+}
+
 export const reserveId = 'item_practice_arrow';
 export const quiverSize = 5;
 
 export function roadside(trip: ActiveExpedition, action: RoadsideAction) {
   const c = trip.caravan;
-  if (!c || trip.camp || !['outbound','returning'].includes(trip.phase)) return;
+  if (!c || !roadProfile(trip)?.activities.includes(action.type) || trip.camp || !['outbound','returning'].includes(trip.phase)) return;
   const { cargo } = trip;
   if ('actor' in action) {
     const id = action.actor;
@@ -27,30 +85,25 @@ export function roadside(trip: ActiveExpedition, action: RoadsideAction) {
   const key = c.segment + '/' + action.type;
   if (c.visited.includes(key)) return;
   const claim = action.type === 'supplies';
-  const corridor = resolveExpedition(trip)?.definition.corridor;
-  if (claim && (!corridor?.segments[corridor.westbound ? corridor.segments.length - 1 - c.segment : c.segment]?.supplies || !Number.isSafeInteger(count(cargo,reserveId) + quiverSize))) return;
+  if (claim && !Number.isSafeInteger(count(cargo,reserveId) + quiverSize)) return;
   return { ...trip, cargo: claim ? add(cargo,reserveId,quiverSize) : cargo,
     caravan: { ...c, visited: [...c.visited, key] } };
 }
 
 export function roadStory(trip: ActiveExpedition, visit: boolean) {
   const c = trip.caravan!;
-  const profile = trip.origin === 'poi_lothal_camp' ? c.segment : c.signatures.length - 1 - c.segment;
-  const country = profile === 0 ? 'field_map_lothal' : 'field_map_dwarka';
+  const profile = roadProfile(trip)!;
+  const corridor = resolveExpedition(trip)!.definition.corridor!;
+  const index = corridor.westbound ? corridor.segments.length - 1 - c.segment : c.segment;
   if (visit) {
-    const stranger = travellersOn(country, c.seed).filter(isGeneratedTraveller)[profile];
-    const lines = [
-      '“That dark seam under the reeds is where the river ran last year.”',
-      '“My mother crossed here by boat. I come this way on foot.”',
-      '“See the dust settle there? The ground dips again before the camp.”'
-    ];
+    const strangers = travellersOn(profile.map, c.seed).filter(isGeneratedTraveller);
+    const stranger = strangers[index % strangers.length];
     return { subjectId: undefined, title: 'Company on the road', prose: (stranger?.name ?? 'A passing traveller') + ' stopped beside our cart.',
-      outcome: lines[profile]! };
+      outcome: profile.greeting };
   }
-  const creature = creatureFor({ x: profile, y: 0, biome: profile === 0 ? 'wetland' : profile === 1 ? 'plains' : 'desert' }, c.seed);
+  const creature = creatureFor({ x: index, y: 0, biome: profile.biome }, c.seed);
   return { subjectId: creature?.id, title: creature?.name ?? 'Sign beside the road',
-    prose: ['Mithra parted the reeds by the water.', 'We followed a line of tracks down the old bank.',
-      'Varuna found a trail crossing our wheel marks.'][profile]!,
+    prose: profile.observation,
     outcome: creature ? creature.journalPrompt || 'We waited in the shade and watched.' :
       'A gust of wind filled in the tracks as we watched.' };
 }

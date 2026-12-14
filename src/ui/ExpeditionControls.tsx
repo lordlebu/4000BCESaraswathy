@@ -6,7 +6,7 @@ import {
 import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import { mealShortfall } from '../content/expeditionCamp';
 import { plateBinding } from './plates';
-import { roadStory } from '../content/roadside';
+import { roadProfile, roadStory } from '../content/roadside';
 import { count, type Satchel } from '../content/satchel';
 import { KM_PER_TILE } from '../game/dayNight';
 import { EventBus } from '../game/EventBus';
@@ -166,6 +166,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
   const corridor = definition?.corridor;
   const profile = caravan && corridor?.segments[corridor.westbound
     ? caravan.signatures.length - 1 - caravan.segment : caravan.segment];
+  const clearing = trip && roadProfile(trip);
   const arrived = trip?.phase === 'arrived';
   const camp = trip?.camp;
   const blocked = view?.state === 'Route blocked';
@@ -269,15 +270,10 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
       {roadMenu && caravan && trip && <MenuSheet compact title="Roadside clearing" onClose={() => setRoadMenu(false)}>
         <details>
           <summary>Talk with the party</summary>
-          {view?.walkers.map(actor => <p key={actor.id}><strong>{actor.name}</strong> {({
-            scouting: ['“The white line on the reeds is where the water stood.”','“See how the track bends away from the old bank?”','“The wheel marks all run together here. We must be near the camp.”'],
-            leadership: ['“Let them drink before we go on.”','“We can follow the channel even without the water.”','“Wait here until everyone catches up.”'],
-            archery: ['“Someone has bound the reeds into practice targets.”','“There are spare arrows at this stop.”','“The wind carries dust right across the targets.”'],
-            supplies: ['“Keep the mats above the damp.”','“We should count what is left before we pack.”','“I can see shade on the far side of the road.”']
-          })[actor.duty][corridor?.westbound ? caravan.segment : caravan.signatures.length - caravan.segment - 1]}</p>)}
+          {view?.walkers.map(actor => <p key={actor.id}><strong>{actor.name}</strong> {clearing?.party[actor.duty]}</p>)}
         </details>
         <p>Cart reserve · {count(trip.cargo, 'item_practice_arrow')} arrows</p>
-        {(['observe','visit','supplies'] as const).map((type,i) => (type !== 'supplies' || profile?.supplies) &&
+        {(['observe','visit','supplies'] as const).map((type,i) => clearing?.activities.includes(type) &&
           <button key={type} className="offer folio-stone" disabled={caravan.visited.includes(caravan.segment + '/' + type)}
             onClick={() => send({ type: 'roadside', action: { type } })}>
             {['Look for wildlife','Meet a traveller','Collect five practice arrows'][i]}</button>)}
@@ -288,11 +284,11 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           return <p key={key}>{art && art.length > 0 && <Artwork sources={art} width={116} height={84} alt={story.title} />}
             <strong>{story.title}</strong> {story.prose} {story.outcome}</p>;
         })}
-        {(['varuna','mithra'] as const).map(actor => <button key={actor} className="offer folio-stone"
+        {clearing?.activities.includes('transfer') && (['varuna','mithra'] as const).map(actor => <button key={actor} className="offer folio-stone"
           disabled={!count(trip.cargo, 'item_practice_arrow') || caravan.quivers[actor] === 5}
           onClick={() => send({ type: 'roadside', action: { type: 'transfer', actor } })}>
           Fill {characterFor(actor).name}’s quiver · {caravan.quivers[actor] ?? 0} / 5</button>)}
-        <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>
+        {clearing?.activities.includes('practice') && <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>}
       </MenuSheet>}
       {campMenu && readyCamp && <MenuSheet compact title="Camp activities" onClose={() => showCampMenu(false)}>
         <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>

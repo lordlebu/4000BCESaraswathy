@@ -1,3 +1,4 @@
+import { roadProfile } from '../../content/roadside';
 import Phaser from 'phaser';
 import { expeditionVehicleArt, type ExpeditionVehicleArt } from '../expeditionVehicleArt';
 import { rangePeople } from '../../content/archeryPeople';
@@ -12,14 +13,15 @@ import { DAY_MS, phaseAt, skyAt, travelTimeMs } from '../dayNight';
 import { restUntilMorning } from '../fatigue';
 import { ExpeditionCampView, EXPEDITION_SKY_DEPTH } from '../expeditionCampView';
 import { fitCampFrame } from '../expeditionFraming';
-import { depthFor, ROW_SLOT, runSides } from '../frames';
+import { depthFor, ROW_SLOT, runSides, overdrawFrame } from '../frames';
 import { animFor, createCharacterAnimations, dyeSheet, figureScale, forgetSheet, frameOf } from '../player';
-import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
+import { SHADOW_TEXTURE, TILE_SIZE, OVERDRAW_SHEET, FLORA_SHEET, FEATURE_SHEET } from '../tileTextures';
 import { lookKey } from '../../content/looks';
 import { characterFor } from '../characters';
 import { bakeTerrainProfile } from '../twinTerrainTextures';
 import { expeditionTerrainProfile, TERRAIN_STEP } from '../twinTerrain';
-import { pathMask } from '../pathMask';
+import { caravanGround } from '../caravanTerrain';
+import { tileHash } from '../../world/rng';
 import { caravanRoad, crossSegment, type Stretch } from '../../world/caravan';
 import { loadTwinArt, TWIN_KEYS } from '../twinArt';
 import { offsetTravel, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
@@ -126,7 +128,7 @@ export class ExpeditionScene extends Phaser.Scene {
     const onCommand = (command: TravelCommand) => {
       if (command.type !== 'practice') return this.travel.command(command);
       const { trip, campsite, formedUp } = this.travel.view();
-      if (!trip.caravan || trip.camp || !campsite?.atStop || !formedUp) return;
+      if (!trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
       const run = this.travel;
       EventBus.emitEvent('enter-archery', { seed, practice: {
         quivers: trip.caravan.quivers,
@@ -160,28 +162,13 @@ export class ExpeditionScene extends Phaser.Scene {
     const { terrain, road, scenery } = layout;
     const atlas = bakeTerrainProfile(this, terrain, expeditionTerrainProfile(), TERRAIN);
     this.textures.get(atlas.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    bakeVergeTones(this, terrain);
+    bakeVergeTones(this, terrain, Boolean(this.travel.trip.caravan));
     this.add.image(0, 0, VERGE_TONES).setOrigin(0)
       .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10).setAlpha(this.travel.trip.caravan ? .53 : 1);
     if (this.travel.trip.caravan) {
       const w = terrain.width * 32, h = terrain.height * 32;
-      const worn = pathMask(terrain,w,h,1.7);
-      const track = pathMask(terrain,w,h,1.2);
-      const trail = pathMask(terrain,w,h,.75,t => Boolean(layout.trails?.has(t.x + ',' + t.y)));
       const texture = this.textures.createCanvas(ROAD,w,h)!;
-      const ctx = texture.getContext();
-      const ink = ctx.createImageData(w,h);
-      for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
-        const i = (y*w+x)*4;
-        const tile = terrain.tiles[y>>5]![x>>5]!;
-        const shoulder = tile.biome === 'hills' ? .15 : tile.biome === 'desert' ? .72 : .48;
-        const width = shoulder + .12 * Math.sin(x/27+y/40);
-        const opacity = Math.max(trail[i+3]!*.58, worn[i+3]!*width + track[i+3]!*(1-width));
-        if (!opacity) continue;
-        const grain = Math.sin(x/9+y/5)*4 + Math.cos(x/14-y/7)*5;
-        ink.data.set([178+grain,142+grain,97+grain,opacity*.76],i);
-      }
-      ctx.putImageData(ink,0,0);
+      caravanGround(texture.getContext(),layout);
       texture.refresh();
       texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.add.image(0,0,ROAD).setOrigin(0).setDisplaySize(terrain.width*TILE_SIZE,terrain.height*TILE_SIZE).setDepth(65);
@@ -194,6 +181,20 @@ export class ExpeditionScene extends Phaser.Scene {
         .image((x + .5) * TILE_SIZE, (y + .5) * TILE_SIZE, key, frame)
         .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(depth).setVertexRoundMode('full');
       const images = [add(atlas.key, atlas.frames[y]![x]!, 0)];
+      if (this.travel.trip.caravan && !tile.road && !layout.trails?.has(x + ',' + y)) {
+        const roll = tileHash(terrain.seed,x,y,'blades');
+        const patch = Math.sin(x*.83+y*.5) + Math.cos(y*1.1-x*.36);
+        const camp = layout.layBy?.area;
+        const clear = camp && Math.abs(x+.5-camp.x)<2 && Math.abs(y+.5-camp.d)<1.75;
+        const silt = tile.biome === 'desert' && tile.moisture > .27;
+        const frame = overdrawFrame(silt ? 'plains' : tile.biome, roll);
+        if (!clear && frame !== null && roll%10 < (tile.biome === 'desert' && !silt ? 3 : 6) + 2*patch) {
+          const tuft = add(OVERDRAW_SHEET,frame,75).setScale(.48 + ((roll>>8)&7)*.058);
+          tuft.x += ((roll>>14)&31)-16;
+          tuft.y += ((roll>>19)&31)-16;
+          images.push(tuft);
+        }
+      }
       if (tile.road && !this.travel.trip.caravan) {
         const mask = runSides(x, y, connected);
         images.push(add(ROAD, mask, 65));
@@ -205,7 +206,11 @@ export class ExpeditionScene extends Phaser.Scene {
       this.terrainTiles.push({ x, y, images });
     }
     for (const prop of scenery) {
-      const art = sceneryArt(prop);
+      const art = this.travel.trip.caravan && prop.kind === 'shrub'
+        ? {key:FLORA_SHEET,frame:2+prop.variant%2,scale:.42+prop.variant*.09,base:1}
+        : this.travel.trip.caravan && prop.kind === 'stone' && prop.variant === 2
+          ? {key:FEATURE_SHEET,frame:23,scale:.76,base:1}
+          : sceneryArt(prop);
       const x = prop.x * TILE_SIZE;
       const y = prop.d * TILE_SIZE;
       const depth = footDepth(prop.d + prop.halfD);
@@ -334,7 +339,7 @@ const vergeColours: Partial<Record<BiomeId, readonly [number, number, number, nu
   hills: [157, 157, 115, 204]
 };
 
-function bakeVergeTones(scene: Phaser.Scene, terrain: World) {
+function bakeVergeTones(scene: Phaser.Scene, terrain: World, organic: boolean) {
   const step = 12;
   const atlas = scene.textures.createCanvas(VERGE_TONES, terrain.width * step, terrain.height * step)!;
   const ctx = atlas.getContext();
@@ -342,8 +347,8 @@ function bakeVergeTones(scene: Phaser.Scene, terrain: World) {
   const colours = terrain.tiles.map(row => row.map(tile => vergeColours[tile.biome] ?? [170, 165, 112, 0]));
   const smooth = (t: number) => t * t * (3 - 2 * t);
   for (let y = 0; y < pixels.height; y++) for (let x = 0; x < pixels.width; x++) {
-    const across = Phaser.Math.Clamp((x + .5) / step - .5 + Math.sin(y / 13) * .19, 0, terrain.width - 1);
-    const along = Phaser.Math.Clamp((y + .5) / step - .5 + Math.sin(x / 19) * .19, 0, terrain.height - 1);
+    const across = Phaser.Math.Clamp((x + .5) / step - .5 + Math.sin(y / 13) * .19 + (organic ? .48*Math.sin(y/5+x/11) : 0), 0, terrain.width - 1);
+    const along = Phaser.Math.Clamp((y + .5) / step - .5 + Math.sin(x / 19) * .19 + (organic ? .48*Math.cos(x/6-y/14) : 0), 0, terrain.height - 1);
     const west = Math.floor(across), east = Math.ceil(across);
     const north = Math.floor(along), south = Math.ceil(along);
     const u = smooth(across - west), v = smooth(along - north);

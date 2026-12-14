@@ -19,7 +19,7 @@ export interface ExpeditionDefinition {
   corridor?: {
     id: string;
     westbound: boolean;
-    segments: readonly { name: string; supplies: boolean }[];
+    segments: readonly { name: string; profile: import('./roadside').RoadProfileId }[];
   };
   objective: { instruction: string; action: string; completed: string } &
     ({ cargo: string; quantity: number } | { arrival: true });
@@ -60,9 +60,9 @@ export const SOMA_EXPEDITION = {
 } as const;
 
 const oldRiver = [
-  { name: 'Dry country', supplies: false },
-  { name: 'The old river', supplies: true },
-  { name: 'Reed banks', supplies: false }
+  { name: 'Dry country', profile: 'dry' },
+  { name: 'The old river', profile: 'channel' },
+  { name: 'Reed banks', profile: 'delta' }
 ] as const;
 const kilns = { map: 'field_map_lothal', poi: 'poi_lothal_camp', name: 'The Camp in the Kilns' };
 const ground = { map: 'field_map_dwarka', poi: 'poi_caravan_camp', name: 'The Caravan Ground' };
