@@ -26,6 +26,7 @@ const originalPlaces = new Set([
   'poi_twin_causeway', 'poi_twin_cove', 'poi_twin_landing'
 ]);
 const prosePlaces = new Set([
+  'poi_station_aravali_rail_head', 'poi_station_narmada_plateau', 'poi_station_meru_foothills',
   'poi_alms_step', 'poi_basalt_quarry', 'poi_black_pavement', 'poi_bone_midden',
   'poi_cloud_stair', 'poi_drowned_dockyard', 'poi_drowned_seawall', 'poi_eastern_field',
   'poi_fang_bed', 'poi_far_landing', 'poi_first_pier', 'poi_gate_court',

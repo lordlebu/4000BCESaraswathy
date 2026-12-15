@@ -23,7 +23,7 @@ export function railStationLanding(station: RailAnchor, built: FieldMapWorld): P
   const path = tile(approach);
   if (gate?.biome === 'plains' && path?.biome === 'plains' && !gate.track && !path.track &&
     Math.abs(placed.at.x - approach.x) + Math.abs(placed.at.y - approach.y) === 1 &&
-    !built.placed.some(({ at }) => at.x === approach.x && (at.y === approach.y || at.y === entrance.y)) &&
+    !built.placed.some(({ poi, at }) => poi.id !== 'poi_station_meru_foothills' && at.x === approach.x && (at.y === approach.y || at.y === entrance.y)) &&
     meruEdgeAllowed(ground, path) && meruEdgeAllowed(path, gate)) return entrance;
 }
 

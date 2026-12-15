@@ -178,7 +178,7 @@ const NESTED: Record<string, Coverage> = {
     skipped: []
   },
   'rail_services.stations': {
-    adapted: ['id', 'name', 'anchor', 'description'],
+    adapted: ['id', 'name', 'anchor', 'platform', 'master', 'description'],
     skipped: []
   },
   'points_of_interest.sub_locations': {

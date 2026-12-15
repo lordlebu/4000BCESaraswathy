@@ -202,13 +202,16 @@ export interface RailSave {
 
 export function beginRailJourney(save: RailSave, service: RailService, request: {
   runId: string; direction: RailDirection; boarding: RailAnchor; localMinute: number;
-  passengerSeed?: string; passengers: readonly RailPassenger[]; expedition?: { id: string; party: ExpeditionParty };
+  intendedStop?: string; passengerSeed?: string; passengers: readonly RailPassenger[]; expedition?: { id: string; party: ExpeditionParty };
 }, dayMs: number): RailSave | undefined {
   const route = boardingRoute(service, request.direction, request.boarding);
   if (!route) return;
   const wait = minutesUntil(request.localMinute, route.minute);
   const origin = route.events[0].station;
-  const { station: destination, offset } = route.events.at(-1)!;
+  const { offset } = route.events.at(-1)!;
+  const destination = request.intendedStop === undefined ? route.events.at(-1)!.station :
+    route.events.find(e => e.event === 'arrival' && e.station.id === request.intendedStop)?.station;
+  if (!destination) return;
   if (save.railJourney || !request.runId || wait === undefined ||
     request.passengers.some(p => p.role === 'party' || p.boardAt !== origin.id)) return;
   const departure = Math.ceil(save.travelled + wait * dayMs / DAY_MINUTES);
@@ -241,7 +244,8 @@ export function railProgress(save: RailSave, dayMs: number) {
       event === 'departure' && station.id === passenger.boardAt)) ||
     !manifestFits(service, journey.direction, journey.manifest)) return;
   const party = journey.manifest.filter(passenger => passenger.role === 'party');
-  const terminal = events.at(-1)!.station.id;
+  const terminal = party[0]?.destination;
+  if (terminal && !events.some(e => e.event === 'arrival' && e.station.id === terminal)) return;
   if (journey.expeditionId ?
     !EXPEDITION_WALKERS.every(id => party.some(member => member.id === id)) || party.some(member =>
       member.boardAt !== journey.origin.id || member.destination !== terminal ||

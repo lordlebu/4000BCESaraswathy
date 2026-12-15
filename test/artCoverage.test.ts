@@ -18,7 +18,7 @@ describe('artwork coverage through production resolvers', () => {
     const report = artworkReport(requests);
     for (const map of fieldMaps) expect(report.some(row => row.map === map.id), map.id).toBe(true);
     const meru = report.filter(row => row.map === MERU_MAP && !row.subject.includes(':outcome:'));
-    expect(meru.filter(row => row.subject.startsWith('place:'))).toHaveLength(6);
+    expect(meru.filter(row => row.subject.startsWith('place:'))).toHaveLength(7);
     expect(meru.filter(row => row.subject.startsWith('discovery:'))).toHaveLength(4);
     expect(meru.every(row => row.state === 'text-only')).toBe(true);
     for (const event of events) expect(report.some(row => row.subject === `event:${event.id}`), event.id).toBe(true);

@@ -583,3 +583,13 @@ it('keeps carriage excursions on nearby floor cells clear of doors and gangways'
     expect(safePlaces).toBeGreaterThan(0);
   }
 });
+
+it('books every travelling party member through the intended intermediate stop', () => {
+  const current = railwayService(MERU_RAIL_SERVICE)!;
+  const expedition = { id:'passenger-party', party:changeExpeditionParty(undefined,{type:'form'})! };
+  const booked = beginRailJourney({travelled:0}, current, {...request, intendedStop:narmada.id, expedition}, DAY_MS)!;
+  expect(booked.railJourney!.manifest.filter(m => m.role === 'party').map(m => m.destination))
+    .toEqual([narmada.id, narmada.id]);
+  expect(railProgress(booked, DAY_MS)?.next?.station.id).toBe(narmada.id);
+  expect(beginRailJourney({travelled:0}, current, {...request, intendedStop:aravali.id, expedition}, DAY_MS)).toBeUndefined();
+});

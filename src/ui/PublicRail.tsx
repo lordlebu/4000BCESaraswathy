@@ -1,3 +1,5 @@
+import { acknowledge, landed, offers, passengerDiary } from '../content/interregional';
+import { LocationCard } from './LocationCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MERU_COACH_A, type RailAnchor, type RailInteriorPosition } from '../content/railJourneyState';
 import { travelRailCheckpoints, leaveRailJourney, MERU_RAIL_SERVICE, railProgress, railTimetable, railwayService } from '../content/railway';
@@ -73,6 +75,10 @@ export default function PublicRail({ seed }: { seed: string }) {
     return active && railPreviewTimeline(railTimetable(active, run.direction), ids, run.direction, run.origin.id);
   }, [run.serviceId, run.serviceVersion, run.direction, run.origin.id]);
   const leg = timeline?.legs.find(l => ids[l.from] === run.lastStop.id);
+  const target = journey.passage && timeline && railTimetable(progress?.service ?? service, run.direction).find(
+    e => e.event === 'arrival' && e.station.map === journey.passage!.to)?.station;
+  const reachedTarget = !!target && progress?.current.event === 'arrival' && target.id === currentStation?.id;
+  const intermediate = !!target && target.id !== progress?.terminal.station.id;
   const moving = progress?.current.event === 'departure';
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
   const sceneryPosition = sceneryStop?.runId === run.runId ? sceneryStop.position : undefined;
@@ -111,9 +117,10 @@ export default function PublicRail({ seed }: { seed: string }) {
   }
   function advance(toTerminal = false, sleep = false) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reachedTarget) return;
     const ride = !toTerminal && !reduced ? visualRide(false) : undefined;
     const committed = update(current => {
-      const patch = travelRailCheckpoints(current, run.runId, run.checkpoint, seed, anchor => verified(anchor, seed), DAY_MS, toTerminal);
+      const patch = travelRailCheckpoints(current, run.runId, run.checkpoint, seed, anchor => verified(anchor, seed), DAY_MS, toTerminal && !intermediate);
       if (!patch) return;
       const advanced = { ...current, ...patch };
       return toTerminal ? landing(advanced) : advanced;
@@ -155,7 +162,11 @@ export default function PublicRail({ seed }: { seed: string }) {
       } : undefined;
       activeExpedition = { ...activeExpedition, foot, footNeedsRecovery: undefined };
     }
-    return { ...current, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
+    const platform = offers(map).find(o => o.mode === 'rail')?.origin;
+    const passage = recover ? undefined : landed(current.passage, map, platform ?? '');
+    if (passage?.phase === 'active') return;
+    const diaryEvents = passage ? passengerDiary(passage, current.diaryEvents ?? [], patch.travelled, DAY_MS) : current.diaryEvents;
+    return { ...current, passage, diaryEvents, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
       activeExpedition, returnToArcheryEntrance: undefined, travelled: patch.travelled,
       railClockOrigin: current.railClockOrigin ?? (timeline ? railDepartureOrigin(timeline.firstMinute, run.departure) : 0),
       discovered: map === current.fieldMapId ? current.discovered : (hasRegionalFog(map) && fog?.[map]) || [] };
@@ -185,7 +196,12 @@ export default function PublicRail({ seed }: { seed: string }) {
     const minute = timeline!.firstMinute % 1440 + offset;
     return `Day ${Math.floor(minute / 1440) + 1} · ${railTime(minute % 1440)}`;
   };
-  const remaining = progress && (progress.terminal.offset - progress.current.offset) / 60;
+  if (journey.passage?.phase === 'departure') return <LocationCard passage={journey.passage} error={error}
+    onContinue={() => update(current => current.passage?.id === run.runId && current.passage.phase === 'departure'
+      ? { ...current, passage: acknowledge(current.passage) } : undefined)} />;
+  const end = progress && (intermediate && target ?
+    progress.current.station.id === target.id ? progress.current : progress.next : progress.terminal);
+  const remaining = end && progress && (end.offset - progress.current.offset) / 60;
   return <main className="rail-play"><section className="diary rail-station rail-full">
     <header className="rail-hud folio-compact">
       <h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
@@ -209,13 +225,14 @@ export default function PublicRail({ seed }: { seed: string }) {
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} onSkipArrival={montage && revealArrival} journeyActions={[
           railAction('rail-view', outside ? 'Coach view' : 'View exterior', () => setOutside(!outside)),
-          ...(progress.next ? [railAction('rail-next', moving ? 'Wait' : 'Depart', () => advance())] : [])
+          ...(progress.next && !reachedTarget ? [railAction('rail-next', moving ? 'Wait' : 'Depart', () => advance())] : [])
         ]} journeyMenu={close => <>
         <p>{service.name} · {remaining}h remaining</p>
-        <p>{names[run.origin.id]} → {names[progress.terminal.station.id]} · arrival {scheduleTime(progress.terminal.offset)}</p>
+        <p>{names[run.origin.id]} → {names[target?.id ?? progress.terminal.station.id]} · arrival {scheduleTime(end?.offset ?? progress.terminal.offset)}</p>
+        {reachedTarget && <p>Walk to the coach door and leave the platform to finish your journey.</p>}
         {!moving && <p>{currentStation.description}</p>}
-        <progress aria-label="Journey progress" value={progress.current.offset} max={progress.terminal.offset} />
-        {progress.next && <p>{progress.next.event === 'arrival' ? 'Arrive at' : 'Depart'} {names[progress.next.station.id]} · {scheduleTime(progress.next.offset)}</p>}
+        <progress aria-label="Journey progress" value={progress.current.offset} max={end?.offset ?? progress.terminal.offset} />
+        {progress.next && !reachedTarget && <p>{progress.next.event === 'arrival' ? 'Arrive at' : 'Depart'} {names[progress.next.station.id]} · {scheduleTime(progress.next.offset)}</p>}
         <details><summary>Coach assignments</summary><ul>{members.map(({ id, name }) => {
           const assignment = run.manifest.find(passenger => passenger.id === id);
           const party = journey.expeditionParty;
@@ -227,7 +244,7 @@ export default function PublicRail({ seed }: { seed: string }) {
           {!moving && <p>To disembark, walk to the platform door in Coach A and step outside.</p>}
         </details>
         {moving && <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(false, true); }}>Sleep until next station</button>}
-        {progress.next && <details><summary>Express travel</summary>
+        {progress.next && !reachedTarget && !intermediate && <details><summary>Express travel</summary>
           <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
         </details>}
       </>} />

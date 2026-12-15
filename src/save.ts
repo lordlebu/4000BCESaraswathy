@@ -1,3 +1,4 @@
+import { readPassage, type Passage } from './content/interregional';
 import { readSomaVigil, type SomaVigil } from './content/somaVigilState';
 import { readRailInteriorPosition, readRailJourney, type RailInteriorPosition, type RailJourney } from './content/railJourneyState';
 import { type Collection, readCollection } from './content/collection';
@@ -41,6 +42,7 @@ export interface Journey {
   activeExpedition?: ExpeditionRecord;
   somaFog?: SomaFog;
   somaVigil?: SomaVigil;
+  passage?: Passage;
   railJourney?: RailJourney;
   railInterior?: RailInteriorPosition;
   railArrival?: string;
@@ -296,6 +298,7 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
       activeExpedition: readExpeditionRecord(parsed.activeExpedition),
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
+      passage: readPassage(parsed.passage),
       railJourney,
       railClockOrigin: typeof parsed.railClockOrigin === 'number' && parsed.railClockOrigin >= 0 &&
         parsed.railClockOrigin < 1 ? parsed.railClockOrigin : undefined,

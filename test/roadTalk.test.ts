@@ -33,8 +33,8 @@ describe('asking about the road', () => {
     expect(kunch).toMatch(/Narmada/);
   });
 
-  it('offers either yard where a map has two, never both at once', () => {
-    expect(aboutTheRoad('field_map_aravali', 'npc_hesh')!.hint).toMatch(/the First Pier or the Far Landing/);
+  it('directs Hesh’s passengers to the landward departure', () => {
+    expect(aboutTheRoad('field_map_aravali', 'npc_hesh')!.hint).toMatch(/the Rail-Head/);
   });
 
   it('says nothing for somebody who keeps no road', () => {

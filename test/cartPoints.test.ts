@@ -16,11 +16,11 @@ describe('where the cart leaves from', () => {
     }
   });
 
-  it('is Lothal’s camp, the Narmada’s high camp, Dwarka’s caravan ground, and the Aravali’s two landings', () => {
+  it('is Lothal’s camp, the Narmada’s high camp, Dwarka’s caravan ground, and the Aravali’s two landings and shore', () => {
     expect(fieldMap('field_map_lothal')!.departsFrom).toEqual(['poi_lothal_camp']);
     expect(fieldMap('field_map_narmada')!.departsFrom).toEqual(['poi_high_camp']);
     expect(fieldMap('field_map_dwarka')!.departsFrom).toEqual(['poi_caravan_camp']);
-    expect(fieldMap('field_map_aravali')!.departsFrom).toEqual(['poi_first_pier', 'poi_far_landing']);
+    expect(fieldMap('field_map_aravali')!.departsFrom).toEqual(['poi_first_pier', 'poi_far_landing', 'poi_rail_head']);
   });
 
   it('lets you leave only from there, and says where it is otherwise', () => {
@@ -30,9 +30,9 @@ describe('where the cart leaves from', () => {
       why: 'The cart leaves from the Camp in the Kilns.'
     });
     expect(mayLeaveFrom('field_map_lothal', null).ok).toBe(false);
-    expect(mayLeaveFrom('field_map_aravali', 'poi_rail_head')).toEqual({
+    expect(mayLeaveFrom('field_map_aravali', null)).toEqual({
       ok: false,
-      why: 'The cart leaves from the First Pier or the Far Landing.'
+      why: 'The cart leaves from the First Pier, the Far Landing or the Rail-Head.'
     });
     expect(mayLeaveFrom('field_map_aravali', 'poi_far_landing').ok).toBe(true);
   });
@@ -45,6 +45,6 @@ describe('where the cart leaves from', () => {
     // Left from the First Pier and the Far Landing; arrived at by the Rail-Head, which is what the
     // map's arrival prose describes. Reading the first cart point put arrivals mid-strait.
     expect(arrivalPoint('field_map_aravali')).toBe('poi_rail_head');
-    expect(mayLeaveFrom('field_map_aravali', 'poi_rail_head').ok).toBe(false);
+    expect(mayLeaveFrom('field_map_aravali', 'poi_rail_head').ok).toBe(true);
   });
 });

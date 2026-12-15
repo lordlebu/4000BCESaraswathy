@@ -18,7 +18,17 @@ interface RoadProfile {
   activities: readonly (RoadsideAction['type'] | 'practice')[];
 }
 
+function approach(map: string, biome: RoadProfile['biome'], observation: string): RoadProfile {
+  return { map, biome, observation, greeting: '“There is room to rest here.”',
+    party: { scouting: '“I can see the next bend.”', leadership: '“Wait for everyone here.”',
+      archery: '“The path is clear.”', supplies: '“Check the water before we go.”' },
+    activities: ['observe','visit','transfer','practice','spend'] };
+}
+
 const profiles = {
+  plateau: approach('field_map_narmada', 'hills', 'The road climbed between terraces.'),
+  shore: approach('field_map_aravali', 'coast', 'We followed the shingle below the hills.'),
+  banks: approach('field_map_twins', 'plains', 'The green banks of the Saraswati came into view.'),
   dry: {
     map: 'field_map_dwarka', biome: 'desert',
     observation: 'Varuna found a trail crossing our wheel marks.',

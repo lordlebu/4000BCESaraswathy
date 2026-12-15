@@ -36,7 +36,8 @@ export function aboutTheRoad(fieldMapId: string, npcId: string): RoadAnswer | nu
   if (!map) return null;
   const kept = map.roads.filter((r) => r.keeper.npc === npcId);
   if (kept.length === 0) return null;
-  const yard = listed(map.departsFrom.map((id) => lower(poi(id)?.name ?? id)), 'or') || lower(map.name);
+  const sites = [...new Set(kept.flatMap(r => r.departures.filter(s => s.organizers.includes(npcId)).map(s => s.poi)))];
+  const yard = listed(sites.map((id) => lower(poi(id)?.name ?? id)), 'or') || lower(map.name);
   const byVehicle = new Map<string, string[]>();
   for (const road of kept) {
     const to = fieldMap(road.to)?.name;

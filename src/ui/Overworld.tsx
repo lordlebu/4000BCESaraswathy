@@ -1,3 +1,4 @@
+import { offers } from '../content/interregional';
 // The travel layer: which country you are in, and what you can reach from it.
 //
 // This used to say a drawn map would be "the engine making up canon", and it was right at the
@@ -18,6 +19,7 @@ import { STANDING_WORDS, standingOn } from '../content/standing';
 import { Modal } from './Modal';
 
 export interface OverworldProps {
+  routes?: (destination: string) => React.ReactNode;
   current: string;
   progress: Progress;
   /** Strangers met, as the save keeps them -- one of the things a map knows you by. */
@@ -102,11 +104,15 @@ function OverworldSketch({ current, reachable }: { current: string; reachable: s
   );
 }
 
-export function Overworld({ current, progress, met, standingOn: at = null, open, onTravel, onClose }: OverworldProps) {
+export function Overworld({ routes, current, progress, met, standingOn: at = null, open, onTravel, onClose }: OverworldProps) {
   if (!open) return null;
 
   const here = fieldMap(current);
   const reachable = neighboursOf(current);
+  if (routes) for (const o of offers(current)) {
+    const map = fieldMap(o.to);
+    if (map && !reachable.includes(map)) reachable.push(map);
+  }
   // The map can be read from anywhere; the cart only leaves from its own yard. See `mayLeaveFrom`.
   const leave = mayLeaveFrom(current, at);
 
@@ -131,7 +137,7 @@ export function Overworld({ current, progress, met, standingOn: at = null, open,
 
         <section className="diary-section">
           <h3>From here</h3>
-          {!leave.ok && reachable.length > 0 && (
+          {!leave.ok && reachable.length > 0 && current !== 'field_map_aravali' && (
             <p className="muted overworld-cart">
               {/* Where, then what to do: the sheet was the only place either was said, and a player
                   who read "the cart leaves from" was left to guess that the Travel buttons wake up
@@ -162,9 +168,9 @@ export function Overworld({ current, progress, met, standingOn: at = null, open,
                         ` · ${STANDING_WORDS[standingOn(m.id, { finished: (id) => isComplete(progress, id), met }).standing]}`}
                     </p>
                   </div>
-                  <button type="button" data-stone="lapis" onClick={() => onTravel(m.id)} disabled={!leave.ok}>
+                  {routes ? routes(m.id) : <button type="button" data-stone="lapis" onClick={() => onTravel(m.id)} disabled={!leave.ok}>
                     Travel
-                  </button>
+                  </button>}
                 </div>
               );
             })

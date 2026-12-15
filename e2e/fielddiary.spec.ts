@@ -250,7 +250,7 @@ test('the overworld joins the two field maps, from where the cart leaves', async
     key: journeyStorageKey(SEED), payload: JSON.stringify(journeyFixture({ travelled: FOURTH_DAY }))
   });
 
-  await page.goto(`/?seed=${SEED}&map=field_map_lothal&at=poi_lothal_camp`);
+  await page.goto(`/?seed=${SEED}&map=field_map_lothal&at=poi_lothal_camp&hour=6`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();
@@ -263,17 +263,18 @@ test('the overworld joins the two field maps, from where the cart leaves', async
   await sheet.locator('.look', { hasText: 'Narmada' }).getByRole('button', { name: 'Travel' }).click();
   await expect(sheet).toBeHidden();
 
-  // **The road, told** (Roads and Hands, phase 4): seen off at the cart point by its keeper, the
-  // road up the scarp, then arriving. The first time on a road is three cards.
+  await page.getByRole('button',{name:'Confirm departure'}).click();
+  const departure = page.getByRole('dialog', { name: 'Setting out' });
+  await expect(departure).toContainText('Up the scarp');
+  await departure.getByRole('button',{name:'Begin journey'}).click();
   const road = page.getByRole('dialog', { name: 'The road' });
   await expect(road).toBeVisible();
-  await expect(road).toContainText('Up the scarp');
-  await road.getByRole('button', { name: 'Continue' }).click();
   await expect(road).toContainText('The road up the scarp is the only part of the plateau anyone built');
   await expect(road.locator('img.opening-plate')).toHaveAttribute('src', /journey-lothal-narmada/);
-  await road.getByRole('button', { name: 'Continue' }).click();
-  await expect(road).toContainText('Narmada');
   await road.getByRole('button', { name: 'Step down' }).click();
+  const landing = page.getByRole('dialog',{name:'Arrival', exact:true});
+  await expect(landing).toContainText('Narmada');
+  await landing.getByRole('button',{name:'Continue'}).click();
   await expect(road).toHaveCount(0);
 
   // A different country: the plateau is large where Lothal is small, so the map is rebuilt, and

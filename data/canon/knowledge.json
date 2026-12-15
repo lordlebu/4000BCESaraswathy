@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.14.0",
+  "canon_version": "3.15.0",
   "discoveries": [
     {
       "id": "discovery_archive_baseline",
@@ -2226,7 +2226,8 @@
       "literal": "hollow / hollow-path",
       "learned_from": [
         "npc_kunch",
-        "npc_jarro"
+        "npc_jarro",
+        "npc_station_aravali_rail_head"
       ]
     },
     {
@@ -2271,7 +2272,8 @@
       "gloss": "a mist that opens",
       "literal": "the other side's weather",
       "learned_from": [
-        "npc_pell"
+        "npc_pell",
+        "npc_station_meru_foothills"
       ]
     },
     {
@@ -2305,7 +2307,8 @@
       "gloss": "terrace",
       "literal": "held water",
       "learned_from": [
-        "npc_marn"
+        "npc_marn",
+        "npc_station_narmada_plateau"
       ]
     },
     {

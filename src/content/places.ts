@@ -22,6 +22,8 @@ export const DEFAULT_FIELD_MAP = 'field_map_lothal';
  * `field_map.roads`, stated from both ends. The game owns how long it takes (`CROSSING_MS`).
  */
 export interface Road {
+  departures: { poi: string; organizers: string[] }[];
+  arrival_poi: string;
   private_expedition_vehicles?: string[];
   to: string;
   by: string;
@@ -275,7 +277,7 @@ export interface CanonRailService {
   name: string;
   vehicle: string;
   description: string;
-  stations: { id: string; name: string; anchor: string; description: string }[];
+  stations: { id: string; name: string; anchor: string; platform: string; master: string; description: string }[];
 }
 
 interface RawFieldMap {
@@ -349,7 +351,7 @@ const maps: FieldMap[] = raw.field_maps.map((m) => ({
   arrivesAt: m.arrives_at ?? null,
   arrival: m.arrival ?? '',
   prologue: m.prologue ? { opening: m.prologue.opening, plates: m.prologue.plates.map((p) => ({ art: p.art, lines: p.lines, saying: p.saying ?? null })) } : null,
-  roads: (m.roads ?? []).map((r) => ({ to: r.to, by: r.by, private_expedition_vehicles: r.private_expedition_vehicles, art: r.art, prose: r.prose, keeper: { npc: r.keeper.npc, line: r.keeper.line } })),
+  roads: (m.roads ?? []).map((r) => ({ departures: r.departures, arrival_poi: r.arrival_poi, to: r.to, by: r.by, private_expedition_vehicles: r.private_expedition_vehicles, art: r.art, prose: r.prose, keeper: { npc: r.keeper.npc, line: r.keeper.line } })),
   firsts: (m.firsts ?? []).map((f) => ({
     id: f.id,
     vehicle: f.vehicle,
