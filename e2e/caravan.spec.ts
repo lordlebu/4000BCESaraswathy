@@ -125,7 +125,8 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
       { id: 'field_map_twins:archery-trainee-2', duty: 'supplies' }]
   } as const;
   await seedJourney(page, seed, { fieldMapId: 'field_map_dwarka', expeditionParty });
-  await page.goto('?seed=' + seed + '&map=field_map_dwarka&at=poi_caravan_camp&hour=9&door=open&title=skip&events=off&firsts=off');
+  // The 13.5-hour crossing reaches Kunch at the camp at dawn.
+  await page.goto('?seed=' + seed + '&map=field_map_dwarka&at=poi_caravan_camp&hour=17&door=open&title=skip&events=off&firsts=off');
   await button(page, 'Prepare caravan').click();
   await button(page, 'Load caravan').click();
   await button(page, 'Issue starter supplies').click();
@@ -201,6 +202,7 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
     choiceId:'arrived', fieldMapId:'field_map_lothal', poiId:'poi_lothal_camp'
   })]);
   await page.reload();
+  await expect(page.locator('.place h2')).toHaveText('The Camp in the Kilns', { timeout: 20000 });
   await expect(page.getByRole('dialog', {name:'Arrival', exact:true})).toContainText('Camp in the Kilns');
   await button(page,'Continue').click();
   await button(page,'Prepare caravan').waitFor();

@@ -114,6 +114,7 @@ export function useExpedition({
     // arrived checkpoint overrides that address and boots at the departure camp.
     caravanAddress(payload.fieldMapId, payload.arrivalPoi);
     inFlight.current = payload;
+    setChecked(undefined);
     crossing.current = true;
     EventBus.emitEvent('exit-expedition', { travelled: travelled.current });
     EventBus.emitEvent('travel-to', { seed, fieldMapId: payload.fieldMapId, regional: payload });
@@ -230,7 +231,9 @@ export function useExpedition({
           cost + travelTimeMs(stepCostOn(s.world.tiles[p.y]![p.x]!)), 0), 0) * 24 / DAY_MS;
         setChecked(valid ? { world, route: staged.route, hours, steps } : undefined);
         if (resuming && valid && party.current && partyFitsTransport(2 + party.current.recruits.length, plan.transport)) {
-          launch(staged, party.current);
+          // The last step is already saved. Resume its landing confirmation without
+          // rebuilding an entire Phaser scene for a road with no remaining moves.
+          if (staged.phase !== 'arrived') launch(staged, party.current);
         } else {
           if (!resuming) commit(staged);
           setPreparing(true);
@@ -260,6 +263,16 @@ export function useExpedition({
   };
 
   return {
+    beginRoad() {
+      // Only the draft just verified in this scene shares the same route object.
+      // Restored departures must regenerate and check the stored signatures.
+      const current = vehicleExpedition(record.current);
+      if (current?.caravan && current === trip && current.phase === 'outbound' && routeUsable &&
+          current.origin === latest.current.poiId && party.current && stories.current) {
+        launch(current, party.current);
+      } else void prepare();
+    },
+    landingReady: !open && routeUsable && !preparing && trip?.phase === 'arrived' && !!trip.caravan,
     arrive, steps: checked?.steps, hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
     leaveDraft() {
       if (vehicleExpedition(record.current)?.phase === 'preparing') setPreparing(false);

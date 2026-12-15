@@ -1315,7 +1315,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setMemory('Could not save the journey.');
       return;
     }
-    if (p.phase === 'departure' && p.vehicle === 'vehicle_ox_cart') void expeditionTravel.prepare();
+    if (p.phase === 'departure' && p.vehicle === 'vehicle_ox_cart') expeditionTravel.beginRoad();
   }
   useEffect(() => {
     if (!pending || pending.phase !== 'active' || pending.mode === 'rail' || pending.vehicle === 'vehicle_ox_cart' ||
@@ -2043,6 +2043,12 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {expeditionTravel.preparing && expeditionTravel.trip && <Suspense fallback={null}>
         <ExpeditionPreparation expedition={expeditionTravel} satchel={satchel} party={party} seed={seed} />
       </Suspense>}
+      {expeditionTravel.landingReady && <Modal open label="End of the road" onClose={() => expeditionTravel.reset(expeditionTravel.trip)}>
+        <section className="diary menu-sheet folio-compact">
+          <h2>{poi(expeditionTravel.trip!.destination)?.name}</h2>
+          <button className="offer" onClick={expeditionTravel.arrive}>Arrive</button>
+        </section>
+      </Modal>}
       {expeditionTravel.open && !archeryOpen && <Suspense fallback={null}>
         <ExpeditionTravelControls onArrive={expeditionTravel.arrive} trip={expeditionTravel.trip} view={expeditionTravel.view} onRecover={expeditionTravel.recover} />
       </Suspense>}

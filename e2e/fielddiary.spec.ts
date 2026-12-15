@@ -238,7 +238,7 @@ test('the overworld joins the two field maps, from where the cart leaves', async
   // greyed, and the sheet says where the cart leaves from. The owner's ruling of 27 September.
   await boot(page);
   await page.getByRole('button', { name: 'Where to go' }).click();
-  const sheet = page.locator('.diary');
+  const sheet = page.getByRole('dialog', { name: 'Where to go' });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText('The cart leaves from the Camp in the Kilns.');
   await expect(sheet.getByRole('button', { name: 'Travel' }).first()).toBeDisabled();
@@ -262,6 +262,7 @@ test('the overworld joins the two field maps, from where the cart leaves', async
   // The Narmada's row, by name: the order of the neighbours is canon's and not this test's.
   await sheet.locator('.look', { hasText: 'Narmada' }).getByRole('button', { name: 'Travel' }).click();
   await expect(sheet).toBeHidden();
+  await expect(page.locator('.journey-inquiry')).toContainText('Kunch');
 
   await page.getByRole('button',{name:'Confirm departure'}).click();
   const departure = page.getByRole('dialog', { name: 'Setting out' });
