@@ -1,6 +1,6 @@
 # Interregional journeys · implementation ledger
 
-Depends on lordlebu/SouthOfTethys#204, export 3.15.0. Draft pending owner review.
+Depends on lordlebu/SouthOfTethys#204, export 3.15.0 at 25a36f6b46b136995304c470df63ab16a989c991. Draft pending owner review.
 
 | Route | Organizers and anchors | Current integration |
 |---|---|---|
@@ -18,6 +18,6 @@ The optional passage in the existing save identifies a committed trip and its pe
 
 ## Verification and outstanding work
 
-Canon lint, playability, export boundary and canon CI passed. Typecheck, data lock, sprite and caravan flora checks ran locally. New route and reversal tests passed for 100 seeds per direction on each of four public corridors. Production startup measured 192.36 KiB before final edits. The workspace became read-only during the regression run. Recheck all tests on CI before considering release.
+Canon lint, playability, export boundary and canon CI passed. Typecheck, data lock, sprite and caravan flora checks ran locally. New route and reversal tests passed for 100 seeds per direction on each of four public corridors. Station approach placement and the Aravali coastal anchor passed 100 layouts per region. All 114 focused checks passed. Startup moved from 192.36 to 192.90 KiB gzipped, above the optimization target and within enforced budgets. Production captures cover Dwarka departure and Lothal to Aravali arrival. Verification continued in a memory-backed checkout after the workspace became read-only. Check CI on both final heads before release.
 
 Public cart profiles are generator-tested. They still use the illustrated crossing in the UI pending approval and integration of the Elephantbird atlas. No new live walking or vehicle permissions. The regional platforms use travel markers and existing railway art. Bespoke regional scenery and portraits remain pending. Review Rail-Head departure, station identities and vocabulary, and the two separate art sheets together. Confirm service presence, legacy recovery, modal ordering, Soma transfers and desktop and mobile regression evidence before release. Do not merge or deploy without explicit authorization.

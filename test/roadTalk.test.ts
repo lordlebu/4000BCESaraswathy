@@ -12,7 +12,10 @@ describe('asking about the road', () => {
       for (const npcId of keepers) {
         const said = aboutTheRoad(map.id, npcId);
         expect(said, `${map.id}: ${npcId} keeps a road and cannot say so`).not.toBeNull();
-        for (const id of map.departsFrom) {
+        const sites = map.roads.flatMap(r => r.departures.filter(s => s.organizers.includes(npcId)));
+        expect(sites.length).toBeGreaterThan(0);
+        for (const { poi: id } of sites) {
+          expect(map.departsFrom).toContain(id);
           const name = poi(id)!.name.replace(/^The /, 'the ');
           expect(said!.line, `${map.id}: ${npcId} does not say where the cart leaves`).toContain(name);
           expect(said!.hint).toContain(name);

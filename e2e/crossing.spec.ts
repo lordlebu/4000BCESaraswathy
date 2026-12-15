@@ -54,7 +54,7 @@ test("Guyuk's word does not come over the road's cards, only once the traveller 
   const seed = 'herbalist-crossing';
   const DAY_MS = 60 * 60 * 1000;
   await seedJourney(page, seed, { travelled: Math.round(DAY_MS * 1.8) });
-  await page.goto(`?seed=${seed}&map=field_map_lothal&at=poi_lothal_camp&hour=19`);
+  await page.goto(`?seed=${seed}&map=field_map_lothal&at=poi_lothal_camp&hour=0`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();

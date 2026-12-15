@@ -637,7 +637,10 @@ export function placePlatform(built: FieldMapWorld, platform: PointOfInterest) {
   const anchor = built.placed.find(p => p.poi.id === station?.anchor)?.at;
   if (!anchor) return false;
   const { tiles } = built.world;
+  // Prefer a level site on the approach road, with room for the passenger shelter.
   const queue = [anchor];
+  let fallback: Point | undefined;
+  let best = -1;
   const seen = new Set([anchor.y * built.world.width + anchor.x]);
   for (const current of queue) {
     for (const [dx, dy] of [[0,1], [1,0], [-1,0], [0,-1]] as const) {
@@ -646,16 +649,26 @@ export function placePlatform(built: FieldMapWorld, platform: PointOfInterest) {
       const tile = tiles[at.y]?.[at.x];
       if (!tile || seen.has(key) || tile.track || !isWalkable(tile)) continue;
       seen.add(key);
-      if (built.placed.every(p => Math.abs(p.at.x - at.x) + Math.abs(p.at.y - at.y) >= 2) &&
-          platform.terrain.includes(tile.biome) && band(tile.elevation) === 0 &&
+      if (Math.hypot(at.x - anchor.x, at.y - anchor.y) > 10) continue;
+      if (platform.terrain.includes(tile.biome) && (platform.stands === 'either' || band(tile.elevation) === 0) &&
           (built.fieldMap.id !== MERU_MAP || at.x === 24 && at.y === 30)) {
-        built.placed.push({ poi: platform, at });
-        return true;
+        const room = Math.min(...built.placed.map(p => Math.hypot(p.at.x - at.x, p.at.y - at.y)));
+        const onRoad = tile.road || tiles[at.y - 1]?.[at.x]?.road || tiles[at.y + 1]?.[at.x]?.road ||
+          tiles[at.y]?.[at.x - 1]?.road || tiles[at.y]?.[at.x + 1]?.road;
+        if ((room >= 2 && built.fieldMap.id === MERU_MAP) || (onRoad && room >= 6.5)) {
+          built.placed.push({ poi: platform, at });
+          return true;
+        }
+        if (room >= 2 && (onRoad ? room + 20 : room) > best) {
+          fallback = at;
+          best = onRoad ? room + 20 : room;
+        }
       }
       queue.push(at);
     }
   }
-  return false;
+  if (fallback) built.placed.push({ poi: platform, at: fallback });
+  return !!fallback;
 }
 
 function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: PointOfInterest[]): FieldMapWorld {
@@ -766,7 +779,7 @@ function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: 
 
     const usable = nearby.filter((p) => {
       const tile = world.tiles[p.y]?.[p.x];
-      if (!tile || tile.track || !isWalkable(tile)) return false;
+      if (!tile || tile.track || !isWalkable(tile) || tile.biome.startsWith('sky_')) return false;
       return !(p.x === world.start.x && p.y === world.start.y);
     });
     const fits = usable.filter((p) => {

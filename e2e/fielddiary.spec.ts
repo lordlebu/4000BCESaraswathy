@@ -250,7 +250,7 @@ test('the overworld joins the two field maps, from where the cart leaves', async
     key: journeyStorageKey(SEED), payload: JSON.stringify(journeyFixture({ travelled: FOURTH_DAY }))
   });
 
-  await page.goto(`/?seed=${SEED}&map=field_map_lothal&at=poi_lothal_camp&hour=6`);
+  await page.goto(`/?seed=${SEED}&map=field_map_lothal&at=poi_lothal_camp&hour=18`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();

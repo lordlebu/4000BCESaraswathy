@@ -598,6 +598,7 @@ for (const touch of [false, true]) {
       expect(landed.travelled).toBe(boarded.travelled + (touch ? 24 : 48) * hour);
       expect(landed.railArrival).toBe(touch ? plateau : foothills);
       if (!touch) {
+        await page.locator('.place').getByRole('button', {name:'Leave', exact:true}).click();
         // Approach the verified Meru entrance on foot after leaving its landing tile.
         await step(page, 'ArrowUp');
         await expect(button('Enter passenger station')).toHaveCount(0);
@@ -700,6 +701,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await expect(station).toBeVisible({ timeout: 25_000 });
   await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'varuna');
   await expect(button('Party orders')).toBeVisible({ timeout: 25_000 });
+  await page.locator('.place').getByRole('button', {name:'Leave', exact:true}).click();
   await step(page, 'ArrowUp');
   await expect(station).toHaveCount(0);
   await step(page, 'ArrowDown');
