@@ -97,3 +97,23 @@ export function passengerDiary(p: Passage, entries: readonly DiaryEventEntry[], 
     day: Math.floor(now / dayMs), fieldMapId: p.to, poiId: p.landing, art: null
   }];
 }
+
+type Position = { x: number; y: number };
+export interface TransportStand { vehicle: string; site: string; at: Position }
+
+export function servicePresent(o: Offer, player: Position | undefined,
+  places: readonly { poiId: string; at: Position }[], stands: readonly TransportStand[],
+  station?: { id: string; at: Position }) {
+  const site = places.find(p => p.poiId === o.origin);
+  if (!site || !player) return false;
+  const same = (a: Position, b: Position) => a.x === b.x && a.y === b.y;
+  if (o.mode === 'rail') {
+    const service = railServiceRecord(MERU_RAIL_SERVICE);
+    return !!station && (same(player, station.at) || same(player, site.at)) &&
+      service?.vehicle === o.vehicle &&
+      service.stations.some(s => s.id === station.id && s.platform === site.poiId && s.master === o.organizer) &&
+      service.stations.some(s => s.platform === o.landing);
+  }
+  return same(player, site.at) && stands.some(s => s.site === o.origin &&
+    s.vehicle === o.vehicle && same(s.at, player));
+}

@@ -164,6 +164,7 @@ export interface SubLocation {
 }
 
 export interface PointOfInterest {
+  stationedVehicles?: readonly string[];
   id: string;
   name: string;
   fieldMap: string;
@@ -289,6 +290,7 @@ interface RawFieldMap {
   rail_services?: CanonRailService[];
 }
 interface RawPoi {
+  stationed_vehicles?: string[];
   id: string; name: string; field_map: string; kind: string; terrain?: string[]; stands?: string; shore?: string;
   description?: string; arrival?: string; discoveries?: string[]; npcs?: string[];
   sub_locations?: { id: string; name: string; description?: string; arrival?: string; requires?: string[]; discoveries?: string[] }[];
@@ -367,6 +369,7 @@ const maps: FieldMap[] = raw.field_maps.map((m) => ({
 }));
 
 export const pointsOfInterest: PointOfInterest[] = raw.points_of_interest.map((p) => ({
+  stationedVehicles: p.stationed_vehicles ?? [],
   id: p.id,
   name: p.name,
   fieldMap: p.field_map,

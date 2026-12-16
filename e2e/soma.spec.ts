@@ -81,16 +81,21 @@ test('Ila’s expedition settles both narrated legs once across reloads', async 
   await page.screenshot({ path: info.outputPath('base-camp-party.png') });
   await page.reload();
   await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
+  await expect(cards.locator('[data-card]')).toHaveAttribute('data-card', 'arrive');
+  await cards.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Expedition details', exact: true }).click();
   await details.getByRole('button', { name: 'Confirm return to The Rail-Head' }).click();
   await expect(cards).toBeVisible();
   await page.reload();
   await cards.getByRole('button', { name: 'Continue' }).click();
-  await cards.getByRole('button', { name: 'Continue' }).click();
+  await page.reload();
+  await expect(cards.locator('[data-card]')).toHaveAttribute('data-card', 'road', {timeout:25000});
   await cards.getByRole('button', { name: 'Arrive', exact: true }).click();
   await expect(place(page)).toHaveText('The Rail-Head', { timeout: 25_000 });
   await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'guyuk');
   await expect.poll(async () => (await read(page, seed)).activeExpedition?.phase).toBe('returned');
+  await expect(cards.locator('[data-card]')).toHaveAttribute('data-card', 'arrive');
+  await cards.getByRole('button', { name: 'Continue' }).click();
   const returned = await read(page, seed);
   expect(returned).toMatchObject({ characterId: 'guyuk', fieldMapId: aravali, travelled: 200 + 2 * legTime,
     activeExpedition: { issued: false, cargo: {} }, satchel: { item_reed_mat: 1, item_water_skin: 1, item_prepared_food: 3 },

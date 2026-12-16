@@ -14,6 +14,7 @@ const kindViews: Readonly<Record<string, string>> = {
 };
 
 const paintedPlaces = new Set([
+  'poi_station_aravali_rail_head', 'poi_station_narmada_plateau', 'poi_station_meru_foothills',
   'poi_brick_quarter', 'poi_desert_ground', 'poi_drain_court', 'poi_dune_windbreak',
   'poi_earthen_workshop', 'poi_harappa_court', 'poi_harappa_station', 'poi_nesting_cove',
   'poi_nesting_ruins', 'poi_northwest_cave_camp', 'poi_planted_ruins', 'poi_reed_junction',
@@ -26,7 +27,6 @@ const originalPlaces = new Set([
   'poi_twin_causeway', 'poi_twin_cove', 'poi_twin_landing'
 ]);
 const prosePlaces = new Set([
-  'poi_station_aravali_rail_head', 'poi_station_narmada_plateau', 'poi_station_meru_foothills',
   'poi_alms_step', 'poi_basalt_quarry', 'poi_black_pavement', 'poi_bone_midden',
   'poi_cloud_stair', 'poi_drowned_dockyard', 'poi_drowned_seawall', 'poi_eastern_field',
   'poi_fang_bed', 'poi_far_landing', 'poi_first_pier', 'poi_gate_court',

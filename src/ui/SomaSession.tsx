@@ -107,7 +107,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       compactRail: exploring,
       campStatus: exploring ? campStatus : undefined,
       vigilOpen: vigil.open,
-      encounterBlocked: Boolean(vigil.open || soma.open || soma.leg || showOrders || fieldSheet || foot?.recovery),
+      encounterBlocked: Boolean(vigil.open || soma.open || soma.leg || soma.trip?.card === 'arrival' || showOrders || fieldSheet || foot?.recovery),
       shareNotes: canShareNotes ? () => shareNotes.current?.() : undefined,
       recover: atOrigin && phase === 'recovery' ? () => live.current.recover() : undefined,
       invitation: text && map === origin.map && (atOrigin || poi === 'poi_quiet_atelier')
@@ -115,7 +115,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     });
     return () => report({});
   }, [accepted, text, phase, report, map, poi, atOrigin, atCamp, exploring, habitat, canOrder,
-    showOrders, camp, campStatus, canUseCamp, clearSite, regrouped, canShareNotes, vigil.open, soma.open, Boolean(soma.leg), fieldSheet, foot?.recovery]);
+    showOrders, camp, campStatus, canUseCamp, clearSite, regrouped, canShareNotes, vigil.open, soma.open, Boolean(soma.leg), soma.trip?.card, fieldSheet, foot?.recovery]);
   useEffect(() => {
     const update = (view: SomaFootView) => {
       const current = record.current;
@@ -151,7 +151,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       setOrdersOpen(false);
       ordersTrigger.current?.focus();
     }} />}
-    {soma.open || soma.leg || foot?.recovery ? <SomaExpeditionPanel soma={soma} satchel={satchel} party={party}
+    {soma.open || soma.leg || soma.trip?.card === 'arrival' || foot?.recovery ? <SomaExpeditionPanel soma={soma} satchel={satchel} party={party}
       seed={scope.seed} character={character} foot={foot} atCamp={atCamp} />
       : exploring && fieldSheet === 'fieldwork' && (atCamp || habitat) ? <SomaFieldwork soma={soma}
         atCamp={atCamp} habitat={habitat} onClose={() => setFieldSheet(undefined)} />

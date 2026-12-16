@@ -387,7 +387,12 @@ for (const touch of [false, true]) {
         })
       });
       await page.goto(aravali(seed) + (touch ? '&hour=3' : '&hour=15'));
+      const capture = async (view: string) => info.attach(`${view}-${touch ? 'portrait' : 'desktop'}`, {
+        body: await page.screenshot(), contentType: 'image/png'
+      });
       await button('Enter passenger station').click({ timeout: 25_000 });
+      await expect(page.locator('.journey-inquiry .person-portrait')).toHaveAttribute('src', /station-aravali-rail-head-painted/);
+      await capture('station-master');
       await page.getByRole('button', {name:'Walk to platform',exact:true}).click({timeout:25000});
       const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
       await expect(platform).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
@@ -408,6 +413,8 @@ for (const touch of [false, true]) {
       await walkToDoor(platform, railHead, touch);
       const manualStarted = Date.now();
       await board.click({ timeout: 15_000 });
+      await expect(page.getByRole('dialog',{name:'Setting out'}).locator('img.opening-plate')).toHaveAttribute('src', /poi_station_aravali_rail_head-painted/, {timeout:25000});
+      await capture('rail-departure');
       await page.getByRole('button', {name:'Begin journey',exact:true}).click({timeout:25000});
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
@@ -447,9 +454,6 @@ for (const touch of [false, true]) {
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
       await walkCoach(coach, 10, 9, touch);
       await button('Sit').click();
-      const capture = async (view: string) => info.attach(`${view}-${touch ? 'portrait' : 'desktop'}`, {
-        body: await page.screenshot(), contentType: 'image/png'
-      });
       await capture('coach-a-seated');
       const seatedViewport = await coach.locator('canvas').boundingBox();
       await nearby('Rest here');
@@ -562,6 +566,7 @@ for (const touch of [false, true]) {
       await page.reload();
       await expect(button('Reboard train')).toBeEnabled({ timeout: 25_000 });
       await capture('plateau-platform');
+      await expect(page.getByRole('dialog',{name:/Setting out|Arrival/})).toHaveCount(0);
       expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
       if (!touch) {
         await button('Reboard train').click();
@@ -580,6 +585,9 @@ for (const touch of [false, true]) {
         await platformDoor.click();
       }
       await page.getByRole('button', { name: /^Leave for / }).click();
+      await expect(page.getByRole('dialog',{name:'Arrival',exact:true}).locator('img.opening-plate'))
+        .toHaveAttribute('src', touch ? /poi_station_narmada_plateau-painted/ : /poi_station_meru_foothills-painted/, {timeout:25000});
+      await capture('rail-arrival');
       await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       await page.reload();

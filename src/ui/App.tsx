@@ -1,6 +1,8 @@
 import { DAY_MS } from '../game/dayNight';
+import { hasRoadArt } from '../game/expeditionVehicleArt';
+import { TravelParty } from './TravelParty';
 import { PersonPortrait } from './PersonPortrait';
-import { acknowledge, depart, landed, passengerDiary, offers, unavailable, type Offer, type Passage } from '../content/interregional';
+import { acknowledge, depart, landed, passengerDiary, offers, servicePresent, unavailable, type Offer, type Passage } from '../content/interregional';
 import { npc, roadBetween } from '../content/places';
 import { vehicles } from '../content/making';
 import { ConversationWindow } from './ConversationWindow';
@@ -12,7 +14,7 @@ import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
 import { MERU_MAP, meruReviewSeed } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
-import { expeditionAt, resolveExpedition } from '../content/expeditionDefinitions';
+import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
 import { rangeAtGate, rangeGateForMap } from '../content/archeryGround';
 import type { RangeView } from '../world/archery';
@@ -1250,6 +1252,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const atPassengerEntrance = !!arrival && arrival.fieldMapId === fieldMapId && stationLanding.current?.at.x === arrival.at.x &&
     stationLanding.current.at.y === arrival.at.y;
   const routes = useMemo(() => offers(fieldMapId), [fieldMapId]);
+  function playableRoad(o: Offer) {
+    return o.mode === 'overland' && hasRoadArt(o.vehicle) ? journeyRoad(o) : undefined;
+  }
   function reason(o?: Offer) {
     if (!o || o.from !== fieldMapId) return 'No departure from here.';
     const at = o.mode === 'rail' && atPassengerEntrance ? o.origin : standingOn;
@@ -1260,11 +1265,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       return presence?.away.find(a => a.npc.id === o.organizer)?.says ??
         'Return when ' + npc(o.organizer)?.name + ' is at ' + poi(o.origin)?.name + '.';
     }
-    const ready = o.mode === 'rail' ? !!stationLanding.current && fieldPlaced.current.some(site => site.poiId === o.origin) &&
-      (atPassengerEntrance || standingOn === o.origin)
-      : fieldPlaced.current.some(site => site.poiId === o.origin);
+    const ready = servicePresent(o, arrival?.at, fieldPlaced.current, scene.current?.transport ?? [], stationLanding.current);
+    const transport = vehicles.find(v => v.id === o.vehicle);
+    if (o.mode === 'overland' && !playableRoad(o)) return 'This road has no usable transport.';
+    const members = party ? 2 + party.recruits.length : o.mode === 'overland' ? 2 : 1;
+    const regional = activeExpedition.current;
+    if (regionalExpedition(regional) && regional.phase !== 'returned' && o.mode !== 'rail')
+      return 'Finish the Soma expedition before starting another journey.';
     const draft = expeditionTravel.trip;
-    return unavailable(o, at, people.map(n => n.id), ready && vehicles.some(v => v.id === o.vehicle),
+    return unavailable(o, at, people.map(n => n.id), ready && (transport?.capacity ?? 0) >= members,
       !!passage.current || !!crossing.current || !regionReady || riding || !!somaVigilResume(somaVigil.current) ||
       !!draft && draft.phase !== 'returned' && (draft.phase !== 'preparing' || draft.vehicle !== o.vehicle || draft.destination !== o.landing));
   }
@@ -1295,9 +1304,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         railClockOrigin.current = origin;
         setStationOpen(stationLanding.current?.id);
       }});
-    } else if (o.vehicle === 'vehicle_ox_cart') {
+    } else if (o.mode === 'overland') {
+      const selected = playableRoad(o);
+      if (!selected) return;
       if (!expedition.current) updateParty({type:'form'});
-      void expeditionTravel.prepare();
+      void expeditionTravel.prepare(selected.id);
     } else {
       changePassage(depart(o, travelledRef.current, crypto.randomUUID()));
       if (!flushJourney.current()) {
@@ -1315,10 +1326,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       setMemory('Could not save the journey.');
       return;
     }
-    if (p.phase === 'departure' && p.vehicle === 'vehicle_ox_cart') expeditionTravel.beginRoad();
+    if (p.phase === 'departure' && p.mode === 'overland' && expeditionTravel.trip?.caravan && expeditionTravel.trip.phase === 'outbound') expeditionTravel.beginRoad();
   }
   useEffect(() => {
-    if (!pending || pending.phase !== 'active' || pending.mode === 'rail' || pending.vehicle === 'vehicle_ox_cart' ||
+    if (!pending || pending.phase !== 'active' || (pending.mode !== 'maritime' && !(pending.mode === 'overland' && fieldMapId === pending.to && !expeditionTravel.trip)) ||
         !regionReady || crossing.current || journey || passage.current !== pending) return;
     if (fieldMapId === pending.from) travel(pending.to);
     else if (fieldMapId === pending.to && standingOn === pending.landing) {
@@ -1471,8 +1482,10 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         id: `${fieldMapId}:${speaker.id}`, role: speaker.role, look: speaker.look,
         culture: speaker.culture, givenName: speaker.givenName
       } : null;
+    const defaultRoad = expeditionAt(fieldMapId, standingOn);
+    const caravan = defaultRoad?.corridor && routes.find(o => playableRoad(o)?.id === defaultRoad.id);
     const canResume = underway(expeditionTravel.trip) &&
-      expeditionAt(fieldMapId, standingOn)?.id === expeditionTravel.trip.id;
+      expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
       ...(soma?.actions ?? []),
       ...(atPassengerEntrance || routes.some(o => o.mode === 'rail' && o.origin === standingOn) ? [{
@@ -1486,12 +1499,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           if (station) inquire(station);
         }
       }] : []),
-      ...(expeditionAt(fieldMapId, standingOn)?.corridor && !canResume ? [{
-        id: 'prepare-caravan', label: 'Prepare caravan', mark: '☀', blocked: reason(routes.find(o => o.vehicle === 'vehicle_ox_cart')!) ?? null,
-        onDo: () => {
-          const cart = routes.find(o => o.vehicle === 'vehicle_ox_cart');
-          if (cart) inquire(cart);
-        }
+      ...(caravan && !canResume ? [{
+        id: 'prepare-caravan', label: 'Prepare caravan', mark: '☀', blocked: reason(caravan) ?? null,
+        onDo: () => inquire(caravan)
       }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
         id: 'archery-ground',
@@ -2038,7 +2048,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       )}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
         <ArcheryControls roadside={expeditionTravel.open} view={archeryView} seed={seed} party={party} updateParty={updateParty}
-          prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) ? expeditionTravel.prepare : undefined} />
+          prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) && !expeditionAt(fieldMapId, standingOn)?.corridor ? () => void expeditionTravel.prepare() : undefined} />
       </Suspense>}
       {expeditionTravel.preparing && expeditionTravel.trip && <Suspense fallback={null}>
         <ExpeditionPreparation expedition={expeditionTravel} satchel={satchel} party={party} seed={seed} />
@@ -2062,17 +2072,20 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             {routes.filter(o => o.mode === 'rail').map(o => <option key={o.to} value={o.to}>{poi(o.landing)?.name}</option>)}
           </select></label>}
           <p>To {poi(inquiry.landing)?.name} · {fieldMap(inquiry.to)?.name}</p>
-          <p>{inquiry.vehicle === 'vehicle_ox_cart' ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
+          <p>{playableRoad(inquiry) ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
             inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door.' : 'Passenger service · no camping kit required.'}</p>
+          <TravelParty party={party} update={updateParty} capacity={vehicles.find(v => v.id === inquiry.vehicle)?.capacity ?? 0}
+            caravan={!!playableRoad(inquiry)} satchel={satchel} locked={expeditionLocksParty(expeditionTravel.trip) ||
+              (regionalExpedition(activeExpedition.current) && activeExpedition.current.phase !== 'returned')} />
           <p>{reason(inquiry)}</p>
           <button className="offer" disabled={!!reason(inquiry)} onClick={() => confirm(inquiry)}>
-            {inquiry.mode === 'rail' ? 'Walk to platform' : inquiry.vehicle === 'vehicle_ox_cart' ? 'Load caravan' : 'Confirm departure'}
+            {inquiry.mode === 'rail' ? 'Walk to platform' : playableRoad(inquiry) ? 'Load caravan' : 'Confirm departure'}
           </button>
           <button className="offer" onClick={() => setInquiry(undefined)}>Back</button>
         </section>
       </Modal>}
       {pending && pending.phase !== 'active' && regionReady && !titleUp && !opening &&
-        <Suspense fallback={null}><LocationCard passage={pending} onContinue={() => continuePassage(pending)} /></Suspense>}
+        <Suspense fallback={null}><LocationCard passage={pending} now={travelledRef.current} onContinue={() => continuePassage(pending)} /></Suspense>}
       {stationOpen && <Suspense fallback={<Modal open label="Passenger station" onClose={() => setStationOpen(undefined)}>
         <p role="status">Opening the station…</p>
       </Modal>}>

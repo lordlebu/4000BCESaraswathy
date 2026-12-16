@@ -14,6 +14,8 @@ export interface RegionalExpedition {
   id: string;
   phase: typeof phases[number];
   revision: number;
+  /** The leg owns its supplies and revision. A card cannot advance the expedition. */
+  card?: 'departure' | 'active' | 'arrival';
   cargo: Satchel;
   issued: boolean;
   elapsed?: number;
@@ -47,6 +49,8 @@ export function readExpeditionRecord(value: unknown): ExpeditionRecord | undefin
   const foot = walking ? readSomaFoot(saved.foot) : undefined;
   return {
     kind: 'regional', id, phase, anchor,
+    card: pending && phase !== 'recovery' && (saved.card === 'departure' || saved.card === 'active')
+      ? saved.card : saved.card === 'arrival' && (phase === 'arrived' || anchor === 'origin') ? 'arrival' : undefined,
     foot,
     footNeedsRecovery: walking && (saved.footNeedsRecovery === true || saved.foot != null && !foot) ? true : undefined,
     camp: phase === 'arrived' ? readSomaCamp(saved.camp) : undefined,

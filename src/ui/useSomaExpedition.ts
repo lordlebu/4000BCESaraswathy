@@ -100,8 +100,9 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       url.searchParams.delete('map');
       url.searchParams.delete('at');
       window.history.replaceState(null, '', url);
-      record.current = result.trip;
-      setTrip(result.trip);
+      const landed = { ...result.trip, card: 'arrival' as const };
+      record.current = landed;
+      setTrip(landed);
       latest.current.satchel = result.satchel;
       live.current.onSatchel(result.satchel);
       flush.current();
@@ -171,7 +172,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
     }
     setError('');
     crossing.current = true;
-    commit(next);
+    commit({ ...next, card: 'departure' });
     setOpen(false);
   };
 
@@ -246,11 +247,17 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
     headquarters() { if (latest.current.fieldMapId === destination.map) setOpen(true); },
     postpone() { setOpen(false); },
     confirm: confirmation, travel,
+    acknowledgeCard() {
+      const current = record.current;
+      if (!regionalExpedition(current) || current.revision !== trip?.revision || inFlight.current) return;
+      if (current.card === 'departure') commit({ ...current, card: 'active' });
+      if (current.card === 'arrival') commit({ ...current, card: undefined });
+    },
     cancelLeg() {
       const current = record.current;
       if (!regionalExpedition(current) || inFlight.current) return;
       crossing.current = false;
-      commit(cancelSomaLeg(current));
+      commit({ ...cancelSomaLeg(current), card: undefined });
       setError('');
       setOpen(true);
     },

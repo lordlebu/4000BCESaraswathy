@@ -34,7 +34,10 @@ function hasRegionalFog(map?: string): map is keyof NonNullable<Journey['somaFog
 function verified(anchor: RailAnchor, seed: string) {
   const station = service.stations.find(s => s.id === anchor.id && s.map === anchor.map && s.poi === anchor.poi);
   const map = station && fieldMap(station.map);
-  return !!map && !!railStationLanding(anchor, worldFor(map, seed));
+  if (!map) return false;
+  const built = worldFor(map, seed);
+  const platform = offers(anchor.map).find(o => o.mode === 'rail')?.origin;
+  return !!railStationLanding(anchor, built) && built.placed.some(p => p.poi.id === platform);
 }
 
 export default function PublicRail({ seed }: { seed: string }) {

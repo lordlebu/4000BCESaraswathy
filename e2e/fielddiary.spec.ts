@@ -233,7 +233,9 @@ test('an instance is a place you go into, and it says why when you cannot', asyn
   }
 });
 
-test('the overworld joins the two field maps, from where the cart leaves', async ({ page }) => {
+test('the overworld joins the two field maps, from where the cart leaves', async ({ page }, info) => {
+  test.setTimeout(360_000);
+  const capture = async (name: string) => info.attach(name, { body: await page.screenshot(), contentType: 'image/png' });
   // Away from the cart point the map can be read and nothing can be boarded: every Travel is
   // greyed, and the sheet says where the cart leaves from. The owner's ruling of 27 September.
   await boot(page);
@@ -264,19 +266,33 @@ test('the overworld joins the two field maps, from where the cart leaves', async
   await expect(sheet).toBeHidden();
   await expect(page.locator('.journey-inquiry')).toContainText('Kunch');
 
-  await page.getByRole('button',{name:'Confirm departure'}).click();
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await capture('Kunch at the camp');
+  await button('Load caravan').click();
+  await button('Issue starter supplies').click();
+  for (const label of ['prepared food', 'prepared food', 'water skin', 'reed mat'])
+    await button('Load ' + label).click();
+  await capture('Elephantbird provisions');
+  await button('Depart').click();
   const departure = page.getByRole('dialog', { name: 'Setting out' });
   await expect(departure).toContainText('Up the scarp');
-  await departure.getByRole('button',{name:'Begin journey'}).click();
-  const road = page.getByRole('dialog', { name: 'The road' });
-  await expect(road).toBeVisible();
-  await expect(road).toContainText('The road up the scarp is the only part of the plateau anyone built');
-  await expect(road.locator('img.opening-plate')).toHaveAttribute('src', /journey-lothal-narmada/);
-  await road.getByRole('button', { name: 'Step down' }).click();
+  await capture('Leaving Lothal');
+  await button('Begin journey').click();
+  await expect(page.getByTestId('cart-state')).toHaveText('Halted', {timeout: 25000});
+  for (const n of [1,2]) {
+    await expect(page.getByTestId('expedition-progress')).toContainText('Segment ' + n, { timeout: 90000 });
+    await expect(departure).toHaveCount(0);
+    await capture('Elephantbird segment ' + n);
+    await button('Continue journey').click();
+  }
+  await button('Arrive').click({ timeout: 90000 });
   const landing = page.getByRole('dialog',{name:'Arrival', exact:true});
-  await expect(landing).toContainText('Narmada');
-  await landing.getByRole('button',{name:'Continue'}).click();
-  await expect(road).toHaveCount(0);
+  await expect(landing).toContainText('Narmada', {timeout: 25000});
+  await expect(landing).toContainText('The road up the scarp is the only part of the plateau anyone built');
+  await expect(landing.locator('img.opening-plate')).toHaveAttribute('src', /journey-lothal-narmada/);
+  await capture('Arrival at High Camp');
+  await button('Continue').click();
+  await expect(landing).toHaveCount(0);
 
   // A different country: the plateau is large where Lothal is small, so the map is rebuilt, and
   // the cart sets the traveller down at the new map's own cart point -- standing in the High Camp.

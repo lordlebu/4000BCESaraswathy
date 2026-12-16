@@ -1,3 +1,4 @@
+import elephantbird from '../../assets/elephantbird-cart.png?no-inline';
 import gorurGari from '../../assets/expedition-vehicle.png?no-inline';
 import type { TravelFacing } from '../world/expeditionLayout';
 
@@ -22,24 +23,29 @@ export interface ExpeditionVehicleArt {
   parts: readonly VehicleArtPart[];
 }
 
-const artwork: Readonly<Partial<Record<string, ExpeditionVehicleArt>>> = {
-  vehicle_ox_cart: {
-    texture: 'expedition-vehicle', url: gorurGari, frameWidth: 80, frameHeight: 64,
+function cart(texture: string, url: string, animal: 'ox' | 'bird'): ExpeditionVehicleArt {
+  return {
+    texture, url, frameWidth: 80, frameHeight: 64,
     origin: { x: .5, y: 40 / 64 },
     directions: { down: 0, up: 1, right: 2, left: 3 },
     strideMs: 145,
     anchors: {
       cart: { depth: .34, shadow: [.96, .34] },
-      ox: { depth: .25, shadow: [.76, .29] }
+      [animal]: { depth: .25, shadow: [.76, .29] }
     },
     parts: [
       { anchor: 'cart', row: 0, movingRows: [0, 7], depth: 0 },
-      { anchor: 'ox', row: 1, movingRows: [2, 3], depth: 0 },
+      { anchor: animal, row: 1, movingRows: [2, 3], depth: 0 },
       { anchor: 'yoke', row: 4, depth: -.04, betweenAnchors: true },
       { anchor: 'cart', row: 5, depth: .02, cargo: true },
       { anchor: 'yoke', row: 6, depth: -.05, betweenAnchors: true }
     ]
-  }
+  };
+}
+
+const artwork: Readonly<Partial<Record<string, ExpeditionVehicleArt>>> = {
+  vehicle_ox_cart: cart('expedition-vehicle', gorurGari, 'ox'),
+  vehicle_elephantbird_cart: cart('elephantbird-cart', elephantbird, 'bird')
 };
 
 export function expeditionVehicleArt(vehicle: string) {
@@ -47,3 +53,5 @@ export function expeditionVehicleArt(vehicle: string) {
   if (!art) throw new Error(`Missing expedition artwork for ${vehicle}.`);
   return art;
 }
+
+export const hasRoadArt = (vehicle: string) => Object.hasOwn(artwork, vehicle);

@@ -56,7 +56,7 @@ export interface GameToUi {
    */
   'world-load-failed': undefined;
   'ride-active': boolean;
-  'world-ready': { seed: string; fieldMapId: string; world: World; places?: { poiId: string; at: Point }[]; railStation?: { id: string; at: Point } };
+  'world-ready': { transport?: import('../content/interregional').TransportStand[]; seed: string; fieldMapId: string; world: World; places?: { poiId: string; at: Point }[]; railStation?: { id: string; at: Point } };
   /**
    * Who the scene is actually drawing.
    *

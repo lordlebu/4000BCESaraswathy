@@ -21,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Verify approved journey sheets
+        run: node tools/build-journey-art.js --check
       - name: Typecheck
         run: npm run typecheck
       - name: Test

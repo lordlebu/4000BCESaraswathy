@@ -189,13 +189,14 @@ export function useExpedition({
     };
   }, [commit, travelled, record, onFailure, settle, latest, setDiaryEvents]);
 
-  const prepare = async () => {
+  const prepare = async (selectedId?: string) => {
     const current = vehicleExpedition(record.current);
     if (launching.current || open || regionalExpedition(record.current) && record.current.phase !== 'returned' ||
         current?.phase === 'recovery') return;
     const previous = record.current;
     const { fieldMapId: map, poiId, world } = latest.current;
-    const definition = expeditionAt(map, poiId);
+    const definition = expeditionAt(map, poiId, selectedId ??
+      (current && current.phase !== 'returned' ? current.id : undefined));
     if (!definition || !world) return;
     if (current && current.phase !== 'returned' && current.id !== definition.id) {
       onFailure('Return to the departure point of the saved expedition first.');
@@ -301,7 +302,7 @@ export function useExpedition({
       const members = 2 + party.current.recruits.length;
       if (!resolved || !partyFitsTransport(members, resolved.transport) ||
           !provisioned(resolved.definition, current.cargo, members) ||
-          expeditionAt(latest.current.fieldMapId, latest.current.poiId)?.id !== current.id) return;
+          expeditionAt(latest.current.fieldMapId, latest.current.poiId, current.id)?.id !== current.id) return;
       const next: ActiveExpedition = { ...current, phase: 'outbound' };
       if (current.caravan && onCommit && !onCommit(next)) return;
       if (commit(next) === false && current.caravan && onCommit) {

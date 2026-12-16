@@ -1092,6 +1092,10 @@
       "field_map": "field_map_dwarka",
       "id": "poi_caravan_camp",
       "name": "The Caravan Ground",
+      "stationed_vehicles": [
+        "vehicle_ox_cart",
+        "vehicle_elephantbird_cart"
+      ],
       "kind": "travel_node",
       "terrain": [
         "desert",
@@ -1429,6 +1433,9 @@
       "type": "point_of_interest",
       "name": "Harappa Tram Yard",
       "field_map": "field_map_twins",
+      "stationed_vehicles": [
+        "vehicle_elephantbird_cart"
+      ],
       "kind": "travel_node",
       "terrain": [
         "settlement"
@@ -1467,6 +1474,9 @@
       "type": "point_of_interest",
       "name": "The High Camp",
       "field_map": "field_map_narmada",
+      "stationed_vehicles": [
+        "vehicle_elephantbird_cart"
+      ],
       "kind": "settlement",
       "stands": "high",
       "terrain": [
@@ -1618,6 +1628,11 @@
       "type": "point_of_interest",
       "name": "The Camp in the Kilns",
       "field_map": "field_map_lothal",
+      "stationed_vehicles": [
+        "vehicle_ox_cart",
+        "vehicle_elephantbird_cart",
+        "vehicle_coastal_dhow"
+      ],
       "kind": "settlement",
       "ruin_of": "settlement_lothal",
       "terrain": [
@@ -1916,6 +1931,10 @@
       "type": "point_of_interest",
       "name": "The Rail-Head",
       "field_map": "field_map_aravali",
+      "stationed_vehicles": [
+        "vehicle_elephantbird_cart",
+        "vehicle_coastal_dhow"
+      ],
       "kind": "settlement",
       "stands": "low",
       "terrain": [
@@ -2191,6 +2210,9 @@
       "type": "point_of_interest",
       "name": "The Southern Landing",
       "field_map": "field_map_twins",
+      "stationed_vehicles": [
+        "vehicle_coastal_dhow"
+      ],
       "kind": "travel_node",
       "terrain": [
         "coast"

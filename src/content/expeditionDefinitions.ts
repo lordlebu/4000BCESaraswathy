@@ -99,7 +99,7 @@ export const passengerRoads: ExpeditionDefinition[] = fieldMaps.flatMap(map => m
     origin: {map:map.id, poi:site.poi, name:poi(site.poi)!.name},
     destination: {map:road.to, poi:road.arrival_poi, name:poi(road.arrival_poi)!.name},
     corridor: {id:road.art, westbound:map.id > road.to, segments},
-    mode: 'road' as const, vehicles:[road.by], camping:true, supplies:[],
+    mode: 'road' as const, vehicles:[road.by], camping:true, supplies:HARAPPA_WORKSHOP.supplies.slice(0, 3),
     objective: { arrival:true as const, instruction:'Follow the road to the next stop.', action:'Arrive', completed:'Arrived' }
   }));
 }));
@@ -125,9 +125,15 @@ export function expeditionTransport(id: string): ExpeditionTransport | undefined
   if (profile && vehicle) return { ...profile, vehicle };
 }
 
-export function expeditionAt(map: string, poi: string | null | undefined) {
+export function expeditionAt(map: string, poi: string | null | undefined, selectedId?: string) {
   return expeditionDefinitions.find((definition): definition is ExpeditionDefinition =>
-    definition.mode !== 'regional-transfer' && !passengerRoads.includes(definition) && definition.origin.map === map && definition.origin.poi === poi);
+    definition.mode !== 'regional-transfer' && (selectedId ? definition.id === selectedId : !passengerRoads.includes(definition)) && definition.origin.map === map && definition.origin.poi === poi);
+}
+
+export function journeyRoad(offer: { from: string; origin: string; to: string; landing: string; vehicle: string }) {
+  return expeditionDefinitions.find((d): d is ExpeditionDefinition => d.mode === 'road' && !!d.corridor &&
+    d.origin.map === offer.from && d.origin.poi === offer.origin && d.destination.map === offer.to &&
+    d.destination.poi === offer.landing && d.vehicles.includes(offer.vehicle));
 }
 
 export function resolveExpedition(trip: { id: string; origin: string; destination: string; vehicle: string }) {

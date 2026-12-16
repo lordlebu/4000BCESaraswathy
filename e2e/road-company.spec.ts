@@ -121,7 +121,7 @@ test('a map change leaves the last map’s people behind', async ({ page }) => {
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();
   const sheet = page.locator('.diary');
-  await sheet.getByRole('button', { name: 'Travel' }).first().click();
+  await sheet.getByRole('button', { name: /Travel .*Aravali.*Coastal dhow/ }).click();
   await page.getByRole('button', {name: 'Confirm departure'}).click();
   await page.getByRole('button', {name: 'Begin journey'}).click();
   await page.getByRole('button', {name: 'Step down'}).click();
