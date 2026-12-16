@@ -1,6 +1,8 @@
 # Journey artwork review
 
-These are the two original proposals for game PR #326 and canon PR #204. Neither image has been approved for live rendering. Open an image for its full resolution.
+[Game PR #326](https://github.com/lordlebu/4000BCESaraswathy/pull/326) uses both owner-approved sheets below. [Canon PR #204](https://github.com/lordlebu/SouthOfTethys/pull/204) supplies the departure sites.
+
+**[View all 61 production screenshots](evidence/8a76eb1/)** from [Actions run 49899444685](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/49899444685) at game commit `8a76eb17ba0bb672588d988d43a7ba0542f8b9d2`. The gallery preserves the original Playwright PNGs.
 
 ## Elephantbird cart
 ![Directional sheet](elephantbird.png)
