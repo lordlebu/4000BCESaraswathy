@@ -20,7 +20,10 @@ describe('artwork coverage through production resolvers', () => {
     const meru = report.filter(row => row.map === MERU_MAP && !row.subject.includes(':outcome:'));
     expect(meru.filter(row => row.subject.startsWith('place:'))).toHaveLength(7);
     expect(meru.filter(row => row.subject.startsWith('discovery:'))).toHaveLength(4);
-    expect(meru.every(row => row.state === 'text-only')).toBe(true);
+    expect(meru.filter(row => row.state !== 'text-only')).toEqual([expect.objectContaining({
+      subject: 'place:poi_station_meru_foothills', state: 'dedicated',
+      assignment: 'places/poi_station_meru_foothills-painted',
+    })]);
     for (const event of events) expect(report.some(row => row.subject === `event:${event.id}`), event.id).toBe(true);
     expect(report.filter(row => row.state === 'pending').map(row => row.subject)).toEqual(Object.keys(artworkBacklog));
     expect(report.filter(row => row.subject.startsWith('discovery:')).length).toBeGreaterThan(0);

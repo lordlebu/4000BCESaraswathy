@@ -44,7 +44,7 @@ const sites = [
 ];
 const atlas = canvas(3*164,90);
 for (const [i,[id,portrait,plate,x]] of sites.entries()) {
-  write('src/ui/portraits/station-'+id.replaceAll('_','-')+'-painted.png',crop(stations,portrait));
+  write('src/ui/portraits/station-'+id.replaceAll('_','-')+'-painted.png',crop(stations,portrait,228,Math.round(228*portrait[3]/portrait[2])));
   write('src/ui/places/poi_station_'+id+'-painted.png',crop(stations,plate));
   // The full plate belongs in the folio. On the field keep the rail, shelter and
   // apron, tapering the turf into the surrounding map with a transparent edge.
