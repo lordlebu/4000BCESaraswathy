@@ -1348,9 +1348,12 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       </div>;
     })}</div>;
   }
-  function confirm(o: Offer) {
-    if (reason(o, !!playableRoad(o))) return;
-    setInquiry(undefined);
+  const [loadingRoad, setLoadingRoad] = useState(false);
+  const [roadLoadError, setRoadLoadError] = useState(false);
+  const loadingRoadRef = useRef(false);
+  async function confirm(o: Offer) {
+    if (loadingRoadRef.current || reason(o, !!playableRoad(o))) return;
+    if (o.mode !== 'overland') setInquiry(undefined);
     if (o.mode === 'rail') {
       setIntended(o.to);
       EventBus.emitEvent('read-rail-clock', {receive: origin => {
@@ -1361,7 +1364,16 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       const selected = playableRoad(o);
       if (!selected) return;
       if (!expedition.current) updateParty({type:'form'});
-      void expeditionTravel.prepare(selected.id);
+      loadingRoadRef.current = true;
+      setLoadingRoad(true);
+      setRoadLoadError(false);
+      try {
+        if (await expeditionTravel.prepare(selected.id)) setInquiry(undefined);
+        else setRoadLoadError(true);
+      } finally {
+        loadingRoadRef.current = false;
+        setLoadingRoad(false);
+      }
     } else {
       changePassage(depart(o, travelledRef.current, crypto.randomUUID()));
       if (!flushJourney.current()) {
@@ -2105,7 +2117,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         <ArcheryControls roadside={expeditionTravel.open} view={archeryView} seed={seed} party={party} updateParty={updateParty}
           prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) && !expeditionAt(fieldMapId, standingOn)?.corridor ? () => void expeditionTravel.prepare() : undefined} />
       </Suspense>}
-      {expeditionTravel.preparing && expeditionTravel.trip && <Suspense fallback={null}>
+      {expeditionTravel.preparing && expeditionTravel.trip && <Suspense fallback={<p role="status">Opening caravan preparation…</p>}>
         <ExpeditionPreparation waiting={waitButton(draftOffer)} blocked={!!draftOffer && !!reason(draftOffer)} expedition={expeditionTravel} satchel={satchel} party={party} seed={seed} />
       </Suspense>}
       {expeditionTravel.landingReady && <Modal open label="End of the road" onClose={() => expeditionTravel.reset(expeditionTravel.trip)}>
@@ -2128,7 +2140,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             dispatch({ type: 'talk-to', npcId: wait.offer.organizer });
           }
         }} /></Suspense>}
-      {inquiry && !wait && <Modal open label="Prepare journey" onClose={() => setInquiry(undefined)}>
+      {inquiry && !wait && <Modal open label="Prepare journey" onClose={() => {
+        if (loadingRoadRef.current) return;
+        setRoadLoadError(false);
+        setInquiry(undefined);
+      }}>
         <section className="diary menu-sheet folio-compact journey-inquiry">
           <PersonPortrait person={npc(inquiry.organizer)!} size={80} />
           <h2>{npc(inquiry.organizer)?.name} · {poi(inquiry.origin)?.name}</h2>
@@ -2144,11 +2160,13 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           <TravelParty party={party} update={updateParty} capacity={vehicles.find(v => v.id === inquiry.vehicle)?.capacity ?? 0}
             caravan={!!playableRoad(inquiry)} satchel={satchel} locked={expeditionLocksParty(expeditionTravel.trip) ||
               (regionalExpedition(activeExpedition.current) && activeExpedition.current.phase !== 'returned')} />
-          <p>{reason(inquiry)}</p>{waitButton(inquiry)}
-          <button className="offer" disabled={!!reason(inquiry, !!playableRoad(inquiry))} onClick={() => confirm(inquiry)}>
+          <p>{reason(inquiry)}</p>{!loadingRoad && waitButton(inquiry)}
+          {loadingRoad && <p role="status">Checking the caravan route and saved provisions…</p>}
+          {!loadingRoad && roadLoadError && <p role="status">Could not open caravan preparation. Check that you are at the departure point and try again.</p>}
+          <button className="offer" disabled={loadingRoad || !!reason(inquiry, !!playableRoad(inquiry))} onClick={() => confirm(inquiry)}>
             {inquiry.mode === 'rail' ? 'Walk to platform' : playableRoad(inquiry) ? 'Load caravan' : 'Confirm departure'}
           </button>
-          <button className="offer" onClick={() => setInquiry(undefined)}>Back</button>
+          <button className="offer" disabled={loadingRoad} onClick={() => { setRoadLoadError(false); setInquiry(undefined); }}>Back</button>
         </section>
       </Modal>}
       {pending && pending.phase !== 'active' && regionReady && !titleUp && !opening &&

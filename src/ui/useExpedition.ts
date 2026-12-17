@@ -218,7 +218,8 @@ export function useExpedition({
         const [{ caravanRoad, verifyRoad }, { worldFor }, roadside] = await Promise.all([
           import('../world/caravan'), import('../world/bake'), import('../content/roadside')
         ]);
-        if (token !== request.current || record.current !== previous || latest.current.poiId !== poiId) return;
+        if (token !== request.current || record.current !== previous || latest.current.poiId !== poiId ||
+            latest.current.world !== world || latest.current.fieldMapId !== map) return;
         stories.current = roadside;
         const roadSeed = next.caravan?.seed ?? seed + '/' + definition.corridor.id + '/' + travelled.current;
         const road = caravanRoad(next, roadSeed);
@@ -227,6 +228,7 @@ export function useExpedition({
         const destination = fieldMap(definition.destination.map);
         const landing = destination && worldFor(destination, seed).placed.find(p => p.poi.id === definition.destination.poi);
         const valid = !!landing && verifyRoad(staged, road) && places.current.some(p => p.poiId === definition.origin.poi);
+        if (!valid && !resuming) return false;
         const steps = road.reduce((sum, s) => sum + s.route.length - 1, 0);
         const hours = road.reduce((sum, s) => sum + s.route.slice(1).reduce((cost, p) =>
           cost + travelTimeMs(stepCostOn(s.world.tiles[p.y]![p.x]!)), 0), 0) * 24 / DAY_MS;
@@ -236,10 +238,10 @@ export function useExpedition({
           // rebuilding an entire Phaser scene for a road with no remaining moves.
           if (staged.phase !== 'arrived') launch(staged, party.current);
         } else {
-          if (!resuming) commit(staged);
+          if (!resuming && staged !== current && commit(staged) === false) return false;
           setPreparing(true);
         }
-        return;
+        return true;
       }
       const tripToCheck = !resuming && plan ? {
         ...next, route: expeditionRoute(definition, plan.transport, map, world, places.current)
@@ -254,6 +256,7 @@ export function useExpedition({
       }
       if (!resuming) commit(tripToCheck);
       setPreparing(true);
+      return true;
     } catch {
       if (token === request.current && current?.caravan && underway(current)) {
         setChecked(undefined);
