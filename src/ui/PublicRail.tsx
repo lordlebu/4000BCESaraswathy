@@ -9,6 +9,8 @@ import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor'
 import { passengerArt } from '../content/railPassengers';
 import { regionalExpedition, somaController } from '../content/somaExpedition';
 import { MERU_MAP } from '../content/meru';
+import { JourneyDial } from './SkyDial';
+import { daylightName, duration } from '../game/worldTime';
 import { DAY_MS, railDepartureOrigin } from '../game/dayNight';
 import { planScene, somaSceneryFootprint } from '../game/scenePlan';
 import { loadJourney, saveJourney, type Journey } from '../save';
@@ -20,7 +22,7 @@ import { railAction } from './RailDock';
 import { railStationLanding } from '../world/railStation';
 import { somaGatheringSpots } from '../world/somaGathering';
 import { RailCoach, RailExterior, type PassengerTurnover } from './RailCoach';
-import { RailPlatform, publicRailMembers, railTime } from './RailStation';
+import { RailPlatform, publicRailMembers } from './RailStation';
 
 const riderSheets = new Map(everySheet().map(sheet => [sheet.key, sheet]));
 const service = railwayService(MERU_RAIL_SERVICE)!;
@@ -190,16 +192,25 @@ export default function PublicRail({ seed }: { seed: string }) {
     return update(current => ({ ...current, railInterior: next }), false);
   }
 
+  const [rideMinute, setRideMinute] = useState<number>();
+  useEffect(() => {
+    if (!timeline || !progress || !passengersVerified || run.onPlatform) return;
+    const tick = () => setRideMinute(Math.floor(frame().minute));
+    tick();
+    const timer = window.setInterval(tick, 500);
+    return () => window.clearInterval(timer);
+  }, [frame, timeline, !!progress, passengersVerified, run.onPlatform]);
+  const dial = rideMinute !== undefined && !run.onPlatform && <JourneyDial minute={rideMinute}/>;
   if (montage && !montage.inside) return <main className="rail-play"><section className="diary rail-station rail-full">
-    <h1>{montage.sleep ? 'Sleeping until the next station' : 'On the railway'}</h1><div className={montage.sleep ? 'rail-montage rail-sleep' : 'rail-montage'}><RailExterior frameAt={frame} /></div>
+    {dial}<h1>{montage.sleep ? 'Sleeping until the next station' : 'On the railway'}</h1><div className={montage.sleep ? 'rail-montage rail-sleep' : 'rail-montage'}><RailExterior frameAt={frame} /></div>
     <button autoFocus className="offer folio-stone" data-stone="slate" onClick={revealArrival}>Skip travel scene</button>
   </section></main>;
 
   const scheduleTime = (offset: number) => {
     const minute = timeline!.firstMinute % 1440 + offset;
-    return `Day ${Math.floor(minute / 1440) + 1} · ${railTime(minute % 1440)}`;
+    return `Day ${Math.floor(minute / 1440) + 1} · ${daylightName(minute)}`;
   };
-  if (journey.passage?.phase === 'departure') return <LocationCard passage={journey.passage} error={error}
+  if (journey.passage?.phase === 'departure') return <LocationCard minute={timeline?.firstMinute} passage={journey.passage} error={error}
     onContinue={() => update(current => current.passage?.id === run.runId && current.passage.phase === 'departure'
       ? { ...current, passage: acknowledge(current.passage) } : undefined)} />;
   const end = progress && (intermediate && target ?
@@ -208,7 +219,7 @@ export default function PublicRail({ seed }: { seed: string }) {
   return <main className="rail-play"><section className="diary rail-station rail-full">
     <header className="rail-hud folio-compact">
       <h1>{moving ? 'Passenger train' : currentStation?.name ?? 'Passenger train'}</h1>
-      {progress && timeline && <span>{scheduleTime(progress.current.offset)}</span>}
+      {dial}
     </header>
     {turnover && <div key={turnover.action} className="rail-turnover" role="status">
       {turnover.passengers.map((passenger, index) => {
@@ -230,7 +241,7 @@ export default function PublicRail({ seed }: { seed: string }) {
           railAction('rail-view', outside ? 'Coach view' : 'View exterior', () => setOutside(!outside)),
           ...(progress.next && !reachedTarget ? [railAction('rail-next', moving ? 'Wait' : 'Depart', () => advance())] : [])
         ]} journeyMenu={close => <>
-        <p>{service.name} · {remaining}h remaining</p>
+        <p>{service.name} · {duration((remaining ?? 0) * 60)} remaining</p>
         <p>{names[run.origin.id]} → {names[target?.id ?? progress.terminal.station.id]} · arrival {scheduleTime(end?.offset ?? progress.terminal.offset)}</p>
         {reachedTarget && <p>Walk to the coach door and leave the platform to finish your journey.</p>}
         {!moving && <p>{currentStation.description}</p>}
@@ -248,7 +259,7 @@ export default function PublicRail({ seed }: { seed: string }) {
         </details>
         {moving && <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(false, true); }}>Sleep until next station</button>}
         {progress.next && !reachedTarget && !intermediate && <details><summary>Express travel</summary>
-          <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} (+{remaining}h)</button>
+          <button className="offer folio-stone" data-stone="lapis" onClick={() => { close(); advance(true); }}>Skip remaining journey to {names[progress.terminal.station.id]} ({duration((remaining ?? 0) * 60)})</button>
         </details>}
       </>} />
     </>}

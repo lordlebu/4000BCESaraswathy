@@ -6,7 +6,7 @@ const recording = process.env.PINAKA_RECORD_VIDEO === '1';
 test.use({ video: recording ? { mode: 'on', size: { width: 1280, height: 720 } } : 'off' });
 
 const seed = 'pinaka-playtest';
-const url = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&at=`;
+const url = `?map=field_map_twins&seed=${seed}&hour=10&door=open&title=skip&events=off&firsts=off&at=`;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const target = (page: Page) => page.getByRole('combobox', { name: 'Practice target' });
 const canvas = (page: Page) => page.locator('.map-surface canvas');

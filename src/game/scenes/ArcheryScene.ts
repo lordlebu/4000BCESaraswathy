@@ -121,7 +121,7 @@ export class ArcheryScene extends Phaser.Scene {
     };
   }
 
-  create({ seed, rangeId, party, practice }: UiToGame['enter-archery'] & { rangeId: RangeId }) {
+  create({ seed, rangeId, party, practice, canPractise }: UiToGame['enter-archery'] & { rangeId: RangeId; canPractise: () => boolean }) {
     const layout = ARCHERY_RANGES[rangeId];
     const ownedSheets = new Set<string>();
     const ownedActionArt = new Set<string>();
@@ -158,7 +158,7 @@ export class ArcheryScene extends Phaser.Scene {
     }
     this.targetRing = this.add.graphics();
 
-    const onCommand = (command: RangeCommand) => this.range.command(command);
+    const onCommand = (command: RangeCommand) => { if (canPractise()) this.range.command(command); };
     const onParty = (party: UiToGame['archery-expedition-party']) => this.range.setExpeditionParty(party);
     const onLayout = (insets: UiToGame['archery-layout']) => {
       this.insets = insets;
@@ -167,6 +167,7 @@ export class ArcheryScene extends Phaser.Scene {
     let pickingPoint = false;
     const onPickPoint = ({ enabled }: UiToGame['archery-pick-point']) => { pickingPoint = enabled; };
     const onPointer = (pointer: Phaser.Input.Pointer) => {
+      if (!canPractise()) return;
       const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
       if (pickingPoint) {
         pickingPoint = false;

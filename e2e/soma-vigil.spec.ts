@@ -33,9 +33,9 @@ test('Ila’s vigil advances one day’s pressings and settles once across reloa
   await page.goto(query(seed));
   await expect(place).toHaveText('The Quiet Atelier', { timeout: 25_000 });
   await arrange.click();
-  const schedule = vigil.getByText(/Next dawn is at 6:00 a\.m\./);
-  await expect(schedule).toContainText(/about \d+ in-game .*of waiting/);
-  await expect(schedule).toContainText('12 in-game hours');
+  const schedule = vigil.getByText(/The vigil begins at first light/);
+  await expect(schedule).toContainText('of waiting');
+  await expect(schedule).toContainText('in the evening, half a day later');
   await vigil.getByRole('button', { name: 'Come back later' }).click();
   expect(await save()).toMatchObject({ travelled: returned.travelled, satchel: returned.satchel });
   await arrange.click();

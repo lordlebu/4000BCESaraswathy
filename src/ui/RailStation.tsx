@@ -43,6 +43,9 @@ export function publicRailMembers(seed: string, character: string | undefined, p
   return [{ id: lead.key, art: lead.key, name: lead.name }];
 }
 
+import { JourneyDial } from './SkyDial';
+import { daylightName, duration } from '../game/worldTime';
+
 export function railTime(minute: number): string {
   minute = Math.floor(minute);
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
@@ -99,17 +102,17 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
   const waitingForDoor = atBoarding ? null : 'Walk to the marked coach door to board.';
   const controls = <p id="rail-platform-controls">Click or tap the ground to walk.<span className="rail-keyboard-hint"> Use arrow keys or WASD when the map has focus.</span></p>;
   const departures = <section className="rail-departures" aria-label="Departures">
-    {minute !== undefined && <p>Station clock · {railTime(minute)}</p>}
+    {minute !== undefined && !immersive && <p>Station clock · {railTime(minute)}</p>}
     <p>Party · {members.map(({ name }) => name).join(', ')}</p>
     {options.map(option => {
       const destination = service.stations.find(stop => stop.id === option.destination.id)!;
       const arrival = option.minute + option.duration;
       return <div className="rail-departure" key={option.direction}>
         <p><strong>{destination.name}</strong><br />
-          Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {railTime(option.minute)}
-          {onBoard && <> · {waitLabel(option.wait)}</>}
-          <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {railTime(arrival % 1440)}</small></p>
-        {immersive && <details><summary>Itinerary</summary><ol aria-label="Itinerary">{option.stops.map(stop =>
+          Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {immersive ? daylightName(option.minute) : railTime(option.minute)}
+          {onBoard && <> · {immersive && option.wait ? 'Wait ' + duration(option.wait) : waitLabel(option.wait)}</>}
+          <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {immersive ? daylightName(arrival) : railTime(arrival % 1440)}</small></p>
+        {immersive && <details><summary>Itinerary</summary><p>Departs {dayLabel(option.departureDay)} at {railTime(option.minute)}</p><ol aria-label="Itinerary">{option.stops.map(stop =>
           <li key={stop.station.id + stop.event}>{stop.event === 'departure' ? 'Depart' : 'Arrive'} {service.stations.find(s => s.id === stop.station.id)?.name}
             {' · '}{dayLabel(option.departureDay + Math.floor((option.minute + stop.offset) / 1440))} {railTime((option.minute + stop.offset) % 1440)}</li>)}</ol></details>}
         {onBoard && !immersive && <button type="button" className="offer folio-stone" data-stone="lapis" disabled={!atBoarding}
@@ -118,6 +121,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
     })}
   </section>;
   return <>
+    {immersive && minute !== undefined && <div className="road-clock"><JourneyDial minute={minute}/></div>}
     <RailPlatformGame hidden={trainOpen} fullscreen={immersive} id={station.id} label={`${station.name} platform and approach`} members={members}
       surroundings={immersive && backdrop()} returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
     {trainOpen && <div className="rail-stage">{immersive && backdrop()}<TrainExterior /></div>}

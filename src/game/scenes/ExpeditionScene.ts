@@ -1,3 +1,4 @@
+import { daylightName, practiceOpen } from '../worldTime';
 import { createRig, drawRig } from '../cartRenderer';
 import { roadProfile } from '../../content/roadside';
 import Phaser from 'phaser';
@@ -56,7 +57,12 @@ export class ExpeditionScene extends Phaser.Scene {
   private camp?: ExpeditionCampView;
   private sky!: Phaser.GameObjects.Rectangle;
   private travelled = 0;
-  private phaseOrigin = 0;
+  private phaseOrigin = () => 0;
+  private lastLight = -1;
+
+  clockMinute() {
+    return (phaseAt(this.travelled, this.phaseOrigin()) * 1440 + 360) % 1440;
+  }
 
   constructor() {
     super('ExpeditionTravel');
@@ -80,7 +86,7 @@ export class ExpeditionScene extends Phaser.Scene {
 
   create({ seed, world, trip, party, session, travelled, phaseOrigin, road: previousRoad }: {
     seed: string; world: World; trip: ActiveExpedition; party: ExpeditionParty;
-    session: number; travelled: number; phaseOrigin: number; road?: Stretch[];
+    session: number; travelled: number; phaseOrigin: () => number; road?: Stretch[];
   }) {
     const road = previousRoad ?? (trip.caravan && caravanRoad(trip, trip.caravan.seed));
     if (road && trip.caravan) world = road[trip.caravan.segment]!.world;
@@ -106,7 +112,7 @@ export class ExpeditionScene extends Phaser.Scene {
       members.push({ id: recruit.id, name: actor.name, art, portraitId: actor.portraitId, duty: recruit.duty });
     }
     this.travel = new ExpeditionTravel(trip, world, members, (next, crossed, time) => {
-      const dawn = () => restUntilMorning(this.travelled, this.phaseOrigin).travelledMs - this.travelled || DAY_MS;
+      const dawn = () => restUntilMorning(this.travelled, this.phaseOrigin()).travelledMs - this.travelled || DAY_MS;
       const elapsed = time === 'overnight' ? dawn() : time !== undefined ? time * DAY_MS / 1440
         : crossed ? travelTimeMs(stepCostOn(world.tiles[crossed.y]![crossed.x]!)) : 0;
       this.travelled += elapsed;
@@ -140,9 +146,13 @@ export class ExpeditionScene extends Phaser.Scene {
       this.figures.set(actor.id, { sprite, shadow });
     }
     const onCommand = (command: TravelCommand) => {
+      if (command.type === 'wait-dawn') {
+        if (!practiceOpen(this.clockMinute())) this.travel.waitForLight();
+        return;
+      }
       if (command.type !== 'practice') return this.travel.command(command);
       const { trip, campsite, formedUp } = this.travel.view();
-      if (!trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
+      if (!practiceOpen(this.clockMinute()) || !trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
       const run = this.travel;
       EventBus.emitEvent('enter-archery', { seed, practice: {
         quivers: trip.caravan.quivers,
@@ -273,8 +283,12 @@ export class ExpeditionScene extends Phaser.Scene {
   private draw(time: number) {
     const travel = this.travel;
     this.drawVehicle();
-    const phase = phaseAt(this.travelled, this.phaseOrigin);
+    const phase = phaseAt(this.travelled, this.phaseOrigin());
     const sky = skyAt(phase);
+    if (this.lastLight !== Math.floor(phase * 48)) {
+      this.lastLight = Math.floor(phase * 48);
+      EventBus.emitEvent('sky-changed', { phase, label: sky.label });
+    }
     this.sky.setFillStyle(sky.colour, sky.alpha);
     this.camp?.draw(travel.trip, sky.alpha);
     for (const actor of travel.walkers) {
@@ -322,7 +336,7 @@ export class ExpeditionScene extends Phaser.Scene {
     this.nextReport = time + 110;
     const view = travel.view();
     const minutes = Math.floor((phase * 1440 + 360) % 1440);
-    view.clock = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    view.clock = daylightName(minutes);
     const report = JSON.stringify([view.trip.revision, view.state, view.controlled, view.campsite, view.formedUp,
       ...view.walkers.map(actor => [actor.id, actor.moving, actor.order, actor.activity])]);
     if (report !== this.report) {

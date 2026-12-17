@@ -34,6 +34,7 @@ import { roadside, type RoadsideAction } from '../content/roadside';
 
 export type TravelCommand =
   | { type: 'practice' }
+  | { type: 'wait-dawn' }
   | { type: 'roadside'; action: RoadsideAction }
   | { type: 'continue' | 'halt' | 'return' | 'deliver' | 'halt-at-campsite' | 'make-camp' | 'pack-camp' | 'cancel-activity' }
   | { type: 'cancel-camp-setup' | 'pack-and-regroup' }
@@ -150,6 +151,13 @@ export class ExpeditionTravel {
       separation(this.cart, this.layout.checkpoints[site.checkpoint]!) < .001;
     return { checkpoint: site.checkpoint, atStop, guiding: this.guidingToCamp, canPitch: atStop && this.formedUp &&
       this.walkers.every(walker => !site.props.some(prop => prop.solid && overlapsFootprint(walker, prop, WALKER_CLEARANCE))) };
+  }
+
+  waitForLight() {
+    const { campsite, formedUp, trip } = this.view();
+    if (!campsite?.atStop || (!trip.camp && !formedUp) || trip.camp && !['ready', 'established'].includes(trip.camp.stage) ||
+        trip.camp?.activity || this.state === 'Travelling' || this.state === 'Route blocked') return;
+    this.publish(this.trip, null, 'overnight');
   }
 
   private publish(next: ActiveExpedition, crossed: Point | null = null, time?: CampTime) {

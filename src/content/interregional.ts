@@ -51,11 +51,11 @@ export function authorized(o: Offer) {
     r.organizer === o.organizer && r.vehicle === o.vehicle && r.mode === o.mode);
 }
 
-export function unavailable(o: Offer, at: string | null, present: readonly string[], transport: boolean, busy: boolean) {
+export function unavailable(o: Offer, at: string | null, present: readonly string[], transport: boolean, busy: boolean, preparing = false) {
   if (busy) return 'Finish the current journey first.';
   if (!authorized(o)) return 'This service is unavailable.';
   if (at !== o.origin) return 'Go to ' + poi(o.origin)!.name + '.';
-  if (!present.includes(o.organizer)) return 'Return when ' + npc(o.organizer)!.name + ' is here.';
+  if (!preparing && !present.includes(o.organizer)) return 'Return when ' + npc(o.organizer)!.name + ' is here.';
   if (!transport && o.vehicle !== 'foot') return 'Wait for the transport to be ready.';
 }
 

@@ -1,0 +1,12 @@
+.sky-dial.sky-dial {border-radius:50%;background:linear-gradient(#ffdf99 48%,#364863 52%);border:2px solid #976333;box-shadow:inset 0 0 0 1px #e0bc76}
+.sky-dial[data-period="Dusk"],.sky-dial[data-period="Before dawn"] {background:linear-gradient(#c78157 48%,#3b425c 52%)}
+.sky-dial[data-period="Night"] {background:linear-gradient(#68657c 48%,#182740 52%)}
+.sky-dial.sky-dial .sky-dial-mark {stroke:#653916;stroke-width:.025;fill:#ffcb41}
+.sky-dial.sky-dial[data-body="moon"] .sky-dial-mark {fill:#fff2c8}
+.sky-dial .sky-dial-track {stroke:#835d28;opacity:.85}
+.journey-dial {display:flex;align-items:center;gap:.35rem;font:600 .8rem Georgia,serif}
+.road-clock {position:absolute;top:env(safe-area-inset-top,0);left:50%;transform:translateX(-50%);z-index:12;background:#f7e6baed;color:#412c1e;border-radius:1rem;padding:2px 7px;pointer-events:none}
+@media(max-width:640px){.journey-dial .sky-dial{width:26px;height:26px}.road-clock{left:4px;transform:none}.road-clock .journey-dial span{display:none}}
+.wait-plate {animation:wait-in .45s ease-out}
+@keyframes wait-in {from{opacity:.4;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.wait-plate{animation:none}}
