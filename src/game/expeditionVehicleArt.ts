@@ -9,6 +9,7 @@ interface VehicleArtPart {
   depth: number;
   betweenAnchors?: boolean;
   cargo?: boolean;
+  wheelRows?: readonly [number, number, number, number];
 }
 
 export interface ExpeditionVehicleArt {
@@ -34,10 +35,11 @@ function cart(texture: string, url: string, animal: 'ox' | 'bird'): ExpeditionVe
       [animal]: { depth: .25, shadow: [.76, .29] }
     },
     parts: [
-      { anchor: 'cart', row: 0, movingRows: [0, 7], depth: 0 },
+      { anchor: 'cart', row: 0, depth: 0 },
       { anchor: animal, row: 1, movingRows: [2, 3], depth: 0 },
       { anchor: 'yoke', row: 4, depth: -.04, betweenAnchors: true },
-      { anchor: 'cart', row: 5, depth: .02, cargo: true },
+      { anchor: 'cart', row: 5, depth: .01, cargo: true },
+      { anchor: 'cart', row: 7, wheelRows: [7, 8, 9, 10], depth: .02 },
       { anchor: 'yoke', row: 6, depth: -.05, betweenAnchors: true }
     ]
   };
@@ -55,3 +57,17 @@ export function expeditionVehicleArt(vehicle: string) {
 }
 
 export const hasRoadArt = (vehicle: string) => Object.hasOwn(artwork, vehicle);
+
+// Four phases per quarter turn at a 30px wheel radius. Measure at the cart pivot in
+// world pixels, independent of camera movement, gait and frame cadence.
+export class CartWheels {
+  private distance = 0;
+
+  advance(dx: number, dy: number) {
+    this.distance += Math.hypot(dx, dy);
+  }
+
+  get phase() {
+    return Math.floor(this.distance / 12) % 4;
+  }
+}

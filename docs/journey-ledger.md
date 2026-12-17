@@ -29,3 +29,9 @@ A read of an old illustrated cart departure with no expedition leaves the travel
 ## Final canon approval
 
 The owner approved Selu, Varni, Tseru and Hesh’s landward Rail-Head departure. Canon de1697f corrects Hesh’s Narmada offer and separates directional prose on all six corridors. Only places.json and its lock changed in the export. The journey acceptance test checks the physical offer, both card directions and distinct reciprocal narration. No migration, service, art or permission changes. Screenshots stay on the separate review branch. See both PRs for final CI results.
+
+## Cart presentation
+
+- Both rigs share the same packed bed, fitted load and foreground rails. The wheel phase advances every 12 world pixels and holds while stopped. Animal gait, simulation, pivots, saves and collision geometry are unchanged.
+- Rebuild the approved ox sheet with `python3 tools/build-expedition-vehicle.py`, then run `node tools/build-journey-art.js` for the bird. Both accept `--check`. Rows 0 and 5 are the bed and cargo. Rows 7–10 contain the rails and four wheel positions.
+- Nine focused tests and the isolated Phaser fixture passed locally. The production-art build adds a fixture page only for Playwright. Its four contact sheets each show down, up, right and left with two stationary frames, four moving frames and two final stationary frames. Pixel checks follow each wheel relative to the pivot and compare empty and loaded renders. Evidence remains outside the merge diff. See PR #326 for commit-specific CI results.
