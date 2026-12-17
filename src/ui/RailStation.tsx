@@ -110,7 +110,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
       return <div className="rail-departure" key={option.direction}>
         <p><strong>{destination.name}</strong><br />
           Departs {minute === undefined ? 'daily' : dayLabel(option.departureDay)} at {immersive ? daylightName(option.minute) : railTime(option.minute)}
-          {onBoard && <> · {immersive && option.wait ? 'Wait ' + duration(option.wait) : waitLabel(option.wait)}</>}
+          {onBoard && <> · {immersive && option.wait ? 'Wait ' + duration(option.wait, minute) : waitLabel(option.wait)}</>}
           <br /><small>Arrives {minute === undefined ? 'the following day' : dayLabel(option.arrivalDay)} at {immersive ? daylightName(arrival) : railTime(arrival % 1440)}</small></p>
         {immersive && <details><summary>Itinerary</summary><p>Departs {dayLabel(option.departureDay)} at {railTime(option.minute)}</p><ol aria-label="Itinerary">{option.stops.map(stop =>
           <li key={stop.station.id + stop.event}>{stop.event === 'departure' ? 'Depart' : 'Arrive'} {service.stations.find(s => s.id === stop.station.id)?.name}

@@ -952,6 +952,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   finishExpedition(travelled: number) {
+    this.lastSkyStep = NaN;
+    this.momentCheckedAt = -Infinity;
     this.travelled = travelled;
     this.clearArcheryInput();
     this.arriveAt(this.at);

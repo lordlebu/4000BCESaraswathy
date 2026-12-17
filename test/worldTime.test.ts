@@ -13,6 +13,7 @@ it('uses one set of daylight boundaries without rounding the railway clock', () 
   expect(boundaries.map(daylightName)).toEqual(['Before dawn','First light','Morning','High sun','Afternoon','Evening','Dusk','Night']);
   expect([359.999,360,1259.999,1260,1440,1800].map(practiceOpen)).toEqual([false,true,true,false,false,true]);
   expect(stationClockMinutes(hoursToPhase(6), DAY_MS * (2 + 7.5 / 1440))).toBeCloseTo(367.5);
+  expect(duration(600, 1200)).toBe('overnight');
   expect([8,720,2880].map(duration)).toEqual(['a short while','half a day','two days']);
 });
 

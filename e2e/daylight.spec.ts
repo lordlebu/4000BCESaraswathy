@@ -23,6 +23,14 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   expect(before.lastWait).toBeUndefined();
   await button(page, 'Wait for Kunch').click();
   await expect(waiting).toBeVisible();
+  await page.reload();
+  await button(page, 'Prepare caravan').click();
+  await button(page, 'Load caravan').click();
+  await expect(page.getByRole('region',{name:'Expedition preparation'})).toBeVisible();
+  const resumed = await read(page, seed);
+  expect(resumed.lastWait).toBeUndefined();
+  expect(resumed.activeExpedition.cargo).toEqual(before.activeExpedition.cargo);
+  await button(page, 'Wait for Kunch').click();
   await expeditionScreenshot(page, info, 'kilns-wait.png');
   await waiting.getByRole('button', { name: 'Wait for Kunch' }).click();
   await expect(button(page, 'Speak with Kunch')).toBeVisible();
@@ -34,8 +42,9 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   expect(after.passage).toBeUndefined();
   await button(page, 'Speak with Kunch').click();
   const talk = page.getByRole('dialog', { name: 'Conversation' });
-  await talk.getByRole('button', {name: /Travel .*Gorur Gari/}).click();
+  await talk.getByRole('button', {name: /Travel .*Ox cart/}).click({timeout:25000});
   await button(page, 'Load caravan').click();
+  await expect(page.getByRole('region',{name:'Expedition preparation'})).toBeVisible();
   await expect(button(page, 'Issue starter supplies')).toHaveCount(0);
   await page.reload();
   await expect(button(page, 'Prepare caravan')).toBeVisible({ timeout: 30000 });
@@ -81,6 +90,7 @@ for (const bird of [false, true]) test((bird ? 'Elephantbird' : 'Gorur Gari') +
   await expect(page.getByTestId('camp-status')).toContainText('Camp established',{timeout:30000});
   await expeditionScreenshot(page, info, seed + '-camp.png');
   const before = await read(page, seed);
+  await expect(button(page, 'Wait for first light')).toBeVisible({timeout:15000});
   await button(page, 'Wait for first light').click();
   await button(page, 'Wait until dawn').click();
   await expect(page.locator('.expedition-controls .sky-dial')).toHaveAttribute('data-period', 'First light');

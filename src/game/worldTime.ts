@@ -17,7 +17,9 @@ export function practiceOpen(minute: number) {
 
 export const closure = 'The light has faded. The archery ground will reopen at first light.';
 
-export function duration(minutes: number) {
+export function duration(minutes: number, startMinute?: number) {
+  if (startMinute !== undefined && startMinute >= 1080 && minutes >= 300 &&
+      startMinute + minutes >= 1440 && startMinute + minutes <= 1920) return 'overnight';
   if (minutes < 30) return 'a short while';
   if (minutes < 90) return 'about an hour';
   if (minutes < 300) return 'a few hours';
