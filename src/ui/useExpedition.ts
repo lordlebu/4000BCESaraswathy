@@ -25,8 +25,10 @@ function caravanAddress(map: string, poi: string) {
 }
 
 export function useExpedition({
-  record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
+  onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
 }: {
+  onCommit?: (trip: ActiveExpedition) => boolean;
+  onFinish?: (map: string, anchor: string, recovered: boolean) => void;
   inFlight: RefObject<import('../game/EventBus').RegionalCrossing | undefined>;
   crossing: RefObject<boolean>;
   discovered: RefObject<string[]>;
@@ -38,7 +40,7 @@ export function useExpedition({
     world: World | null; poiId: string | null }>;
   setSatchel: (satchel: Satchel) => void;
   travelled: RefObject<number>;
-  flush: RefObject<() => void>;
+  flush: RefObject<() => boolean | void>;
   places: RefObject<{ poiId: string; at: Point }[]>;
   seed: string;
   setDiaryEvents: (entries: DiaryEventEntry[]) => void;
@@ -71,7 +73,7 @@ export function useExpedition({
       latest.current.satchel = satchel;
       setSatchel(satchel);
     }
-    flush.current();
+    return flush.current();
   }, [record, latest, setSatchel, flush]);
 
   const settle = useCallback((current: ActiveExpedition, finished: ActiveExpedition, members: string[], recovered: boolean) => {
@@ -81,10 +83,15 @@ export function useExpedition({
       onFailure('There is too much of a cargo item in the satchel. Free space and recover the expedition again.');
       return false;
     }
+    const def = resolveExpedition(current)?.definition;
+    if (current.caravan && def && current.phase !== 'preparing') {
+      const place = finished.phase === 'arrived' ? def.destination : def.origin;
+      onFinish?.(place.map, place.poi, recovered);
+    }
     if (result.entries) setDiaryEvents(result.entries);
     commit(result.trip, result.satchel);
     return true;
-  }, [commit, latest, setDiaryEvents, travelled, onFailure]);
+  }, [commit, latest, setDiaryEvents, travelled, onFailure, onFinish]);
 
   const arrive = () => {
     const current = vehicleExpedition(record.current);
@@ -107,6 +114,7 @@ export function useExpedition({
     // arrived checkpoint overrides that address and boots at the departure camp.
     caravanAddress(payload.fieldMapId, payload.arrivalPoi);
     inFlight.current = payload;
+    setChecked(undefined);
     crossing.current = true;
     EventBus.emitEvent('exit-expedition', { travelled: travelled.current });
     EventBus.emitEvent('travel-to', { seed, fieldMapId: payload.fieldMapId, regional: payload });
@@ -181,13 +189,14 @@ export function useExpedition({
     };
   }, [commit, travelled, record, onFailure, settle, latest, setDiaryEvents]);
 
-  const prepare = async () => {
+  const prepare = async (selectedId?: string) => {
     const current = vehicleExpedition(record.current);
     if (launching.current || open || regionalExpedition(record.current) && record.current.phase !== 'returned' ||
         current?.phase === 'recovery') return;
     const previous = record.current;
     const { fieldMapId: map, poiId, world } = latest.current;
-    const definition = expeditionAt(map, poiId);
+    const definition = expeditionAt(map, poiId, selectedId ??
+      (current && current.phase !== 'returned' ? current.id : undefined));
     if (!definition || !world) return;
     if (current && current.phase !== 'returned' && current.id !== definition.id) {
       onFailure('Return to the departure point of the saved expedition first.');
@@ -223,7 +232,9 @@ export function useExpedition({
           cost + travelTimeMs(stepCostOn(s.world.tiles[p.y]![p.x]!)), 0), 0) * 24 / DAY_MS;
         setChecked(valid ? { world, route: staged.route, hours, steps } : undefined);
         if (resuming && valid && party.current && partyFitsTransport(2 + party.current.recruits.length, plan.transport)) {
-          launch(staged, party.current);
+          // The last step is already saved. Resume its landing confirmation without
+          // rebuilding an entire Phaser scene for a road with no remaining moves.
+          if (staged.phase !== 'arrived') launch(staged, party.current);
         } else {
           if (!resuming) commit(staged);
           setPreparing(true);
@@ -253,7 +264,20 @@ export function useExpedition({
   };
 
   return {
+    beginRoad() {
+      // Only the draft just verified in this scene shares the same route object.
+      // Restored departures must regenerate and check the stored signatures.
+      const current = vehicleExpedition(record.current);
+      if (current?.caravan && current === trip && current.phase === 'outbound' && routeUsable &&
+          current.origin === latest.current.poiId && party.current && stories.current) {
+        launch(current, party.current);
+      } else void prepare();
+    },
+    landingReady: !open && routeUsable && !preparing && trip?.phase === 'arrived' && !!trip.caravan,
     arrive, steps: checked?.steps, hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
+    leaveDraft() {
+      if (vehicleExpedition(record.current)?.phase === 'preparing') setPreparing(false);
+    },
     cancel() {
       const current = vehicleExpedition(record.current);
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;
@@ -278,10 +302,18 @@ export function useExpedition({
       const members = 2 + party.current.recruits.length;
       if (!resolved || !partyFitsTransport(members, resolved.transport) ||
           !provisioned(resolved.definition, current.cargo, members) ||
-          expeditionAt(latest.current.fieldMapId, latest.current.poiId)?.id !== current.id) return;
+          expeditionAt(latest.current.fieldMapId, latest.current.poiId, current.id)?.id !== current.id) return;
       const next: ActiveExpedition = { ...current, phase: 'outbound' };
-      commit(next);
-      launch(next, party.current);
+      if (current.caravan && onCommit && !onCommit(next)) return;
+      if (commit(next) === false && current.caravan && onCommit) {
+        record.current = current;
+        setTrip(current);
+        onFinish?.(resolved.definition.origin.map, current.origin, true);
+        onFailure('Departure could not be saved. Free storage and try again.');
+        return;
+      }
+      if (current.caravan && onCommit) setPreparing(false);
+      else launch(next, party.current);
     },
     async recover() {
       const current = vehicleExpedition(record.current);

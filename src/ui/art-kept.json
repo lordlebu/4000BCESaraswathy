@@ -1,6 +1,12 @@
 {
   "note": "Every piece of art this game has ever accepted. Nothing is ever removed from this list, and nothing named here may be deleted from src/ui/ -- test/artKept.test.ts fails if one goes missing. A better painting of the same thing is ADDED as a second take (rest.png, then rest.2.png); it never replaces what is there. See docs/art-handover.md.",
   "kept": [
+    "portraits/station-narmada-plateau-painted.png",
+    "portraits/station-meru-foothills-painted.png",
+    "portraits/station-aravali-rail-head-painted.png",
+    "places/poi_station_narmada_plateau-painted.png",
+    "places/poi_station_meru_foothills-painted.png",
+    "places/poi_station_aravali_rail_head-painted.png",
     "notebook-marks.svg",
     "events/happening_alms_on_the_step.png",
     "events/happening_tower_standing.png",

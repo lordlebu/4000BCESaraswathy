@@ -116,12 +116,16 @@ test('a map change leaves the last map’s people behind', async ({ page }) => {
   // reported to React. One map's worth is the most there should ever be.
   const before = await bootAt(page, '12');
   // The cart leaves from the Camp in the Kilns, so stand there to board it.
-  await page.goto('/?seed=road-company&hour=12&at=poi_lothal_camp');
+  await page.goto('/?seed=road-company&hour=6&at=poi_lothal_camp');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();
   const sheet = page.locator('.diary');
-  await sheet.getByRole('button', { name: 'Travel' }).first().click();
+  await sheet.getByRole('button', { name: /Travel .*Aravali.*Coastal dhow/ }).click();
+  await page.getByRole('button', {name: 'Confirm departure'}).click();
+  await page.getByRole('button', {name: 'Begin journey'}).click();
+  await page.getByRole('button', {name: 'Step down'}).click();
+  await page.getByRole('dialog', {name:'Arrival', exact:true}).getByRole('button', {name:'Continue'}).click();
   await expect(sheet).toBeHidden();
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(2500);

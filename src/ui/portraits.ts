@@ -12,6 +12,7 @@ export function portraitName(npcId: string): string {
 }
 
 const painted = new Set([
+  'station-aravali-rail-head', 'station-narmada-plateau', 'station-meru-foothills',
   'cove-watcher-ulenna', 'mirlepa', 'priest-kang', 'reedwright-irekha',
   'twin-brickworker', 'twin-gardener', 'twin-handler', 'twin-landingkeeper',
   'twin-maintainer', 'twin-mason', 'twin-stationkeeper', 'twin-waterkeeper',

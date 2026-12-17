@@ -62,7 +62,7 @@ export function useCrossing({
         discovered.current = [];
         const url = new URL(window.location.href);
         url.searchParams.set('map', next);
-        const arrive = arrivalPoint(next, fieldMapId);
+        const arrive = road.arrival_poi ?? arrivalPoint(next, fieldMapId);
         if (arrive) url.searchParams.set('at', arrive);
         else url.searchParams.delete('at');
         window.history.replaceState(null, '', url);

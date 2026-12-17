@@ -1,3 +1,4 @@
+import { placePlatform } from './fieldMap';
 import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
 import { MERU_MAP } from '../content/meru';
 // The world, resolved once and kept.
@@ -322,6 +323,10 @@ export function restoreWorld(baked: BakedWorld, fieldMap: FieldMap): FieldMapWor
       placed.push({ poi: range, at: { ...ARCHERY_ENTRANCE } });
       assigned.add(ARCHERY_POI);
     }
+  }
+  for (const [id, platform] of known) {
+    if (id.startsWith('poi_station_') && !assigned.has(id) &&
+        placePlatform({fieldMap, world, placed, unplaced}, platform)) assigned.add(id);
   }
   if (assigned.size !== known.size) return null;
 

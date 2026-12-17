@@ -47,6 +47,7 @@ export const MERU_PROFILE = {
   id: MERU_MAP, generation: 1, width: 48, height: 36, palette: 'sage',
   anchors: {
     [MERU_BASE_CAMP]: base,
+    poi_station_meru_foothills: {x:24,y:30},
     poi_meru_north_lookout: lookout,
     poi_meru_west_habitat: westHabitat,
     poi_meru_east_habitat: eastHabitat,
@@ -128,7 +129,7 @@ function validateFoothills({ world, placed, unplaced }: FieldMapWorld): boolean 
   return !unplaced.length &&
     placed.every(({ poi, at }) => poi.terrain.includes(atTile(world, at).biome)) &&
     !inMeruStationReserve(world.landmark) &&
-    placed.every(({ at }) => !inMeruStationReserve(at)) &&
+    placed.every(({ poi, at }) => poi.id === 'poi_station_meru_foothills' || !inMeruStationReserve(at)) &&
     world.tiles.every(row => row.every(tile => !inMeruStationReserve(tile) || (!tile.road && !tile.track))) &&
     [westHabitat, eastHabitat, lookout].every(p => roadReach.has(pointKey(p))) &&
     MERU_CLEARINGS.every((centre, index) =>

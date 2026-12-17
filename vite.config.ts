@@ -113,6 +113,8 @@ export default defineConfig({
     // regression in our own bundle size is still visible.
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
+      // Only the production Playwright build includes the renderer fixture.
+      ...(process.env.PLAYWRIGHT_PRODUCTION_ART === "1" ? { input: ["index.html", "e2e/cart-review.html"] } : {}),
       output: {
         // Keep the engine in its own long-lived chunk; game code changes far more often, and a
         // returning player should not re-download 1 MB of Phaser because a journal string moved.

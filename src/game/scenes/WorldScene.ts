@@ -35,6 +35,7 @@ import { TWIN_MAP } from '../../world/twinCities';
 import Phaser from 'phaser';
 import terrainUrl from '../../../assets/terrain.png';
 import landmarksUrl from '../../../assets/landmarks.png';
+import stationsUrl from '../../../assets/passenger-stations.png?no-inline';
 import placesUrl from '../../../assets/places.png';
 import monumentsUrl from '../../../assets/monuments.png';
 import windmillUrl from '../../../assets/windmill-tower.png';
@@ -169,6 +170,7 @@ const SHEET_KEY: Record<
   overdraw: OVERDRAW_SHEET,
   features: FEATURE_SHEET,
   flora: FLORA_SHEET,
+  stations: 'passenger-stations',
   places: PLACE_SHEET,
   monuments: MONUMENT_SHEET,
   windmill: WINDMILL_SHEET,
@@ -832,6 +834,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if (!this.textures.exists('passenger-stations'))
+      this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
     // Every sheet, not just the one being walked. They are 9-12 KB each and 55 KB for the set, so
@@ -1099,6 +1103,12 @@ export class WorldScene extends Phaser.Scene {
       seed: data.seed, fieldMapId: this.built.fieldMap.id,
       world: this.world,
       places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at })),
+      // Only vehicles actually based at an accessible site on this bake can board.
+      transport: this.built.placed.flatMap(({ poi, at }) => {
+        const tile = this.world.tiles[at.y]?.[at.x];
+        return tile && !tile.track && isWalkable(tile)
+          ? (poi.stationedVehicles ?? []).map(vehicle => ({ vehicle, site: poi.id, at })) : [];
+      }),
       railStation
     });
     this.arriveAt(this.at);
@@ -1286,7 +1296,7 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'twinHouses' ||
         item.sheet === 'twinObjects' ||
         item.sheet === 'huts' ||
-        item.sheet === 'places' ||
+        item.sheet === 'stations' || item.sheet === 'places' ||
         item.sheet === 'monuments' ||
         item.sheet === 'windmill' ||
         item.sheet === 'landmarks' ||
@@ -1297,7 +1307,7 @@ export class WorldScene extends Phaser.Scene {
           item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
         .setDepth(item.depth);
       if (anchored) sprite.setOrigin(0.5, 1);
-      if (item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
+      if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));

@@ -30,20 +30,23 @@ type Props = {
 };
 
 function NarratedTransfer({ soma }: Pick<Props, 'soma'>) {
-  const [card, setCard] = useState(0);
-  const outbound = soma.trip?.phase === 'outbound';
+  const arrival = soma.trip?.card === 'arrival';
+  const card = arrival ? 2 : soma.trip?.card === 'departure' ? 0 : 1;
+  const outbound = soma.trip?.phase === 'outbound' || soma.trip?.phase === 'arrived';
+  const { origin, destination } = SOMA_EXPEDITION;
   const cards = outbound ? soma.text?.outbound : soma.text?.inbound;
-  return <Modal open label="Soma expedition journey" onClose={soma.loading ? () => {} : soma.cancelLeg}>
+  return <Modal open label="Soma expedition journey" onClose={arrival ? soma.acknowledgeCard : soma.loading ? () => {} : soma.cancelLeg}>
     <section className="opening journey folio folio-framed transition-paper notebook-settings" data-card={['depart', 'road', 'arrive'][card]}>
-      <h2>{soma.leg?.from.name} to {soma.leg?.to.name}</h2>
+      <h2>{outbound ? origin.name : destination.name} to {outbound ? destination.name : origin.name}</h2>
       <p>{!outbound && card === 2 && soma.returningWithSpecimen ? 'The Rail-Head comes into view. The field notes and specimen are ready for Ila.'
         : cards?.[card] ?? 'The party prepares to cross between Aravali and Mount Meru.'}</p>
       {soma.error && <p role="alert">{soma.error}</p>}
-      {soma.loading ? <p role="status">Arriving…</p> :
+      {arrival ? <button type="button" className="offer" onClick={soma.acknowledgeCard}>Continue</button>
+        : soma.loading ? <p role="status">Arriving…</p> :
         <JourneyCardControls at={card} count={3} onSkip={soma.travel}
-          onNext={card === 2 || soma.error ? soma.travel : () => setCard(card + 1)}
-          nextLabel={soma.error ? 'Retry arrival' : card === 2 ? 'Arrive' : 'Continue'} />}
-      {!soma.loading && <button type="button" className="offer folio-stone" data-stone="slate" onClick={soma.cancelLeg}>Go back</button>}
+          onNext={card === 1 || soma.error ? soma.travel : soma.acknowledgeCard}
+          nextLabel={soma.error ? 'Retry arrival' : card === 1 ? 'Arrive' : 'Continue'} />}
+      {!arrival && !soma.loading && <button type="button" className="offer folio-stone" data-stone="slate" onClick={soma.cancelLeg}>Go back</button>}
     </section>
   </Modal>;
 }
@@ -141,7 +144,7 @@ export function SomaCampActivities({ soma, foot, total, onClose }: Pick<Props, '
 
 export function SomaExpeditionPanel(props: Props) {
   const { soma, party, seed, satchel, character, foot, atCamp } = props;
-  if (soma.leg) return <NarratedTransfer key={soma.trip?.revision} soma={soma} />;
+  if (soma.leg || soma.trip?.card === 'arrival') return <NarratedTransfer key={soma.trip?.revision} soma={soma} />;
   const trip = soma.trip;
   if (foot?.recovery && trip?.phase === 'arrived') return <Modal open label="Recover the foot party" onClose={() => {}}>
     <section className="diary expedition-prep soma-preparation folio folio-ledger notebook-settings" data-paper="ruled">

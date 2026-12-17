@@ -10,12 +10,13 @@ export function finishExpeditionJourney(current: ActiveExpedition, trip: ActiveE
   if (!settled) return null;
   if (current.phase === 'preparing' || current.phase === 'recovery' && !current.recoveryAfterDeparture) return { ...settled, entries: undefined };
 
-  const definition = resolveExpedition(trip)?.definition;
+  const resolved = resolveExpedition(trip);
+  const definition = resolved?.definition;
   const origin = definition?.origin.name;
   const destination = definition?.destination.name;
   const eventId = definition ? `${definition.id}-return` : 'expedition-recovery';
   const arrived = !recovered && !!trip.caravan && trip.phase === 'arrived';
-  const outcome = arrived ? `We brought the Gorur Gari to ${destination} and unpacked the cart.` : recovered
+  const outcome = arrived ? `We brought the ${resolved?.transport.name} to ${destination} and unpacked the cart.` : recovered
     ? `The party recovered${origin ? ` at ${origin}` : ''} after the saved expedition could no longer continue.`
     : trip.delivered ? `We completed the delivery and returned safely to ${origin}.`
       : trip.visited ? `We reached ${destination} and returned to ${origin} with the delivery unfinished.`

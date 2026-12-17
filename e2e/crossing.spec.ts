@@ -6,19 +6,24 @@ import { seedJourney } from './journey-fixture';
 import { expect, test } from '@playwright/test';
 
 test('the first crossing to the Aravali steps down onto the ferry song, with the road for its picture', async ({ page }) => {
-  await page.goto('?seed=crossing&map=field_map_lothal&at=poi_lothal_camp');
+  await page.goto('?seed=crossing&map=field_map_lothal&at=poi_lothal_camp&hour=6');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();
   const sheet = page.getByRole('dialog', { name: 'Where to go' });
   await sheet.locator('.look', { hasText: 'Aravali' }).getByRole('button', { name: 'Travel' }).click();
 
+  await page.getByRole('button', { name: 'Confirm departure' }).click();
+  const origin = page.getByRole('dialog', { name: 'Setting out' });
+  await expect(origin).toContainText('Camp in the Kilns');
+  await origin.getByRole('button', { name: 'Begin journey' }).click();
   const road = page.getByRole('dialog', { name: 'The road' });
   await expect(road).toBeVisible();
-  await road.getByRole('button', { name: 'Continue' }).click();
   await expect(road.locator('img.opening-plate')).toHaveAttribute('src', /journey-aravali-lothal/);
-  await road.getByRole('button', { name: 'Continue' }).click();
   await road.getByRole('button', { name: 'Step down' }).click();
+  const landing = page.getByRole('dialog', {name: 'Arrival', exact:true});
+  await expect(landing).toContainText('Rail-Head', {timeout:30000});
+  await landing.getByRole('button', {name:'Continue'}).click();
 
   // The ferry song is assigned the same painting as the ferry crossing.
   const song = page.getByRole('dialog', { name: 'The ferry song' });
@@ -49,21 +54,26 @@ test("Guyuk's word does not come over the road's cards, only once the traveller 
   const seed = 'herbalist-crossing';
   const DAY_MS = 60 * 60 * 1000;
   await seedJourney(page, seed, { travelled: Math.round(DAY_MS * 1.8) });
-  await page.goto(`?seed=${seed}&map=field_map_lothal&at=poi_lothal_camp`);
+  await page.goto(`?seed=${seed}&map=field_map_lothal&at=poi_lothal_camp&hour=0`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Where to go' }).click();
   const sheet = page.getByRole('dialog', { name: 'Where to go' });
   await sheet.locator('.look', { hasText: 'Aravali' }).getByRole('button', { name: 'Travel' }).click();
 
+  await page.getByRole('button', { name: 'Confirm departure' }).click();
+  const origin = page.getByRole('dialog', { name: 'Setting out' });
+  await expect(origin).toContainText('Camp in the Kilns');
+  await origin.getByRole('button', { name: 'Begin journey' }).click();
   const road = page.getByRole('dialog', { name: 'The road' });
   await expect(road).toBeVisible();
   // Long enough for the Aravali to build behind the cards and set the traveller down.
   await page.waitForTimeout(4000);
   await expect(page.getByRole('dialog', { name: 'Word of a herbalist' })).toHaveCount(0);
-  await road.getByRole('button', { name: 'Continue' }).click();
-  await road.getByRole('button', { name: 'Continue' }).click();
   await road.getByRole('button', { name: 'Step down' }).click();
+  const landing = page.getByRole('dialog', {name: 'Arrival', exact:true});
+  await expect(landing).toContainText('Rail-Head', {timeout:30000});
+  await landing.getByRole('button', {name:'Continue'}).click();
   // Stepping down opens the ferry song, the road's own; the herbalist's word waits for a step.
   const song = page.getByRole('dialog', { name: 'The ferry song' });
   await expect(song).toBeVisible({ timeout: 30_000 });

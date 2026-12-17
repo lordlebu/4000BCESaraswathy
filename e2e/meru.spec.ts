@@ -83,7 +83,8 @@ test('Meru review keeps the headquarters, habitat notes and ordinary journey sep
 test('Meru trail grades work by keyboard and tap after reload and the scar blocks a direct step', async ({ page }) => {
   const foot = { x: 22, y: 26 };
   const shelf = { x: 22, y: 25 };
-  await page.goto(`${setup}&hour=12&at=${foot.x},${foot.y}`);
+  // At noon a pilgrim occupies the shelf and receives the tap instead of the ground.
+  await page.goto(`${setup}&hour=8&at=${foot.x},${foot.y}`);
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 25_000 });
   await step(page, 'ArrowUp');
   await step(page, 'ArrowDown');

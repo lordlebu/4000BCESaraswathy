@@ -1,3 +1,4 @@
+import { readPassage, type Passage } from './content/interregional';
 import { readSomaVigil, type SomaVigil } from './content/somaVigilState';
 import { readRailInteriorPosition, readRailJourney, type RailInteriorPosition, type RailJourney } from './content/railJourneyState';
 import { type Collection, readCollection } from './content/collection';
@@ -41,6 +42,7 @@ export interface Journey {
   activeExpedition?: ExpeditionRecord;
   somaFog?: SomaFog;
   somaVigil?: SomaVigil;
+  passage?: Passage;
   railJourney?: RailJourney;
   railInterior?: RailInteriorPosition;
   railArrival?: string;
@@ -288,14 +290,41 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
     const satchel = readSatchel(parsed.satchel);
     const diaryEvents = readDiaryEvents(parsed.diaryEvents);
     const railJourney = readRailJourney(parsed.railJourney);
+    const activeExpedition = readExpeditionRecord(parsed.activeExpedition);
+    let passage = readPassage(parsed.passage);
+    // A card never creates a new trip on restore. Keep the transport checkpoint
+    // authoritative, including legacy journeys with no coordinator record.
+    if (passage) {
+      const p = passage;
+      const complete = p.phase === 'arrival' || p.phase === 'return';
+      const map = parsed.fieldMapId;
+      if (p.started > travelled || (complete && (railJourney || map !== (p.phase === 'arrival' ? p.to : p.from)))) {
+        passage = undefined;
+      } else if (!complete && p.mode === 'rail') {
+        if (!railJourney || railJourney.runId !== p.id || railJourney.origin.map !== p.from || railJourney.needsRecovery)
+          passage = undefined;
+        else if (railJourney.checkpoint > 0 || railJourney.onPlatform) passage = { ...p, phase: 'active' };
+      } else if (!complete && p.mode === 'overland') {
+        const trip = activeExpedition;
+        if (!trip || trip.kind === 'regional' || !trip.caravan || trip.origin !== p.origin ||
+            trip.destination !== p.landing || trip.vehicle !== p.vehicle ||
+            trip.phase === 'returned' || trip.phase === 'preparing' || trip.phase === 'recovery') {
+          // A pre-upgrade illustrated crossing had no cargo or road checkpoint.
+          // Retain its validated landing, otherwise let the traveller rebook.
+          passage = map === p.to && p.phase === 'active' && !railJourney && !trip
+            ? p : undefined;
+        }
+      } else if (!complete && (railJourney || (map !== p.from && map !== p.to))) passage = undefined;
+    }
     return {
       version: SAVE_VERSION,
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
       fieldMapId: typeof parsed.fieldMapId === 'string' ? parsed.fieldMapId : undefined,
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
       expeditionParty: readExpeditionParty(parsed.expeditionParty),
-      activeExpedition: readExpeditionRecord(parsed.activeExpedition),
+      activeExpedition,
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
+      passage,
       railJourney,
       railClockOrigin: typeof parsed.railClockOrigin === 'number' && parsed.railClockOrigin >= 0 &&
         parsed.railClockOrigin < 1 ? parsed.railClockOrigin : undefined,

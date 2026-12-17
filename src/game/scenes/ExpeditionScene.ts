@@ -1,10 +1,11 @@
+import { createRig, drawRig } from '../cartRenderer';
 import { roadProfile } from '../../content/roadside';
 import Phaser from 'phaser';
 import floraAtlas from '../../../assets/caravan-flora.png?no-inline';
 import floraFrames from '../../../assets/caravan-flora.json?url&no-inline';
 import { caravanScenery, type FieldArt } from '../caravanScenery';
 import { MERU_ATLAS, loadFoothillAtlas, sampleMaterials } from '../meruTerrain';
-import { expeditionVehicleArt, type ExpeditionVehicleArt } from '../expeditionVehicleArt';
+import { CartWheels, expeditionVehicleArt, type ExpeditionVehicleArt } from '../expeditionVehicleArt';
 import { rangePeople } from '../../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
 import type { ActiveExpedition } from '../../content/expedition';
@@ -28,7 +29,7 @@ import { caravanGround } from '../caravanTerrain';
 import { tileHash } from '../../world/rng';
 import { caravanRoad, crossSegment, type Stretch } from '../../world/caravan';
 import { loadTwinArt, TWIN_KEYS } from '../twinArt';
-import { offsetTravel, type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
+import { type ExpeditionLayout, type TravelScenery } from '../../world/expeditionLayout';
 
 const RIVER_ART = 'caravan-flora';
 const TERRAIN = 'expedition-terrain';
@@ -46,6 +47,7 @@ export class ExpeditionScene extends Phaser.Scene {
   private terrainTiles: { x: number; y: number; images: Phaser.GameObjects.Image[] }[] = [];
   private cullKey = '';
   private strideTime = 0;
+  private wheels = new CartWheels();
   private figures = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image }>();
   private accumulator = 0;
   private report = '';
@@ -90,6 +92,7 @@ export class ExpeditionScene extends Phaser.Scene {
     this.inset = { top: 48, bottom: 140 };
     this.cullKey = '';
     this.strideTime = 0;
+    this.wheels = new CartWheels();
     const owned = new Set<string>();
     const members: TravelMember[] = EXPEDITION_WALKERS.map(id => ({ ...characterFor(id), id, art: id, duty: party.duties[id] }));
     const people = rangePeople(seed);
@@ -122,12 +125,12 @@ export class ExpeditionScene extends Phaser.Scene {
     this.sky = this.add.rectangle(0, 0, width * TILE_SIZE, height * TILE_SIZE).setOrigin(0).setDepth(EXPEDITION_SKY_DEPTH);
     this.camp = this.travel.campRoutine ? new ExpeditionCampView(this, this.travel.campRoutine) : undefined;
     this.cameras.main.setBackgroundColor('#9b9561');
-    const { texture, origin, anchors, parts } = this.rigArt;
+    const { texture, anchors } = this.rigArt;
     for (const [name, { shadow }] of Object.entries(anchors)) {
       if (shadow) this.rigShadows.set(name, this.add.image(0, 0, SHADOW_TEXTURE)
         .setDisplaySize(TILE_SIZE * shadow[0], TILE_SIZE * shadow[1]));
     }
-    this.rig = parts.map(() => this.add.image(0, 0, texture).setOrigin(origin.x, origin.y).setScale(WALKER_SCALE));
+    this.rig = createRig(this, this.rigArt);
     this.textures.get(texture).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.figures.clear();
     for (const actor of this.travel.walkers) {
@@ -247,32 +250,19 @@ export class ExpeditionScene extends Phaser.Scene {
 
   private drawVehicle() {
     const { cart, cartFacing, state, trip, transport } = this.travel;
-    const anchorAt = (name: string) => offsetTravel(cart, cartFacing, transport.parts[name]!.along);
-    const depths: Record<string, number> = {};
-    for (const [name, anchor] of Object.entries(this.rigArt.anchors)) {
-      const at = anchorAt(name);
-      const depth = footDepth(at.d + anchor.depth);
-      depths[name] = depth;
-      this.rigShadows.get(name)?.setPosition(at.x * TILE_SIZE, at.d * TILE_SIZE).setDepth(depth - .08);
-    }
-    const lowDepth = Math.min(...Object.values(depths));
-    const stride = Math.floor(this.strideTime / this.rigArt.strideMs) % 2;
-    const facing = this.rigArt.directions[cartFacing];
-    const hasCargo = Object.values(trip.cargo).some(quantity => quantity > 0);
-    for (const [index, part] of this.rigArt.parts.entries()) {
-      const at = anchorAt(part.anchor);
-      const row = state === 'Travelling' ? part.movingRows?.[stride] ?? part.row : part.row;
-      const depth = (part.betweenAnchors ? lowDepth : depths[part.anchor]!) + part.depth;
-      this.rig[index]!.setPosition(Math.round(at.x * TILE_SIZE), Math.round(at.d * TILE_SIZE))
-        .setFrame(row * 4 + facing).setDepth(depth).setVisible(!part.cargo || hasCargo);
-    }
+    drawRig(this.rigArt, this.rig, this.rigShadows, this.wheels, {
+      cart, cartFacing, cargo: trip.cargo, moving: state === 'Travelling',
+      strideTime: this.strideTime, along: name => transport.parts[name]!.along
+    });
   }
 
   update(time: number, elapsed: number) {
     // Keep the fixed simulation pace under the renderer's smoothed frame delta.
     this.accumulator += Math.min(this.game.loop.rawDelta || elapsed, 180) / 1000;
     while (this.accumulator >= ENCOUNTER_TICK) {
+      const { x, d } = this.travel.cart;
       this.travel.step();
+      this.wheels.advance(TILE_SIZE * (this.travel.cart.x - x), TILE_SIZE * (this.travel.cart.d - d));
       if (this.travel.trip.phase === 'returned') return;
       this.accumulator -= ENCOUNTER_TICK;
     }

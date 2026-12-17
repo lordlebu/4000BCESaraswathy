@@ -15,6 +15,14 @@ export interface RoadTransport extends ExpeditionTransport {
 }
 
 const roadRigs: Readonly<Partial<Record<string, Pick<RoadTransport, 'speed' | 'parts'>>>> = {
+  vehicle_elephantbird_cart: {
+    speed: 1.55,
+    parts: {
+      cart: { along: 0, halfLength: .54, halfWidth: .51 },
+      yoke: { along: .61, halfLength: .23, halfWidth: .24 },
+      bird: { along: 1.12, halfLength: .42, halfWidth: .31 }
+    }
+  },
   vehicle_ox_cart: {
     speed: 1.55,
     parts: {

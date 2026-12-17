@@ -78,6 +78,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
           </> : <p role="status">There is no clear road to {definition.destination.name} for this transport.</p>}
           <div className="archery-actions">
             <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready} onClick={expedition.depart}>Depart</button>
+            {trip.caravan && <button type="button" className="folio-stone" onClick={expedition.leaveDraft}>Gather supplies</button>}
             <button type="button" className="folio-stone" data-stone="carnelian" onClick={expedition.cancel}>Cancel preparation</button>
           </div>
         </>}

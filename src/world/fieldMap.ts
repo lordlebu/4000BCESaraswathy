@@ -1,3 +1,5 @@
+import { MERU_RAIL_SERVICE } from '../content/railJourneyState';
+import { railServiceRecord } from '../content/places';
 import { MERU_MAP } from '../content/meru';
 import { buildMeruFoothills } from './meruFoothills';
 import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
@@ -621,11 +623,57 @@ export interface BuildOptions {
  * sees has to pass the seed a player has.**
  */
 export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): FieldMapWorld {
-  if (fieldMap.id === MERU_MAP) {
-    return buildMeruFoothills(fieldMap, options.seed ?? fieldMap.id, poisOn(fieldMap.id));
+  if (fieldMap.id === MERU_MAP) return buildMeruFoothills(fieldMap, options.seed ?? fieldMap.id, poisOn(fieldMap.id));
+  const places = poisOn(fieldMap.id);
+  const platform = places.find(p => p.id.startsWith('poi_station_'));
+  const built = buildRegion(fieldMap, options, places.filter(p => p !== platform));
+  if (platform && !placePlatform(built, platform)) built.unplaced.push(platform);
+  return built;
+}
+
+// Append the passenger area after normal placement. Old saves retain every tile, road and POI.
+export function placePlatform(built: FieldMapWorld, platform: PointOfInterest) {
+  const station = railServiceRecord(MERU_RAIL_SERVICE)?.stations.find(s => s.platform === platform.id);
+  const anchor = built.placed.find(p => p.poi.id === station?.anchor)?.at;
+  if (!anchor) return false;
+  const { tiles } = built.world;
+  // Prefer a level site on the approach road, with room for the passenger shelter.
+  const queue = [anchor];
+  let fallback: Point | undefined;
+  let best = -1;
+  const seen = new Set([anchor.y * built.world.width + anchor.x]);
+  for (const current of queue) {
+    for (const [dx, dy] of [[0,1], [1,0], [-1,0], [0,-1]] as const) {
+      const at = { x: current.x + dx, y: current.y + dy };
+      const key = at.y * built.world.width + at.x;
+      const tile = tiles[at.y]?.[at.x];
+      if (!tile || seen.has(key) || tile.track || !isWalkable(tile)) continue;
+      seen.add(key);
+      if (Math.hypot(at.x - anchor.x, at.y - anchor.y) > 10) continue;
+      if (platform.terrain.includes(tile.biome) && (platform.stands === 'either' || band(tile.elevation) === 0) &&
+          (built.fieldMap.id !== MERU_MAP || at.x === 24 && at.y === 30)) {
+        const room = Math.min(...built.placed.map(p => Math.hypot(p.at.x - at.x, p.at.y - at.y)));
+        const onRoad = tile.road || tiles[at.y - 1]?.[at.x]?.road || tiles[at.y + 1]?.[at.x]?.road ||
+          tiles[at.y]?.[at.x - 1]?.road || tiles[at.y]?.[at.x + 1]?.road;
+        if ((room >= 2 && built.fieldMap.id === MERU_MAP) || (onRoad && room >= 6.5)) {
+          built.placed.push({ poi: platform, at });
+          return true;
+        }
+        if (room >= 2 && (onRoad ? room + 20 : room) > best) {
+          fallback = at;
+          best = onRoad ? room + 20 : room;
+        }
+      }
+      queue.push(at);
+    }
   }
+  if (fallback) built.placed.push({ poi: platform, at: fallback });
+  return !!fallback;
+}
+
+function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: PointOfInterest[]): FieldMapWorld {
   if (fieldMap.id === TWIN_MAP) {
-    const places = poisOn(fieldMap.id);
+    const places = regionalPlaces;
     const built = buildHybridTwinCities(fieldMap, options.seed ?? fieldMap.id, places.filter(poi => poi.id !== ARCHERY_POI));
     const range = places.find(poi => poi.id === ARCHERY_POI);
     if (range) built.placed.push({ poi: range, at: { ...ARCHERY_ENTRANCE } });
@@ -710,7 +758,7 @@ export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): F
   // Rail-Head there put the place a player arrives at out over the sea. The Rail-Head is on the
   // beach: it is the shed and the buffers at the bottom of the ladder.
   const ashore = shoreheads(world).near;
-  const railHead = poisOn(fieldMap.id).find((p) => p.id === 'poi_rail_head');
+  const railHead = regionalPlaces.find((p) => p.id === 'poi_rail_head');
   if (ashore && railHead) {
     // Beside the buffers rather than on them, and on the ground canon says the place stands on.
     //
@@ -731,7 +779,7 @@ export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): F
 
     const usable = nearby.filter((p) => {
       const tile = world.tiles[p.y]?.[p.x];
-      if (!tile || tile.track || !isWalkable(tile)) return false;
+      if (!tile || tile.track || !isWalkable(tile) || tile.biome.startsWith('sky_')) return false;
       return !(p.x === world.start.x && p.y === world.start.y);
     });
     const fits = usable.filter((p) => {
@@ -742,10 +790,10 @@ export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): F
     if (beside) anchors.set('poi_rail_head', beside);
   }
 
-  for (const poi of poisOn(fieldMap.id)) {
+  for (const poi of regionalPlaces) {
     const at =
       anchors.get(poi.id) ??
-      placeOne(world, poi, walkable, palette, taken, spacing, clearOfTown(world, poi), poisOn(fieldMap.id).length);
+      placeOne(world, poi, walkable, palette, taken, spacing, clearOfTown(world, poi), regionalPlaces.length);
     if (at) {
       placed.push({ poi, at });
       taken.push(at);

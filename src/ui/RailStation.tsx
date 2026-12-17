@@ -1,3 +1,4 @@
+import { depart, offers } from '../content/interregional';
 import { somaVigilResume } from '../content/somaVigilState';
 import { useMemo, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
@@ -64,7 +65,8 @@ function TrainExterior() {
   </div>;
 }
 
-export function RailPlatform({ service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
+export function RailPlatform({ intended, service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
+  intended?: string;
   service: Service;
   station: Station;
   members: readonly StationMember[];
@@ -80,7 +82,12 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
   const [menuOpen, setMenuOpen] = useState(false);
   if (!stationLayout(station.id)) return <p role="status">This platform is unavailable.</p>;
   const immersive = publicBoarding || !!onReboard;
-  const options = railBoardingOptions(service, station, minute ?? 0);
+  const options = railBoardingOptions(service, station, minute ?? 0).flatMap(option => {
+    if (!intended) return [option];
+    const stop = option.stops.find(s => s.event === 'arrival' && s.station.map === intended);
+    return stop ? [{ ...option, destination: stop.station, duration: stop.offset,
+      arrivalDay: option.departureDay + Math.floor((option.minute + stop.offset) / 1440) }] : [];
+  });
   const backdrop = () => {
     const route = service.stations.findIndex(stop => stop.id === station.id);
     const frame: RailPreviewFrame = { minute: minute ?? 360, route, direction: 1,
@@ -140,7 +147,7 @@ export function RailPlatform({ service, station, members, minute, onBoard, onReb
   </>;
 }
 
-export default function RailStation({ id, seed, character, party, journal, onClose, reviewHref, travelled, clockOrigin, beforeBoard, onBoarded }: {
+export default function RailStation({ intended, id, seed, character, party, journal, onClose, reviewHref, travelled, clockOrigin, beforeBoard, onBoarded }: {
   id: string;
   seed: string;
   character: string;
@@ -150,6 +157,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
   reviewHref?: string;
   travelled: number;
   clockOrigin: number;
+  intended?: string;
   beforeBoard: () => boolean;
   onBoarded: () => void;
 }) {
@@ -173,17 +181,23 @@ export default function RailStation({ id, seed, character, party, journal, onClo
       setError('The vigil is in progress. Resume it at the Quiet Atelier before departing.');
       return;
     }
+    const destination = intended ? option.stops.find(e => e.event === 'arrival' && e.station.map === intended)?.station : option.destination;
+    const offer = offers(station.map).find(o => o.mode === 'rail' && o.to === destination?.map);
+    if (!destination || !offer || current.passage) {
+      setError('Choose a service that calls at your destination.');
+      return;
+    }
     const party = current.expeditionParty;
-    const patch = beginRailJourney(current, service, { passengerSeed: seed, runId: crypto.randomUUID(), direction, boarding: station,
+    const patch = beginRailJourney(current, service, { passengerSeed: seed, runId: crypto.randomUUID(), direction, boarding: station, intendedStop: destination.id,
       localMinute: minute, expedition: party ? { id: current.activeExpedition?.id ?? 'passenger-party', party } : undefined,
-      passengers: party ? [] : [{ role: 'passenger', id: character, boardAt: station.id, destination: option.destination.id }]
+      passengers: party ? [] : [{ role: 'passenger', id: character, boardAt: station.id, destination: destination.id }]
     }, DAY_MS);
     if (!patch) {
       setError(current.railJourney ? 'This journey already has a boarded train. Reload to resume it.' :
         'The party could not be assigned places on this service. Your journey is still at the station.');
       return;
     }
-    if (saveJourney(seed, { ...current, ...patch, railArrival: undefined, railWalkAt: undefined,
+    if (saveJourney(seed, { ...current, ...patch, passage: depart(offer, patch.travelled, patch.railJourney!.runId), railArrival: undefined, railWalkAt: undefined,
       railClockOrigin: railDepartureOrigin(option.minute, patch.travelled) })) onBoarded();
     else setError('Boarding could not be saved. You can retry at this door.');
   }
@@ -191,7 +205,7 @@ export default function RailStation({ id, seed, character, party, journal, onClo
     <section className="diary rail-station rail-full">
       <header className="rail-hud folio-compact"><h2>{station?.name ?? 'Passenger station'}</h2>
         <button type="button" className="offer" data-stone="slate" onClick={onClose}>Leave station</button></header>
-      {station && service && <RailPlatform service={service} station={station} members={members} minute={minute} onBoard={board} publicBoarding />}
+      {station && service && <RailPlatform intended={intended} service={service} station={station} members={members} minute={minute} onBoard={board} publicBoarding />}
       {error && <p role="status">{error}</p>}
       {reviewHref && <a href={reviewHref} className="offer">Open boarding review</a>}
     </section>

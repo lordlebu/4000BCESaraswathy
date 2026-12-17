@@ -1,6 +1,6 @@
 import { ARCHERY_POI } from './archeryGround';
 import { MERU_BASE_CAMP, MERU_MAP } from './meru';
-import { arrivalPoint, roadBetween } from './places';
+import { fieldMaps, poi, arrivalPoint, roadBetween } from './places';
 import { vehicles } from './making';
 
 export interface ExpeditionPlace {
@@ -81,8 +81,31 @@ function privateRoad(origin: ExpeditionPlace, destination: ExpeditionPlace): Exp
   }];
 }
 
+type Segments = NonNullable<ExpeditionDefinition['corridor']>['segments'];
+const corridors: Record<string, Segments> = {
+  'journey-dwarka-lothal': oldRiver,
+  'journey-lothal-narmada': [{name:'Reed banks',profile:'delta'}, {name:'The scarp',profile:'plateau'}],
+  'journey-aravali-narmada': [{name:'The shore',profile:'shore'}, {name:'The plateau',profile:'plateau'}],
+  'journey-aravali-twins': [{name:'The shore',profile:'shore'}, {name:'Saraswati banks',profile:'banks'}]
+};
+
+export const passengerRoads: ExpeditionDefinition[] = fieldMaps.flatMap(map => map.roads.flatMap(road => {
+  const segments = corridors[road.art];
+  if (!segments || road.by !== 'vehicle_elephantbird_cart' || map.id === road.to ||
+      roadBetween(road.to, map.id)?.by !== road.by) return [];
+  return road.departures.map(site => ({
+    id: road.art + '/' + site.poi,
+    name: poi(site.poi)!.name + ' to ' + poi(road.arrival_poi)!.name,
+    origin: {map:map.id, poi:site.poi, name:poi(site.poi)!.name},
+    destination: {map:road.to, poi:road.arrival_poi, name:poi(road.arrival_poi)!.name},
+    corridor: {id:road.art, westbound:map.id > road.to, segments},
+    mode: 'road' as const, vehicles:[road.by], camping:true, supplies:HARAPPA_WORKSHOP.supplies.slice(0, 3),
+    objective: { arrival:true as const, instruction:'Follow the road to the next stop.', action:'Arrive', completed:'Arrived' }
+  }));
+}));
+
 export const expeditionDefinitions: readonly (ExpeditionDefinition | typeof SOMA_EXPEDITION)[] =
-  [HARAPPA_WORKSHOP, SOMA_EXPEDITION, ...privateRoad(kilns, ground), ...privateRoad(ground, kilns)];
+  [HARAPPA_WORKSHOP, SOMA_EXPEDITION, ...privateRoad(kilns, ground), ...privateRoad(ground, kilns), ...passengerRoads];
 
 export interface ExpeditionTransport {
   vehicle: (typeof vehicles)[number];
@@ -92,6 +115,7 @@ export interface ExpeditionTransport {
 }
 
 const transportPresentation = [
+  { id: 'vehicle_elephantbird_cart', name: 'Elephantbird cart', mode: 'road', boarding: 'walk-alongside' },
   { id: 'vehicle_ox_cart', name: 'Gorur Gari', mode: 'road', boarding: 'walk-alongside' }
 ] as const;
 
@@ -101,9 +125,15 @@ export function expeditionTransport(id: string): ExpeditionTransport | undefined
   if (profile && vehicle) return { ...profile, vehicle };
 }
 
-export function expeditionAt(map: string, poi: string | null | undefined) {
+export function expeditionAt(map: string, poi: string | null | undefined, selectedId?: string) {
   return expeditionDefinitions.find((definition): definition is ExpeditionDefinition =>
-    definition.mode !== 'regional-transfer' && definition.origin.map === map && definition.origin.poi === poi);
+    definition.mode !== 'regional-transfer' && (selectedId ? definition.id === selectedId : !passengerRoads.includes(definition)) && definition.origin.map === map && definition.origin.poi === poi);
+}
+
+export function journeyRoad(offer: { from: string; origin: string; to: string; landing: string; vehicle: string }) {
+  return expeditionDefinitions.find((d): d is ExpeditionDefinition => d.mode === 'road' && !!d.corridor &&
+    d.origin.map === offer.from && d.origin.poi === offer.origin && d.destination.map === offer.to &&
+    d.destination.poi === offer.landing && d.vehicles.includes(offer.vehicle));
 }
 
 export function resolveExpedition(trip: { id: string; origin: string; destination: string; vehicle: string }) {

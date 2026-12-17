@@ -22,6 +22,8 @@ export const DEFAULT_FIELD_MAP = 'field_map_lothal';
  * `field_map.roads`, stated from both ends. The game owns how long it takes (`CROSSING_MS`).
  */
 export interface Road {
+  departures: { poi: string; organizers: string[] }[];
+  arrival_poi: string;
   private_expedition_vehicles?: string[];
   to: string;
   by: string;
@@ -162,6 +164,7 @@ export interface SubLocation {
 }
 
 export interface PointOfInterest {
+  stationedVehicles?: readonly string[];
   id: string;
   name: string;
   fieldMap: string;
@@ -275,7 +278,7 @@ export interface CanonRailService {
   name: string;
   vehicle: string;
   description: string;
-  stations: { id: string; name: string; anchor: string; description: string }[];
+  stations: { id: string; name: string; anchor: string; platform: string; master: string; description: string }[];
 }
 
 interface RawFieldMap {
@@ -287,6 +290,7 @@ interface RawFieldMap {
   rail_services?: CanonRailService[];
 }
 interface RawPoi {
+  stationed_vehicles?: string[];
   id: string; name: string; field_map: string; kind: string; terrain?: string[]; stands?: string; shore?: string;
   description?: string; arrival?: string; discoveries?: string[]; npcs?: string[];
   sub_locations?: { id: string; name: string; description?: string; arrival?: string; requires?: string[]; discoveries?: string[] }[];
@@ -349,7 +353,7 @@ const maps: FieldMap[] = raw.field_maps.map((m) => ({
   arrivesAt: m.arrives_at ?? null,
   arrival: m.arrival ?? '',
   prologue: m.prologue ? { opening: m.prologue.opening, plates: m.prologue.plates.map((p) => ({ art: p.art, lines: p.lines, saying: p.saying ?? null })) } : null,
-  roads: (m.roads ?? []).map((r) => ({ to: r.to, by: r.by, private_expedition_vehicles: r.private_expedition_vehicles, art: r.art, prose: r.prose, keeper: { npc: r.keeper.npc, line: r.keeper.line } })),
+  roads: (m.roads ?? []).map((r) => ({ departures: r.departures, arrival_poi: r.arrival_poi, to: r.to, by: r.by, private_expedition_vehicles: r.private_expedition_vehicles, art: r.art, prose: r.prose, keeper: { npc: r.keeper.npc, line: r.keeper.line } })),
   firsts: (m.firsts ?? []).map((f) => ({
     id: f.id,
     vehicle: f.vehicle,
@@ -365,6 +369,7 @@ const maps: FieldMap[] = raw.field_maps.map((m) => ({
 }));
 
 export const pointsOfInterest: PointOfInterest[] = raw.points_of_interest.map((p) => ({
+  stationedVehicles: p.stationed_vehicles ?? [],
   id: p.id,
   name: p.name,
   fieldMap: p.field_map,
@@ -492,10 +497,8 @@ export function mayLeaveFrom(fieldMapId: string, standingOn: string | null): { o
  * Where somebody arriving on this map is set down: where canon says arrivals come in, else its first
  * cart point, else null for its start.
  *
- * The two differ on the Aravali, which is left from the First Pier and the Far Landing but arrived
- * at by the Rail-Head -- "the arrival, and the map's one ordinary place", which is what its arrival
- * prose describes. Reading only the cart points set every arriving traveller down on a floating
- * island in the middle of the strait.
+ * Interregional arrivals and departures use the landward Rail-Head on Aravali.
+ * Local crossing stops on the islands are not regional arrival points.
  */
 export function arrivalPoint(fieldMapId: string, from?: string): string | null {
   if (fieldMapId==='field_map_twins' && from==='field_map_lothal') return 'poi_twin_landing';

@@ -22,7 +22,7 @@ export interface Stretch { world: World; route: Point[]; signature: string; prof
 
 // Each segment samples the same longitudinal coordinate system. The two
 // boundary columns and their shoulders therefore agree in either direction.
-function landscape(seed: string, profile: number, attempt: number, count: number): Stretch {
+function landscape(seed: string, profile: number, attempt: number, count: number, corridor: string): Stretch {
   const width = span + 2 * margin + 1;
   const world = generateWorld({ seed: seed + '/' + profile + '/' + attempt, width, height: 21 });
   const phase = tileHash(seed, 0, 0, 'river') % 31;
@@ -38,6 +38,14 @@ function landscape(seed: string, profile: number, attempt: number, count: number
     tile.temperature = .69 + aridity * .13;
     tile.biome = d > 2.8 && aridity < .27 ? d > 4.2 ? 'river' : 'wetland'
       : shelf > 5.1 ? 'hills' : aridity + Math.cos(tile.y * .75 + u * .2) * .13 > .48 ? 'desert' : 'plains';
+    if (corridor === 'journey-lothal-narmada') {
+      tile.biome = d > 3 && aridity > .68 ? 'wetland' : shelf > 3 && aridity < .55 ? 'hills' : 'plains';
+      tile.moisture = .3 + aridity * .4;
+    } else if (corridor.startsWith('journey-aravali-')) {
+      tile.biome = d > 3 && aridity > .7 ? 'coast' : shelf > 4 ?
+        corridor.endsWith('twins') && aridity < .42 ? 'desert' : 'hills' : 'plains';
+      tile.moisture = .38 + .17 * aridity;
+    }
     delete tile.bridge;
     delete tile.plank;
     delete tile.track;
@@ -68,7 +76,7 @@ export function caravanRoad(trip: ActiveExpedition, seed: string): Stretch[] {
   const road: Stretch[] = [];
   for (let profile = 0; profile < segments.length; profile++) {
     for (let attempt = 0; attempt < 12; attempt++) {
-      const segment = landscape(seed, profile, attempt, segments.length);
+      const segment = landscape(seed, profile, attempt, segments.length, plan.definition.corridor.id);
       const { world, route } = segment;
       if (route.at(-1)?.x !== margin + span || route.length > 64) continue;
       const layout = buildExpeditionLayout(world, route, plan.definition, plan.transport);

@@ -5,15 +5,17 @@ import { seedJourney, journeyStorageKey } from './journey-fixture';
 const seed = 'road-company';
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-async function depart(page: Page, reverse = false, hour = 12) {
+async function depart(page: Page, reverse = false, hour = 6) {
   const start = reverse ? 'field_map_dwarka&at=poi_caravan_camp' : 'field_map_lothal&at=poi_lothal_camp';
   await page.goto('?seed=' + seed + '&map=' + start + '&hour=' + hour + '&door=open&title=skip&events=off&firsts=off');
   await button(page,'Prepare caravan').click();
+  await button(page, 'Load caravan').click();
   await button(page,'Issue starter supplies').click();
   for (const label of ['prepared food','prepared food','water skin','reed mat','spare arrows']) {
     await button(page,'Load ' + label).click();
   }
   await button(page,'Depart').click();
+  await button(page, 'Begin journey').click();
   await expect(page.getByTestId('cart-state')).toHaveText('Halted',{timeout:15000});
 }
 
@@ -123,14 +125,17 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
       { id: 'field_map_twins:archery-trainee-2', duty: 'supplies' }]
   } as const;
   await seedJourney(page, seed, { fieldMapId: 'field_map_dwarka', expeditionParty });
-  await page.goto('?seed=' + seed + '&map=field_map_dwarka&at=poi_caravan_camp&hour=9&door=open&title=skip&events=off&firsts=off');
+  // The 13.5-hour crossing reaches Kunch at the camp at dawn.
+  await page.goto('?seed=' + seed + '&map=field_map_dwarka&at=poi_caravan_camp&hour=17&door=open&title=skip&events=off&firsts=off');
   await button(page, 'Prepare caravan').click();
+  await button(page, 'Load caravan').click();
   await button(page, 'Issue starter supplies').click();
   const original = await saved(page);
   async function loadCart() {
     for (const label of [...Array(4).fill('prepared food'), 'water skin', 'reed mat'])
       await button(page, 'Load ' + label).click();
     await button(page, 'Depart').click();
+    await button(page, 'Begin journey').click();
     await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15000 });
     expect((await saved(page)).activeExpedition.cargo).toEqual({
       item_prepared_food: 4, item_water_skin: 1, item_reed_mat: 1
@@ -197,12 +202,16 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
     choiceId:'arrived', fieldMapId:'field_map_lothal', poiId:'poi_lothal_camp'
   })]);
   await page.reload();
+  await expect(page.locator('.place h2')).toHaveText('The Camp in the Kilns', { timeout: 20000 });
+  await expect(page.getByRole('dialog', {name:'Arrival', exact:true})).toContainText('Camp in the Kilns');
+  await button(page,'Continue').click();
   await button(page,'Prepare caravan').waitFor();
   await expect(page.locator('.place h2')).toHaveText('The Camp in the Kilns');
   const restored = await saved(page);
   for (const key of ['expeditionParty','activeExpedition','satchel','travelled','diaryEvents','fieldMapId'])
     expect(restored[key]).toEqual(landed[key]);
   await button(page,'Prepare caravan').click();
+  await button(page, 'Load caravan').click();
   await expect(button(page,'Issue starter supplies')).toHaveCount(0);
   await loadCart();
   const next = (await saved(page)).activeExpedition;

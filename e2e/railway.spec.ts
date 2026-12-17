@@ -125,6 +125,7 @@ test('a new journey can enter the passenger station without replacing the local 
   await expect(page.locator('.place h2')).toHaveText('The Rail-Head', { timeout: 25_000 });
   await expect(page.getByRole('button', { name: 'Ride the line' })).toBeVisible();
   await stationAction.click();
+  await page.getByRole('button', {name:'Walk to platform',exact:true}).click({timeout:25000});
   const station = page.getByRole('dialog', { name: 'The Rail-Head' });
   const scene = station.getByRole('application', { name: 'The Rail-Head platform and approach' });
   await expect(scene).toHaveAttribute('data-at', '17,29', { timeout: 25_000 });
@@ -155,6 +156,7 @@ test('the deployed game ignores the development carriage URL', { tag: '@producti
   await seedJourney(page, 'rail-production', { diaryEvents: [completion] });
   await page.goto(`${aravali('rail-production')}&rail=review&station=${plateau}`);
   await page.getByRole('button', { name: 'Enter passenger station' }).click({ timeout: 25_000 });
+  await page.getByRole('button', {name:'Walk to platform',exact:true}).click({timeout:25000});
   const station = page.getByRole('dialog', { name: 'The Rail-Head' });
   const scene = station.getByRole('application', { name: 'The Rail-Head platform and approach' });
   await expect(scene).toHaveAttribute('data-at', '17,29', { timeout: 25_000 });
@@ -385,7 +387,13 @@ for (const touch of [false, true]) {
         })
       });
       await page.goto(aravali(seed) + (touch ? '&hour=3' : '&hour=15'));
+      const capture = async (view: string) => info.attach(`${view}-${touch ? 'portrait' : 'desktop'}`, {
+        body: await page.screenshot(), contentType: 'image/png'
+      });
       await button('Enter passenger station').click({ timeout: 25_000 });
+      await expect(page.locator('.journey-inquiry .person-portrait')).toHaveAttribute('src', /station-aravali-rail-head-painted/);
+      await capture('station-master');
+      await page.getByRole('button', {name:'Walk to platform',exact:true}).click({timeout:25000});
       const platform = page.getByRole('application', { name: 'The Rail-Head platform and approach' });
       await expect(platform).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await button('Departures').click();
@@ -405,6 +413,9 @@ for (const touch of [false, true]) {
       await walkToDoor(platform, railHead, touch);
       const manualStarted = Date.now();
       await board.click({ timeout: 15_000 });
+      await expect(page.getByRole('dialog',{name:'Setting out'}).locator('img.opening-plate')).toHaveAttribute('src', /poi_station_aravali_rail_head-painted/, {timeout:25000});
+      await capture('rail-departure');
+      await page.getByRole('button', {name:'Begin journey',exact:true}).click({timeout:25000});
       const coach = page.getByRole('application', { name: 'Coach A interior' });
       await expect(coach).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       await expect(coach).toHaveAttribute('data-cutaway', 'meru-coach-a');
@@ -443,9 +454,6 @@ for (const touch of [false, true]) {
       await measureRailFrames(page, touch ? 'public portrait moving' : 'public desktop moving');
       await walkCoach(coach, 10, 9, touch);
       await button('Sit').click();
-      const capture = async (view: string) => info.attach(`${view}-${touch ? 'portrait' : 'desktop'}`, {
-        body: await page.screenshot(), contentType: 'image/png'
-      });
       await capture('coach-a-seated');
       const seatedViewport = await coach.locator('canvas').boundingBox();
       await nearby('Rest here');
@@ -558,6 +566,7 @@ for (const touch of [false, true]) {
       await page.reload();
       await expect(button('Reboard train')).toBeEnabled({ timeout: 25_000 });
       await capture('plateau-platform');
+      await expect(page.getByRole('dialog',{name:/Setting out|Arrival/})).toHaveCount(0);
       expect((await saved()).travelled).toBe(boarded.travelled + 24 * hour);
       if (!touch) {
         await button('Reboard train').click();
@@ -576,13 +585,19 @@ for (const touch of [false, true]) {
         await platformDoor.click();
       }
       await page.getByRole('button', { name: /^Leave for / }).click();
+      await expect(page.getByRole('dialog',{name:'Arrival',exact:true}).locator('img.opening-plate'))
+        .toHaveAttribute('src', touch ? /poi_station_narmada_plateau-painted/ : /poi_station_meru_foothills-painted/, {timeout:25000});
+      await capture('rail-arrival');
+      await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       await page.reload();
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       const manualMs = Date.now() - manualStarted;
       const landed = await saved();
       expect(landed.railJourney).toBeUndefined();
-      expect(landed.diaryEvents).toEqual(boarded.diaryEvents);
+      expect(landed.diaryEvents).toEqual([...boarded.diaryEvents, expect.objectContaining({
+        choiceId: 'arrived', fieldMapId: landed.fieldMapId
+      })]);
       expect(landed.flags).toEqual(boarded.flags);
       expect(landed.characterId).toBe('guyuk');
       expect(landed.expeditionParty).toEqual(boarded.expeditionParty);
@@ -591,6 +606,7 @@ for (const touch of [false, true]) {
       expect(landed.travelled).toBe(boarded.travelled + (touch ? 24 : 48) * hour);
       expect(landed.railArrival).toBe(touch ? plateau : foothills);
       if (!touch) {
+        await page.locator('.place').getByRole('button', {name:'Leave', exact:true}).click();
         // Approach the verified Meru entrance on foot after leaving its landing tile.
         await step(page, 'ArrowUp');
         await expect(button('Enter passenger station')).toHaveCount(0);
@@ -603,10 +619,12 @@ for (const touch of [false, true]) {
       }
       // Return from the terminal or start a new run at the intermediate station.
       await button('Enter passenger station').click();
+      await page.getByRole('button', {name:'Walk to platform',exact:true}).click({timeout:25000});
       const returning = page.getByRole('dialog').getByRole('application');
       await expect(returning).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       await walkToDoor(returning, landed.railArrival, touch);
       await button('Wait and board next train to The Rail-Head').click();
+      await page.getByRole('button', {name:'Begin journey',exact:true}).click({timeout:25000});
       await expect(coach).toHaveAttribute('data-settled', 'true', { timeout: 25_000 });
       const reverse = await saved();
       expect(reverse.railJourney.direction).toBe('returning');
@@ -615,6 +633,7 @@ for (const touch of [false, true]) {
       await button('Journey').click();
       await page.getByText('Express travel', { exact: true }).click();
       await button(`Skip remaining journey to The Rail-Head (+${touch ? 24 : 48}h)`).click();
+      await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       console.log(`::notice title=Railway timing::${touch ? 'Portrait' : 'Desktop'} manual ${manualMs} ms including scripted exploration and reloads; express ${Date.now() - expressStarted} ms including regional load`);
       expect((await saved()).railArrival).toBe(railHead);
@@ -690,6 +709,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await expect(station).toBeVisible({ timeout: 25_000 });
   await expect(page.locator('.stage')).toHaveAttribute('data-traveller', 'varuna');
   await expect(button('Party orders')).toBeVisible({ timeout: 25_000 });
+  await page.locator('.place').getByRole('button', {name:'Leave', exact:true}).click();
   await step(page, 'ArrowUp');
   await expect(station).toHaveCount(0);
   await step(page, 'ArrowDown');
@@ -701,13 +721,14 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   const isGround = (url: URL) => /\/foothills(?:-[\w-]{8})?\.webp$/.test(url.pathname) && !url.searchParams.has('import');
   await page.route(isGround, async route => { await groundReady; await route.continue(); }, { times: 1 });
   try {
-    await Promise.all([page.waitForRequest(request => isGround(new URL(request.url()))), station.click()]);
+    await Promise.all([page.waitForRequest(request => isGround(new URL(request.url()))), station.click().then(() => button('Walk to platform').click())]);
     await expect(walkToCoach).toBeDisabled();
   } finally {
     releaseGround();
   }
   await walkToCoach.click();
   await button('Wait and board next train to The Rail-Head').click();
+  await page.getByRole('button', {name:'Begin journey',exact:true}).click({timeout:25000});
   const reverse = await saved();
   expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0, expeditionId: 'meru-soma' });
   await page.reload();
@@ -715,6 +736,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
   await button('Skip remaining journey to The Rail-Head (+48h)').click();
+  await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
   await expect(station).toBeVisible({ timeout: 25_000 });
   expect(await saved()).toMatchObject({ fieldMapId: aravaliMap, railArrival: railHead, travelled: reverse.travelled + 48 * hour,
     expeditionParty: party, activeExpedition: { phase: 'arrived', cargo }, satchel, progress, flags });

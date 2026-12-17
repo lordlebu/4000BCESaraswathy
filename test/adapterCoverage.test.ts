@@ -92,7 +92,7 @@ const COVERAGE: Record<string, Coverage> = {
       'aliases']
   },
   'places.points_of_interest': {
-    adapted: ['id', 'name', 'field_map', 'kind', 'terrain', 'stands', 'shore', 'description', 'arrival',
+    adapted: ['id', 'name', 'field_map', 'kind', 'stationed_vehicles', 'terrain', 'stands', 'shore', 'description', 'arrival',
       'discoveries', 'npcs', 'sub_locations', 'ruin_of'],
     skipped: [...EDITORIAL,
       // Canon cross-references — the character or event a place belongs to. Useful to the
@@ -178,7 +178,7 @@ const NESTED: Record<string, Coverage> = {
     skipped: []
   },
   'rail_services.stations': {
-    adapted: ['id', 'name', 'anchor', 'description'],
+    adapted: ['id', 'name', 'anchor', 'platform', 'master', 'description'],
     skipped: []
   },
   'points_of_interest.sub_locations': {

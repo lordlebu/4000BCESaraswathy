@@ -4,7 +4,7 @@
 // sheets together. It could have decoded and re-encoded with its own copy; a second encoder is a
 // second thing to keep correct, and these two write the same file format for the same reason.
 //
-// Deliberately narrow: 8-bit RGBA in, 8-bit RGBA out, no interlacing, no palettes. Everything
+// Deliberately narrow: 8-bit RGB or RGBA in, 8-bit RGBA out, no interlacing, no palettes. Everything
 // these tools read is what an image model emitted or what they wrote themselves, and both are
 // RGBA. A wider decoder would be untested surface.
 //
@@ -17,8 +17,8 @@ function decodePng(file) {
   const buf = fs.readFileSync(file);
   const width = buf.readUInt32BE(16);
   const height = buf.readUInt32BE(20);
-  if (buf[24] !== 8 || buf[25] !== 6) {
-    throw new Error(`${file}: expected 8-bit RGBA, got depth ${buf[24]} type ${buf[25]}`);
+  if (buf[24] !== 8 || ![2, 6].includes(buf[25])) {
+    throw new Error(`${file}: expected 8-bit RGB or RGBA, got depth ${buf[24]} type ${buf[25]}`);
   }
 
   const chunks = [];
@@ -32,16 +32,17 @@ function decodePng(file) {
   }
 
   const raw = zlib.inflateSync(Buffer.concat(chunks));
-  const stride = width * 4;
+  const channels = buf[25] === 2 ? 3 : 4;
+  const stride = width * channels;
   const data = Buffer.alloc(height * stride);
   let pos = 0;
   for (let y = 0; y < height; y += 1) {
     const filter = raw[pos];
     pos += 1;
     for (let x = 0; x < stride; x += 1) {
-      const left = x >= 4 ? data[y * stride + x - 4] : 0;
+      const left = x >= channels ? data[y * stride + x - channels] : 0;
       const up = y > 0 ? data[(y - 1) * stride + x] : 0;
-      const upLeft = x >= 4 && y > 0 ? data[(y - 1) * stride + x - 4] : 0;
+      const upLeft = x >= channels && y > 0 ? data[(y - 1) * stride + x - channels] : 0;
       let v = raw[pos + x];
       if (filter === 1) v += left;
       else if (filter === 2) v += up;
@@ -56,6 +57,11 @@ function decodePng(file) {
       data[y * stride + x] = v & 0xff;
     }
     pos += stride;
+  }
+  if (channels === 3) {
+    const rgba = Buffer.alloc(width * height * 4, 255);
+    for (let i = 0; i < width * height; i++) data.copy(rgba, 4*i, 3*i, 3*i+3);
+    return { width, height, data: rgba };
   }
   return { width, height, data };
 }

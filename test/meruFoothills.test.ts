@@ -24,7 +24,7 @@ describe('Meru foothills review', () => {
     expect(fieldMaps.some(candidate => candidate.id === MERU_MAP)).toBe(false);
     expect(map.neighbours).toEqual([]);
     expect(map.coordinates).toBeNull();
-    expect(poisOn(map.id)).toHaveLength(6);
+    expect(poisOn(map.id)).toHaveLength(7);
     expect(flora.find(plant => plant.id === 'soma')?.encounterSites?.fieldMap).toBe(MERU_MAP);
     expect(meruReviewSeed('footpath')).toBe('meru-review:footpath');
     expect(meruReviewSeed('meru-review:footpath')).toBe('meru-review:footpath');
@@ -71,11 +71,12 @@ describe('Meru foothills review', () => {
       const reserve = tiles.filter(inMeruStationReserve);
       expect(reserve).toHaveLength(61);
       expect(reserve.every(tile => tile.biome === 'plains' && band(tile.elevation) === 0 && !tile.road && !tile.track)).toBe(true);
-      expect(placed.every(({ at }) => !inMeruStationReserve(at))).toBe(true);
+      expect(placed.filter(({ at }) => inMeruStationReserve(at)).map(p => p.poi.id)).toEqual(['poi_station_meru_foothills']);
       const approach = routeDistances(world.tiles, world.width, world.height, base, tile => inMeruStationReserve(tile));
       expect(reserve.every(tile => approach.has(pointKey(tile)))).toBe(true);
       const scenery = planScene(built);
-      expect(scenery.filter(p => inMeruStationReserve(p) && p.sheet !== 'terrain')).toEqual([]);
+      expect(scenery.filter(p => inMeruStationReserve(p) && p.sheet !== 'terrain').map(p => [p.name, p.x, p.y]))
+        .toEqual([['poi:poi_station_meru_foothills', 24, 30]]);
       expect(scenery.map(p => p.name)).toEqual(expect.arrayContaining(['meru:headquarters', 'meru:store', 'meru:workbench', 'meru:hearth']));
       expect(tiles.some(tile => tile.track || tile.biome === 'sea')).toBe(false);
       expect(tiles.filter(tile => tile.biome === 'hills').length / tiles.length).toBeGreaterThan(.38);
