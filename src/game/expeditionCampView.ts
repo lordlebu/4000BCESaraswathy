@@ -16,12 +16,24 @@ const props = {
   mat: { key: TWIN_SITE_TEXTURE, frame: SITE.reedMat, origin: 35 / 40, scale: 2.2 }
 };
 
+// The stones and logs come from the existing hearth sprite. These small silhouettes
+// sit over its center, with a bright core that stays near the fuel as the tips move.
+const FLAME_FRAMES = [
+  ['  o  ', '  oo ', ' ooo ', ' oyoo', 'oyyyo', ' ooo '],
+  ['   o ', ' o o ', ' ooo ', 'ooyoo', 'oyyyo', ' ooo '],
+  [' o   ', ' oo  ', ' oooo', ' oyyo', 'oyyyo', ' ooo '],
+  ['     ', '  o  ', ' ooo ', 'ooyoo', 'oyyyo', ' ooo '],
+];
+const FLAME_LIGHT = [.96, 1, .93, .98];
+
 export const EXPEDITION_SKY_DEPTH = 100_000;
 
 export class ExpeditionCampView {
   private readonly pieces: { kind: CampPropKind; images: Phaser.GameObjects.Image[] }[];
   private readonly smoke: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly glow: Phaser.GameObjects.Image;
+  private readonly flame: Phaser.GameObjects.Graphics;
+  private flameFrame = -1;
   private lit = false;
 
   constructor(scene: Phaser.Scene, private readonly routine: ExpeditionCampRoutine) {
@@ -39,8 +51,10 @@ export class ExpeditionCampView {
       return { kind: prop.kind, images };
     });
     const hearth = routine.site.props.find(prop => prop.kind === 'hearth')!;
+    this.flame = scene.add.graphics({ x: hearth.x * TILE_SIZE, y: hearth.d * TILE_SIZE - 4 })
+      .setDepth(EXPEDITION_SKY_DEPTH + 2).setVisible(false);
     this.glow = scene.add.image(hearth.x * TILE_SIZE, hearth.d * TILE_SIZE - 8, lampGlowKey(scene))
-      .setScale(1.15).setDepth(EXPEDITION_SKY_DEPTH + 1).setAlpha(0);
+      .setScale(2.15, 1.8).setBlendMode(Phaser.BlendModes.ADD).setDepth(EXPEDITION_SKY_DEPTH + 1).setAlpha(0);
     this.smoke = campSmoke(scene, hearth.x * TILE_SIZE, hearth.d * TILE_SIZE - 12, EXPEDITION_SKY_DEPTH + 2);
     this.smoke.stop(true);
   }
@@ -52,7 +66,7 @@ export class ExpeditionCampView {
     return bounds;
   }
 
-  draw(trip: ActiveExpedition, skyAlpha: number) {
+  draw(trip: ActiveExpedition, skyAlpha: number, time: number) {
     for (const { kind, images } of this.pieces) {
       const visible = this.routine.visible(kind, trip);
       for (const image of images) image.setVisible(visible);
@@ -60,9 +74,26 @@ export class ExpeditionCampView {
     const lit = this.routine.visible('hearth', trip);
     if (this.lit !== lit) {
       this.lit = lit;
+      this.flame.setVisible(lit);
       if (lit) this.smoke.start();
       else this.smoke.stop(true);
     }
-    this.glow.setAlpha(lit ? glowStrength(skyAlpha) : 0);
+    if (!lit) {
+      this.glow.setAlpha(0);
+      return;
+    }
+    const frame = Math.floor(time / 170) % FLAME_FRAMES.length;
+    if (this.flameFrame !== frame) {
+      this.flameFrame = frame;
+      this.flame.clear();
+      FLAME_FRAMES[frame]!.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === ' ') continue;
+          this.flame.fillStyle(row[x] === 'y' ? 0xffdd8c : 0xe87a32);
+          this.flame.fillRect(2 * x - 5, 2 * y - 12, 2, 2);
+        }
+      });
+    }
+    this.glow.setAlpha(.8 * glowStrength(skyAlpha) ** 2 * FLAME_LIGHT[frame]!);
   }
 }

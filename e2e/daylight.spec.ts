@@ -89,6 +89,11 @@ for (const bird of [false, true]) test((bird ? 'Elephantbird' : 'Gorur Gari') +
   await button(page, 'Make camp').click();
   await expect(page.getByTestId('camp-status')).toContainText('Camp established',{timeout:30000});
   await expeditionScreenshot(page, info, seed + '-camp.png');
+  // Consecutive captures show the flame changing with the same camp framing.
+  for (let frame = 1; frame <= 3; frame++) {
+    await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 170)));
+    await expeditionScreenshot(page, info, seed + '-camp-frame-' + frame + '.png');
+  }
   const before = await read(page, seed);
   await expect(button(page, 'Wait for first light')).toBeVisible({timeout:15000});
   await button(page, 'Wait for first light').click();

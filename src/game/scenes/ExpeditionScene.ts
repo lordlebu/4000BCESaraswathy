@@ -1,3 +1,4 @@
+import { glowStrength } from '../roadLight';
 import { daylightName, practiceOpen } from '../worldTime';
 import { createRig, drawRig } from '../cartRenderer';
 import { roadProfile } from '../../content/roadside';
@@ -289,8 +290,11 @@ export class ExpeditionScene extends Phaser.Scene {
       this.lastLight = Math.floor(phase * 48);
       EventBus.emitEvent('sky-changed', { phase, label: sky.label });
     }
-    this.sky.setFillStyle(sky.colour, sky.alpha);
-    this.camp?.draw(travel.trip, sky.alpha);
+    // Expedition terrain has no exploration fog. Deepen the existing wash as night
+    // settles, keeping the original dawn and daylight colors and visible road edges.
+    const darkness = glowStrength(sky.alpha) ** 2;
+    this.sky.setFillStyle(sky.colour, sky.alpha + .32 * darkness);
+    this.camp?.draw(travel.trip, sky.alpha, time);
     for (const actor of travel.walkers) {
       const { sprite, shadow } = this.figures.get(actor.id)!;
       const depth = footDepth(actor.d);
