@@ -497,10 +497,8 @@ export function mayLeaveFrom(fieldMapId: string, standingOn: string | null): { o
  * Where somebody arriving on this map is set down: where canon says arrivals come in, else its first
  * cart point, else null for its start.
  *
- * The two differ on the Aravali, which is left from the First Pier and the Far Landing but arrived
- * at by the Rail-Head -- "the arrival, and the map's one ordinary place", which is what its arrival
- * prose describes. Reading only the cart points set every arriving traveller down on a floating
- * island in the middle of the strait.
+ * Interregional arrivals and departures use the landward Rail-Head on Aravali.
+ * Local crossing stops on the islands are not regional arrival points.
  */
 export function arrivalPoint(fieldMapId: string, from?: string): string | null {
   if (fieldMapId==='field_map_twins' && from==='field_map_lothal') return 'poi_twin_landing';

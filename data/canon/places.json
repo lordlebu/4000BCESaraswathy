@@ -425,8 +425,8 @@
           "by": "vehicle_coastal_dhow",
           "art": "journey-aravali-lothal",
           "prose": [
-            "Out of the delta on a sewn-plank boat, the shore going grey behind you.",
-            "By afternoon two islands hang above the sea ahead, and nobody on board remarks on it."
+            "The dhow casts off below the Rail-Head. The two hanging islands slip astern.",
+            "By afternoon the shore has broken into a dozen muddy channels. The boatman knows which one leads to Lothal."
           ],
           "keeper": {
             "npc": "npc_hesh",
@@ -447,12 +447,12 @@
           "by": "vehicle_elephantbird_cart",
           "art": "journey-aravali-narmada",
           "prose": [
-            "North off the plateau by the herders' track, down through grass that gets shorter every hour.",
-            "Then shingle, a strait, and a line of trestles striding out over the water."
+            "The cart turns south from the landward Rail-Head. Behind you the trestles dwindle to a thread across the strait.",
+            "The herders' track climbs through taller grass until the tents of the High Camp come into view."
           ],
           "keeper": {
             "npc": "npc_hesh",
-            "line": "The cart for the plateau waits at the far end. It waits longer than the line does."
+            "line": "The cart for Narmada waits here at the Rail-Head, on the landward side. It waits longer than the line does."
           },
           "departures": [
             {
@@ -560,8 +560,8 @@
           ],
           "art": "journey-dwarka-lothal",
           "prose": [
-            "The cart road west follows a river that is no longer there.",
-            "The banks are still where they were. There is only dust between them, and the road keeps faithfully to every bend."
+            "East out of Dwarka the cart follows the bends of a river that is no longer there.",
+            "The dust gives way to damp earth. At Lothal the wheels leave tracks deep enough to fill with water."
           ],
           "keeper": {
             "npc": "npc_jarro",
@@ -853,7 +853,7 @@
           "art": "journey-aravali-narmada",
           "prose": [
             "North off the plateau by the herders' track, down through grass that gets shorter every hour.",
-            "Then shingle, a strait, and a line of trestles striding out over the water."
+            "At the foot of the track stands the Rail-Head. Beyond it the trestles stride out over the strait."
           ],
           "keeper": {
             "npc": "npc_marn",
@@ -874,8 +874,8 @@
           "by": "vehicle_elephantbird_cart",
           "art": "journey-lothal-narmada",
           "prose": [
-            "Past the last of the delta the ground starts to rise, and keeps rising.",
-            "The road up the scarp is the only part of the plateau anyone built, and it was built well."
+            "The cart takes the third turn of the scarp road at a walk. Far below, the delta shines through the haze.",
+            "On level ground again, the bird quickens its pace at the smell of the cooking fires in Lothal."
           ],
           "keeper": {
             "npc": "npc_marn",
@@ -956,8 +956,8 @@
           "by": "vehicle_elephantbird_cart",
           "art": "journey-aravali-twins",
           "prose": [
-            "The Saraswati runs through green banks in a country of sand.",
-            "The two cities come into view on opposite banks, with a road and railway between them."
+            "The cart heads south from Harappa. The green banks of the Saraswati fall away behind you.",
+            "The road ends on the shingle beside the Rail-Head, where the iron line runs out over the strait."
           ],
           "keeper": {
             "npc": "npc_twin_stationkeeper",
@@ -978,8 +978,8 @@
           "by": "vehicle_coastal_dhow",
           "art": "journey-lothal-twins",
           "prose": [
-            "The Saraswati runs through green banks in a country of sand.",
-            "The two cities come into view on opposite banks, with a road and railway between them."
+            "The dhow slips away from the landing. The two cities shrink to a single smudge on the riverbank.",
+            "At Lothal the boatman ships his oar and lets the tide carry you the last few yards."
           ],
           "keeper": {
             "npc": "npc_twin_landingkeeper",

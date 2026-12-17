@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { fieldMaps, poi } from '../src/content/places';
+import { fieldMaps, poi, roadBetween } from '../src/content/places';
 import { MERU_MAP } from '../src/content/meru';
 import { journeyRoad } from '../src/content/expeditionDefinitions';
 import { acknowledge, depart, landed, offers, passengerDiary, servicePresent } from '../src/content/interregional';
@@ -133,4 +133,20 @@ it('never replays boarding at a temporary stop or turns a public ride into a Som
   expect(reload({...rail,passage:start,railJourney:{...rail.railJourney!,needsRecovery:true}}).passage).toBeUndefined();
   expect(leaveRailJourney(stopped,start.id,()=>false,DAY_MS,true)).toBeUndefined();
   expect(leaveRailJourney(stopped,start.id,s=>s.id===from!.id,DAY_MS,true)?.arrival).toMatchObject({id:from!.id,map:from!.map,poi:from!.poi});
+});
+
+it('keeps Hesh and both Narmada directions on the landward approach', () => {
+  const out = roadBetween('field_map_aravali', 'field_map_narmada')!;
+  const back = roadBetween('field_map_narmada', 'field_map_aravali')!;
+  expect(out.departures).toContainEqual({ poi: 'poi_rail_head', organizers: ['npc_hesh'] });
+  expect(out.keeper.npc).toBe('npc_hesh');
+  expect(out.keeper.line).toMatch(/here at the Rail-Head.*landward/);
+  expect(out.prose[0]).toContain('south from the landward Rail-Head');
+  expect(out.prose.at(-1)).toContain('High Camp');
+  expect(back.prose[0]).toContain('North off the plateau');
+  expect(back.prose.at(-1)).toContain('Rail-Head');
+  for (const map of fieldMaps) for (const road of map.roads) {
+    const reverse = roadBetween(road.to, map.id);
+    if (reverse) expect(road.prose, map.id + ' to ' + road.to).not.toEqual(reverse.prose);
+  }
 });
