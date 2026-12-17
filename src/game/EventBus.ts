@@ -41,7 +41,7 @@ export interface GameToUi {
   'expedition-status': TravelView;
   'expedition-visibility': { open: boolean; failed?: boolean };
   'expedition-checkpoint': { trip: ActiveExpedition; elapsed: number; session: number; members?: string[] };
-  'archery-visibility': { open: boolean; failed?: boolean };
+  'archery-visibility': { open: boolean; faded?: boolean; failed?: boolean };
   'archery-status': RangeView;
   'archery-point-picked': undefined;
   'caravan-witnessed': { world: World; id: string; moment: 'arrival' | 'departure' };
@@ -317,6 +317,8 @@ export interface UiToGame {
   'soma-vigil-dawn': { receive: (dawn: number, travelled: number) => void };
   'soma-vigil-clock': { travelled: number; hour: number; active: boolean };
   'walk-to-rail-door': { session: string; marker?: string };
+  'wait-at-place': { poi: string; organizer?: string; commit: (target: number) => boolean; result: (ok: boolean) => void };
+  'hold-organizer': { poi: string; organizer: string } | undefined;
   'read-rail-clock': { receive: (origin: number) => void };
   'rail-station-overlay': { open: boolean };
   'resume-journey': { seed: string; discovered: string[] };

@@ -20,6 +20,9 @@
 // Presentation only. `dial.ts` decides where the mark goes and whether it is the sun or the moon,
 // and is tested under Node.
 
+import { daylightName } from '../game/worldTime';
+import { hoursToPhase } from '../game/dayNight';
+import './day-wheel.css';
 import { WEATHER_MARK, dialAt, markAt } from './dial';
 
 export interface SkyDialProps {
@@ -33,14 +36,16 @@ export interface SkyDialProps {
 const ORBIT = 0.33;
 
 export function SkyDial({ phase, weather }: SkyDialProps) {
-  const { turn, body, label } = dialAt(phase);
+  const { turn, body } = dialAt(phase);
+  const period = daylightName(phase * 1440 + 360);
+  const label = period === 'High sun' ? 'High sun (noon)' : period;
   const mark = markAt(turn, ORBIT);
   const spell = weather ? WEATHER_MARK[weather] : undefined;
 
   return (
     <div
       className="sky-dial"
-      data-body={body}
+      data-body={body} data-period={period} title={label}
       // **Named in words, because the drawing is the only other way to know.** "Noon" and "night"
       // are what the rest of the game calls these hours, so the label is the same vocabulary a
       // player reads in the notes rather than a clock face described aloud.
@@ -50,6 +55,7 @@ export function SkyDial({ phase, weather }: SkyDialProps) {
       <svg viewBox="-0.5 -0.5 1 1" aria-hidden="true" focusable="false">
         {/* The horizon. Everything above it is day and everything below is night, which is what
             makes the mark's position readable at a glance rather than needing the colour too. */}
+        <path d="M0 -.255 L.055 .04 H-.055Z" fill="#684522"/>
         <line className="sky-dial-horizon" x1={-0.42} y1={0} x2={0.42} y2={0} />
         {/* The arc the sun walks. Drawn faintly, so the mark reads as being somewhere along a path
             rather than floating. */}
@@ -67,4 +73,8 @@ export function SkyDial({ phase, weather }: SkyDialProps) {
       )}
     </div>
   );
+}
+
+export function JourneyDial({ minute }: { minute: number }) {
+  return <div className="journey-dial"><SkyDial phase={hoursToPhase(minute / 60)} /><span>{daylightName(minute)}</span></div>;
 }

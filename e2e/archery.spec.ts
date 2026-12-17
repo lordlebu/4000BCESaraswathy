@@ -6,7 +6,7 @@ const recording = process.env.PINAKA_RECORD_VIDEO === '1';
 test.use({ video: recording ? { mode: 'on', size: { width: 1280, height: 720 } } : 'off' });
 
 const seed = 'pinaka-playtest';
-const url = `?map=field_map_twins&seed=${seed}&door=open&title=skip&events=off&firsts=off&at=`;
+const url = `?map=field_map_twins&seed=${seed}&hour=10&door=open&title=skip&events=off&firsts=off&at=`;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const target = (page: Page) => page.getByRole('combobox', { name: 'Practice target' });
 const canvas = (page: Page) => page.locator('.map-surface canvas');
@@ -381,4 +381,25 @@ test.describe('touch Lothal range', () => {
     await page.goto(url.replace('field_map_twins', 'field_map_lothal') + '0,0');
     await expect(button(page, 'Enter Archery Ground')).toBeVisible({ timeout: 15_000 });
   });
+});
+
+test('night ends active practice without spending a nocked arrow or changing the satchel', async ({ page }) => {
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => frame(time =>
+      callback(time + Number(document.documentElement.dataset.elapsed ?? 0)));
+  });
+  await seedJourney(page, seed, { fieldMapId: 'field_map_dwarka', characterId: 'mithra' });
+  await page.goto(url.replace('field_map_twins','field_map_dwarka').replace('hour=10','hour=19') + 'poi_caravan_camp');
+  await enter(page);
+  const satchel = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).satchel, journeyStorageKey(seed));
+  const before = await satchel();
+  await button(page, 'Prepare Shot').click();
+  await expect(button(page, 'Release')).toBeEnabled({timeout:15000});
+  await expect(page.getByTestId('varuna-ammo')).toHaveText('5 arrows');
+  // Advance the same frame timestamp Phaser reads, including while WorldScene sleeps.
+  await page.evaluate(() => { document.documentElement.dataset.elapsed = '330000'; });
+  await expect(button(page, 'Exit Archery Ground')).toHaveCount(0);
+  await expect(button(page, 'Wait for first light')).toBeVisible({timeout:15000});
+  expect(await satchel()).toEqual(before);
 });

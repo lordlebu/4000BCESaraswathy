@@ -211,6 +211,15 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   for (const key of ['expeditionParty','activeExpedition','satchel','travelled','diaryEvents','fieldMapId'])
     expect(restored[key]).toEqual(landed[key]);
   await button(page,'Prepare caravan').click();
+  await expect(button(page,'Load caravan')).toBeVisible();
+  if (await button(page,'Wait for Kunch').isVisible()) {
+    await button(page,'Wait for Kunch').click();
+    await page.getByRole('dialog',{name:/Waiting at/}).getByRole('button',{name:'Wait for Kunch'}).click();
+    await button(page,'Speak with Kunch').click();
+    await page.getByRole('dialog',{name:'Conversation'}).getByRole('button',{name:/Travel .*Ox cart/}).click({timeout:25000});
+    expect((await saved(page)).passage).toBeUndefined();
+    expect((await saved(page)).satchel).toEqual(restored.satchel);
+  }
   await button(page, 'Load caravan').click();
   await expect(button(page,'Issue starter supplies')).toHaveCount(0);
   await loadCart();

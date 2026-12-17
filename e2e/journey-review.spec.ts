@@ -56,7 +56,22 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
       await expect(page.getByTestId('cart-state')).toHaveText('Halted',{timeout:25000});
       expect([...loaded].some(url => /elephantbird-cart.*\.png$/.test(url))).toBe(true);
       for(let n=1;n<=segments;n++) {
-        await expect(page.getByTestId('expedition-progress')).toContainText('Segment '+n,{timeout:90000});
+        // A slow renderer can take longer to cover the whole segment. Require persisted
+        // progress throughout the crossing, then keep the same segment and arrival checks.
+        if (n > 1) {
+          let checkpoint = -1;
+          while (true) {
+            const next = async () => (await read()).activeExpedition;
+            await expect.poll(async () => {
+              const draft = await next();
+              return draft?.caravan.segment >= n - 1 || draft?.checkpoint > checkpoint;
+            }, { timeout: 25000, message: 'Expected a saved road checkpoint or the next segment' }).toBe(true);
+            const draft = await next();
+            if (draft.caravan.segment >= n - 1) break;
+            checkpoint = draft.checkpoint;
+          }
+        }
+        await expect(page.getByTestId('expedition-progress')).toContainText('Segment '+n);
         expect((await read()).passage).toMatchObject({id:trip.id, phase:'active'});
         await shot('segment-'+n);
         await button('Continue journey').click();

@@ -1,3 +1,4 @@
+import { duration } from "../game/worldTime";
 import { useEffect, useState } from 'react';
 import { somaOrders, type SomaFootView, type SomaOrder } from '../content/somaFoot';
 import { EventBus } from '../game/EventBus';
@@ -161,7 +162,7 @@ export function SomaExpeditionPanel(props: Props) {
   const needs = requiredCargo(somaPreparation, total);
   const trainees = party?.recruits.length ? rangePeople(seed) : [];
   const details = <>
-    <p>{SOMA_EXPEDITION.origin.name} to {SOMA_EXPEDITION.destination.name} · on foot · {somaPreparation.transfer.hours / 24} in-game days each way</p>
+    <p>{SOMA_EXPEDITION.origin.name} to {SOMA_EXPEDITION.destination.name} · on foot · {duration(somaPreparation.transfer.hours * 60)} each way</p>
     <p>{preparing ? somaPreparation.objective.instruction : 'The party can follow, hold, regroup or withdraw to Base Camp.'}</p>
     {party && <ul aria-label="Expedition members">
       {EXPEDITION_WALKERS.map(id => <li key={id}>{characterFor(id).name} · {EXPEDITION_DUTIES[party.duties[id]]}</li>)}

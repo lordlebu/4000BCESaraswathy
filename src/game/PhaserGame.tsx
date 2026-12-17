@@ -5,6 +5,8 @@
 
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
+import { practiceOpen } from './worldTime';
+import type { ExpeditionScene } from './scenes/ExpeditionScene';
 import { WorldScene } from './scenes/WorldScene';
 import { EventBus, type UiToGame } from './EventBus';
 import { CHECK_MS, KEEP, describeStall, isStall, lateness, remember, type Stall } from './stall';
@@ -94,20 +96,25 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
     let expeditionLoading = false;
     let expeditionOpen = false;
     let stationOpen = false;
+    const canPractise = () => {
+      const road = instance.scene.getScene('ExpeditionTravel') as ExpeditionScene | null;
+      const world = instance.scene.getScene('WorldScene') as WorldScene;
+      return practiceOpen(expeditionOpen && road ? road.clockMinute() : world.clockMinute());
+    };
     const enterArchery = async ({ seed, party, practice }: UiToGame['enter-archery']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
-      if (stationOpen || rangeLoading || rangeOpen || expeditionLoading || (practice ? !expeditionOpen : expeditionOpen || !world.canEnterArchery())) return;
+      if (!canPractise() || stationOpen || rangeLoading || rangeOpen || expeditionLoading || (practice ? !expeditionOpen : expeditionOpen || !world.canEnterArchery())) return;
       rangeLoading = true;
       try {
         const { ArcheryScene } = await import('./scenes/ArcheryScene');
         const rangeId = practice ? 'lothal' : world.canEnterArchery();
-        if (game.current !== instance || !rangeId) return;
+        if (game.current !== instance || !rangeId || !canPractise()) return;
         if (!instance.scene.keys.ArcheryRange) instance.scene.add('ArcheryRange', ArcheryScene);
         world.clearArcheryInput();
         instance.scene.sleep(practice ? 'ExpeditionTravel' : 'WorldScene');
         rangeOpen = true;
         EventBus.emitEvent('archery-visibility', { open: true });
-        instance.scene.start('ArcheryRange', { seed, rangeId, party, practice });
+        instance.scene.start('ArcheryRange', { seed, rangeId, party, practice, canPractise });
       } catch (error) {
         console.error('[archery] could not open the range', error);
         if (game.current !== instance) return;
@@ -118,15 +125,17 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
         rangeLoading = false;
       }
     };
-    const exitArchery = () => {
+    const exitArchery = (faded = false) => {
       if (!rangeOpen) return;
       instance.scene.stop('ArcheryRange');
       const world = instance.scene.getScene('WorldScene') as WorldScene;
       world.clearArcheryInput();
       instance.scene.wake(expeditionOpen ? 'ExpeditionTravel' : 'WorldScene');
       rangeOpen = false;
-      EventBus.emitEvent('archery-visibility', { open: false });
+      EventBus.emitEvent('archery-visibility', { open: false, faded });
     };
+    const closeAtNight = () => { if (rangeOpen && !canPractise()) exitArchery(true); };
+    instance.events.on(Phaser.Core.Events.PRE_STEP, closeAtNight);
     const enterExpedition = async ({ seed, party, trip, session, travelled }: UiToGame['enter-expedition']) => {
       const world = instance.scene.getScene('WorldScene') as WorldScene;
       if (stationOpen || rangeLoading || expeditionLoading || expeditionOpen) return;
@@ -152,7 +161,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
         expeditionOpen = true;
         EventBus.emitEvent('expedition-visibility', { open: true });
         instance.scene.start('ExpeditionTravel', { seed, party, trip, session, travelled, world: world.expeditionWorld(),
-          phaseOrigin: world.expeditionPhaseOrigin() });
+          phaseOrigin: () => world.expeditionPhaseOrigin() });
       } catch (error) {
         console.error('[expedition] could not open the road', error);
         if (game.current !== instance) return;
@@ -185,7 +194,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       else instance.scene.wake('WorldScene');
     };
     const readRailClock = ({ receive }: UiToGame['read-rail-clock']) => {
-      if (instance.scene.isActive('WorldScene')) {
+      if (rangeOpen || expeditionOpen || instance.scene.isActive('WorldScene')) {
         receive((instance.scene.getScene('WorldScene') as WorldScene).expeditionPhaseOrigin());
       }
     };
@@ -234,6 +243,7 @@ export function PhaserGame({ seed, discovered, fieldMapId, characterId, travelle
       EventBus.offEvent('read-rail-clock', readRailClock);
       EventBus.offEvent('rail-station-overlay', showStation);
       EventBus.offEvent('exit-archery', exitArchery);
+      instance.events.off(Phaser.Core.Events.PRE_STEP, closeAtNight);
       EventBus.offEvent('enter-expedition', enterExpedition);
       EventBus.offEvent('exit-expedition', exitExpedition);
       game.current = null;

@@ -221,6 +221,7 @@ import {
   walkTimeScale,
   type Facing
 } from '../player';
+import { practiceOpen } from '../worldTime';
 import { DAY_MS, hoursToPhase, phaseAt, skyAt, startPhaseFor, travelTimeMs } from '../dayNight';
 import { RIDE_SHARE, carriagePath, rideFrom } from '../../content/vehicles';
 import { trackRoute } from '../../world/crossing';
@@ -829,7 +830,7 @@ export class WorldScene extends Phaser.Scene {
     this.lastZoom = 0;
     // The map opens on the light of the hour the player is actually in, then drifts from there.
     // `?hour=21` overrides it, so the evening can be checked without waiting for the evening.
-    this.startPhase = startPhaseFor(new URLSearchParams(window.location.search).get('hour'));
+    this.startPhase = startPhaseFor(new URLSearchParams(window.location.search).get('hour')) - this.game.loop.now / DAY_MS;
     this.fatigueOn = fatigueEnabled(window.location.search);
   }
 
@@ -942,11 +943,17 @@ export class WorldScene extends Phaser.Scene {
     return this.world;
   }
 
+  clockMinute() {
+    return (phaseAt(this.travelled, this.expeditionPhaseOrigin()) * 1440 + 360) % 1440;
+  }
+
   expeditionPhaseOrigin(): number {
-    return phaseAt(this.time.now, this.startPhase);
+    return phaseAt(this.game.loop.now, this.startPhase);
   }
 
   finishExpedition(travelled: number) {
+    this.lastSkyStep = NaN;
+    this.momentCheckedAt = -Infinity;
     this.travelled = travelled;
     this.clearArcheryInput();
     this.arriveAt(this.at);
@@ -989,12 +996,16 @@ export class WorldScene extends Phaser.Scene {
     const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
-    const { railArrival: savedStation, railWalkAt, railClockOrigin } = loadJourney(data.seed);
+    const { railArrival: savedStation, railWalkAt, railClockOrigin, worldClockOrigin } = loadJourney(data.seed);
     if (data.clockOrigin !== undefined) {
-      this.startPhase = data.clockOrigin - this.time.now / DAY_MS;
+      this.startPhase = data.clockOrigin - this.game.loop.now / DAY_MS;
     } else if (railStation && railClockOrigin !== undefined && !data.regional &&
       (savedStation === railStation.id || !new URLSearchParams(window.location.search).has('hour'))) {
-      this.startPhase = railClockOrigin - this.time.now / DAY_MS;
+      this.startPhase = railClockOrigin - this.game.loop.now / DAY_MS;
+    } else if (worldClockOrigin !== undefined && !data.regional &&
+      (!new URLSearchParams(window.location.search).has('hour') ||
+       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload')) {
+      this.startPhase = worldClockOrigin - this.game.loop.now / DAY_MS;
     }
     if (railStation) {
       const text = this.add.text((railStation.at.x + .5) * TILE_SIZE, railStation.at.y * TILE_SIZE, 'Station', {
@@ -1885,6 +1896,8 @@ export class WorldScene extends Phaser.Scene {
     EventBus.onEvent('soma-gathering', this.onSomaGathering);
     EventBus.onEvent('soma-foot-command', this.onSomaFootCommand);
     EventBus.onEvent('soma-foot-camp', this.onSomaCamp);
+    EventBus.onEvent('wait-at-place', this.waitAtPlace);
+    EventBus.onEvent('hold-organizer', this.holdOrganizer);
     EventBus.onEvent('soma-foot-time', this.onSomaTime);
     EventBus.onEvent('soma-vigil-dawn', this.onVigilDawn);
     EventBus.onEvent('soma-vigil-clock', this.onVigilClock);
@@ -1929,6 +1942,8 @@ export class WorldScene extends Phaser.Scene {
       EventBus.offEvent('soma-gathering', this.onSomaGathering);
       EventBus.offEvent('soma-foot-command', this.onSomaFootCommand);
       EventBus.offEvent('soma-foot-camp', this.onSomaCamp);
+      EventBus.offEvent('wait-at-place', this.waitAtPlace);
+      EventBus.offEvent('hold-organizer', this.holdOrganizer);
       EventBus.offEvent('soma-foot-time', this.onSomaTime);
       EventBus.offEvent('soma-vigil-dawn', this.onVigilDawn);
       EventBus.offEvent('soma-vigil-clock', this.onVigilClock);
@@ -2055,6 +2070,24 @@ export class WorldScene extends Phaser.Scene {
     this.arriveAt(this.at);
   };
 
+  private holdOrganizer = (request: UiToGame['hold-organizer']) => {
+    this.travellers.hold(request && poiAt(this.built, this.at)?.poi.id === request.poi ? request : undefined);
+  };
+
+  private waitAtPlace = ({ poi, organizer, commit, result }: UiToGame['wait-at-place']) => {
+    if (!this.sys.isActive() || this.moving || this.ride || this.somaVigilHour !== undefined ||
+        poiAt(this.built, this.at)?.poi.id !== poi) return result(false);
+    const elapsed = organizer ? this.travellers.waitDuration(organizer, poi, this.travelled, this.expeditionPhaseOrigin())
+      : !practiceOpen(this.clockMinute()) ? restUntilMorning(this.travelled, this.startPhase, this.time.now).travelledMs - this.travelled : undefined;
+    if (elapsed === undefined || elapsed < 0 || !commit(this.travelled + elapsed)) return result(false);
+    this.travelled += elapsed;
+    this.momentCheckedAt = -Infinity;
+    this.drawCamp();
+    this.updateSky();
+    this.arriveAt(this.at);
+    result(!organizer || this.travellers.present(organizer, poi));
+  };
+
   private onSomaTime = ({ elapsed }: UiToGame['soma-foot-time']): void => {
     if (this.fieldMapId !== MERU_MAP) return;
     this.travelled += elapsed;
@@ -2122,6 +2155,7 @@ export class WorldScene extends Phaser.Scene {
       fieldMapId: payload.fieldMapId,
       // And the ride itself takes time: a day's travel between two countries (`CROSSING_MS`).
       travelled: this.travelled + payload.ride,
+      clockOrigin: this.expeditionPhaseOrigin(),
       // A boat lent on Lothal is still lent when you come back to it.
       lent: this.lent
     });

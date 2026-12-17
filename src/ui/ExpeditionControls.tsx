@@ -23,11 +23,14 @@ import { ActionDock } from './ActionDock';
 import { LedgerHeading, MenuSheet, SheetPanel } from './MenuSheet';
 import type { TileAction } from './TileActions';
 import './archery.css';
+import { JourneyDial } from './SkyDial';
+import { closure, daylightName, duration, practiceOpen } from '../game/worldTime';
 import './expedition.css';
 
 const send = (command: TravelCommand) => EventBus.emitEvent('expedition-command', command);
 
-export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
+export function ExpeditionPreparation({ expedition, satchel, party, seed, waiting, blocked }: {
+  waiting?: React.ReactNode; blocked?: boolean;
   expedition: ReturnType<typeof useExpedition>; satchel: Satchel; party?: ExpeditionParty; seed: string;
 }) {
   const trip = expedition.trip!;
@@ -49,7 +52,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
           <button type="button" className="folio-stone" data-stone="lapis" onClick={expedition.recover}>Recover at {definition.origin.name}</button>
         </> : <>
           <p>{transport.name}{expedition.routeUsable &&
-            ` · ${((expedition.steps ?? trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${expedition.hours.toFixed(1)} hours`}</p>
+            ` · ${((expedition.steps ?? trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${duration(expedition.hours * 60)}`}</p>
           <p>{definition.objective.instruction}</p>
           {!fits && <p role="status">This transport cannot serve the current party.</p>}
           {party && <ul aria-label="Expedition members">
@@ -77,7 +80,8 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed }: {
             {party && fits && !trip.issued && <button type="button" className="folio-stone" data-stone="lapis" onClick={expedition.issue}>Issue starter supplies</button>}
           </> : <p role="status">There is no clear road to {definition.destination.name} for this transport.</p>}
           <div className="archery-actions">
-            <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready} onClick={expedition.depart}>Depart</button>
+            <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready || blocked} onClick={expedition.depart}>Depart</button>
+            {waiting}
             {trip.caravan && <button type="button" className="folio-stone" onClick={expedition.leaveDraft}>Gather supplies</button>}
             <button type="button" className="folio-stone" data-stone="carnelian" onClick={expedition.cancel}>Cancel preparation</button>
           </div>
@@ -96,7 +100,7 @@ const walkKeys: Record<string, GroundPoint> = {
   KeyS: directions[2][2], ArrowDown: directions[2][2], KeyD: directions[3][2], ArrowRight: directions[3][2]
 };
 
-export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, onArrive }: { onArrive?: () => void; trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
+export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, onArrive, minute = 360 }: { minute?: number; onArrive?: () => void; trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
   const dock = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const held = useRef(new Map<string | number, GroundPoint>());
@@ -159,6 +163,8 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
   const end = (event: PointerEvent<HTMLButtonElement>) => {
     if (held.current.delete(event.pointerId)) publishMovement();
   };
+  const [waitCard, showWait] = useState(false);
+  const dark = !practiceOpen(minute);
   const [roadMenu, setRoadMenu] = useState(false);
   const trip = view?.trip ?? openingTrip;
   const caravan = trip?.caravan;
@@ -223,6 +229,9 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
     else if (arrived && definition && 'cargo' in definition.objective && !trip.delivered) actions.push(choice(definition.objective.action, () => send({ type: 'deliver' }),
       count(trip.cargo, definition.objective.cargo) < definition.objective.quantity ? 'There is not enough cargo to deliver.' : null, 'lapis'));
   }
+  if (dark && campsite?.atStop && !blocked && (readyCamp || !camp && view?.formedUp)) {
+    actions.push(choice('Wait for first light', () => showWait(true)));
+  }
   if (blocked && definition) actions.push(choice(`Recover at ${definition.origin.name}`, onRecover));
   actions.push({ ...choice('Party and orders', () => showRoster(value => !value)),
     disclosure: { expanded: roster, controls: 'expedition-party' } });
@@ -239,7 +248,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
     <section className="archery-controls expedition-controls" aria-label="Expedition travel">
       <header ref={header} className="archery-header folio-compact">
         <h1>{inCamp ? 'Expedition camp' : definition && (trip?.phase === 'returning' ? `Returning to ${definition.origin.name}` : definition.destination.name)}</h1>
-        {campStatus && view?.clock && <time>{view.clock}</time>}
+        <JourneyDial minute={minute} />
       </header>
       {view?.controlled && <div className="archery-movement folio-compact" role="group" aria-label="Expedition movement">
         {directions.map(([direction, arrow, vector]) => <button type="button" key={direction} data-direction={direction}
@@ -256,6 +265,8 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           {definition.supplies.map(({ id, label }) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
         </p>}
         <p className="archery-result" role="status" data-testid="camp-status">
+          {definition?.camping && !inCamp && !blocked && (dark || daylightName(minute) === 'Dusk') &&
+            <span>{dark ? 'Night has fallen.' : 'The light is fading.'} {campsite ? 'Camp at the clearing or carry on.' : 'Continue to the next safe halt.'}</span>}
           {blocked ? 'Bring the party home to recover the remaining cargo.' : campStatus}
           {!blocked && transitionTask && <span>{transitionTask}</span>}
           {inCamp && camp.ate && <span>Communal meal completed</span>}
@@ -268,6 +279,11 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           <p className="archery-result">Regroup near the cart and keep the clearing open.</p>}
         {!inCamp && arrived && trip.delivered && definition && <span role="status">{definition.objective.completed}</span>}
       </ActionDock>
+      {waitCard && <MenuSheet compact title="Until first light" onClose={() => showWait(false)}>
+        <JourneyDial minute={minute} />
+        <p>The party keeps watch at the clearing. The road will be easier to see at first light.</p>
+        <button className="offer folio-stone" onClick={() => { showWait(false); send({type:'wait-dawn'}); }}>Wait until dawn</button>
+      </MenuSheet>}
       {roadMenu && caravan && trip && <MenuSheet compact title="Roadside clearing" onClose={() => setRoadMenu(false)}>
         <details>
           <summary>Talk with the party</summary>
@@ -289,7 +305,8 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           disabled={!count(trip.cargo, 'item_practice_arrow') || caravan.quivers[actor] === 5}
           onClick={() => send({ type: 'roadside', action: { type: 'transfer', actor } })}>
           Fill {characterFor(actor).name}’s quiver · {caravan.quivers[actor] ?? 0} / 5</button>)}
-        {clearing?.activities.includes('practice') && <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>}
+        {clearing?.activities.includes('practice') && dark && <p role="status">{closure}</p>}
+        {clearing?.activities.includes('practice') && !dark && <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>}
       </MenuSheet>}
       {campMenu && readyCamp && <MenuSheet compact title="Camp activities" onClose={() => showCampMenu(false)}>
         <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => campCommand({ type: 'camp-activity', activity: 'short-rest' })}>Short rest</button>

@@ -399,7 +399,7 @@ for (const touch of [false, true]) {
       await button('Departures').click();
       const stationMenu = page.getByRole('dialog', { name: 'Station information' });
       const departures = stationMenu.getByRole('region', { name: 'Departures' });
-      await expect(departures).toContainText(touch ? 'Departs today at 06:00' : 'Departs tomorrow at 06:00');
+      await expect(departures).toContainText(touch ? 'Departs today at First light' : 'Departs tomorrow at First light');
       await departures.getByText('Itinerary', { exact: true }).click();
       const departureDay = touch ? 'today' : 'tomorrow';
       const plateauDay = touch ? 'tomorrow' : 'the day after tomorrow';
@@ -632,7 +632,7 @@ for (const touch of [false, true]) {
       const expressStarted = Date.now();
       await button('Journey').click();
       await page.getByText('Express travel', { exact: true }).click();
-      await button(`Skip remaining journey to The Rail-Head (+${touch ? 24 : 48}h)`).click();
+      await button(`Skip remaining journey to The Rail-Head (${touch ? 'about a day' : 'two days'})`).click();
       await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
       await expect(button('Enter passenger station')).toBeVisible({ timeout: 25_000 });
       console.log(`::notice title=Railway timing::${touch ? 'Portrait' : 'Desktop'} manual ${manualMs} ms including scripted exploration and reloads; express ${Date.now() - expressStarted} ms including regional load`);
@@ -699,7 +699,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
   await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
-  await button('Skip remaining journey to Meru Foothills Station (+48h)').click();
+  await button('Skip remaining journey to Meru Foothills Station (two days)').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('meru-landing-save') ?? 'null')))
     .toMatchObject({
       fieldMapId: meruMap, railArrival: foothills, travelled: 48 * hour, expeditionParty: party,
@@ -735,7 +735,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
   await button('Journey').click();
   await page.getByText('Express travel', { exact: true }).click();
-  await button('Skip remaining journey to The Rail-Head (+48h)').click();
+  await button('Skip remaining journey to The Rail-Head (two days)').click();
   await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
   await expect(station).toBeVisible({ timeout: 25_000 });
   expect(await saved()).toMatchObject({ fieldMapId: aravaliMap, railArrival: railHead, travelled: reverse.travelled + 48 * hour,

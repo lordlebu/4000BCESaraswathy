@@ -10,6 +10,7 @@
 // scene**: calling to somebody stops them here, and `hail` answers where they are so the scene can
 // walk the player up by its own tap-to-walk path.
 
+import { nextVisit } from '../worldTime';
 import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
 import { TILE_SIZE } from '../tileTextures';
@@ -95,6 +96,41 @@ export class TravellerView {
    * than the render it saves, and `travellers-changed` exists to be rare.
    */
   private travellerStatesSent = '';
+  private held?: { id: string; day: number; phase: number; since: number };
+  private positions = new Map<string, TravellerState | null>();
+
+  present(npc: string, poi: string) {
+    const state = this.positions.get(npc);
+    return !!state?.resting && state.atPoi === poi;
+  }
+
+  hold(request?: { organizer: string; poi: string }) {
+    if (this.held && this.held.id !== request?.organizer) {
+      const { id, since } = this.held;
+      this.delays.set(id, (this.delays.get(id) ?? 0) + this.clockDays() - since);
+      this.held = undefined;
+      this.movedAt = -1;
+    }
+    if (!request || this.held || !this.present(request.organizer, request.poi)) return;
+    const id = request.organizer;
+    this.held = { id, since: this.clockDays(), day: this.host.day(), phase: this.phaseLess(this.delays.get(id) ?? 0) };
+  }
+
+  waitDuration(npc: string, poi: string, travelled: number, origin: number) {
+    const entry = this.list.find(t => t.traveller.npcId === npc);
+    if (!entry || !entry.circuit.some(s => s.poiId === poi) || this.waiting?.id === npc) return;
+    const hours = hoursFor(npc);
+    const delay = this.delays.get(npc) ?? 0;
+    // Only generated, unnamed travellers make camp detours.
+    return nextVisit(travelled, origin, entry.stops.length, {
+      out: (hours.out + delay) % 1, in: (hours.in + delay) % 1
+    }, (day, phase) => {
+      const where = whereabouts(this.host.world, entry.stops, day, phaseAt(-delay * DAY_MS, phase),
+        hours, this.host.fieldMapId);
+      const state = travellerState(entry.circuit, where);
+      return !!state?.resting && state.atPoi === poi;
+    });
+  }
   /** Where each walking traveller was last drawn, after `untangle`. Nobody resting is in it. */
   private tiles = new Map<string, Point>();
   /** The last `travellers-nearby` sent, so an unchanged answer is not sent again. */
@@ -318,7 +354,7 @@ export class TravellerView {
     if (cookCamp && previousCook?.person?.campId !== cookCamp.id) this.addCampFolk(cookCamp);
     if (this.list.length === 0) return;
     // A traveller crosses a tile every few in-game minutes; a hundredth of a day is about fifteen.
-    const step = Math.floor(phase * 100);
+    const step = day * 1440 + Math.floor(phase * 1440);
     if (step === this.movedAt) return;
     this.movedAt = step;
 
@@ -365,8 +401,9 @@ export class TravellerView {
       const hours = hoursFor(traveller.id);
       const delay = this.delays.get(traveller.id) ?? 0;
       const own = phaseAfterMeeting(errand, traveller.id, this.phaseLess(delay));
-      const where = whereabouts(this.host.world, stops, day, own, hours, this.host.fieldMapId);
-      if (delay > 0 && where?.resting && whereabouts(this.host.world, stops, day, phase, hours, this.host.fieldMapId)?.resting) {
+      const held = this.held?.id === traveller.id ? this.held : undefined;
+      const where = whereabouts(this.host.world, stops, held?.day ?? day, held?.phase ?? own, hours, this.host.fieldMapId);
+      if (!held && delay > 0 && where?.resting && whereabouts(this.host.world, stops, day, phase, hours, this.host.fieldMapId)?.resting) {
         this.delays.delete(traveller.id);
       }
       // Stopped at the turn-off to trade with the camp's runner, turned to them.
@@ -430,6 +467,11 @@ export class TravellerView {
       sprite.setFlipX(flipX);
     });
 
+    this.positions.clear();
+    for (const [index, { traveller, circuit }] of this.list.entries()) {
+      if (traveller.npcId) this.positions.set(traveller.npcId,
+        this.waiting?.id === traveller.id ? null : travellerState(circuit, onTheirWay[index].where));
+    }
     this.reportTravellers(day, phase);
     this.reportNearby();
   }
@@ -470,7 +512,7 @@ export class TravellerView {
       .map(({ traveller, circuit, stops }) => ({
         id: traveller.id,
         npcId: traveller.npcId,
-        state: travellerState(circuit, whereabouts(this.host.world, stops, day, phase, hoursFor(traveller.id), this.host.fieldMapId))
+        state: traveller.npcId ? this.positions.get(traveller.npcId) ?? null : travellerState(circuit, whereabouts(this.host.world, stops, day, phase, hoursFor(traveller.id), this.host.fieldMapId))
       }))
       .filter((t): t is { id: string; npcId: string | null; state: TravellerState } =>
         t.state !== null

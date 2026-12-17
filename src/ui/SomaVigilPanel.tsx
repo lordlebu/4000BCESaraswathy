@@ -10,12 +10,10 @@ import { Artwork } from './Artwork';
 import { plateFor } from './plates';
 import { Modal } from './Modal';
 
+import { duration } from '../game/worldTime';
+
 function dawnWait(minutes: number) {
-  if (minutes === 0) return 'no wait';
-  if (minutes < 60) return `about ${minutes} in-game ${minutes === 1 ? 'minute' : 'minutes'} of waiting`;
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return `about ${hours} in-game ${hours === 1 ? 'hour' : 'hours'}${remainder ? ` and ${remainder} min` : ''} of waiting`;
+  return minutes ? duration(minutes) + ' of waiting' : 'no wait';
 }
 
 export function useSomaVigil(scope: SomaScope, dialogue: SomaVigilDialogue | undefined,
@@ -119,7 +117,7 @@ export function useSomaVigil(scope: SomaScope, dialogue: SomaVigilDialogue | und
           </> : schedule && <>
             <p>{dialogue?.introduction}</p>
             <p>{dialogue?.keeping}</p>
-            <p>Next dawn is at 6:00 a.m. Beginning commits the one specimen and includes {dawnWait(Math.ceil((schedule.dawn - schedule.travelled) * 1440 / DAY_MS))}. The vigil ends at 6:00 p.m. after another 12 in-game hours. You can reload to resume at the last pressing.</p>
+            <p>The vigil begins at first light. Beginning commits the one specimen and includes {dawnWait(Math.ceil((schedule.dawn - schedule.travelled) * 1440 / DAY_MS))}. The vigil ends in the evening, half a day later. You can reload to resume at the last pressing.</p>
             <button className="offer folio-stone" data-stone="lapis" onClick={begin}>Begin at dawn</button>
             <button className="offer folio-stone" data-stone="slate" onClick={close}>Come back later</button>
           </>}
