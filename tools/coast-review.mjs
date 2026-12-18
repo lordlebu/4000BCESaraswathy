@@ -14,18 +14,29 @@ try {
   const { fieldMap } = await load('content/places');
   const { bakeWorld, restoreWorld } = await load('world/bake');
   const { buildFieldMap } = await load('world/fieldMap');
-  const { sampleMaterials } = await load('game/meruTerrain');
-  const { coastPlan, replacedLayer } = await load('game/coastPlan');
-  const { paintCoast } = await load('game/coastTerrain');
-  const { sow } = await load('game/coastDetails');
+  const { replacedLayer } = await load('game/coastPlan');
+  const { bakeCoast } = await load('game/coastTerrain');
   const { planScene } = await load('game/scenePlan');
   const atlas = await loadImage('assets/meru/foothills.png');
   const frames = require('../assets/meru/foothills.json').frames;
   globalThis.document = { createElement: () => createCanvas(32, 32) };
-  const patches = sampleMaterials({ textures: { getFrame(_, name) {
-    const { x, y } = frames[name].frame;
-    return { source: { image: atlas }, cutX: x, cutY: y };
-  } } });
+  // Exercise the actual bake against a single-slot texture manager across scene entries.
+  let canvas, active, uploads;
+  const scene = { game: { renderer: {} }, textures: {
+    createCanvas(key, w, h) {
+      assert(!active, 'Leaked texture from last entry');
+      active = key;
+      uploads = 0;
+      canvas = createCanvas(w, h);
+      const context = canvas.getContext('2d');
+      return { getContext: () => context, add() {}, refresh() { uploads++; } };
+    },
+    remove(key) { assert.equal(active, key); active = null; },
+    getFrame(_, name) {
+      const { x, y } = frames[name].frame;
+      return { source: { image: atlas }, cutX: x, cutY: y };
+    }
+  } };
   const sheet = createCanvas(1200, 1410);
   const page = sheet.getContext('2d');
   page.imageSmoothingEnabled = false;
@@ -45,24 +56,13 @@ try {
     for (const [index, coast] of ['compact','expanded'].entries()) {
       const built = buildFieldMap(map, { seed: 'jambhudweepa-evening', coast });
       const { width, height } = built.world;
-      const plan = coastPlan(built);
-      const canvas = createCanvas(width * 32, height * 32);
-      const ctx = canvas.getContext('2d');
       const start = performance.now();
-      paintCoast(ctx, built, plan, patches);
+      const terrain = bakeCoast(scene, built);
+      const { plan } = terrain;
+      assert.equal(uploads, 1);
       console.log(name, coast, Math.round(performance.now() - start), 'ms CPU', planScene(built).filter(p => !replacedLayer(plan[p.y][p.x], p.sheet, !region)).length, 'placements');
       const selected = coast === approvedSizes[map.id];
-      if (selected) {
-        const loaded = restoreWorld(bakeWorld(built), map);
-        const copy = createCanvas(width * 32, height * 32);
-        const reloaded = coastPlan(loaded);
-        paintCoast(copy.getContext('2d'), loaded, reloaded, patches);
-        assert(canvas.data().equals(copy.data()), 'Reload changed ground pixels');
-        if (!region) {
-          sow(copy.getContext('2d'), reloaded);
-          assert(!canvas.data().equals(copy.data()), 'Sowing had no visible effect');
-        }
-      }
+      const fresh = selected && Buffer.from(canvas.data());
       const left = 30 + index * 578;
       const scale = 352 / height;
       page.drawImage(canvas, left, row + 40, width * scale, 352);
@@ -71,10 +71,25 @@ try {
           [[19,21,'Kilns'],[36,15,'Rice belt'],[26,36,'Dockyard'],[36,21,'Eastern Field'],[36,21,'After sowing']];
         for (const [i,[x,y,title]] of views.entries()) {
           const offset = (width - 48) / 2;
-          if (!region && i === 4) sow(ctx, plan);
+          if (!region && i === 4) terrain.restore();
           page.drawImage(canvas, (x+offset)*32-96, y*32-64, 224,160,30+229*i,row+420,224,160);
           label(title, 30+229*i, row+605, 16);
         }
+      }
+      const result = selected && Buffer.from(canvas.data());
+      terrain.dispose();
+      terrain.dispose();
+      if (selected) {
+        const reload = bakeCoast(scene, restoreWorld(bakeWorld(built), map));
+        assert(fresh.equals(canvas.data()), 'Reload changed ground pixels');
+        if (!region) {
+          assert(!fresh.equals(result), 'Sowing had no visible effect');
+          reload.restore();
+          reload.restore();
+          assert.equal(uploads, 2);
+          assert(result.equals(canvas.data()), 'Reload changed restored field');
+        }
+        reload.dispose();
       }
       label(width + ' × ' + height + (selected ? '    /    Approved layout' : ''), left, row + 28);
       for (const [i, { poi, at }] of built.placed.entries()) {
