@@ -268,6 +268,40 @@ jobs:
           path: playwright-art-report/
           retention-days: 7
 
+  # Serve an opt-in production bundle on its own origin. Keep the ordinary
+  # production-art build and its save namespace unchanged.
+  coastal-review:
+    needs: browser-scope
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.browser-scope.outputs.playwright }}-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        if: needs.browser-scope.outputs.code == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: needs.browser-scope.outputs.code == 'true'
+      - name: Review coastal production scenes and the caravan between them
+        if: needs.browser-scope.outputs.code == 'true'
+        env:
+          DEPLOY_BASE: /4000BCESaraswathy/
+          PLAYWRIGHT_COAST: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-coast-report
+        run: |
+          npm run build:coast
+          npm run test:e2e -- coast-review.spec.ts journey-review.spec.ts --grep "coast-review.spec.ts|dwarka to lothal"
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled() && needs.browser-scope.outputs.code == ''true'''
+        with:
+          name: playwright-coast-report
+          path: playwright-coast-report/
+          retention-days: 7
+
   # The required status check, and the only reason this job exists.
   #
   # `main`'s ruleset requires a check named `browser`, and a matrix reports as `browser-shard (1)`
@@ -280,7 +314,7 @@ jobs:
   # worse than a red one. So it runs whatever the shards did, and reads their aggregate result --
   # `needs.browser-shard.result` is `success` only when every shard succeeded.
   browser:
-    needs: [browser-shard, production-art]
+    needs: [browser-shard, production-art, coastal-review]
     if: always()
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -290,4 +324,5 @@ jobs:
           echo "browser shards: ${{ needs.browser-shard.result }}"
           echo "production artwork: ${{ needs.production-art.result }}"
           [ "${{ needs.browser-shard.result }}" = "success" ] &&
-            [ "${{ needs.production-art.result }}" = "success" ]
+            [ "${{ needs.production-art.result }}" = "success" ] &&
+            [ "${{ needs.coastal-review.result }}" = "success" ]

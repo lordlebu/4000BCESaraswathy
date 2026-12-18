@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { expeditionScreenshot } from './expedition-screenshot';
+import { JOURNEY_VERSION } from '../src/storageKeys';
 import { journeyStorageKey } from './journey-fixture';
 
 const trips = [
@@ -15,14 +16,21 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
   test('keeper and Travel agree through settlement', { tag:'@production-art' }, async ({ page }, info) => {
     test.setTimeout(360000);
     const seed = 'review-'+from;
-    const key = journeyStorageKey(seed);
+    const coastal = process.env.PLAYWRIGHT_COAST === '1';
+    const key = coastal ? 'salt-review-v' + JOURNEY_VERSION + ':journey:' + seed : journeyStorageKey(seed);
+    const checkRegion = async (x: number, y: number, width: number) => {
+      await expect.poll(() => page.evaluate(() =>
+        (window as unknown as { __walker?: () => unknown }).__walker?.()), { timeout: 25000 })
+        .toMatchObject({ x, y, coast: { width, height: 48, atlas: true, fog: 1, settled: true } });
+    };
     const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), key);
     const button = (name:string) => page.getByRole('button',{ name,exact:true });
     const route = page.getByRole('button',{name:new RegExp('Travel .*'+label+'.*'+(segments?'Elephantbird cart':'Coastal dhow'))});
     const shot = (name:string) => expeditionScreenshot(page,info,from+'-'+to+'-'+name+'.png');
     const loaded = new Set<string>();
     page.on('response', r => { if (r.ok()) loaded.add(new URL(r.url()).pathname); });
-    await page.goto('?seed='+seed+'&map=field_map_'+from+'&at=poi_'+site+'&hour=6&door=open&title=skip&events=off&firsts=off');
+    await page.goto((coastal ? '?coastReview=on&seed=' : '?seed=')+seed+'&map=field_map_'+from+'&at=poi_'+site+'&hour=6&door=open&title=skip&events=off&firsts=off');
+    if (coastal && from === 'dwarka') await checkRegion(10, 28, 48);
     await button('Where to go').click({timeout:25000});
     await expect(route).toBeEnabled({timeout:25000});
     await route.click();
@@ -90,6 +98,7 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
     expect(saved.fieldMapId).toBe('field_map_'+to);
     expect(saved.passage).toBeUndefined();
     expect(saved.diaryEvents.filter((e:{choiceId:string}) => e.choiceId==='arrived')).toHaveLength(1);
+    if (coastal && to === 'lothal') await checkRegion(27, 21, 64);
     await shot('region');
   });
 });

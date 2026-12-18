@@ -4,7 +4,11 @@ Owner approved the numbered anchors in the review sheet and **64Ã—48 Lothal, 48Ã
 
 ## Review
 
-Use the development server with `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. Review journeys use a separate namespace. No production switch or new production art is enabled.
+Run `npm run build:coast` then `npm run preview:coast` to review the production bundle on port 4174. Vite writes it under ignored `dump/coast-review/`. The separate mode disables service worker registration. Both this build and the dev server accept `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. The opt-in uses a separate salt-review-v20 save namespace. An ordinary production build ignores the review parameter. Public maps and journey v20 remain unchanged.
+
+- Meru's mask receives the existing discovery and road states. Only changed cells and the neighbourhood of a move are repainted on arrival. The mask is released on scene shutdown.
+- The survey frame carries the footprints of the firing yards, galleries, docks, raised dwellings, gate terraces and market ranges. Contiguous foundations share edges. POIs and crossings take precedence. Tall foreground sprites fade where they cover the player.
+- CI runs the normal production-art suite separately. The coastal production check visits and reloads both maps, crosses both bridges, completes red rice and takes the Elephantbird from North Dwarka to Lothal. Its arrival check verifies the replacement scene, atlas, single fog mask and camp coordinate.
 
 - The shared field builder, scene, bridge logic, tile ownership, Meru patches, caravan interpolation and path mask drive the preview. The 16-frame district atlas supplies raised architecture, ruins and ten replacement site markers with contact shadows. It adds no collision or yields. Rebuild the review atlas from the tracked source with `bash tools/build-coast-art.sh` (ImageMagick 6). Review the kiln precinct, dock, market, gate courts and seawalls in Phaser at normal zoom.
 - `tools/coast-review.mjs` uses an optional external installation of `@napi-rs/canvas@1.2.1` via NODE_PATH. It writes the comparison sheet under ignored `dump/twin-city-art-review/` and checks fresh/reloaded pixels on both selected maps. These samples omit scene overlays and lighting. See the Playwright report attachments for in-engine checks after CI.
@@ -25,7 +29,7 @@ Run `COAST_REPORT=/tmp/coast.jsonl npx vitest run test/salt.test.ts`. Means over
 
 The larger frames extend outer terrain without lengthening core routes. The selected delta has 205 river and 545 sea cells in one connected body. Dwarka has 56 contiguous channel cells, 359 basalt cells and no sea or wetland. One validation pass rejects invalid layouts through existing field-load recovery.
 
-For jambhudweepa-evening the delta retains 1,498 legacy placements down from 4,683, before replacing three markers and adding 144 regional sprites with shadows. The basin retains 345 before seven replacements and 81 regional sprites with shadows. These counts exclude tile and fog sprites. Raw texture sizes exclude GPU copies, canvas buffers and masks. One offline CPU sample measured 1,055 ms for the delta and 863 ms for the basin. The canvas harness checks texture disposal and reuse, one upload per bake, idempotent planting and identical pixels after reload. Mobile frame rates, GPU memory and sustained device performance remain unverified.
+For jambhudweepa-evening the delta retains 1,473 legacy placements down from 4,683, before replacing three markers and adding 184 regional sprites with shadows. The basin retains 345 before seven replacements and 84 regional sprites with shadows. Counts exclude tile and fog sprites. One mask replaces 3,072 and 2,304 fog images respectively. Raw texture sizes exclude GPU copies, canvas buffers and masks. The canvas harness checks texture disposal and reuse, one upload per bake, idempotent planting and identical pixels after reload. Mobile frame rates, GPU memory and sustained device performance remain unverified.
 
 ## Expedition pacing
 

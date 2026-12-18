@@ -85,3 +85,30 @@ it('keeps bridge decks and fords distinct from the material of a dry route', () 
   expect(surface({ ...t, biome: 'coast' }, false)).toBe('salt');
   expect(surface({ ...t, biome: 'lava_field' }, false)).toBe('paving');
 });
+
+it('connects firing yards, residential courts and sunken galleries without building over the delta roads', () => {
+  const plan = coastPlan(buildFieldMap(fieldMap(DELTA)!, { seed: 'jambhudweepa-evening', coast: 'expanded' }));
+  const cells = plan.flat();
+  for (const [y, row] of plan.entries()) for (const [x, cell] of row.entries()) {
+    if (cell.district === 'kiln') expect(plan[y - 1]![x]!.district).toBe('yard');
+    if (cell.site || cell.road) expect([null, 'saline']).toContain(cell.district);
+  }
+  for (const kind of ['kiln', 'workshop', 'house', 'court', 'gallery', 'ghost', 'quay', 'basin']) {
+    expect(cells.some(c => c.district === kind), kind).toBe(true);
+  }
+  expect(plan[21]!.slice(36, 39).every(c => c.road === 'deck')).toBe(true);
+});
+
+it('keeps the three seawall lines clear of crossings and gives each gate a different precinct', () => {
+  const plan = coastPlan(buildFieldMap(fieldMap(BASIN)!, { seed: 'jambhudweepa-evening', coast: 'compact' }));
+  for (const y of [29, 31, 33]) {
+    const wall = plan[y]!.slice(28, 37);
+    expect(wall.some(c => c.district === 'buttress')).toBe(true);
+    expect(wall.some(c => c.district === 'wall')).toBe(true);
+    expect(wall.every(c => !c.road || !c.district)).toBe(true);
+  }
+  expect(plan[15]!.some(c => c.district === 'gate')).toBe(true);
+  expect(plan[36]!.some(c => c.district === 'brokenGate')).toBe(true);
+  expect(plan[21]!.slice(20, 24).every(c => c.district === 'arcade')).toBe(true);
+  expect(plan[31]!.slice(37, 39).every(c => c.road === 'deck')).toBe(true);
+});

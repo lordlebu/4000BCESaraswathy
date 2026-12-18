@@ -18,6 +18,48 @@ export function surface(t: Tile, wet: boolean): "deck" | "ford" | "pebbles" | "b
   return wet ? 'earth' : 'gravel';
 }
 
+// Local precincts in the 48-cell survey frame. Spaces leave the natural ground
+// untouched. Paths and places take priority over every building footprint.
+const pieces = {
+  H: 'house', K: 'kiln', W: 'workshop', S: 'shelter', P: 'platform', c: 'court', y: 'yard',
+  G: 'gallery', T: 'ghost', r: 'causeway', Q: 'quay', D: 'dock', b: 'basin',
+  M: 'masonry', A: 'arcade', L: 'steps', g: 'gate', t: 'terrace', R: 'ruin', B: 'brokenGate'
+} as const;
+
+function precincts(wet: boolean) {
+  const grid = new Map<string, typeof pieces[keyof typeof pieces]>();
+  function place(left: number, top: number, ...rows: string[]) {
+    rows.forEach((row, j) => [...row].forEach((letter, i) => {
+      if (letter !== ' ') grid.set((left + i) + ',' + (top + j), pieces[letter as keyof typeof pieces]);
+    }));
+  }
+  if (wet) {
+    // Granary ranges, raised northern court and paired residential yards.
+    place(10, 13, 'WH HW', 'cc cc', 'HcccS', ' ccc ');
+    place(23, 13, '  HH', '  cc', 'HccW', 'ccc ');
+    place(15, 17, ' HWH', 'Hccc', 'HccS', 'ccc ');
+    place(20, 18, 'HWH ', 'cccH', 'SccH');
+    // A through lane divides the two firing yards. Keep the camp approach clear.
+    place(15, 22, 'WHS   HWW', 'yyc   cyS', 'KKcS  cKc', ' cc   Sy ');
+    // Sunken galleries follow an embankment into a mangrove sanctuary.
+    place(9, 17, 'GGrGGT');
+    place(10, 18, 'G', 'r', 'T', 'G', 'r', 'G', 'G', 'r');
+    place(9, 26, 'TGrGGrT  TGrGGPGrG');
+    place(6, 27, 'TG GrT', 'Gr  G', 'r   r', 'GG GG', ' T T');
+    place(24, 27, 'G', 'r', 'T', 'G', 'G', 'r');
+    place(24, 34, ' W S', 'DQ QD', 'DbbbD', 'QbbbQ');
+  } else {
+    // Gate Court terraces face the paved approach. The market wraps two open squares.
+    place(15, 15, 'Mg gM', 'tL Lt', '   tM', '  ttt', ' MLLM');
+    place(19, 20, ' MLLM ', 'MAAAAM', 'AttttA', '      ', 'At ttA', 'MA tAM', ' t Ltt');
+    place(41, 36, 'RB BR', ' t  B', ' B R ');
+  }
+  return grid;
+}
+
+const deltaPrecincts = precincts(true);
+const basinPrecincts = precincts(false);
+
 // Everything below is a surface treatment. No new collision, resources or save fields.
 export function coastPlan({ fieldMap, world, placed }: FieldMapWorld) {
   const wet = fieldMap.id === DELTA;
@@ -32,31 +74,26 @@ export function coastPlan({ fieldMap, world, placed }: FieldMapWorld) {
     function district() {
       if (field && Math.abs(t.x - field.x) <= 2 && Math.abs(t.y - field.y) <= 1) return 'saline';
       if (site || road || t.biome === 'landmark') return null;
-      if (biome === 'settlement') {
-        if (wet && (y === 18 || y === 24) && x % 3 === 1) return 'kiln';
-        if (wet && y === 18 && x === 18) return 'platform';
-        if (!wet && Math.abs(x - 17) <= 2 && y === 16) return 'gate';
-        if (!wet && y === 21) return 'arcade';
-        if ((x + y) % 2 && variant % 3) return wet ? 'house' : 'masonry';
-        return 'court';
-      }
+      const piece = (wet ? deltaPrecincts : basinPrecincts).get(x + ',' + y);
+      if (piece && biome !== 'sea' && biome !== 'river') return piece;
       if (wet) {
         if (biome === 'wetland') {
           if (x >= 33 && x <= 42 && y >= 12 && y <= 28) {
             if (x === 42 && y % 6 === 0) return 'shelter';
             return 'paddy';
           }
-          if ((x >= 9 && x <= 26 && (y === 17 || y === 26)) ||
-            (x === 10 && y >= 17 && y <= 29) || (y >= 27 && y <= 35 && x === 24)) return 'gallery';
-          if (Math.abs(Math.hypot(x - 8, y - 29) - 2) < .35 || (x < 6 && variant % 7 === 0)) return 'ghost';
+          // Root clusters fringe the canals, never the centre of a paddy.
+          if ((x < 6 || (x >= 23 && x < 30 && y >= 16) || (x === 32 && y > 10)) &&
+            variant % 7 < 2) return 'ghost';
+          if (x >= 6 && x <= 23 && y >= 17 && y < 32 && variant % 17 === 0) return 'ghost';
         }
-        if (biome === 'coast' && Math.abs(x - 26) < 3 && y >= 34 && (x === 24 || x === 28 || y === 35)) return 'quay';
       } else {
-        if (biome === 'desert' && x >= 35 && x <= 41 && y >= 9 && y <= 14 && x % 2) return 'orchard';
+        if (biome === 'desert' && x >= 35 && x <= 41 && y >= 9 && y <= 14 && x % 2 && (y + x) % 3) return 'orchard';
         if (biome === 'desert' && x === y && x >= 25 && x <= 30) return 'glass';
-        if (x >= 28 && x <= 36 && [29, 31, 33].includes(y) && biome !== 'river') return 'wall';
-        if (y === 36 && Math.abs(x - 43) <= 2) return 'brokenGate';
-        if (Math.hypot(x - 43, y - 37) <= 2 && variant % 3 === 0) return 'ruin';
+        if (x >= 28 && x <= 36 && [29, 31, 33].includes(y) && biome !== 'river') {
+          if (x === 28 || x === 36 || (x === 32 && y !== 33)) return 'buttress';
+          return y === 33 && x === 30 ? 'breach' : 'wall';
+        }
         if (y === 13 && Math.abs(x - 12) <= 1) return 'steps';
         if (Math.abs(y - 28) === 2 && Math.abs(x - 10) <= 2 && x % 2 === 0) return 'tent';
         if (biome === 'lava_field') return 'joints';
