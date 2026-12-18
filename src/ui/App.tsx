@@ -1,3 +1,4 @@
+import { coastReview } from '../coastReview';
 import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
@@ -87,6 +88,7 @@ import {
   knowsQuestion,
   knowsRecipe,
   reasonToSpeak,
+  restored,
   rungOf,
   type WorldMoment
 } from '../journey';
@@ -338,6 +340,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const recordsRef = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState(initialJourney.current.progress);
   useEffect(() => {
+    if (import.meta.env.DEV && coastReview && world && restored(progress).includes('poi_eastern_field')) {
+      EventBus.emitEvent('field-sown', undefined);
+    }
     if (world?.twinRegion) EventBus.emitEvent('twin-knowledge', {completed: discoveries.filter(d=>isComplete(progress,d.id)).map(d=>d.id),flags:journeyFlags.current});
   }, [world, progress]);
 

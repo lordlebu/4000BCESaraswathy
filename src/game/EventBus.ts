@@ -292,6 +292,7 @@ export interface UiToGame {
   'archery-expedition-party': ExpeditionParty | undefined;
   'archery-layout': { top: number; bottom: number };
   'archery-pick-point': { enabled: boolean };
+  'field-sown': undefined;
   'twin-knowledge': { completed: string[]; flags?: string[] };
 
   'new-journey': { seed: string };

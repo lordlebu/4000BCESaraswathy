@@ -59,11 +59,11 @@ const KNOWN_GAPS: Record<string, string[]> = {
 };
 
 /** Which materials this map's ground offers on enough seeds to ask a player to find them. */
-function reliableMaterials(mapId: string): Set<string> {
+function reliableMaterials(mapId: string, coast?: 'compact' | 'expanded'): Set<string> {
   const map = fieldMap(mapId)!;
   const seedsWith = new Map<string, number>();
   for (const seed of SEEDS) {
-    const { world } = buildFieldMap(map, { seed });
+    const { world } = buildFieldMap(map, { seed, coast });
     const tiles = new Map<string, number>();
     for (let y = 0; y < world.height; y++) {
       for (let x = 0; x < world.width; x++) {
@@ -105,8 +105,8 @@ function closure(mapId: string, raw: Set<string>, known: (id: string) => boolean
 }
 
 /** Each gap as `recipe_x` or `stage:<id>:<need>`, sorted, so a diff reads as a list. */
-function gapsOn(mapId: string): string[] {
-  const raw = reliableMaterials(mapId);
+function gapsOn(mapId: string, coast?: 'compact' | 'expanded'): string[] {
+  const raw = reliableMaterials(mapId, coast);
   const { known, taughtHere } = knownOn(mapId);
   const made = closure(mapId, raw, known);
   const gaps: string[] = [];
@@ -131,3 +131,11 @@ describe('every map can be finished from its own ground', () => {
     });
   }
 });
+
+for (const map of ['field_map_lothal', 'field_map_dwarka']) {
+  for (const size of ['compact', 'expanded'] as const) {
+    it(`${map} ${size} keeps local teaching and homestead materials reachable`, { timeout: 120_000 }, () => {
+      expect(gapsOn(map, size)).toEqual(KNOWN_GAPS[map] ?? []);
+    });
+  }
+}

@@ -4,6 +4,7 @@
 govern this register. Resolved entries retain their original severity.
 
 | Component and trigger | Intended and observed behaviour, impact | Class, intent and disposition | Verification |
+| Salt & Silt development review | An invalid layout or unavailable texture enters field-load recovery. Ordinary builds keep their existing regions until release. | F0 intentional separation. F1 temporary code-drawn district studies and existing POI sprites pending owner art selection. | `salt.test.ts`, `coast-review.spec.ts` and the [ledger](salt-and-silt.md). |
 | --- | --- | --- | --- |
 | `game/scenes/WorldScene.ts` · focus returns before Phaser clears its keyboard queue | Checking only current focus let a conversation key replay as a zoom or movement command. Resetting held keys alone left the queue intact. | F3 unintended movement risk, corrected. Require field ownership at capture and consumption, consume taps once and check held keys against the original press. | `fieldKeyboard.test.ts` exercises Phaser queue replay and held directions. `talking.spec.ts` checks actual portrait framing before and after Escape. |
 | `content/presence.ts` · `whoIsHere` and `content/happenings.ts` · `surroundingsAt` receive a foreign POI | A stale Harappa court could supply its residents or place prose on another map. Reject a foreign place before composing a scene. | F2 invalid context, unintended. Corrected at lookup and notification boundaries. | `regionalIntegrity.test.ts` reproduces both lookups and checks regional art bindings. |

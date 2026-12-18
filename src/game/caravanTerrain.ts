@@ -76,12 +76,7 @@ export function caravanGround(ctx: CanvasRenderingContext2D, layout: ExpeditionL
     const v = bound(y + 4*Math.sin(x/41+phase) + ripple + grain*.19,h);
     const sx = Math.max(0,Math.min(terrain.width-1, u/32-.5 + .38*bank + .06*ripple));
     const sy = Math.max(0,Math.min(terrain.height-1, v/32-.5 + .29*Math.cos(x/17+y/23) + .07*ripple));
-    const left = Math.floor(sx), right = Math.ceil(sx), top = Math.floor(sy), bottom = Math.ceil(sy);
-    const a = soil[top]![left]!, b = soil[top]![right]!, c = soil[bottom]![left]!, d = soil[bottom]![right]!;
-    const fx = sx-left, fy = sy-top;
-    for (let j=0; j<blend.length; j++) {
-      blend[j] = (a[j]!*(1-fx)+b[j]!*fx)*(1-fy)+(c[j]!*(1-fx)+d[j]!*fx)*fy;
-    }
+    sampleSoil(soil, sx, sy, blend);
     const dry = blend[0]!, water = blend[1]!;
     if (water >= 1) continue;
     const k = (v*w+u)*4+3;
@@ -109,4 +104,13 @@ export function caravanGround(ctx: CanvasRenderingContext2D, layout: ExpeditionL
     ink.data[i+3] = Math.max((cover+strength*80)*(1-water), 226*wear);
   }
   ctx.putImageData(ink,0,0);
+}
+
+export function sampleSoil(soil: number[][][], sx: number, sy: number, blend: Float32Array) {
+  const left = Math.floor(sx), right = Math.ceil(sx), top = Math.floor(sy), bottom = Math.ceil(sy);
+  const a = soil[top]![left]!, b = soil[top]![right]!, c = soil[bottom]![left]!, d = soil[bottom]![right]!;
+  const fx = sx-left, fy = sy-top;
+  for (let j=0; j<blend.length; j++) {
+    blend[j] = (a[j]!*(1-fx)+b[j]!*fx)*(1-fy)+(c[j]!*(1-fx)+d[j]!*fx)*fy;
+  }
 }

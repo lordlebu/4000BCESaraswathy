@@ -177,6 +177,19 @@ describe('current journeys', () => {
     for (const key of retired) expect(localStorage.getItem(key)).toBeNull();
   });
 
+  it('retires the v20 journey once when both maps ship, preserving display and later storage', () => {
+    const old = ['world:old:field_map_lothal', 'last-seed', 'journey:old', 'rail-review:journey:old']
+      .map(k => 'south-of-tethys-v20:' + k);
+    const kept = ['south-of-tethys-v21:journey:new', 'south-of-tethys-v22:last-seed',
+      'south-of-tethys-v20:display', 'varuna:showing', 'unrelated:world'];
+    for (const k of [...old, ...kept]) localStorage.setItem(k, 'x');
+    expect(eraseRetiredStorage(localStorage, 20)).toBe(false);
+    expect(eraseRetiredStorage(localStorage, 21)).toBe(true);
+    expect(eraseRetiredStorage(localStorage, 21)).toBe(false);
+    for (const k of old) expect(localStorage.getItem(k)).toBeNull();
+    for (const k of kept) expect(localStorage.getItem(k)).toBe('x');
+  });
+
   it('unlocks sightings three tiles from arrival, including diagonals', () => {
     const arrival = { x: 6, y: 8 };
     expect(hasLeftArrival(arrival, arrival)).toBe(false);

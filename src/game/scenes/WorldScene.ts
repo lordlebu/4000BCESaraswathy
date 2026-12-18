@@ -1,3 +1,7 @@
+import { coastReview } from '../../coastReview';
+import { DELTA, BASIN } from '../../world/saltAndSilt';
+import { bakeCoast } from '../coastTerrain';
+import { replacedLayer } from '../coastPlan';
 import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
@@ -5,7 +9,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -423,6 +427,7 @@ export interface WorldSceneData {
 export class WorldScene extends Phaser.Scene {
   private world!: World;
   /** The field map and its placed points of interest. `world` is this one's ground. */
+  private coast: ReturnType<typeof bakeCoast> | null = null;
   private built!: FieldMapWorld;
   /** Which map this scene was started for. Known from `init`, before `built` exists. */
   private fieldMapId = DEFAULT_FIELD_MAP;
@@ -839,6 +844,7 @@ export class WorldScene extends Phaser.Scene {
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
+    if (import.meta.env.DEV && coastReview && [DELTA, BASIN].includes(this.fieldMapId)) loadFoothillAtlas(this);
     // Every sheet, not just the one being walked. They are 9-12 KB each and 55 KB for the set, so
     // loading them all costs less than the machinery to load one lazily and swap textures later --
     // and it means a character can be changed without a scene restart.
@@ -1031,7 +1037,16 @@ export class WorldScene extends Phaser.Scene {
     const turf:TwinTurf=requestedTurf&&Object.hasOwn(TWIN_TURF,requestedTurf)?requestedTurf as TwinTurf:'sage';
     const twinTerrain=this.world.twinRegion?bakeTwinTerrain(this,this.world,turf,this.twinScenery.relief):null;
     const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) : null;
-    const terrain = twinTerrain ?? meruTerrain;
+    if (import.meta.env.DEV && coastReview && [DELTA, BASIN].includes(this.fieldMapId)) {
+      const coast = this.coast = bakeCoast(this, this.built);
+      if (this.fieldMapId === DELTA) EventBus.onEvent('field-sown', coast.restore);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        EventBus.offEvent('field-sown', coast.restore);
+        this.textures.remove(coast.key);
+        this.coast = null;
+      });
+    }
+    const terrain = twinTerrain ?? meruTerrain ?? this.coast;
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
@@ -1144,6 +1159,8 @@ export class WorldScene extends Phaser.Scene {
     const scenery = planScene(this.built, this.twinScenery);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     for (const item of scenery) {
+      if (import.meta.env.DEV && this.coast && replacedLayer(this.coast.plan[item.y]![item.x]!, item.sheet,
+        this.fieldMapId === DELTA)) continue;
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
       // says "four tenths of a tile to the left", the scene knows what a tile is in pixels.
@@ -2731,6 +2748,8 @@ export class WorldScene extends Phaser.Scene {
       carriageTexture: this.carriage.texture.key,
       carriageFrame: this.carriage.frame.name,
       twinAmbience: this.twinAmbience?.report()??null,
+      coast: import.meta.env.DEV && this.coast ? { key: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
+        settled: !this.cameras.main.fadeEffect.isRunning, width: this.world.width, height: this.world.height } : null,
       twinGeneration: this.world.twinRegion?.generation ?? null,
       twinRailDetails: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === TWIN_RAIL_DETAILS).length,
       twinScenery: this.world.twinRegion ? {

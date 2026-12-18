@@ -1,0 +1,30 @@
+# Salt & Silt implementation ledger
+
+Owner approved the numbered anchors in the review sheet and **64×48 Lothal, 48×48 North Dwarka**. The other sizes remain survey fixtures. Art and device performance remain open. Keep journey v20 and bake v4 until the coordinated release. The next journey bump retires the old journeys, world caches and last seed together.
+
+## Review
+
+Use the development server with `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. Review journeys use a separate namespace. No production switch or new production art is enabled.
+
+- The shared field builder, scene, bridge logic, tile ownership, Meru patches, caravan interpolation and path mask drive the preview. District marks are code-drawn ground studies with no collision or extra yields. Existing POI sprites remain. Review the foreground in Phaser before accepting architecture, including the basalt, fitted stone and kiln variants.
+- `tools/coast-review.mjs` uses an optional external installation of `@napi-rs/canvas@1.2.1` via NODE_PATH. It writes the comparison sheet under ignored `dump/twin-city-art-review/` and checks fresh/reloaded pixels on both selected maps. These samples omit scene overlays and lighting. See the Playwright report attachments for in-engine checks after CI.
+- SouthOfTethys [#207](https://github.com/lordlebu/SouthOfTethys/pull/207), head `93835441c0e1fe57527465d48867e476ee6a0d19`, proposes dry-harbour text at three sites. Official re-export matched the sibling lock. Review the shared warm, glowing lava journal description separately. The cold basalt drawing does not change that global text.
+
+## Survey
+
+Run `COAST_REPORT=/tmp/coast.jsonl npx vitest run test/salt.test.ts`. Means over 20 seeds, measured to all other POIs from camp or market with the route solver and crossing costs. All five and eleven destinations reachable respectively. Cost is routing weight, not elapsed time.
+
+| Profile | Steps | Cost | Wetland or desert tiles | RGBA MiB |
+|---|---:|---:|---:|---:|
+| Lothal existing | 30.0 | 38.2 | 618 | 9 |
+| Lothal compact | 18.0 | 24.4 | 814 | 9 |
+| Lothal expanded | 18.0 | 24.4 | 1206 | 12 |
+| Dwarka existing | 24.9 | 26.0 | 281 | 9 |
+| Dwarka compact | 17.8 | 18.6 | 974 | 9 |
+| Dwarka expanded | 17.8 | 18.6 | 1603 | 16 |
+
+The larger frames extend outer terrain without lengthening core routes. The selected delta has 205 river and 545 sea cells in one connected body. Dwarka has 56 contiguous channel cells, 359 basalt cells and no sea or wetland. One validation pass rejects invalid layouts through existing field-load recovery.
+
+The selected seed planned 4,683 and 261 retained scenery placements respectively, excluding tile and fog sprites. Raw texture sizes exclude GPU copies, canvas buffers and masks. Offline CPU bake timings vary with host load. GPU allocation, scene re-entry, mobile frame rates and approval of in-game views remain unverified. Startup 196.26 KiB gzip exceeds the 180 target but stays below the 200 warning and 220 ceiling. Canon 138.1 KiB gzip. The preview reuses existing atlas files and adds no release asset transfer.
+
+**Not ready to merge.** Confirm representative art, finish any selected replacements, check performance and exact-head CI, enable both maps together and bump the journey version once. Verify the final canon export after owner merge.
