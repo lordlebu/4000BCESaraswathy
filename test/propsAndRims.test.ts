@@ -92,7 +92,13 @@ describe('a rock face knows where it stops', () => {
     for (const { id, built } of worlds) {
       const joints = planCliffJoints(built.world);
       const cliffs = planCliffs(built.world);
-      expect(joints.length, `${id}: should find some joints`).toBeGreaterThan(0);
+      if (id === 'field_map_lothal') {
+        // Every turn on this seed already has a painted end. Extra joint
+        // stones would double up the rubble on the northern scarp.
+        expect(cliffs).toHaveLength(59);
+        expect(cliffs.some(face => face.frame >= CORNER_BASE)).toBe(true);
+        expect(joints).toHaveLength(0);
+      } else expect(joints.length, `${id}: should find some joints`).toBeGreaterThan(0);
 
       // Every joint sits on a tile that actually has a face. Rubble in open ground is scenery,
       // not a joint, and would mean the predicate had drifted off the cliff layer.
