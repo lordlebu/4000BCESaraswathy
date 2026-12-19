@@ -1,10 +1,10 @@
 # Salt & Silt implementation ledger
 
-Owner approved the numbered anchors in the review sheet and **64×48 Lothal, 48×48 North Dwarka**. The other sizes remain survey fixtures. The owner accepted the original composition and soft fog. The additional site and house artwork awaits review. Device performance remains open. Keep journey v20 and bake v4 until the coordinated release. The next journey bump retires the old journeys, world caches and last seed together.
+Owner approved **64×48 Lothal and 48×48 North Dwarka**, all 18 anchors and artwork, compounds, soft fog, living scenery and the single coordinated reset. Both profiles and the 48-frame atlas are production defaults in journey v21. Alternative sizes remain survey fixtures. Starting on the settlement road keeps free walking clear of automatic conversations. Named arrivals still use the approved anchors.
 
 ## Review
 
-Run `npm run build:coast` then `npm run preview:coast` to review the production bundle on port 4174. Vite writes it under ignored `dump/coast-review/`. The separate mode disables service worker registration. Both this build and the dev server accept `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. The opt-in uses a separate salt-review-v20 save namespace. An ordinary production build ignores the review parameter. Public maps and journey v20 remain unchanged.
+Run `npm run build:coast` then `npm run preview:coast` to review the production bundle on port 4174. Vite writes it under ignored `dump/coast-review/`. The separate mode disables service worker registration. Both this build and the dev server accept `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. The opt-in uses a separate salt-review-v21 save namespace. An ordinary production build ignores the review parameter.
 
 - Meru's mask receives the existing discovery and road states. Only changed cells and the neighbourhood of a move are repainted on arrival. The mask is released on scene shutdown.
 - The survey frame carries the footprints of the firing yards, galleries, docks, raised dwellings, gate terraces and market ranges. Contiguous foundations share edges. POIs and crossings take precedence. Tall foreground sprites fade where they cover the player.
@@ -20,10 +20,10 @@ Run `COAST_REPORT=/tmp/coast.jsonl npx vitest run test/salt.test.ts`. Means over
 
 | Profile | Steps | Cost | Wetland or desert tiles | RGBA MiB |
 |---|---:|---:|---:|---:|
-| Lothal existing | 30.0 | 38.2 | 618 | 9 |
+| Lothal pre-v21 | 30.0 | 38.2 | 618 | 9 |
 | Lothal compact | 18.0 | 24.4 | 814 | 9 |
 | Lothal expanded | 18.0 | 24.4 | 1206 | 12 |
-| Dwarka existing | 24.9 | 26.0 | 281 | 9 |
+| Dwarka pre-v21 | 24.9 | 26.0 | 281 | 9 |
 | Dwarka compact | 17.8 | 18.6 | 974 | 9 |
 | Dwarka expanded | 17.8 | 18.6 | 1603 | 16 |
 
@@ -50,6 +50,8 @@ Before the atlas expansion, one software Chromium session with the isolated prod
 
 Each entry reported one fog mask and stable texture dimensions. Sizes use RGBA source pixels. This small sample excludes browser startup, final paint, GPU residency and sustained device performance.
 
-In a disposable in-memory rehearsal with both switches projected forward, the first startup removed the old journeys, caches and last seed. Reading preferences survived, both maps loaded with all 18 sites, and a second startup preserved new progress. The worker template test covers activation, cache isolation, a network-first shell refresh and offline reuse. It runs in a simulated worker environment. No release switch changed in the candidate.
+With the approved 48-frame atlas in the ordinary production build, one software Chromium run at 1160×760 measured initial entry and reload at 2788 and 1821 ms for live-lothal, 2549 and 1511 ms for live-dwarka. Both retained one mask and stable texture sizes. The worker controlled both reloads. These timings cover Phaser setup only.
 
-**Not ready to merge.** Obtain approval for the new art and verify the official export after owner merge, real-device performance and exact-head CI. Only after final release approval, enable `coastalMaps` and advance `JOURNEY_VERSION` from 20 to 21 together. Keep `coastReview` isolated.
+In production, startup retires previous journeys, cached worlds and the last seed. The v21 persistence check retains reading preferences, newly saved travel and both regenerated maps on a second startup. The worker template test covers replacement, cache isolation, network-first shell refresh and offline reuse in a simulated worker. Lothal’s existing neem, tamarind and dhatura sources supply the ingredients needed to keep the six-seed crafting checks intact. Dwarka now supplies shilajit tonic ingredients.
+
+Remaining gates include exact-head CI and verification of the official export after the owner merges canon #207. Real-device qualification is outstanding.

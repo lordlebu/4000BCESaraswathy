@@ -12,7 +12,7 @@ import { step } from './walk';
 
 type Pip = { poiId: string; count: number; visible: boolean };
 
-const AT_NIGHT = '/?seed=dock-8&hour=0&at=9,40';
+const AT_NIGHT = '/?seed=dock-8&hour=0&at=34,34';
 
 const pips = (page: Page) =>
   page.evaluate(() => (window as unknown as { __pips?: () => Pip[] }).__pips?.() ?? null) as Promise<

@@ -14,11 +14,11 @@ import { expect, test, type Page } from '@playwright/test';
 const SEED = 'jambhudweepa-evening';
 
 /**
- * The coast tile that gives reed fibre, and the reason this spec can be deterministic.
+ * The wetland tile that gives reed fibre, and the reason this spec can be deterministic.
  *
  * Shared with `gathering.spec.ts`, which records why it is chosen rather than walked to and why
  * `test/e2eFixtures.test.ts` pins it: the spawn sits in barren wetland, and a walk that samples
- * four tiles found nothing. 8,8 gives reed fibre, river fish and river clay.
+ * four tiles found nothing. 11,9 gives reed fibre.
  *
  * `recipe_ret_reed_fibre` is then the thing to make: one reed fibre, no tool, no settlement. It is
  * the only recipe this tile can complete from a single gather, which the browser had to say out
@@ -26,7 +26,7 @@ const SEED = 'jambhudweepa-evening';
  * only reed fibre, and the panel answered "needs 4 Reed fibre, has 1" and "needs something that
  * can work". Reading the ingredient *list* is not the same as reading the ingredient *counts*.
  */
-const GIVING = { x: 8, y: 8 };
+const GIVING = { x: 11, y: 9 };
 
 async function boot(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });

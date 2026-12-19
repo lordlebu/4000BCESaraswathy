@@ -161,6 +161,9 @@ export function yieldsAt(
 
   return offered.filter((m) => {
     if (certain.has(m)) return true;
+    // The delta's small dry patches have few of these plants. A standing source
+    // always yields its bark, pulp or seeds, subject to the usual depletion rules.
+    if (at.habitat === 'delta' && (m.id === 'material_neem_bark' || m.id === 'material_tamarind_pulp' || m.id === 'material_datura_seed')) return true;
     const roll = tileHash(seed, at.x, at.y, `gather:${m.id}`) / 4294967296;
     return roll < (CHANCE[m.rarity] ?? CHANCE.common);
   });

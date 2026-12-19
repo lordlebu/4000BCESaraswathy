@@ -47,7 +47,7 @@ function grounds(biomeIds: readonly string[]): string {
 export function whereFrom(id: string, map?: string | null): string | null {
   const m = material(id);
   const habitat = map && habitatFor(map);
-  if (m && habitat && map) {
+  if (m && habitat === 'dry-basin' && map) {
     // Local guidance must not send a player to look for a living mangrove
     // on dry salt. Keep the general bestiary and other regions unchanged.
     if (id === 'material_mangrove_pole') return 'from salt-preserved timber on the exposed seabed';

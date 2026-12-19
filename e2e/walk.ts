@@ -113,7 +113,7 @@ export async function requireRoadRoute(
     biomes: string[];
     flags: string[];
     placed: [string, number, number][];
-  } | null, `south-of-tethys-v20:world:${seed}:${map}`);
+  } | null, `south-of-tethys-v21:world:${seed}:${map}`);
   if (!baked) throw new Error(`${map}/${seed}: no stored world to verify the road fixture`);
   let { x, y } = start;
   for (const key of [undefined, ...keys]) {
@@ -161,7 +161,7 @@ export async function approachPlace(
         biomes: string[];
         placed: [string, number, number][];
       } | null,
-    `south-of-tethys-v20:world:${seed}:${map}`
+    `south-of-tethys-v21:world:${seed}:${map}`
   );
   if (!baked) throw new Error(`${map}/${seed}: no stored world to read the places from`);
   const found = baked.placed.find(([id]) => id === poiId);
@@ -220,7 +220,7 @@ export async function openGround(
         biomes: string[];
         placed: [string, number, number][];
       } | null,
-    `south-of-tethys-v20:world:${seed}:${map}`
+    `south-of-tethys-v21:world:${seed}:${map}`
   );
   if (!baked) throw new Error(`${map}/${seed}: no stored world to read the ground from`);
   const places = new Set(baked.placed.map(([, x, y]) => `${x},${y}`));

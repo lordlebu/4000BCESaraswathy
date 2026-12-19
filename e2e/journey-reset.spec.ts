@@ -6,6 +6,8 @@ test('the front door clears retired journeys, bakes and last seed while keeping 
   const current = journeyStorageKey('current-seed');
   const retired = [
     'south-of-tethys:last-seed',
+    'south-of-tethys-v20:last-seed', 'south-of-tethys-v20:journey:old-seed',
+    'south-of-tethys-v20:world:old-seed:field_map_lothal', 'south-of-tethys-v20:rail-review:journey:old-seed',
     'south-of-tethys:old-seed',
     'south-of-tethys:world:old-seed:field_map_dwarka'
   ];
@@ -21,7 +23,7 @@ test('the front door clears retired journeys, bakes and last seed while keeping 
   await page.goto('?seed=old-seed&door=shut&title=skip');
   await expect(page.getByRole('status')).toContainText('Previous journeys were cleared.');
   await expect(page.getByRole('button', { name: /go on walking/i })).toHaveCount(0);
-  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), retired)).toEqual([null, null, null]);
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), retired)).toEqual(retired.map(() => null));
   expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)),
     [current, 'other-app:seed'])).toEqual([JSON.stringify(journeyFixture({ discovered: ['2,3'] })), 'kept']);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('varuna:showing') ?? '{}'))).toMatchObject({ readingSize: 'large' });

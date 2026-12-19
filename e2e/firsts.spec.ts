@@ -10,11 +10,11 @@ import { readFileSync } from 'node:fs';
 import { journeyStorageKey } from '../src/storageKeys';
 import { step } from './walk';
 
-// Thrali stands at the drowned dockyard, two steps south of `at=9,40` on this seed -- the walk
+// Thrali stands at the drowned dockyard, two steps south of `at=34,34` on this seed -- the walk
 // `talking.spec.ts` makes, and at night, when Thrali is there.
 const SEED = 'dock-8';
 // Enable the first-loan card while keeping ambient road encounters out of the approach.
-const AT_THE_DOCK = `/?seed=${SEED}&hour=0&at=9,40&firsts=on&events=off`;
+const AT_THE_DOCK = `/?seed=${SEED}&hour=0&at=34,34&firsts=on&events=off`;
 const DAY_MS = Number(/export const DAY_MS = ([\d *]+);/.exec(readFileSync('src/game/dayNight.ts', 'utf8'))![1]!.split('*').reduce((a, n) => a * Number(n), 1));
 const SAVE = journeyStorageKey(SEED);
 
@@ -68,7 +68,7 @@ test('from the third day, Thrali lends the dugout with a card, and it stays lent
   // Kept: the save flushes every three seconds, and a fresh page in the same browser has the boat.
   await page.waitForTimeout(3_500);
   const again = await context.newPage();
-  await again.goto(`/?seed=${SEED}&hour=0&at=9,40`);
+  await again.goto(`/?seed=${SEED}&hour=0&at=34,34`);
   await again.waitForFunction(() => Boolean((window as unknown as { __walker?: unknown }).__walker), null, { timeout: 60_000 });
   expect((await walker(again)).boat, 'the loan was forgotten on reload').toBe(true);
 });

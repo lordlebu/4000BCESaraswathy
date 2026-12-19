@@ -197,8 +197,8 @@ describe('current journeys', () => {
       'south-of-tethys-v20:display', 'varuna:showing', 'unrelated:world'];
     for (const k of [...old, ...kept]) localStorage.setItem(k, 'x');
     expect(eraseRetiredStorage(localStorage, 20)).toBe(false);
-    expect(eraseRetiredStorage(localStorage, 21)).toBe(true);
-    expect(eraseRetiredStorage(localStorage, 21)).toBe(false);
+    expect(eraseRetiredStorage(localStorage)).toBe(true);
+    expect(eraseRetiredStorage(localStorage)).toBe(false);
     for (const k of old) expect(localStorage.getItem(k)).toBeNull();
     for (const k of kept) expect(localStorage.getItem(k)).toBe('x');
   });

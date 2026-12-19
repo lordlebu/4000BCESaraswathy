@@ -13,7 +13,7 @@ test('tapping the pinned line opens the workshop with Unpin under your finger', 
   await seedJourney(page, 'pin-1', { pinned: 'recipe_reed_rope' });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/?seed=pin-1&hour=12');
+  await page.goto('/?seed=pin-1&at=10,8&hour=12');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
 
   const line = page.getByRole('button', { name: /Working towards/ });

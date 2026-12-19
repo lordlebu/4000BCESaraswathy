@@ -15,7 +15,7 @@ import { crossingCost } from '../src/world/routes';
 for (const id of [DELTA, BASIN]) describe(id, () => {
   const map = fieldMap(id)!;
   const seeds = [id, 'jambhudweepa-evening', 'return-by-the-bank', ...Array.from({ length: 17 }, (_, i) => 'survey-' + i)];
-  for (const size of [undefined, 'compact', 'expanded'] as const) it('survey ' + (size ?? 'existing'), () => {
+  for (const size of [undefined, 'compact', 'expanded'] as const) it('survey ' + (size ?? 'production'), () => {
     const totals: Record<string, number> = {};
     const add = (key: string, value: number) => { totals[key] = (totals[key] ?? 0) + value; };
     for (const seed of seeds) {
@@ -37,7 +37,12 @@ for (const id of [DELTA, BASIN]) describe(id, () => {
       const connected = water.length ? routeDistances(tiles, width, height, water[0]!,
         t => t.biome === 'river' || t.biome === 'sea').size : 0;
       add('connectedWater', connected);
-      if (!size) continue;
+      if (!size) {
+        expect([width, height]).toEqual([id === DELTA ? 64 : 48, 48]);
+        expect(placed.some(p => pointKey(p.at) === pointKey(world.start))).toBe(false);
+        expect(tiles[world.start.y]![world.start.x]!.biome).toBe('settlement');
+        continue;
+      }
       const profile = saltProfile(id, size);
       expect(placed.length).toBe(poisOn(id).length);
       for (const p of placed) expect(p.at).toEqual(profile.anchors[p.poi.id]);
@@ -75,7 +80,7 @@ for (const id of [DELTA, BASIN]) describe(id, () => {
     }
     const means = Object.fromEntries(Object.entries(totals).map(([k, n]) => [k, +(n / seeds.length).toFixed(1)]));
     if (process.env.COAST_REPORT) appendFileSync(process.env.COAST_REPORT,
-      JSON.stringify({ id, size: size ?? 'legacy', means }) + '\n');
+      JSON.stringify({ id, size: size ?? 'production', means }) + '\n');
   });
 });
 

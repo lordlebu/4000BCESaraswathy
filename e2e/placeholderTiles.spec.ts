@@ -12,10 +12,10 @@
 import { expect, test } from '@playwright/test';
 
 const SEED = 'placeholder-e2e';
-const KEY = `south-of-tethys-v20:world:${SEED}:field_map_lothal`;
+const KEY = `south-of-tethys-v21:world:${SEED}:field_map_narmada`;
 
 test('a biome with no sheet art still draws, and says what it is', async ({ page }) => {
-  await page.goto(`/?seed=${SEED}&hour=12`);
+  await page.goto(`/?seed=${SEED}&map=field_map_narmada&at=2,0&hour=12`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1000);
 

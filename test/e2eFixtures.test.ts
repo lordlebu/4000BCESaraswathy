@@ -36,7 +36,7 @@ const FIXTURES = [
     why: 'boots here because the ground gives; the whole spec is about taking something',
     seed: DEFAULT_SEED,
     map: 'field_map_lothal',
-    at: { x: 8, y: 8 },
+    at: { x: 11, y: 9 },
     gives: true
   }
 ] as const;
@@ -62,7 +62,7 @@ const WALKS = [
     why: 'both boot two tiles north of the dockyard and press ArrowDown twice to reach Thrali',
     seed: 'dock-8',
     map: 'field_map_lothal',
-    from: { x: 9, y: 40 },
+    from: { x: 34, y: 34 },
     steps: { dx: 0, dy: 2 },
     arrivesAt: 'poi_drowned_dockyard'
   }

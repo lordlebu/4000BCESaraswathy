@@ -185,7 +185,7 @@ describe('the shore keeps its line and gains a thickness', () => {
     }
   });
 
-  it('grows no beach on a coast or a marsh, which is 280 of Lothal\'s edges', () => {
+  it('grows no beach on a coast or a marsh', () => {
     // Both are null in the table for reasons that are not the same. `coast` is already the beach,
     // so a lip of coast inside it would draw nothing; `wetland` runs to the water as marsh and
     // gets reeds instead. Counted on Lothal because it is the only map that has both.
@@ -196,7 +196,9 @@ describe('the shore keeps its line and gains a thickness', () => {
       return here === 'coast' || here === 'wetland';
     });
     expect(wrong.map(key), 'a beach on sand, or on a marsh').toEqual([]);
-    expect(banks.length, 'Lothal should still bank its plains and its forest').toBeGreaterThan(200);
+    const eligible = shoreEdges(world, (here, there) => bankSource(here, there) !== null);
+    expect(eligible).toBeGreaterThan(0);
+    expect(banks).toHaveLength(eligible);
   });
 
   it('keeps every shore placement in the flat ground band', () => {

@@ -1,5 +1,4 @@
 import { applyHabitat } from './habitat';
-import { coastalMaps } from '../coastReview';
 import { BASIN, DELTA, approvedSizes, buildSaltMap, type ReviewSize } from './saltAndSilt';
 import { MERU_RAIL_SERVICE } from '../content/railJourneyState';
 import { railServiceRecord } from '../content/places';
@@ -677,9 +676,8 @@ export function placePlatform(built: FieldMapWorld, platform: PointOfInterest) {
 }
 
 function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: PointOfInterest[]): FieldMapWorld {
-  if ((import.meta.env?.DEV || coastalMaps) && (fieldMap.id === DELTA || fieldMap.id === BASIN)) {
-    const size = options.coast ?? (coastalMaps ? approvedSizes[fieldMap.id] : undefined);
-    if (size) return buildSaltMap(fieldMap, options.seed ?? fieldMap.id, regionalPlaces, size, connectPlaces);
+  if (fieldMap.id === DELTA || fieldMap.id === BASIN) {
+    return buildSaltMap(fieldMap, options.seed ?? fieldMap.id, regionalPlaces, options.coast ?? approvedSizes[fieldMap.id], connectPlaces);
   }
   if (fieldMap.id === TWIN_MAP) {
     const places = regionalPlaces;

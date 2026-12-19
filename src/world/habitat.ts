@@ -4,7 +4,7 @@ import type { Tile, World } from './types';
 // the dry basin. Reapply on restore rather than introducing a saved tile flag.
 export const BASIN = 'field_map_dwarka';
 export function habitatFor(map: string): Tile['habitat'] {
-  return map === BASIN ? 'dry-basin' : undefined;
+  return map === BASIN ? 'dry-basin' : map === 'field_map_lothal' ? 'delta' : undefined;
 }
 
 export function applyHabitat(world: World, map: string) {

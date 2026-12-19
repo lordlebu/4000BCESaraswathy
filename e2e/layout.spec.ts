@@ -16,7 +16,7 @@ const VIEWPORTS = [
 
 async function open(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  await page.goto(`?seed=${SEED}&hour=12`);
+  await page.goto(`?seed=${SEED}&at=10,8&hour=12`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1200);

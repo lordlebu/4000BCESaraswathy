@@ -2,7 +2,9 @@ import { expectCoastLife } from './coast-life';
 import { expect, test } from '@playwright/test';
 import { examineFirst } from './context-event';
 import { journeyFixture } from './journey-fixture';
-import { JOURNEY_VERSION } from '../src/storageKeys';
+import { JOURNEY_VERSION, journeyStorageKey } from '../src/storageKeys';
+
+const isolated = process.env.PLAYWRIGHT_COAST === '1';
 
 for (const [map, at, width, height] of [
   ['field_map_lothal', 'poi_lothal_camp', 64, 48],
@@ -45,14 +47,14 @@ for (const [map, at, width, height] of [
 
 test('completing red rice plants the Eastern Field in play and on re-entry', async ({ page }) => {
   const seed = 'coast-restoration';
-  const key = 'salt-review-v' + JOURNEY_VERSION + ':journey:' + seed;
+  const key = isolated ? 'salt-review-v' + JOURNEY_VERSION + ':journey:' + seed : journeyStorageKey(seed);
   const save = journeyFixture();
   save.progress.rungs = { discovery_dockyard_reef: 3, discovery_poisoned_ground: 4, discovery_red_rice_survival: 5 };
   await page.addInitScript(({ key, save }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
   }, { key, save });
   await page.goto('?door=open&title=skip&firsts=off&chatter=off&hour=12&seed=' + seed +
-    '&coastReview=on&map=field_map_lothal&at=poi_silted_granary', { waitUntil: 'domcontentloaded' });
+    (isolated ? '&coastReview=on' : '') + '&map=field_map_lothal&at=poi_silted_granary', { waitUntil: 'domcontentloaded' });
   const sown = () => page.evaluate(() => {
     const w = (window as unknown as {
       __walker?: () => { coast?: { sown: boolean }; coastMetrics?: { sluice: number } }
@@ -77,7 +79,7 @@ for (const [region, west, y, east] of [['lothal', 35, 21, 39], ['dwarka', 36, 31
     page.on('console', message => {
       if (/has no frame|Texture.*not found/i.test(message.text())) errors.push(message.text());
     });
-    await page.goto('?coastReview=on&seed=jambhudweepa-evening&door=open&title=skip&firsts=off&events=off' +
+    await page.goto((isolated ? '?coastReview=on&' : '?') + 'seed=jambhudweepa-evening&door=open&title=skip&firsts=off&events=off' +
       '&chatter=off&hour=12&map=field_map_' + region + '&at=' + west + ',' + y,
       { waitUntil: 'domcontentloaded' });
     const walker = () => page.evaluate(() =>

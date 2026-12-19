@@ -22,7 +22,7 @@ it('keeps former shoreline, cold rock and river residents distinct on the same s
     if (biome === 'river') expect(pool.some(s => s.id === 'sacred-stepwell-koi')).toBe(true);
   }
   const delta = buildFieldMap(fieldMap('field_map_lothal')!, { seed, coast: 'expanded' });
-  expect(delta.world.tiles.flat().every(t => !t.habitat)).toBe(true);
+  expect(delta.world.tiles.flat().every(t => t.habitat === 'delta')).toBe(true);
   expect([...creaturesIn('coast'), ...floraIn('coast')].map(s => s.name)).toEqual(expect.arrayContaining([
     'Mangrove Crab', 'Mangrove Snapping-Turtle', 'Bonewood Mangrove'
   ]));

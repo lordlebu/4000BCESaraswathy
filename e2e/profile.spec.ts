@@ -12,7 +12,7 @@ import { step } from './walk';
 
 test('a person’s portrait opens at the size it was painted', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/?seed=dock-8&hour=0&at=9,40');
+  await page.goto('/?seed=dock-8&hour=0&at=34,34');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   await step(page, 'ArrowDown');

@@ -47,7 +47,7 @@ export interface Point {
 
 export interface Tile extends Point {
   /** Derived from the field map, independent of the movement biome. */
-  habitat?: 'dry-basin';
+  habitat?: 'dry-basin' | 'delta';
   /** 0–1 after normalisation. Sea level and the highland thresholds are read off this. */
   elevation: number;
   /** 0–1. Drives forest vs. plains vs. wetland. */

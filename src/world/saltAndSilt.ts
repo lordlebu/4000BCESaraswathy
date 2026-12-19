@@ -98,6 +98,11 @@ export function buildSaltMap(map: FieldMap, seed: string, pois: PointOfInterest[
     b => { connect(b); return true; }, valid
   ]);
   if (!built) throw new Error('Invalid coastal layout: ' + map.id + ' ' + seed);
+  // Keep the free-walk opening on the settlement road, clear of the camp or market's
+  // automatic Talk panel. Explicit arrivals still land on the original POI.
+  const { start, settlement } = built.world;
+  start.x += 2;
+  if (settlement) settlement.x = start.x;
   return built;
 }
 

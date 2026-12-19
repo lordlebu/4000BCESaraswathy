@@ -32,7 +32,7 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
     const loaded = new Set<string>();
     page.on('response', r => { if (r.ok()) loaded.add(new URL(r.url()).pathname); });
     await page.goto((coastal ? '?coastReview=on&seed=' : '?seed=')+seed+'&map=field_map_'+from+'&at=poi_'+site+'&hour=6&door=open&title=skip&events=off&firsts=off');
-    if (coastal && from === 'dwarka') await checkRegion(10, 28, 48);
+    if (from === 'dwarka') await checkRegion(10, 28, 48);
     await button('Where to go').click({timeout:25000});
     await expect(route).toBeEnabled({timeout:25000});
     await route.click();
@@ -100,7 +100,7 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
     expect(saved.fieldMapId).toBe('field_map_'+to);
     expect(saved.passage).toBeUndefined();
     expect(saved.diaryEvents.filter((e:{choiceId:string}) => e.choiceId==='arrived')).toHaveLength(1);
-    if (coastal && to === 'lothal') await checkRegion(27, 21, 64);
+    if (to === 'lothal') await checkRegion(27, 21, 64);
     await shot('region');
   });
 });
