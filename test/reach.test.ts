@@ -22,8 +22,8 @@ const REACH = 20;
 const SEEDS = ['jambhudweepa-evening', 'a', 'b', 'c', 'd'];
 
 /** How much of each raw material lies within reach, summed over every tile's stock. */
-function stockNear(mapId: string, seed: string): Map<string, number> {
-  const built = buildFieldMap(fieldMaps.find((m) => m.id === mapId)!, { seed });
+function stockNear(mapId: string, seed: string, coast?: 'compact' | 'expanded'): Map<string, number> {
+  const built = buildFieldMap(fieldMaps.find((m) => m.id === mapId)!, { seed, coast });
   const w = built.world;
   const stock = new Map<string, number>();
   for (const row of w.tiles) {
@@ -102,10 +102,12 @@ class Solver {
 
 describe('a container and a cook fire, near the start of every map', () => {
   for (const map of fieldMaps) {
-    it(`can both be made on ${map.id}, on every seed`, () => {
+    const sizes = map.id === 'field_map_lothal' || map.id === 'field_map_dwarka'
+      ? [undefined, 'compact', 'expanded'] as const : [undefined];
+    for (const coast of sizes) it(`can both be made on ${map.id} ${coast ?? 'default'}, on every seed`, () => {
       const missed: string[] = [];
       for (const seed of SEEDS) {
-        const solver = new Solver(stockNear(map.id, seed));
+        const solver = new Solver(stockNear(map.id, seed, coast));
         const container = items.filter((i) => i.affords.includes('contain' as never)).some((i) => solver.item(i.id));
         // A cook fire is what `FIRE_FOR` says lights one, from the ground near the start.
         const fire =

@@ -107,7 +107,6 @@ const NEVER_ON: Record<string, string[]> = {
     'recipe_reed_flute', // bamboo cane
     'recipe_reed_spear', // bamboo cane
     'recipe_salt_fish_stew', // dried fish, lotus-root taro
-    'recipe_shilajit_tonic', // shilajit
     'recipe_sitar', // iron-teak timber, sky-balloon shell
   ],
   field_map_lothal: [

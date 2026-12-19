@@ -10,6 +10,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SAVE_VERSION, hasBegun, loadJourney, saveJourney } from '../src/save';
+import { readShowing, writeShowing } from '../src/ui/preferences';
 import { emptyProgress } from '../src/journey';
 import { fieldMaps } from '../src/content/places';
 import { bindNpcAppearances, rememberNpcAppearance } from '../src/content/npcAppearance';
@@ -175,6 +176,31 @@ describe('current journeys', () => {
     expect(eraseRetiredStorage(localStorage)).toBe(false);
     for (const key of kept) expect(localStorage.getItem(key)).toBe('present');
     for (const key of retired) expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it('starts with a fresh journey and the same reading preferences after simulated retirement', () => {
+    const prefs = { satchelRibbon: false, readingSize: 'large', hints: false } as const;
+    writeShowing(prefs);
+    const fresh = loadJourney(SEED);
+    saveJourney(SEED, { ...fresh, travelled: 42 });
+    expect(loadJourney(SEED).travelled).toBe(42);
+    expect(eraseRetiredStorage(localStorage, SAVE_VERSION + 1)).toBe(true);
+    expect(loadJourney(SEED)).toEqual(fresh);
+    expect(hasBegun(loadJourney(SEED))).toBe(false);
+    expect(readShowing()).toEqual(prefs);
+  });
+
+  it('retires the v20 journey once when both maps ship, preserving display and later storage', () => {
+    const old = ['world:old:field_map_lothal', 'last-seed', 'journey:old', 'rail-review:journey:old']
+      .map(k => 'south-of-tethys-v20:' + k);
+    const kept = ['south-of-tethys-v21:journey:new', 'south-of-tethys-v22:last-seed',
+      'south-of-tethys-v20:display', 'varuna:showing', 'unrelated:world'];
+    for (const k of [...old, ...kept]) localStorage.setItem(k, 'x');
+    expect(eraseRetiredStorage(localStorage, 20)).toBe(false);
+    expect(eraseRetiredStorage(localStorage)).toBe(true);
+    expect(eraseRetiredStorage(localStorage)).toBe(false);
+    for (const k of old) expect(localStorage.getItem(k)).toBeNull();
+    for (const k of kept) expect(localStorage.getItem(k)).toBe('x');
   });
 
   it('unlocks sightings three tiles from arrival, including diagonals', () => {

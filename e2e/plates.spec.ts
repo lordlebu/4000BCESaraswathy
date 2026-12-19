@@ -46,7 +46,7 @@ const PLATED = 'river-otter';
  */
 async function bootWithCollection(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/?seed=${SEED}&hour=12`);
+  await page.goto(`/?seed=${SEED}&at=10,8&hour=12`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
 
@@ -54,7 +54,7 @@ async function bootWithCollection(page: Page) {
   await step(page, 'ArrowRight');
 
   const saved = await page.evaluate(
-    (seed) => localStorage.getItem(`south-of-tethys-v20:journey:${seed}`),
+    (seed) => localStorage.getItem(`south-of-tethys-v21:journey:${seed}`),
     SEED
   );
   expect(saved, 'the game wrote no save to add a collection to').toBeTruthy();
@@ -67,7 +67,7 @@ async function bootWithCollection(page: Page) {
 
   await page.addInitScript(
     ([seed, payload]) => {
-      localStorage.setItem(`south-of-tethys-v20:journey:${seed}`, payload as string);
+      localStorage.setItem(`south-of-tethys-v21:journey:${seed}`, payload as string);
     },
     [SEED, JSON.stringify(journey)] as const
   );

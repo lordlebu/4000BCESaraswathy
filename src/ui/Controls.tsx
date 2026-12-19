@@ -13,12 +13,14 @@
 
 import { useState, type RefObject } from 'react';
 import { EventBus } from '../game/EventBus';
-import { biomes } from '../content/species';
+import { habitatFor } from '../world/habitat';
+import { biomeFor, biomes } from '../content/species';
 import { SeedBar } from './SeedBar';
 import { TravellerPicker } from './TravellerPicker';
 import { Modal } from './Modal';
 
 export interface ControlsProps {
+  fieldMapId?: string;
   seed: string;
   onGenerate: (seed: string) => void;
   /** Who is walking, and how to change it. Appearance only -- see `TravellerPicker`. */
@@ -59,6 +61,7 @@ export interface ControlsProps {
 }
 
 export function Controls({
+  fieldMapId,
   seed,
   onGenerate,
   characterId,
@@ -318,7 +321,7 @@ export function Controls({
             {biomes.map((biome) => (
               <li key={biome.id}>
                 <i className="swatch" style={{ background: biome.color }} aria-hidden="true" />
-                {biome.name}
+                {biomeFor(biome.id, habitatFor(fieldMapId ?? ''))?.name ?? biome.name}
               </li>
             ))}
           </ul>

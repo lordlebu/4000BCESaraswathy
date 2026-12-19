@@ -23,7 +23,7 @@ const SEED = 'dock-8';
 
 async function boot(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/?seed=${SEED}&hour=12&at=9,40`);
+  await page.goto(`/?seed=${SEED}&hour=12&at=34,34`);
   // Explicit rather than the 5s default: booting the renderer is the slowest thing here and is
   // not what is being tested. Same note as the other specs' `boot`.
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });

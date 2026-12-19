@@ -64,9 +64,13 @@ export function generateFromProfile(
 ): FieldMapWorld | null {
   const built = base(profile);
   if (built.world.width !== profile.width || built.world.height !== profile.height) return null;
-  for (const { poi, at } of built.placed) {
-    const anchor = profile.anchors[poi.id];
-    if (!anchor || anchor.x !== at.x || anchor.y !== at.y) return null;
-  }
-  return stages.every(stage => stage(built, profile)) ? built : null;
+  const matches = () => {
+    const ids = new Set(built.placed.map(p => p.poi.id));
+    return ids.size === built.placed.length && ids.size === Object.keys(profile.anchors).length &&
+      built.placed.every(({ poi, at }) => {
+        const anchor = profile.anchors[poi.id];
+        return anchor && anchor.x === at.x && anchor.y === at.y;
+      });
+  };
+  return matches() && stages.every(stage => stage(built, profile)) && matches() ? built : null;
 }

@@ -23,7 +23,7 @@ import { expect, test, type Page } from '@playwright/test';
 // code. Measured while writing this: `navigator.maxTouchPoints` was 0 and the zoom never moved.
 test.use({ hasTouch: true });
 
-const START = '/?seed=dock-8&hour=12&at=9,40';
+const START = '/?seed=dock-8&hour=12&at=34,34';
 
 async function boot(page: Page) {
   await page.setViewportSize({ width: 844, height: 390 });
@@ -102,7 +102,7 @@ test('a pinch leaves the traveller where they were', async ({ page }) => {
   const title = page.locator('.journal h2');
   const where = async () => (await title.innerText()).replace(/\s+/g, ' ').trim();
   const before = await where();
-  expect(before, 'the seed no longer starts where this spec expects').toContain('9, 40');
+  expect(before, 'the seed no longer starts where this spec expects').toContain('34, 34');
 
   await pinchApart(page);
   // Long enough for a step to have landed if one were ever going to: `STEP_MS` is 425ms a tile,

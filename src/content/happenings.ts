@@ -32,7 +32,7 @@ import { effectiveCampKind } from './encampments';
 //
 // Pure: no React, no Phaser, no clock. The caller passes the moment and the roll.
 
-import type { BiomeId, Creature, Flora, Landmass, Point, World } from '../world/types';
+import type { BiomeId, Creature, Flora, Landmass, Point, Tile, World } from '../world/types';
 import { landmassAt, livesOn } from '../world/landmass';
 import {
   type Choice,
@@ -83,6 +83,7 @@ export type Roll = (salt: string) => number;
 export interface Surroundings {
   /** The journey's seed, for the names road company are dealt by (`givenNameFor`). */
   seed?: string;
+  habitat?: Tile['habitat'];
   biome: BiomeId;
   /**
    * Which landmass the tile is on, so a night on Jambhudweep does not hear a bear that lives only
@@ -206,6 +207,7 @@ export function surroundingsAt(
   return {
     seed: world.seed,
     biome: tile.biome,
+    habitat: tile.habitat,
     landmass: landmassAt(world.seed, at),
     onRoad: Boolean(tile.road),
     onWater: !tile.bridge && (tile.biome === 'river' || tile.biome === 'sea' || tile.biome === 'sky_water'),
@@ -254,10 +256,10 @@ function lower(name: string): string {
  * Two biome names are the engine's rather than anybody's word for a place -- `landmark` and
  * `settlement` -- so they read as what they are underfoot.
  */
-function ground(biome: BiomeId): string {
+function ground(biome: BiomeId, habitat: Tile['habitat']): string {
   if (biome === 'settlement') return 'the lanes';
   if (biome === 'landmark') return 'the old ground';
-  const name = biomeFor(biome)?.name;
+  const name = biomeFor(biome, habitat)?.name;
   return name ? `the ${lower(name)}` : 'the country';
 }
 
@@ -476,10 +478,10 @@ const byDay = (moment: Surroundings['moment']) => !moment || ['morning', 'aftern
 // ---------------------------------------------------------------------------------------------
 // The road. Asked once per day of walking.
 
-const tracks: Template = ({ creature, biome, onWater }) => {
+const tracks: Template = ({ habitat, creature, biome, onWater }) => {
   if (onWater || !creature || !isAnimal(creature.id)) return null;
   const animal = lower(creature.name);
-  return woven('road', 'tracks', creature.id, { animal, a_animal: a(animal), ground: ground(biome) }, [
+  return woven('road', 'tracks', creature.id, { animal, a_animal: a(animal), ground: ground(biome, habitat) }, [
     { id: 'follow' },
     { id: 'leave' }
   ]);
@@ -569,14 +571,14 @@ const companyAgain: Template = ({ stranger, moment, onWater, biome }, _roll, now
  * (`rumours.ts`). Asking about it leaves `heard:` and `told:` flags, and arriving where it points
  * is `rumourKept`.
  */
-const smallTalk: Template = ({ stranger, talk, biome }, _roll, now) => {
+const smallTalk: Template = ({ habitat, stranger, talk, biome }, _roll, now) => {
   if (!stranger || !talk || !now.met?.includes(stranger.id)) return null;
   const words = TEXT['small-talk']!;
   const rumour = talk.warm ? talk.rumour : null;
   const slots = {
     name: stranger.givenName,
     trade: stranger.role.split(',')[0]!,
-    ground: ground(biome),
+    ground: ground(biome, habitat),
     place: rumour?.place ?? '',
     person: rumour?.person ?? ''
   };
@@ -631,13 +633,13 @@ const rumourKept: Template = ({ place, campStanding, seed }, _roll, now) => {
  * dacoits are people with wants, on the owner's ruling -- they take the salt carriers' toll at the
  * ford, not the traveller's -- and what a camp hands over is small and freely given.
  */
-const campScene: Template = ({ camp, biome, taken }, roll, now) => {
+const campScene: Template = ({ habitat, camp, biome, taken }, roll, now) => {
   if (!camp) return null;
   if (now.seen.includes(`woven:camp:${camp.id}`)) return null;
   const near = camp.near ? poi(camp.near) : null;
   if (camp.caravan) {
     return woven('arriving', 'camp', camp.id, {
-      place: near ? placeName(near) : 'the last place', ground: ground(biome), material: ''
+      place: near ? placeName(near) : 'the last place', ground: ground(biome, habitat), material: ''
     }, [{ id: 'sit', eases: COMPANY_EASES }, { id: 'ask' }], { variant: 'elamite', visual: { camp: 'elamite' } });
   }
   const common = droppable(biome, taken);
@@ -653,7 +655,7 @@ const campScene: Template = ({ camp, biome, taken }, roll, now) => {
     'arriving',
     'camp',
     camp.id,
-    { place: near ? placeName(near) : 'the last place', ground: ground(biome), material: giftName || 'goat hair' },
+    { place: near ? placeName(near) : 'the last place', ground: ground(biome, habitat), material: giftName || 'goat hair' },
     choices,
     { variant: camp.kind, visual: { camp: camp.kind } }
   );
@@ -713,7 +715,7 @@ const campTalk: Template = ({ campPerson }, _roll, now) => {
  * traveller is set down and where the wagon keeps its round, and meeting it the moment you arrive
  * would make it scenery rather than a sight.
  */
-const passing: Template = ({ passing: craft, biome }, _roll, now) => {
+const passing: Template = ({ habitat, passing: craft, biome }, _roll, now) => {
   if (!craft) return null;
   if (now.seen.includes(`woven:passing:${craft.id}`)) return null;
   // Who drives it is canon's (`drives` on an npc): Sudama, Jarro's charioteer, on the owner's word.
@@ -722,12 +724,12 @@ const passing: Template = ({ passing: craft, biome }, _roll, now) => {
     'road',
     'passing',
     craft.id,
-    { ground: ground(biome), driver: driver?.name ?? 'the driver' },
+    { ground: ground(biome, habitat), driver: driver?.name ?? 'the driver' },
     [{ id: 'watch' }, { id: 'raise' }]
   );
 };
 
-const weather: Template = ({ moment, biome, flora }) => {
+const weather: Template = ({ habitat, moment, biome, flora }) => {
   const sky = moment?.weather;
   if (sky !== 'rain' && sky !== 'mist' && sky !== 'storm') return null;
   const shelter = flora && SHELTERING.includes(flora.growthForm) ? lower(flora.name) : null;
@@ -737,7 +739,7 @@ const weather: Template = ({ moment, biome, flora }) => {
     'road',
     'weather',
     `${sky}:${biome}`,
-    { ground: ground(biome), plant: shelter ?? '' },
+    { ground: ground(biome, habitat), plant: shelter ?? '' },
     [shelter ? { id: 'wait', eases: COMPANY_EASES } : { id: 'stand' }, { id: 'on' }],
     { variant: sky }
   );
@@ -746,10 +748,10 @@ const weather: Template = ({ moment, biome, flora }) => {
 // ---------------------------------------------------------------------------------------------
 // The night. Asked every time somebody sleeps.
 
-const nightSounds: Template = ({ biome, landmass }, roll) => {
+const nightSounds: Template = ({ habitat, biome, landmass }, roll) => {
   // Something awake at night in this country -- not necessarily the creature on this tile, which
   // `species.ts` picks for the day and may well be asleep.
-  const out = creaturesIn(biome).filter(
+  const out = creaturesIn(biome, habitat).filter(
     (c) => isAnimal(c.id) && rhythmOf(c) === 'nocturnal' && livesOn(c.landmasses, landmass ?? null)
   );
   if (out.length === 0) return null;
@@ -773,9 +775,9 @@ const fireside: Template = ({ camp }, roll, now) => {
 };
 
 /** Something awake at the edge of the camp's firelight: the owner's night-visitor painting. */
-const firesideVisitor: Template = ({ camp, biome, landmass }, roll, now) => {
+const firesideVisitor: Template = ({ habitat, camp, biome, landmass }, roll, now) => {
   if (!camp || now.occasion !== 'night') return null;
-  const out = creaturesIn(biome).filter(
+  const out = creaturesIn(biome, habitat).filter(
     (c) => isAnimal(c.id) && rhythmOf(c) === 'nocturnal' && livesOn(c.landmasses, landmass ?? null)
   );
   if (out.length === 0) return null;
@@ -792,8 +794,8 @@ const CAMP_PEOPLE: Readonly<Record<string, string>> = {
   elamite: 'the western caravan’s keepers'
 };
 
-const dream: Template = ({ biome }) =>
-  woven('night', 'dream', biome, { ground: ground(biome) }, [{ id: 'write' }, { id: 'let' }]);
+const dream: Template = ({ habitat, biome }) =>
+  woven('night', 'dream', biome, { ground: ground(biome, habitat) }, [{ id: 'write' }, { id: 'let' }]);
 
 /** Nights with a threshold somebody could come to. A bedroll in the open has none. */
 const KNOCKABLE = ['tent', 'camp', 'roof', 'settlement', 'palace'];

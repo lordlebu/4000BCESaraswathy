@@ -15,7 +15,7 @@ import { expect, test } from '@playwright/test';
 import { step } from './walk';
 
 async function walkIn(page: import('@playwright/test').Page, query: string) {
-  await page.goto(`/?seed=dock-8&hour=0&at=9,40${query}`);
+  await page.goto(`/?seed=dock-8&hour=0&at=34,34${query}`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   await step(page, 'ArrowDown');

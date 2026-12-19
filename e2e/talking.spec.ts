@@ -14,7 +14,7 @@ import { step } from './walk';
 // The same searched seed `questions.spec.ts` uses, and stale for the same reason -- see the note
 // there. Thrali stands at the drowned dockyard, two steps south of the start.
 const SEED = 'dock-8';
-const AT_NIGHT = `/?seed=${SEED}&hour=0&at=9,40`;
+const AT_NIGHT = `/?seed=${SEED}&hour=0&at=34,34`;
 
 /**
  * Walk to the dockyard and choose Thrali out of the people standing there.

@@ -15,7 +15,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-const START = '/?seed=dock-8&hour=12&at=9,40';
+const START = '/?seed=dock-8&hour=12&at=34,34';
 
 async function boot(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });

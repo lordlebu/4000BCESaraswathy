@@ -235,7 +235,8 @@ describe('what the animals give is actually findable', () => {
         const world = built(map, seed);
         for (let y = 0; y < world.height; y += 1) {
           for (let x = 0; x < world.width; x += 1) {
-            for (const m of yieldsAt(seed, { x, y }, world.tiles[y]![x]!.biome)) {
+            const tile = world.tiles[y]![x]!;
+            for (const m of yieldsAt(seed, tile, tile.biome)) {
               if (want.includes(m.id)) seen[m.id]!.add(seed);
             }
           }

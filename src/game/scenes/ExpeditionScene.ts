@@ -13,7 +13,7 @@ import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expediti
 import type { ActiveExpedition } from '../../content/expedition';
 import { stepCostOn } from '../../content/species';
 import type { BiomeId, World } from '../../world/types';
-import { ENCOUNTER_TICK } from '../../world/encounterMovement';
+import { ExpeditionClock } from '../expeditionClock';
 import { ExpeditionTravel, type TravelCommand, type TravelMember } from '../../world/expeditionTravel';
 import { EventBus } from '../EventBus';
 import { DAY_MS, phaseAt, skyAt, travelTimeMs } from '../dayNight';
@@ -51,7 +51,8 @@ export class ExpeditionScene extends Phaser.Scene {
   private strideTime = 0;
   private wheels = new CartWheels();
   private figures = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image }>();
-  private accumulator = 0;
+  private ticks = new ExpeditionClock();
+  private changingSegment = false;
   private report = '';
   private nextReport = 0;
   private inset = { top: 48, bottom: 140 };
@@ -91,7 +92,8 @@ export class ExpeditionScene extends Phaser.Scene {
   }) {
     const road = previousRoad ?? (trip.caravan && caravanRoad(trip, trip.caravan.seed));
     if (road && trip.caravan) world = road[trip.caravan.segment]!.world;
-    this.accumulator = 0;
+    this.ticks = new ExpeditionClock();
+    this.changingSegment = false;
     this.travelled = travelled;
     this.phaseOrigin = phaseOrigin;
     this.report = '';
@@ -119,6 +121,7 @@ export class ExpeditionScene extends Phaser.Scene {
       this.travelled += elapsed;
       const transition = road && crossSegment(next, road);
       if (transition && transition !== next) {
+        this.changingSegment = true;
         next = transition;
         this.scene.restart({ seed, world, trip: next, party, session, travelled: this.travelled, phaseOrigin, road });
       }
@@ -177,9 +180,12 @@ export class ExpeditionScene extends Phaser.Scene {
       this.rigShadows.clear();
       this.terrainTiles = [];
       this.textures.remove(TERRAIN);
-      this.textures.remove(VERGE_TONES);
+      if (this.textures.exists(VERGE_TONES)) this.textures.remove(VERGE_TONES);
       this.textures.remove(ROAD);
     });
+    const suspend = () => { if (document.hidden) this.ticks.advance(0, true); };
+    document.addEventListener('visibilitychange', suspend);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.removeEventListener('visibilitychange', suspend));
     this.draw(0);
   }
 
@@ -189,17 +195,34 @@ export class ExpeditionScene extends Phaser.Scene {
     const planting = profile && caravanScenery(layout, profile.biome);
     const atlas = bakeTerrainProfile(this, terrain, expeditionTerrainProfile(), TERRAIN);
     this.textures.get(atlas.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    bakeVergeTones(this, terrain, Boolean(this.travel.trip.caravan));
-    this.add.image(0, 0, VERGE_TONES).setOrigin(0)
-      .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10).setAlpha(this.travel.trip.caravan ? .53 : 1);
     if (planting) {
+      // All three layers are static for this segment. Composite once at native
+      // resolution instead of blending two screen-sized washes over every frame.
       const w = terrain.width * 32, h = terrain.height * 32;
-      const texture = this.textures.createCanvas(ROAD,w,h)!;
-      caravanGround(texture.getContext(),layout,planting,sampleMaterials(this));
+      const texture = this.textures.createCanvas(ROAD, w, h)!;
+      const ctx = texture.getContext();
+      caravanGround(ctx, layout, planting, sampleMaterials(this));
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.globalAlpha = .53;
+      ctx.drawImage(vergeCanvas(terrain, true), 0, 0, w, h);
+      ctx.globalAlpha = 1;
+      for (const row of terrain.tiles) for (const { x, y } of row) {
+        const frame = this.textures.getFrame(atlas.key, atlas.frames[y]![x]!);
+        ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, 32, 32, x * 32, y * 32, 32, 32);
+      }
+      ctx.restore();
       texture.refresh();
       texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.add.image(0,0,ROAD).setOrigin(0).setDisplaySize(terrain.width*TILE_SIZE,terrain.height*TILE_SIZE).setDepth(65);
-    } else bakeRoadSurface(this);
+    } else {
+      const verge = this.textures.addCanvas(VERGE_TONES, vergeCanvas(terrain, false))!;
+      verge.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.add.image(0, 0, VERGE_TONES).setOrigin(0)
+        .setDisplaySize(terrain.width * TILE_SIZE, terrain.height * TILE_SIZE).setDepth(10);
+      bakeRoadSurface(this);
+    }
     this.terrainTiles = [];
     const connected = (x: number, y: number) => road.has(`${x},${y}`);
     for (const row of terrain.tiles) for (const tile of row) {
@@ -207,7 +230,7 @@ export class ExpeditionScene extends Phaser.Scene {
       const add = (key: string, frame: number, depth: number) => this.add
         .image((x + .5) * TILE_SIZE, (y + .5) * TILE_SIZE, key, frame)
         .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(depth).setVertexRoundMode('full');
-      const images = [add(atlas.key, atlas.frames[y]![x]!, 0)];
+      const images = planting ? [] : [add(atlas.key, atlas.frames[y]![x]!, 0)];
       if (this.travel.trip.caravan && !tile.road && !layout.trails?.has(x + ',' + y)) {
         const roll = tileHash(terrain.seed,x,y,'blades');
         const patch = Math.sin(x*.83+y*.5) + Math.cos(y*1.1-x*.36);
@@ -233,6 +256,7 @@ export class ExpeditionScene extends Phaser.Scene {
       this.terrainTiles.push({ x, y, images });
     }
     if (planting) {
+      const filtered = new Set<string>();
       for (const prop of planting) {
         const art = fieldArt(prop.art);
         const x = prop.x*TILE_SIZE, y = prop.d*TILE_SIZE;
@@ -242,7 +266,10 @@ export class ExpeditionScene extends Phaser.Scene {
           .setDisplaySize(Math.max(.52,prop.shadow)*TILE_SIZE, TILE_SIZE*.22).setDepth(depth-.07));
         const image = this.add.image(x,y,art.key,art.frame).setOrigin(.5,art.base).setScale(art.scale)
           .setDepth(prop.shadow ? depth : 81);
-        image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        if (!filtered.has(art.key)) {
+          image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+          filtered.add(art.key);
+        }
         images.push(image);
       }
       return;
@@ -268,14 +295,12 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   update(time: number, elapsed: number) {
-    // Keep the fixed simulation pace under the renderer's smoothed frame delta.
-    this.accumulator += Math.min(this.game.loop.rawDelta || elapsed, 180) / 1000;
-    while (this.accumulator >= ENCOUNTER_TICK) {
+    const count = this.ticks.advance(this.game.loop.rawDelta || elapsed, document.hidden);
+    for (let i = 0; i < count; i++) {
       const { x, d } = this.travel.cart;
       this.travel.step();
       this.wheels.advance(TILE_SIZE * (this.travel.cart.x - x), TILE_SIZE * (this.travel.cart.d - d));
-      if (this.travel.trip.phase === 'returned') return;
-      this.accumulator -= ENCOUNTER_TICK;
+      if (this.changingSegment || this.travel.trip.phase === 'returned') return;
     }
     if (this.travel.state === 'Travelling') this.strideTime += elapsed;
     this.draw(time);
@@ -298,8 +323,12 @@ export class ExpeditionScene extends Phaser.Scene {
     for (const actor of travel.walkers) {
       const { sprite, shadow } = this.figures.get(actor.id)!;
       const depth = footDepth(actor.d);
-      sprite.setPosition(Math.round(actor.x * TILE_SIZE), Math.round(actor.d * TILE_SIZE)).setDepth(depth);
-      shadow.setPosition(sprite.x, sprite.y).setDepth(depth - .1);
+      sprite.setPosition(Math.round(actor.x * TILE_SIZE), Math.round(actor.d * TILE_SIZE));
+      shadow.setPosition(sprite.x, sprite.y);
+      if (sprite.depth !== depth) {
+        sprite.setDepth(depth);
+        shadow.setDepth(depth - .1);
+      }
       const motion = animFor(actor.art, actor.facing, actor.moving ? 'walk' : actor.sitting ? 'sit' : 'idle');
       sprite.setFlipX(motion.flipX).play(motion.key, true);
     }
@@ -388,10 +417,12 @@ const vergeColours: Partial<Record<BiomeId, readonly [number, number, number, nu
   hills: [157, 157, 115, 204]
 };
 
-function bakeVergeTones(scene: Phaser.Scene, terrain: World, organic: boolean) {
+function vergeCanvas(terrain: World, organic: boolean) {
   const step = 12;
-  const atlas = scene.textures.createCanvas(VERGE_TONES, terrain.width * step, terrain.height * step)!;
-  const ctx = atlas.getContext();
+  const atlas = document.createElement('canvas');
+  atlas.width = terrain.width * step;
+  atlas.height = terrain.height * step;
+  const ctx = atlas.getContext('2d')!;
   const pixels = ctx.createImageData(atlas.width, atlas.height);
   const colours = terrain.tiles.map(row => row.map(tile => vergeColours[tile.biome] ?? [170, 165, 112, 0]));
   const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -409,8 +440,7 @@ function bakeVergeTones(scene: Phaser.Scene, terrain: World, organic: boolean) {
     }
   }
   ctx.putImageData(pixels, 0, 0);
-  atlas.refresh();
-  atlas.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return atlas;
 }
 
 // A broad worn shoulder follows the linked road segments and fades into the existing ground.

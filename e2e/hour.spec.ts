@@ -18,7 +18,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function bootAt(page: Page, hour: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/?seed=dock-8&hour=${hour}&at=9,40`);
+  await page.goto(`/?seed=dock-8&hour=${hour}&at=34,34`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   // The scene announces the sky on its half-second check, so the dial arrives a beat after the map.

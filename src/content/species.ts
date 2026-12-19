@@ -14,7 +14,7 @@ import biomesData from '../../data/biomes.json';
 import { creatures as canonCreatures, flora as canonFlora } from './canon';
 import { weightedPickFor } from '../world/rng';
 import { landmassAt, livesOn } from '../world/landmass';
-import type { Biome, BiomeId, Creature, Flora, Landmass, Placement, Point, Rarity, Tile } from '../world/types';
+import type { Biome, BiomeId, Creature, Flora, Landmass, Placement, Rarity, Tile } from '../world/types';
 
 // Biome presentation -- colour, symbol, walkability, travel cost, journal description --
 // is authored here. Canon says which biomes exist; it has no opinion on what they look like.
@@ -75,8 +75,18 @@ const floraByBiome = indexByBiome(flora.filter(plant => !plant.encounterSites), 
 // lists, which is what callers asking "what lives here?" mean.
 
 
-export function biomeFor(biome: BiomeId): Biome | null {
-  return biomesById.get(biome) ?? null;
+// Keep colour, walkability and travel cost on the original biome.
+const basinText: Partial<Record<BiomeId, Pick<Biome, 'name' | 'description'>>> = {
+  coast: { name: 'Exposed Seabed', description: 'Salt dries in the ripples left by the retreating sea. Old timbers and dried reeds lie buried along the waterline.' },
+  lava_field: { name: 'Ancient Basalt', description: 'The wind has scoured the dark stone clean. Fine grit lies between the cold, many-sided columns.' },
+  plains: { name: 'Dry Steppe', description: 'Short grasses bend in the wind. The caravan track runs between patches of bare earth.' },
+  desert: { name: 'Cold Desert', description: 'A cold wind lifts dust from the gravel and carries it across the salt flats.' }
+};
+
+export function biomeFor(biome: BiomeId, habitat?: Tile['habitat']): Biome | null {
+  const base = biomesById.get(biome);
+  const text = habitat === 'dry-basin' && basinText[biome];
+  return base && text ? { ...base, ...text } : base ?? null;
 }
 
 /**
@@ -138,13 +148,39 @@ export function isWaterSpecies(speciesId: string): boolean {
   return waterCladeIds.has(speciesId);
 }
 
-export function creaturesIn(biome: BiomeId): Creature[] {
-  return creaturesByBiome[biome] ?? [];
+// Narrow canon's biome candidates before rendezvous scoring. A second dry
+// habitat qualifies a shore species for the former strand. Only the channel
+// supports river life. The basalt has cooled, with no vents or lava pools.
+const cooledRock = new Set(['soot-grass', 'crimson-leaved-ash-banyan', 'ash-plains-cricket',
+  'lava-basalt-centipede', 'ash-valley-scorpion']);
+// River-only sightings stay on the narrow channel. The stepwell koi is
+// explicitly native to Dwarka; bronze fish, not koi, supply river fish.
+const channel = new Set(['river-otter', 'sacred-stepwell-koi', 'deep-river-bronze', 'narmada-mud-eel', 'muria-river-otter',
+  'tethyan-blue-crayfish', 'delta-kingfisher', 'reed-python', 'stepwell-shadow', 'indus-unicorn',
+  'saltreed', 'brahmi', 'shushni', 'hinche', 'keot-taro', 'bamboo-grove', 'shaluk-lily']);
+function basinPool<T extends Creature | Flora>(pool: T[], biome: BiomeId): T[] {
+  if (biome === 'lava_field') return pool.filter(s => cooledRock.has(s.id));
+  return pool.filter(s => {
+    const dry = s.biomes.includes('plains') || s.biomes.includes('desert');
+    if (biome === 'coast') return dry;
+    if (biome === 'river') return channel.has(s.id);
+    // Cultivated pond crops belong in irrigated settlements, never on the salt flats.
+    if (biome === 'settlement' && s.id === 'lotus-root-taro') return true;
+    return dry || (!s.biomes.includes('coast') && !s.biomes.includes('sea') && !s.biomes.includes('wetland'));
+  });
 }
 
-export function floraIn(biome: BiomeId): Flora[] {
-  return floraByBiome[biome] ?? [];
+export function creaturesIn(biome: BiomeId, habitat?: Tile['habitat']): Creature[] {
+  const pool = creaturesByBiome[biome] ?? [];
+  return habitat === 'dry-basin' ? basinPool(pool, biome) : pool;
 }
+
+export function floraIn(biome: BiomeId, habitat?: Tile['habitat']): Flora[] {
+  const pool = floraByBiome[biome] ?? [];
+  return habitat === 'dry-basin' ? basinPool(pool, biome) : pool;
+}
+
+type HabitatTile = Pick<Tile, 'x' | 'y' | 'biome' | 'habitat'>;
 
 /**
  * The one creature that lives on a tile.
@@ -155,9 +191,9 @@ export function floraIn(biome: BiomeId): Flora[] {
  * other took the first match), so the player could read about a crane and sketch an otter. Both
  * the journal and the observe button call this.
  */
-export function creatureFor(tile: Point & { biome: BiomeId }, seed: string): Creature | null {
+export function creatureFor(tile: HabitatTile, seed: string): Creature | null {
   return weightedPickFor(
-    twinHabitat(onLandmass(creaturesByBiome, tile.biome, landmassAt(seed, tile)), tile, seed),
+    regionalHabitat(onLandmass(creaturesByBiome, tile.biome, landmassAt(seed, tile)), tile, seed),
     seed,
     tile,
     'creature',
@@ -166,9 +202,9 @@ export function creatureFor(tile: Point & { biome: BiomeId }, seed: string): Cre
   );
 }
 
-export function floraFor(tile: Point & { biome: BiomeId }, seed: string): Flora | null {
+export function floraFor(tile: HabitatTile, seed: string): Flora | null {
   return weightedPickFor(
-    twinHabitat(onLandmass(floraByBiome, tile.biome, landmassAt(seed, tile)), tile, seed),
+    regionalHabitat(onLandmass(floraByBiome, tile.biome, landmassAt(seed, tile)), tile, seed),
     seed,
     tile,
     'flora',
@@ -260,8 +296,9 @@ export function stepCostOn(tile: Pick<Tile, 'biome' | 'road' | 'bridge'>): numbe
   return tile.road || tile.bridge ? ROAD_STEP : stepCost(tile.biome);
 }
 
-/** The mainland valley's habitat pool; no other map's rendezvous scores change. */
-function twinHabitat<T extends Creature | Flora>(pool:T[], tile:Point & {biome:BiomeId}, seed:string):T[] {
+/** Apply a confirmed habitat before the legacy Twin Cities seed convention. */
+function regionalHabitat<T extends Creature | Flora>(pool:T[], tile:HabitatTile, seed:string):T[] {
+  if (tile.habitat === 'dry-basin') return basinPool(pool, tile.biome);
   if(seed!=='field_map_twins'&&!seed.startsWith('twins:'))return pool;
   const floraIds=['desert-saltbush','sand-dune-gourd','spiny-acacia','tawny-sagebrush','frankincense-scrub','date-palm','neem','sacred-tulsi','sweet-indigo','river-bamboo','bamboo-grove','hinche','healing-silver-root','saraswati-reed','ghost-mangrove','iron-root-mangrove','golden-sun-barley','wayside-knotgrass','bethua'];
   const faunaIds=['desert-fox','desert-jerboa-rat','sand-skink','gedrosian-sand-grouse','gedrosian-spiny-tailed-lizard','desert-falcon','desert-horned-owl','highland-ibex','river-otter','monsoon-crane','delta-kingfisher','shell-turtle','sacred-stepwell-koi','deep-river-bronze','tethyan-blue-crayfish','saraswati-reed-warbler','marsh-dwelling-terrapin','delta-fiddler-crab','tethys-pelican','saraswati-delta-heron','estuary-archer-fish','zebu'];

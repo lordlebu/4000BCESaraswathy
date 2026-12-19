@@ -19,7 +19,7 @@ import { step } from './walk';
 const SEED = 'dock-8';
 
 /** Two steps south of here is the drowned dockyard. */
-const START = `/?seed=${SEED}&hour=12&at=9,40`;
+const START = `/?seed=${SEED}&hour=12&at=34,34`;
 
 async function boot(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });

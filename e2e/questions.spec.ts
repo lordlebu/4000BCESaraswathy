@@ -21,7 +21,7 @@ import { step } from './walk';
  * writes it rather than as an unordered set. The dockyard's first-choice ground is `wetland`, so
  * on `dock-5226` it moved from 35,41 to 6,23 and these specs walked two steps into empty marsh.
  * That is the fixture doing its job -- the placement is better and the pin was out of date -- and
- * it is exactly the failure mode the note above describes. `dock-8` puts it at 9,42 on open plains.
+ * it is exactly the failure mode the note above describes. `dock-8` puts it at 34,36 on the coast.
  *
  * `dock-9` was tried first and came back **flaky in the container** -- three of five passing
  * only on retry. Its start tile is in a river, and the two are not interchangeable to the
@@ -32,8 +32,8 @@ import { step } from './walk';
  * Opened at midnight because the bloom only shows at night, which is the point of that rung.
  */
 const SEED = 'dock-8';
-// Two tiles north of poi_drowned_dockyard at (9,42), so the two ArrowDowns still walk.
-const AT_NIGHT = `/?seed=${SEED}&hour=0&at=9,40`;
+// Two tiles north of poi_drowned_dockyard at (34,36), so the two ArrowDowns still walk.
+const AT_NIGHT = `/?seed=${SEED}&hour=0&at=34,34`;
 
 async function boot(page: Page) {
   await page.goto(AT_NIGHT);
