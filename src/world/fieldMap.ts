@@ -1,4 +1,5 @@
-import { coastEnabled, coastReview } from '../coastReview';
+import { applyHabitat } from './habitat';
+import { coastalMaps } from '../coastReview';
 import { BASIN, DELTA, approvedSizes, buildSaltMap, type ReviewSize } from './saltAndSilt';
 import { MERU_RAIL_SERVICE } from '../content/railJourneyState';
 import { railServiceRecord } from '../content/places';
@@ -631,6 +632,7 @@ export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): F
   const platform = places.find(p => p.id.startsWith('poi_station_'));
   const built = buildRegion(fieldMap, options, places.filter(p => p !== platform));
   if (platform && !placePlatform(built, platform)) built.unplaced.push(platform);
+  applyHabitat(built.world, fieldMap.id);
   return built;
 }
 
@@ -675,8 +677,8 @@ export function placePlatform(built: FieldMapWorld, platform: PointOfInterest) {
 }
 
 function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: PointOfInterest[]): FieldMapWorld {
-  if (coastEnabled && (fieldMap.id === DELTA || fieldMap.id === BASIN)) {
-    const size = options.coast ?? (coastReview ? approvedSizes[fieldMap.id] : undefined);
+  if ((import.meta.env?.DEV || coastalMaps) && (fieldMap.id === DELTA || fieldMap.id === BASIN)) {
+    const size = options.coast ?? (coastalMaps ? approvedSizes[fieldMap.id] : undefined);
     if (size) return buildSaltMap(fieldMap, options.seed ?? fieldMap.id, regionalPlaces, size, connectPlaces);
   }
   if (fieldMap.id === TWIN_MAP) {

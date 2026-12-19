@@ -13,7 +13,7 @@
 import { type Material, material, materials } from './making';
 import { creatureFor, floraFor } from './species';
 import { type Satchel, add } from './satchel';
-import type { BiomeId, Point } from '../world/types';
+import type { BiomeId, Point, Tile } from '../world/types';
 import { tileHash } from '../world/rng';
 import { featureNameAt } from '../world/features';
 
@@ -102,7 +102,7 @@ for (const material of materials) {
  * boar in sight — canon's own `won_from` said where it came from and nothing read it.
  *
  * Now the plant and the creature on the tile are asked what they give up, and that is the
- * yield. **The reeds you cut are the reeds you were looking at.**
+ * living yield. On former shores durable remains also survive in the sediment.
  *
  * What survives unchanged is the determinism. `creatureFor` and `floraFor` are keyed by tile
  * and seed exactly as this was, so a tile still answers the same way however the player
@@ -115,10 +115,10 @@ for (const material of materials) {
  */
 export function yieldsAt(
   seed: string,
-  at: Point,
+  at: Point & Pick<Tile, 'habitat'>,
   biome: BiomeId
 ): Material[] {
-  const here = { x: at.x, y: at.y, biome };
+  const here = { x: at.x, y: at.y, biome, habitat: at.habitat };
   const plant = floraFor(here, seed);
   const standing = [plant, creatureFor(here, seed)];
 
@@ -130,6 +130,16 @@ export function yieldsAt(
       // filter should never fire. It stays because the guarantee is canon's and this file is
       // the one that would silently offer desert rice if a bundle ever arrived unlinted.
       if (m.foundIn.includes(biome)) offered.push(m);
+    }
+  }
+  // The sea withdrew. Use the old shore's seeded flora and canon won_from
+  // links for durable remains only, never as a living sighting or food source.
+  // The same material rolls, node keys and depletion still apply.
+  if (at.habitat === 'dry-basin' && biome === 'coast') {
+    const former = floraFor({ x: at.x, y: at.y, biome }, seed);
+    if (former) for (const m of yieldsOf(former.id)) {
+      if ((m.id === 'material_mangrove_pole' || m.id === 'material_reed_fibre') &&
+        m.foundIn.includes(biome) && !offered.includes(m)) offered.push(m);
     }
   }
   // And what the ground is made of, which no plant has to be standing on for you to find.

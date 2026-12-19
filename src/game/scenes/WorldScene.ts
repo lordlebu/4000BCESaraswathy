@@ -1,5 +1,5 @@
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
-import { coastReview } from '../../coastReview';
+import { coastalMaps, coastReview } from '../../coastReview';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
 import { bakeCoast } from '../coastTerrain';
 import { replacedLayer } from '../coastPlan';
@@ -680,7 +680,11 @@ export class WorldScene extends Phaser.Scene {
 
   private twinScenery: TwinSceneryReview = {};
 
+  private reviewStart = 0;
+  private reviewEntryMs = 0;
+
   init(data: WorldSceneData): void {
+    if (coastReview) this.reviewStart = performance.now();
     this.somaSeed = data.seed;
     this.twinScenery = import.meta.env.DEV ? twinSceneryReview(window.location.search) : TWIN_SCENERY;
     this.character = characterFor(data.characterId);
@@ -846,7 +850,7 @@ export class WorldScene extends Phaser.Scene {
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
-    if (coastReview && [DELTA, BASIN].includes(this.fieldMapId)) {
+    if (coastalMaps && [DELTA, BASIN].includes(this.fieldMapId)) {
       loadFoothillAtlas(this);
       loadDistricts(this);
     }
@@ -927,6 +931,7 @@ export class WorldScene extends Phaser.Scene {
   create(data: WorldSceneData): void {
     try {
       this.openField(data);
+      if (coastReview) this.reviewEntryMs = performance.now() - this.reviewStart;
     } catch (error) {
       console.error('[world] could not open the map', error);
       if (data.regional) {
@@ -1042,7 +1047,7 @@ export class WorldScene extends Phaser.Scene {
     const turf:TwinTurf=requestedTurf&&Object.hasOwn(TWIN_TURF,requestedTurf)?requestedTurf as TwinTurf:'sage';
     const twinTerrain=this.world.twinRegion?bakeTwinTerrain(this,this.world,turf,this.twinScenery.relief):null;
     const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) : null;
-    if (coastReview && [DELTA, BASIN].includes(this.fieldMapId)) {
+    if (coastalMaps && [DELTA, BASIN].includes(this.fieldMapId)) {
       const coast = this.coast = bakeCoast(this, this.built);
       if (this.fieldMapId === DELTA) EventBus.onEvent('field-sown', coast.restore);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1164,11 +1169,11 @@ export class WorldScene extends Phaser.Scene {
     }
     const scenery = planScene(this.built, this.twinScenery);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
-    this.precinct = coastReview && this.coast ? showDistricts(this, this.coast.plan,
+    this.precinct = coastalMaps && this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
     for (const item of scenery) {
       if (item.name && this.precinct?.replaced.has(item.name)) continue;
-      if (coastReview && this.coast && replacedLayer(this.coast.plan[item.y]![item.x]!, item.sheet,
+      if (coastalMaps && this.coast && replacedLayer(this.coast.plan[item.y]![item.x]!, item.sheet,
         this.fieldMapId === DELTA)) continue;
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
@@ -2757,6 +2762,14 @@ export class WorldScene extends Phaser.Scene {
       carriageTexture: this.carriage.texture.key,
       carriageFrame: this.carriage.frame.name,
       twinAmbience: this.twinAmbience?.report()??null,
+      // Source surfaces only. GPU copies and driver memory are not observable here.
+      coastMetrics: coastReview && this.coast ? {
+        seed: this.world.seed, entryMs: Math.round(this.reviewEntryMs), discovered: this.discovered.size,
+        textures: [this.coast.key, 'meru:fog', COAST_ATLAS].map(key => {
+          const { width, height } = this.textures.get(key).source[0]!;
+          return { key, width, height, bytes: width * height * 4 };
+        })
+      } : null,
       coast: coastReview && this.coast ? {
         fog: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
         atlas: this.children.list.some(s => s.name.startsWith('coast:') &&

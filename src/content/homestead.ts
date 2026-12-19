@@ -387,7 +387,7 @@ export function mayBuild(
     // **And where each comes from.** "Needs 1 reed rope (you carry 0)" was the whole of it, and it
     // is where the owner's first play-through stopped: nothing said rope is made, or from what.
     const from = short
-      .map((n) => ({ n, where: n.id ? whereFrom(n.id) : kindFrom(n.tag) }))
+      .map((n) => ({ n, where: n.id ? whereFrom(n.id, homestead.fieldMapId) : kindFrom(n.tag) }))
       .filter((x) => x.where !== null)
       .map(({ n, where }) => `${needName(n)}: ${where}.`);
     const needs = `Needs ${short.map((n) => `${n.count} ${needName(n)} (you carry ${carriedFor(carried, n)})`).join(', ')}.`;

@@ -29,6 +29,7 @@ import { MERU_MAP } from '../content/meru';
 import { poisOn, type FieldMap, type PointOfInterest } from '../content/places';
 import { worldStorageKey as key, type StorageScope } from '../storageKeys';
 import { THRESHOLDS, band } from './classify';
+import { applyHabitat } from './habitat';
 import { buildFieldMap, type FieldMapWorld, type PlacedPoi } from './fieldMap';
 import { reserveMeruStation } from './meruFoothills';
 import type { BiomeId, LandmarkTerrain, Point, River, Tile, World } from './types';
@@ -329,6 +330,7 @@ export function restoreWorld(baked: BakedWorld, fieldMap: FieldMap): FieldMapWor
         placePlatform({fieldMap, world, placed, unplaced}, platform)) assigned.add(id);
   }
   if (assigned.size !== known.size) return null;
+  applyHabitat(world, fieldMap.id);
 
   return { fieldMap, world, placed, unplaced };
 }

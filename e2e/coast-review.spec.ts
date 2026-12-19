@@ -19,6 +19,14 @@ for (const [map, at, width, height] of [
       (window as unknown as { __walker?: () => { coast: unknown } }).__walker?.().coast),
       { timeout: 60000 }).toEqual({ key: 'coast-review', fog: 1, atlas: true, settled: true, sown: false, width, height });
     await ready();
+    const textures = () => page.evaluate(() => {
+      const { coastMetrics } = (window as unknown as {
+        __walker: () => { coastMetrics: { textures: { bytes: number }[] } }
+      }).__walker();
+      return coastMetrics.textures.map(t => t.bytes);
+    });
+    const original = await textures();
+    expect(original).toEqual([width * height * 32 ** 2 * 4, width * height * 8 ** 2 * 4, 256 ** 2 * 4]);
     const baked = () => page.evaluate(k => localStorage.getItem(k),
       'salt-review-v' + JOURNEY_VERSION + ':world:' + seed + ':' + map);
     const snapshot = await baked();
@@ -26,6 +34,7 @@ for (const [map, at, width, height] of [
     await info.attach(map, { body: await page.screenshot(), contentType: 'image/png' });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready();
+    expect(await textures()).toEqual(original);
     expect(await baked()).toEqual(snapshot);
     expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('ordinary journey sentinel');
   });

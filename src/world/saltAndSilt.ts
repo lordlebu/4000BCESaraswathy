@@ -1,3 +1,4 @@
+import { BASIN } from './habitat';
 import { placeName, riverName } from './names';
 import type { FieldMap, PointOfInterest } from '../content/places';
 import { band } from './classify';
@@ -10,7 +11,7 @@ import type { BiomeId, Point, Tile, World } from './types';
 
 export type ReviewSize = 'compact' | 'expanded';
 export const DELTA = 'field_map_lothal';
-export const BASIN = 'field_map_dwarka';
+export { BASIN };
 
 // Approved dimensions and corresponding anchors. Alternative sizes are survey fixtures only.
 export const approvedSizes = { [DELTA]: 'expanded', [BASIN]: 'compact' } as const;
