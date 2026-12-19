@@ -1,3 +1,5 @@
+import { kiteAt, straitOn } from '../src/content/strait';
+import { patrolAt, wanderersOn } from '../src/content/wanderers';
 import { appendFileSync } from 'node:fs';
 import { coastPlan, replacedLayer, surface } from '../src/game/coastPlan';
 import { sow } from '../src/game/coastDetails';
@@ -111,4 +113,50 @@ it('keeps the three seawall lines clear of crossings and gives each gate a diffe
   expect(plan[36]!.some(c => c.district === 'brokenGate')).toBe(true);
   expect(plan[21]!.slice(20, 24).every(c => c.district === 'arcade')).toBe(true);
   expect(plan[31]!.slice(37, 39).every(c => c.road === 'deck')).toBe(true);
+});
+
+it('keeps local scenery off all 18 entrances, with inhabited yards and distinct outlying ground', () => {
+  for (const id of [DELTA, BASIN]) {
+    const built = buildFieldMap(fieldMap(id)!, { seed: 'jambhudweepa-evening', coast: id === DELTA ? 'expanded' : 'compact' });
+    const plan = coastPlan(built);
+    const cells = plan.flat();
+    expect(cells.filter(c => c.site)).toHaveLength(id === DELTA ? 6 : 12);
+    const types = new Set(cells.map(c => c.district));
+    for (const kind of id === DELTA
+      ? ['cottage', 'upper', 'reed', 'leanTo', 'repair', 'potter', 'vacant', 'jetty', 'column']
+      : ['stoneHut', 'lodge', 'patched', 'windbreak', 'debris', 'saltTree', 'furrow', 'trackway', 'outcrop', 'shard']) {
+      expect([...types], kind).toContain(kind);
+    }
+    for (const { at, poi } of built.placed) {
+      expect(plan[at.y]![at.x]!.site).toBe(poi.id);
+      const nearby = plan.slice(at.y - 2, at.y + 3).flatMap(row => row.slice(at.x - 2, at.x + 3));
+      expect(nearby.some(c => c.district && c.district !== 'joints' && !c.site && !c.road), poi.id).toBe(true);
+    }
+    expect(cells.every(c => !(c.site || c.road) || !c.district || c.district === 'saline')).toBe(true);
+  }
+});
+
+it('keeps the flight lines, Vasuki circuit and moving Sinauli patrol on fresh and restored Dwarka', () => {
+  const map = fieldMap(BASIN)!;
+  for (const seed of ['review-dwarka', 'jambhudweepa-evening']) {
+    const fresh = buildFieldMap(map, { seed, coast: 'compact' });
+    const life = (built: typeof fresh) => {
+      coastPlan(built);
+      const { world, placed } = built;
+      const places = placed.map(({ poi, at }) => ({ poiId: poi.id, at }));
+      const traffic = straitOn(world, BASIN, places)!;
+      expect(traffic.kites.map(k => k.id)).toEqual(['kite-turmeric', 'kite-striped']);
+      for (const k of traffic.kites) {
+        expect(k.anchor).toEqual(places.find(p => p.poiId === 'poi_caravan_camp')!.at);
+        expect(kiteAt(k, 0)).not.toEqual(kiteAt(k, 1));
+      }
+      const actors = wanderersOn(BASIN, world, places);
+      expect(actors.map(a => a.id)).toEqual(['vasuki-indicus', 'sinauli-wagon']);
+      expect(actors.every(a => a.circuit.length >= 2)).toBe(true);
+      const roll = Array.from({ length: 60 }, (_, i) => patrolAt(world, actors[1]!, i)!.exact);
+      expect(new Set(roll.map(p => p.x + ',' + p.y)).size).toBeGreaterThan(1);
+      return { traffic, circuits: actors.map(a => a.circuit), roll };
+    };
+    expect(life(fresh)).toEqual(life(restoreWorld(bakeWorld(fresh), map)!));
+  }
 });

@@ -23,7 +23,11 @@ export function surface(t: Tile, wet: boolean): "deck" | "ford" | "pebbles" | "b
 const pieces = {
   H: 'house', K: 'kiln', W: 'workshop', S: 'shelter', P: 'platform', c: 'court', y: 'yard',
   G: 'gallery', T: 'ghost', r: 'causeway', Q: 'quay', D: 'dock', b: 'basin',
-  M: 'masonry', A: 'arcade', L: 'steps', g: 'gate', t: 'terrace', R: 'ruin', B: 'brokenGate'
+  M: 'masonry', A: 'arcade', L: 'steps', g: 'gate', t: 'terrace', R: 'ruin', B: 'brokenGate',
+  h: 'cottage', U: 'upper', n: 'reed', l: 'leanTo', F: 'repair', p: 'potter', V: 'vacant',
+  X: 'column', J: 'jetty', m: 'stoneHut', N: 'lodge', f: 'patched', w: 'windbreak',
+  d: 'debris', a: 'saltTree', O: 'orchard', q: 'furrow', i: 'shard', o: 'outcrop', e: 'exposure', z: 'trackway',
+  v: 'saltRuin', k: 'stall', u: 'rampart', j: 'posts', s: 'shingle'
 } as const;
 
 function precincts(wet: boolean) {
@@ -35,24 +39,41 @@ function precincts(wet: boolean) {
   }
   if (wet) {
     // Granary ranges, raised northern court and paired residential yards.
-    place(10, 13, 'WH HW', 'cc cc', 'HcccS', ' ccc ');
-    place(23, 13, '  HH', '  cc', 'HccW', 'ccc ');
-    place(15, 17, ' HWH', 'Hccc', 'HccS', 'ccc ');
-    place(20, 18, 'HWH ', 'cccH', 'SccH');
+    place(9, 12, '  l   p', ' Wc  Wn', ' cc cc', ' hcccS', '  cc ');
+    // Collapsed sandstone and repaired houses along the eastern face.
+    place(21, 11, '  X  V', '      X', ' X   F', '    cc', '  V cch', '   cl');
+    place(14, 17, '  Upn', ' Hccc', ' hccS', ' cc ');
+    place(20, 18, 'Fcl ', 'cccU', ' ccH');
     // A through lane divides the two firing yards. Keep the camp approach clear.
-    place(15, 22, 'WHS   HWW', 'yyc   cyS', 'KKcS  cKc', ' cc   Sy ');
+    place(15, 22, 'pnl   FWl', 'yyc   cyS', 'KKch  cKc', ' cc   ny ');
     // Sunken galleries follow an embankment into a mangrove sanctuary.
     place(9, 17, 'GGrGGT');
     place(10, 18, 'G', 'r', 'T', 'G', 'r', 'G', 'G', 'r');
     place(9, 26, 'TGrGGrT  TGrGGPGrG');
-    place(6, 27, 'TG GrT', 'Gr  G', 'r   r', 'GG GG', ' T T');
+    place(5, 27, ' TG TrT', ' Gr  TG', 'Tr   r', ' GT TrG', '  T G');
     place(24, 27, 'G', 'r', 'T', 'G', 'G', 'r');
-    place(24, 34, ' W S', 'DQ QD', 'DbbbD', 'QbbbQ');
+    place(39, 19, 'l');
+    place(23, 34, '  W l', ' JQ  D', ' DbbbJ', 'JQbbbQ');
   } else {
     // Gate Court terraces face the paved approach. The market wraps two open squares.
-    place(15, 15, 'Mg gM', 'tL Lt', '   tM', '  ttt', ' MLLM');
-    place(19, 20, ' MLLM ', 'MAAAAM', 'AttttA', '      ', 'At ttA', 'MA tAM', ' t Ltt');
-    place(41, 36, 'RB BR', ' t  B', ' B R ');
+    place(14, 15, ' Ng gf', ' tL Lt', 'm   tM', ' t ttt', '  MLLm');
+    place(19, 20, ' NLLf ', 'MAAAAM', 'kttttA', '      ', 'mt ttk', 'NA tAf', ' t Ltt');
+    // Satellite homes share the market alley, with a low windward edge.
+    place(24, 18, '  mw', ' ft', ' tN', ' mt');
+    place(18, 26, 'm t', ' ft', '  w');
+    place(40, 35, '   v', ' RB Rv', '  t  B', ' vB R ', '  R');
+    // The stair, cut faces and salt deposits follow the old strand.
+    place(10, 11, ' o  o', ' e', ' LLo', '  s');
+    place(7, 18, ' e o', 'o  e', ' s  s');
+    place(13, 23, ' o  o', '   o', 'o  s', '  o');
+    // Exposed strata flank the midden. Broken irrigation runs between
+    // the last orchard rows, ending in salt-killed trees near the shore.
+    place(30, 18, '  d s', ' sd d', '  d  ', ' s');
+    place(35, 9, '   O  a', ' O q aq', ' O q  a', '    qq', '  O  a ', '  q a s');
+    place(19, 33, ' e', '  ', '  z', '   z', '   s');
+    place(25, 25, 'i', ' i', ' ', '   i', '    s');
+    // Keep a clear corridor between the two airborne kites.
+    place(7, 26, ' w   m', ' j   j', '  s   ', ' s   w', '  w j');
   }
   return grid;
 }
@@ -88,13 +109,11 @@ export function coastPlan({ fieldMap, world, placed }: FieldMapWorld) {
           if (x >= 6 && x <= 23 && y >= 17 && y < 32 && variant % 17 === 0) return 'ghost';
         }
       } else {
-        if (biome === 'desert' && x >= 35 && x <= 41 && y >= 9 && y <= 14 && x % 2 && (y + x) % 3) return 'orchard';
-        if (biome === 'desert' && x === y && x >= 25 && x <= 30) return 'glass';
         if (x >= 28 && x <= 36 && [29, 31, 33].includes(y) && biome !== 'river') {
           if (x === 28 || x === 36 || (x === 32 && y !== 33)) return 'buttress';
-          return y === 33 && x === 30 ? 'breach' : 'wall';
+          if (y === 33 && x === 30) return 'breach';
+          return x === 29 || (x === 35 && y === 29) ? 'rampart' : 'wall';
         }
-        if (y === 13 && Math.abs(x - 12) <= 1) return 'steps';
         if (Math.abs(y - 28) === 2 && Math.abs(x - 10) <= 2 && x % 2 === 0) return 'tent';
         if (biome === 'lava_field') return 'joints';
       }

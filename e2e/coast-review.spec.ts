@@ -1,3 +1,4 @@
+import { expectCoastLife } from './coast-life';
 import { expect, test } from '@playwright/test';
 import { examineFirst } from './context-event';
 import { journeyFixture } from './journey-fixture';
@@ -19,6 +20,7 @@ for (const [map, at, width, height] of [
       (window as unknown as { __walker?: () => { coast: unknown } }).__walker?.().coast),
       { timeout: 60000 }).toEqual({ key: 'coast-review', fog: 1, atlas: true, settled: true, sown: false, width, height });
     await ready();
+    await expectCoastLife(page, map === 'field_map_dwarka');
     const textures = () => page.evaluate(() => {
       const { coastMetrics } = (window as unknown as {
         __walker: () => { coastMetrics: { textures: { bytes: number }[] } }
@@ -26,7 +28,7 @@ for (const [map, at, width, height] of [
       return coastMetrics.textures.map(t => t.bytes);
     });
     const original = await textures();
-    expect(original).toEqual([width * height * 32 ** 2 * 4, width * height * 8 ** 2 * 4, 256 ** 2 * 4]);
+    expect(original).toEqual([width * height * 32 ** 2 * 4, width * height * 8 ** 2 * 4, 512 * 384 * 4]);
     const baked = () => page.evaluate(k => localStorage.getItem(k),
       'salt-review-v' + JOURNEY_VERSION + ':world:' + seed + ':' + map);
     const snapshot = await baked();
@@ -34,6 +36,7 @@ for (const [map, at, width, height] of [
     await info.attach(map, { body: await page.screenshot(), contentType: 'image/png' });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready();
+    await expectCoastLife(page, map === 'field_map_dwarka');
     expect(await textures()).toEqual(original);
     expect(await baked()).toEqual(snapshot);
     expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('ordinary journey sentinel');
@@ -50,16 +53,20 @@ test('completing red rice plants the Eastern Field in play and on re-entry', asy
   }, { key, save });
   await page.goto('?door=open&title=skip&firsts=off&chatter=off&hour=12&seed=' + seed +
     '&coastReview=on&map=field_map_lothal&at=poi_silted_granary', { waitUntil: 'domcontentloaded' });
-  const sown = () => page.evaluate(() =>
-    (window as unknown as { __walker?: () => { coast?: { sown: boolean } } }).__walker?.().coast?.sown);
+  const sown = () => page.evaluate(() => {
+    const w = (window as unknown as {
+      __walker?: () => { coast?: { sown: boolean }; coastMetrics?: { sluice: number } }
+    }).__walker?.();
+    return [w?.coast?.sown, w?.coastMetrics?.sluice];
+  });
   await expect(page.locator('.place')).toBeVisible({ timeout: 60000 });
-  await expect.poll(sown).toBe(false);
+  await expect.poll(sown).toEqual([false, 21]);
   await examineFirst(page);
-  await expect.poll(sown).toBe(true);
+  await expect.poll(sown).toEqual([true, 22]);
   await expect.poll(() => page.evaluate(k =>
     JSON.parse(localStorage.getItem(k)!).progress.rungs.discovery_red_rice_survival, key)).toBe(6);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect.poll(sown, { timeout: 60000 }).toBe(true);
+  await expect.poll(sown, { timeout: 60000 }).toEqual([true, 22]);
 });
 
 // The approved seed has a three-span delta bridge and a two-span channel bridge.

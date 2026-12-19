@@ -1049,9 +1049,13 @@ export class WorldScene extends Phaser.Scene {
     const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) : null;
     if (coastalMaps && [DELTA, BASIN].includes(this.fieldMapId)) {
       const coast = this.coast = bakeCoast(this, this.built);
-      if (this.fieldMapId === DELTA) EventBus.onEvent('field-sown', coast.restore);
+      const plant = () => {
+        coast.restore();
+        this.precinct?.plant();
+      };
+      if (this.fieldMapId === DELTA) EventBus.onEvent('field-sown', plant);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-        EventBus.offEvent('field-sown', coast.restore);
+        EventBus.offEvent('field-sown', plant);
         coast.dispose();
         this.precinct = null;
         this.coast = null;
@@ -1171,6 +1175,7 @@ export class WorldScene extends Phaser.Scene {
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     this.precinct = coastalMaps && this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
+    if (this.coast?.sown) this.precinct?.plant();
     for (const item of scenery) {
       if (item.name && this.precinct?.replaced.has(item.name)) continue;
       if (coastalMaps && this.coast && replacedLayer(this.coast.plan[item.y]![item.x]!, item.sheet,
@@ -2764,6 +2769,9 @@ export class WorldScene extends Phaser.Scene {
       twinAmbience: this.twinAmbience?.report()??null,
       // Source surfaces only. GPU copies and driver memory are not observable here.
       coastMetrics: coastReview && this.coast ? {
+        districts: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS).length,
+        sites: this.precinct?.replaced.size,
+        sluice: (this.children.getByName('poi:poi_eastern_field') as Phaser.GameObjects.Image | null)?.frame.name,
         seed: this.world.seed, entryMs: Math.round(this.reviewEntryMs), discovered: this.discovered.size,
         textures: [this.coast.key, 'meru:fog', COAST_ATLAS].map(key => {
           const { width, height } = this.textures.get(key).source[0]!;

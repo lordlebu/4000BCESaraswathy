@@ -1,3 +1,4 @@
+import { expectCoastLife } from './coast-life';
 import { test, expect } from '@playwright/test';
 import { expeditionScreenshot } from './expedition-screenshot';
 import { JOURNEY_VERSION } from '../src/storageKeys';
@@ -22,6 +23,7 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
       await expect.poll(() => page.evaluate(() =>
         (window as unknown as { __walker?: () => unknown }).__walker?.()), { timeout: 25000 })
         .toMatchObject({ x, y, coast: { width, height: 48, atlas: true, fog: 1, settled: true } });
+      await expectCoastLife(page, width === 48);
     };
     const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), key);
     const button = (name:string) => page.getByRole('button',{ name,exact:true });

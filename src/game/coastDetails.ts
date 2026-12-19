@@ -29,10 +29,12 @@ export function sow(ctx: CanvasRenderingContext2D, plan: CoastCell[][]) {
 // The material on either side of a lane stops at its own curb.
 function baseOf(kind: CoastCell['district']) {
   switch (kind) {
+    case 'cottage': case 'upper': case 'repair': case 'potter':
     case 'house': case 'workshop': case 'court': case 'kiln': case 'yard': return 'brick';
     case 'gallery': case 'causeway': case 'platform': return 'ruins';
+    case 'patched': case 'lodge': case 'stall':
     case 'masonry': case 'gate': case 'steps': case 'terrace': case 'arcade': return 'stone';
-    case 'wall': case 'breach': case 'buttress': return 'seawall';
+    case 'rampart': case 'wall': case 'breach': case 'buttress': return 'seawall';
     case 'quay': case 'dock': return 'wharf';
     default: return null;
   }
@@ -88,6 +90,65 @@ export function paintDistrict(ctx: CanvasRenderingContext2D, x: number, y: numbe
   const dot = brush(ctx, x, y);
   foundation(dot, plan, x, y, cell);
   switch (district) {
+    case 'debris': {
+      // Follow the broken face of the heap. The light shell seam sits
+      // between darker deposits, with a fish spine and potsherds above.
+      const skew = variant % 4;
+      for (let i = 0; i < 9; i++) {
+        const u = 2 + 3 * i, v = 14 + skew + (i < 4 ? i : 7 - i);
+        dot('#775341', u, v, 3, 6);
+        dot('#d69c67', u, v + 3, 3, 1);
+        dot('#ac7851', u, v - 2, 3, 3);
+        if (i % 3 !== 1) dot('#f4d9ae', u, v + 1, 2, 1);
+      }
+      dot('#6a5145', 5, 11, 11, 2);
+      dot('#f2dbb0', 4, 10, 11, 1);
+      for (const u of [6, 9, 12]) dot('#eace9e', u, 8, 1, 5);
+      dot('#853f30', 20, 9 + skew, 5, 4);
+      dot('#e19155', 19, 8 + skew, 7, 2);
+      dot('#9d5138', 9 + skew, 25, 4, 2);
+      break;
+    }
+    case 'furrow':
+      // Dry runnel with missing coping stones and salt-tolerant shoots.
+      for (let v = 0; v < 32; v += 4) {
+        const u = 10 + Math.min(v, 32 - v) / 4;
+        dot('#775c4d94', u, v, 6, 4);
+        dot('#f4dcbc', u + 3, v, 2, 4);
+        if (variant >> (v / 4) & 1) dot('#917869', u - 3, v, 3, 3);
+      }
+      for (const u of [5, 9, 24]) {
+        const v = (variant >> u & 15) + 10;
+        dot('#56654b', u, v, 2, 5);
+        dot('#8e9c54', u - 2, v + 1, 2, 2);
+        dot('#acb372', u + 2, v - 1, 1, 3);
+      }
+      break;
+    case 'trackway':
+      // Toes point down the strand. Leave a stride between impressions.
+      for (const [u, v] of [[11, 6], [18, 24]] as const) {
+        dot('#493c3b', u - 2, v, 5, 4);
+        for (let i = -1; i <= 1; i++) {
+          dot('#493c3b', u + i * 3, v + 3, 2, 3);
+          dot('#be9f79', u + i * 3, v + 5, 1, 1);
+        }
+      }
+      break;
+    case 'posts':
+      for (const u of [6, 24]) {
+        dot('#38283166', u, 21, 7, 2);
+        dot('#573a32', u, 11, 3, 11);
+        dot('#cf9b62', u, 10, 3, 2);
+      }
+      for (let i = 0; i < 16; i++) dot('#a67d50', 9 + i, 17 - Math.floor((8 - i) ** 2 / 16), 1, 1);
+      break;
+    case 'shingle':
+      for (let i = 0; i < 7; i++) {
+        const u = 3 + (variant >>> i * 3) % 21, v = 7 + i * 3;
+        dot('#51403b8a', u, v, 5, 2);
+        dot('#e2c19b', u, v - 1, 4, 2);
+      }
+      break;
     case 'basin':
       dot('#93cec4a3', variant % 17, 13, 12, 1);
       break;
@@ -111,8 +172,12 @@ export function paintDistrict(ctx: CanvasRenderingContext2D, x: number, y: numbe
     case 'quay':
       dot('#bdd3bdaa', variant % 20, 24, 9, 1);
       break;
-    case 'glass':
-      for (let i = 0; i < 30; i++) dot('#284847', i, i, 3, 2);
+    case 'shard':
+      // Broken chips continue along the seam, below the standing glass.
+      for (const u of [3, 7, 9, 19, 23, 26]) {
+        dot('#284847', u, u, 3, 2);
+        dot('#83a8a0', u, u, 1, 1);
+      }
       break;
   }
 }

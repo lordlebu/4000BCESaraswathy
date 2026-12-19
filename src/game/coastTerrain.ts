@@ -43,7 +43,20 @@ export function paintCoast(ctx: CanvasRenderingContext2D, built: FieldMapWorld,
         if (neighbour?.biome === 'sea' || neighbour?.biome === 'river' || neighbour?.district === 'basin') depth++;
       }
     }
-    return [...colour, depth / 9, c.biome === 'coast' ? 1 : 0, c.biome === 'lava_field' ? 1 : 0,
+    // Feed deposits into the same warped soil sampler as the surrounding
+    // biome. Their contours follow the authored groups, including gaps.
+    let deposit: number[] | undefined;
+    switch (c.district) {
+      case 'column': case 'vacant': case 'kiln': case 'potter': deposit = [156, 78, 55]; break;
+      case 'jetty': case 'quay': case 'dock': deposit = [66, 127, 130]; break;
+      case 'ghost': case 'gallery': deposit = [72, 113, 86]; break;
+      case 'shard': deposit = [58, 104, 109]; break;
+      case 'debris': case 'shingle': case 'trackway': case 'exposure': deposit = [194, 153, 96]; break;
+      case 'outcrop': case 'saltRuin': deposit = [63, 57, 75]; break;
+      case 'furrow': case 'saltTree': case 'orchard': case 'breach': case 'rampart': deposit = [239, 225, 204]; break;
+    }
+    const bed = deposit && !water ? deposit.map((value, i) => .42 * value + .58 * colour[i]!) : colour;
+    return [...bed, depth / 9, c.biome === 'coast' ? 1 : 0, c.biome === 'lava_field' ? 1 : 0,
       c.biome === 'wetland' ? 1 : 0];
   }));
   const mix = new Float32Array(7);

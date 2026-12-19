@@ -14,5 +14,23 @@ for y in 6 319 628 946; do
     i=$((i+1))
   done
 done
-montage "$tmp"/{0..15}.png -tile 4x4 -geometry +0+0 -background transparent \
+# Preserve the first 16 frames. The two sheets have different gutters.
+for region in lothal dwarka; do
+  if [[ $region == lothal ]]; then
+    xs=(2 319 633 945)
+    ys=(0 319 637 951)
+  else
+    xs=(5 319 633 945)
+    ys=(6 319 632 947)
+  fi
+  for y in "${ys[@]}"; do
+    for x in "${xs[@]}"; do
+      convert "assets/source/coast/$region.png" -crop "307x303+$x+$y" +repage \
+        -filter Lanczos -resize 62x62 -gravity center -background transparent -extent 64x64 \
+        -strip -define png:exclude-chunk=date,time "$tmp/$i.png"
+      i=$((i+1))
+    done
+  done
+done
+montage "$tmp"/{0..47}.png -tile 8x6 -geometry +0+0 -background transparent \
   -define png:exclude-chunk=date,time assets/coast/districts.png
