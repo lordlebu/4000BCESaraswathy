@@ -134,7 +134,7 @@ test('a click on open air walks toward it instead of doing nothing', async ({ pa
       const mask = Number.parseInt(baked!.flags[y]![x]!, 36);
       if (!UNWALKABLE.has(biome) || mask & CROSSABLE) return;
       const sx = w.screen.x + (x - w.x) * w.cell;
-      const sy = w.screen.y + (y - w.y) * w.cell - w.cell / 2;
+      const sy = w.screen.y + (y - w.y) * w.cell;
       if (sx < w.cell || sy < w.cell || sx > box.width - w.cell || sy > box.height - w.cell) return;
       const gap = Math.hypot(x - w.x, y - w.y);
       if (gap >= 2 && gap < bestGap) {

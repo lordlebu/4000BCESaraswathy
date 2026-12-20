@@ -122,8 +122,8 @@ async function onScreen(page: Page, tile: { x: number; y: number }) {
   const box = (await page.locator('.map-surface canvas').boundingBox())!;
   return {
     x: box.x + w.screen.x + (tile.x - w.x) * w.cell,
-    // The walker's point is at his feet; half a cell up is the middle of the tile.
-    y: box.y + w.screen.y + (tile.y - w.y) * w.cell - w.cell / 2
+    // The walker’s feet now mark the centre of the tile.
+    y: box.y + w.screen.y + (tile.y - w.y) * w.cell
   };
 }
 
