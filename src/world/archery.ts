@@ -131,7 +131,7 @@ const makeArcher = ({ spawn, ...actor }: ActorSpec, target: TargetId): Archer =>
 
 export const releaseHeight = (archer: Pick<Archer, 'z' | 'crouching'>) => archer.z + (archer.crouching ? 18 : 31);
 
-function segmentEntry(from: Position, to: Position, bounds: Box): number | null {
+export function segmentEntry(from: Position, to: Position, bounds: Box): number | null {
   let entry = 0;
   let exit = 1;
   for (const axis of ['x', 'd', 'z'] as const) {
@@ -149,7 +149,7 @@ function segmentEntry(from: Position, to: Position, bounds: Box): number | null 
   return entry;
 }
 
-function traceFlight(flight: Flight, age: number): Position {
+export function traceFlight(flight: Flight, age: number): Position {
   const t = age / flight.duration;
   return {
     x: flight.start.x + (flight.end.x - flight.start.x) * t,
@@ -158,7 +158,7 @@ function traceFlight(flight: Flight, age: number): Position {
   };
 }
 
-function aimAt(archer: Archer, end: Position): Flight {
+export function aimAt(archer: Position & Pick<Archer,"crouching">, end: Position): Flight {
   const delta = fromTo(archer, end);
   const offset = Math.min(.45, 10 / (lengthOf(delta) || 1));
   const start = { x: archer.x + delta.x * offset, d: archer.d + delta.d * offset, z: releaseHeight(archer) };

@@ -75,7 +75,7 @@ describe('current journeys', () => {
     expect(before.activeExpedition).toBeUndefined();
     const activeExpedition = {
       ...prepareExpedition(HARAPPA_WORKSHOP, HARAPPA_WORKSHOP.vehicles[0], [{ x: 19, y: 17 }, { x: 19, y: 18 }]),
-      phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1 }
+      phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1, item_date_block: 2, item_old_keepsake: 1 }
     };
     saveJourney(SEED, { ...before, activeExpedition });
     expect(loadJourney(SEED)).toMatchObject({ ...before, activeExpedition });

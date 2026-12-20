@@ -516,6 +516,7 @@ export class WorldScene extends Phaser.Scene {
   private beedu:BeeduView|null=null;
   /** The tile window last culled to, so the sweep only runs when it actually changes. */
   private culled: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  private challenge = false;
   private player!: Phaser.GameObjects.Sprite;
   /** The soft ellipse under the traveller, moved with him so he never floats. */
   private shadow!: Phaser.GameObjects.Image;
@@ -1934,6 +1935,23 @@ export class WorldScene extends Phaser.Scene {
       this.onZoom({ step: dy > 0 ? -1 : 1 });
     });
 
+    const challenge = () => {
+      if (!this.sys.isActive() || this.challenge || this.moving || this.afloat || this.riding) return;
+      this.challenge = true;
+      EventBus.emitEvent('local-challenge',{scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
+        lane: (dx,dy) => [.5,1,1.5].every(n => {
+          const tile = this.world.tiles[this.at.y+Math.round(dy*n)]?.[this.at.x+Math.round(dx*n)];
+          return tile && isWalkable(tile) && !tile.track && tile.biome!=='mountains';
+        }),
+        close:()=>{this.challenge=false;}
+      });
+    };
+    EventBus.onEvent('field-challenge',challenge);
+    this.events.once('shutdown',()=>{
+      EventBus.offEvent('field-challenge',challenge);
+      if(this.challenge) EventBus.emitEvent('local-challenge',undefined);
+      this.challenge=false;
+    });
     EventBus.onEvent('new-journey', this.onNewJourney);
     EventBus.onEvent('resume-journey', this.onNewJourney);
     EventBus.onEvent('travel-to', this.onTravelTo);
@@ -3076,6 +3094,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
+    if (this.challenge) return;
     this.cullToCamera();
     this.moveShadow();
     // Before the movement guard: the light keeps changing while the player stands still, and it

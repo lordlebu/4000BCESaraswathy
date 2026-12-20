@@ -46,7 +46,9 @@ test.describe('Private caravan', () => {
     await button(page,'Prepare Shot').click();
     await button(page,'Release').click();
     await expect.poll(async()=> (await saved(page)).activeExpedition.caravan.quivers.varuna).toBe(0);
-    await button(page,'Exit Archery Ground').click();
+    await expect(page.locator('.stage')).not.toHaveAttribute('data-archery','true');
+    await expeditionScreenshot(page,info,'road-challenge.png');
+    await button(page,'Back to journey').click();
     await button(page,'Make camp').click();
     await expect(camp).toContainText('Camp established',{timeout:30000});
     await expeditionScreenshot(page, info, 'day-camp.png');

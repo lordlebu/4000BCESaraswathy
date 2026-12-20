@@ -277,6 +277,14 @@ export function useExpedition({
         launch(current, party.current);
       } else void prepare();
     },
+    landingName: trip && fieldMap(resolveExpedition(trip)?.definition.destination.map ?? '')?.name,
+    reviewRoad() {
+      const saved = vehicleExpedition(record.current);
+      if (routeUsable && saved?.phase === 'arrived' && saved.caravan && party.current) {
+        setChecked(undefined);
+        launch(saved,party.current);
+      }
+    },
     landingReady: !open && routeUsable && !preparing && trip?.phase === 'arrived' && !!trip.caravan,
     arrive, steps: checked?.steps, hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
     leaveDraft() {

@@ -466,3 +466,14 @@ The revised perimeter has a single timber crown, larger spoked wheels and separa
 shared rail datum. The boarding steps and gangway carry camera-projected labels. The dock shows
 one nearby action, Journey, the view toggle and Wait or Depart; other nearby actions use the
 Journey sheet. Build or validate the native cutaway artwork with `tools/build-railway-art.py`.
+
+## Bow & Hearth · encounters outside the range
+
+**Face charging target** on open ground in daylight or **Target practice** at a
+caravan clearing starts a drill on the current scene. The charging target is a
+gameplay fixture, with no new species, diary reward or permanent defeat.
+Aim and shoot together or use Prepare Shot then Release. A release spends one
+satchel arrow in the field or one arrow from Varuna’s road quiver. The range
+remains separate. Retreat or reload leaves the party in place with spent arrows
+gone. A hit shortens the next warning until recovery with food or medicine.
+The cart and travel clock remain halted during the drill.

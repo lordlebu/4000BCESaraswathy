@@ -1,4 +1,4 @@
-.stage[data-expedition="true"] > :not(.map-surface):not(.expedition-controls) {
+.stage[data-expedition="true"] > :not(.map-surface):not(.expedition-controls):not(.bow-challenge) {
   visibility: hidden;
   pointer-events: none;
 }

@@ -9,7 +9,8 @@ are linked by coastal dhow.
 
 ## Taking the cart
 
-At either camp choose **Prepare caravan**. Varuna and Mithra can set out
+At either camp choose **Travel from here**. Choose a destination and, where offered,
+public Elephantbird or private Gorur Gari. **Load provisions** fills only the missing supplies. Varuna and Mithra can set out
 alone together or take their existing Harappa recruits. Load one prepared
 meal per person, a water skin and a reed mat. The shared starter issue
 can be collected once. Spare arrows are optional.
@@ -19,13 +20,13 @@ for the party. **Halt at campsite** goes to the clearing. Use the party
 roster to walk beside the cart or regroup. Explore the clearing before
 pitching camp. Wildlife observations and traveller meetings leave diary
 entries. The central station has one bundle of five arrows for the party.
-Fill either quiver from cargo and choose **Target practice** to visit the
-reed targets. Exit to rejoin the same cart.
+Fill Varuna’s quiver from cargo and choose **Target practice** at the halted cart.
+A charging target uses an open lane in that clearing. Resolve it or retreat before continuing.
 
 **Make camp** starts the existing living camp routine. Share a meal, take
 a short rest or stay until dawn, then pack. The journey clock counts road
 tiles and completed activities. The arrival step adds no second fare.
-**Return** retraces the same road. **Arrive** unpacks the cart at the
+Confirm **Turn back** at a safe halt to retrace the same road. **Enter** with the region name unpacks the cart at the
 destination. A later trip from there starts a new journey.
 
 ## Architecture and compatibility
@@ -49,7 +50,7 @@ destination. A later trip from there starts a new journey.
   identity and duties remain in the journey party record.
 - Roadside commands are accepted at a halted clearing with the party together.
   Future activities should define eligibility, state deltas and elapsed time
-  there, keeping rendering and animation separate. There is no combat system.
+  there, keeping rendering and animation separate. The optional drill pauses travel.
 
 ## Verification
 
@@ -61,7 +62,7 @@ See [testing](testing.md) for the full CI and regression commands.
 
 ## Arrival, rendering and review
 
-The last `arrived` road checkpoint is the durable retry point. The Arrive
+The last `arrived` road checkpoint is the durable retry point. The Enter
 action publishes the intended address before requesting the next scene.
 A reload before the matching scene acknowledgement resumes at the saved
 departure camp with the cart still packed. A failed acknowledgement restores

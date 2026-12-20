@@ -119,6 +119,12 @@ export class ExpeditionTravel {
     if (this.placementBlocked || !this.vehicleClear(this.vehicle)) this.blockRoute();
   }
 
+  clearShot(pos: GroundPoint) {
+    // Actor coordinates use the expanded layout, not the signed route grid.
+    return !!this.layout.terrain.tiles[Math.floor(pos.d)]?.[Math.floor(pos.x)] &&
+      ![...this.vehicle,...this.solids].some(p => overlapsFootprint(pos,p,.08));
+  }
+
   private vehicleClear(parts: readonly TravelFootprint[]) {
     return parts.every(part => vehicleAreaClear(this.layout, this.transport, part));
   }

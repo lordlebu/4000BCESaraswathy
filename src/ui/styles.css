@@ -3950,3 +3950,17 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
   .look:has(.journey-options) { display: block; }
   .journey-options button { width: 100%; white-space: normal; margin-top: .5rem; }
 }
+
+dialog.bow-challenge {
+  position: fixed;
+  inset: auto 0 max(8px,env(safe-area-inset-bottom));
+  margin: auto;
+  max-width: min(94vw, 38rem);
+  padding: .65rem;
+  background: #30251f;
+  color: #fff2cf;
+  border: 2px solid #cca76c;
+}
+dialog.bow-challenge::backdrop { background: transparent; }
+.bow-challenge p { margin: 0 0 .4rem; }
+.bow-challenge button { min-height: 44px; }

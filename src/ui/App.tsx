@@ -1,4 +1,4 @@
-import { prepare as prepareStock } from '../content/provisions';
+import { ARROWS, recover, prepare as prepareStock } from '../content/provisions';
 import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
@@ -40,6 +40,8 @@ import { SHELTER_LABEL } from './JournalPanel';
 import type { TileAction } from './TileActions';
 import type { Step } from '../content/making-chain';
 import { diaryCount } from '../content/discoveryChanges';
+const BowChallenge = lazy(()=>import('./BowChallenge'));
+const WOUND = 'bow-injury';
 const WaitCard = lazy(() => import('./WaitCard').then(m => ({default:m.WaitCard})));
 const LocationCard = lazy(() => import('./LocationCard').then(m => ({default:m.LocationCard})));
 const Conversation = lazy(() => import('./Conversation').then(({ Conversation }) => ({ default: Conversation })));
@@ -62,7 +64,7 @@ import { met } from '../content/people';
 import { freshSeed, meruReviewEnabled, rememberSeed, seedFromUrl } from './seed';
 import { JourneySeed } from './journeySeed';
 import { settlingRoad } from '../content/settlingRoad';
-import { distinct, emptySatchel } from '../content/satchel';
+import { distinct, emptySatchel, remove as removeStock } from '../content/satchel';
 import { offeredHere } from '../content/crafting';
 import { standingLine } from '../content/gathering';
 import { rideFrom } from '../content/vehicles';
@@ -349,6 +351,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // What the traveller is carrying. Every rule about changing it lives in `content/satchel.ts`
   // and `content/crafting.ts`; this only holds it and hands it to the save, exactly as
   // `progress` does.
+  const [challenge,setChallenge] = useState<GameToUi['local-challenge']>();
+  useEffect(()=>{
+    EventBus.onEvent('local-challenge',setChallenge);
+    return ()=>{EventBus.offEvent('local-challenge',setChallenge);};
+  },[]);
   const [satchel, setSatchel] = useState(initialJourney.current.satchel ?? emptySatchel());
   // The recipe pinned in the workshop, kept on screen in the dock -- see `PinnedRecipe`.
   const [pinned, setPinned] = useState<string | null>(initialJourney.current.pinned ?? null);
@@ -1562,11 +1569,29 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         culture: speaker.culture, givenName: speaker.givenName
       } : null;
     const defaultRoad = expeditionAt(fieldMapId, standingOn);
-    const caravan = defaultRoad?.corridor && routes.find(o => playableRoad(o)?.id === defaultRoad.id);
+    const departures = routes.filter(o => o.origin === standingOn && playableRoad(o));
+    const usual = departures.find(o => playableRoad(o)?.id === defaultRoad?.id);
+    const caravan = draftOffer?.origin === standingOn && draftOffer ? draftOffer
+      : usual && !reason(usual,true) ? usual : departures.find(o => !reason(o,true)) ?? usual ?? departures[0];
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
       ...(soma?.actions ?? []),
+      ...(regionReady && arrival && !standingOn && !riding && !dark && satchel[ARROWS] ? [{
+        id:'bow-drill-field',label:'Face charging target',mark:'➶',blocked:null,
+        onDo:()=>{EventBus.emitEvent('field-challenge',undefined);}
+      }] : []),
+      ...(journeyFlags.current.includes(WOUND) ? [{
+        id:'recover-bow',label:'Recover with medicine or food',mark:'+',blocked:recover(satchel)?null:'Prepare food or medicine in Workshop.',
+        onDo:()=>{
+          const next=recover(latest.current.satchel);
+          if(!next || !journeyFlags.current.includes(WOUND)) return;
+          journeyFlags.current=journeyFlags.current.filter(f=>f!==WOUND);
+          latest.current.satchel=next;
+          setSatchel(next);
+          flushJourney.current();
+        }
+      }] : []),
       ...(atPassengerEntrance || routes.some(o => o.mode === 'rail' && o.origin === standingOn) ? [{
         id: 'rail-station',
         label: 'Enter passenger station',
@@ -1704,7 +1729,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.actions
+    soma?.actions, satchel, challenge
   ]);
 
   /**
@@ -2127,6 +2152,24 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           arrivalPoi={caravanOrigin.current?.poi ?? bootSoma.current?.poi}
         />
       )}
+      {challenge && <Suspense fallback={<p role="status">Preparing the bow…</p>}>
+        <BowChallenge site={challenge} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
+          spend={()=>{
+            const before=latest.current.satchel;
+            if(!before[ARROWS]) return false;
+            latest.current.satchel=removeStock(before,ARROWS);
+            if(!flushJourney.current()){latest.current.satchel=before;return false;}
+            setSatchel(latest.current.satchel);
+            return true;
+          }}
+          hurt={()=>{
+            if(!journeyFlags.current.includes(WOUND)){
+              journeyFlags.current=[...journeyFlags.current,WOUND];
+              flushJourney.current();
+            }
+          }}
+          close={()=>{challenge.close();setChallenge(undefined);}} />
+      </Suspense>}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
         <ArcheryControls roadside={expeditionTravel.open} view={archeryView} seed={seed} party={party} updateParty={updateParty}
           prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) && !expeditionAt(fieldMapId, standingOn)?.corridor ? () => void expeditionTravel.prepare() : undefined} />
@@ -2137,7 +2180,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {expeditionTravel.landingReady && <Modal open label="End of the road" onClose={() => expeditionTravel.reset(expeditionTravel.trip)}>
         <section className="diary menu-sheet folio-compact">
           <h2>{poi(expeditionTravel.trip!.destination)?.name}</h2>
-          <button className="offer" onClick={expeditionTravel.arrive}>Arrive</button>
+          <button className="offer" onClick={expeditionTravel.arrive}>Enter {expeditionTravel.landingName}</button>
+          <button className="offer" onClick={expeditionTravel.reviewRoad}>Review return route</button>
         </section>
       </Modal>}
       {expeditionTravel.open && !archeryOpen && <Suspense fallback={null}>

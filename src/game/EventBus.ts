@@ -32,6 +32,7 @@ export type RegionalCrossing = RegionalArrival & { revision: number; from: Regio
 
 /** Scene → React. */
 export interface GameToUi {
+  'local-challenge': import('./bowChallenge').BowSite | undefined;
   'rail-platform-state': { session: string; at: Point; settled: boolean; marker?: string; members: string[];
     viewLeft: number; viewTop: number; zoom: number };
   'soma-foot-status': SomaFootView;
@@ -282,6 +283,7 @@ export interface GameToUi {
  * sketch recorded an otter.
  */
 export interface UiToGame {
+  'field-challenge': undefined;
   'enter-expedition': { seed: string; trip: ActiveExpedition; party: ExpeditionParty; session: number; travelled: number };
   'exit-expedition': { travelled: number };
   'expedition-command': TravelCommand;
