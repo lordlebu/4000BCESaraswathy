@@ -1,3 +1,4 @@
+import { available } from '../content/provisions';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import {
@@ -66,12 +67,12 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
               <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Loaded / needed</th>
                 <th scope="col">Transfer</th></tr></thead>
               <tbody>{definition.supplies.map(({ id, label }) => (
-                <tr key={id}><th scope="row">{label}</th><td>{count(satchel, id)}</td>
-                  <td data-testid={id}>{count(trip.cargo, id)} / {supplies[id]}</td>
+                <tr key={id}><th scope="row">{label}</th><td>{available(satchel, id)}</td>
+                  <td data-testid={id}>{available(trip.cargo, id)} / {supplies[id]}</td>
                   <td><div className="archery-actions">
-                    <button type="button" className="folio-stone" aria-label={`Load ${label.toLowerCase()}`} disabled={!count(satchel, id)}
+                    <button type="button" className="folio-stone" aria-label={`Load ${label.toLowerCase()}`} disabled={!available(satchel, id)}
                       onClick={() => expedition.load(id, 1)}>Load</button>
-                    <button type="button" className="folio-stone" aria-label={`Unload ${label.toLowerCase()}`} disabled={!count(trip.cargo, id)}
+                    <button type="button" className="folio-stone" aria-label={`Unload ${label.toLowerCase()}`} disabled={!available(trip.cargo, id)}
                       onClick={() => expedition.load(id, -1)}>Unload</button>
                   </div></td>
                 </tr>
@@ -262,7 +263,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           {trip && <span data-testid="expedition-progress">{trip.caravan && (profile?.name + ' · Segment ' + (trip.caravan.segment + 1) + ' of ' + trip.caravan.signatures.length + ' · ')}Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
         </p>
         {trip && definition && <p className="archery-result" aria-label="Expedition cargo">
-          {definition.supplies.map(({ id, label }) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
+          {definition.supplies.map(({ id, label }) => <span key={id}>{label} {available(trip.cargo, id)}</span>)}
         </p>}
         <p className="archery-result" role="status" data-testid="camp-status">
           {definition?.camping && !inCamp && !blocked && (dark || daylightName(minute) === 'Dusk') &&

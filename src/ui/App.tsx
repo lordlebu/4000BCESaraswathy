@@ -1,3 +1,4 @@
+import { prepare as prepareStock } from '../content/provisions';
 import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
@@ -2462,6 +2463,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       />}
 
       {WorkshopPanel && <WorkshopPanel
+        onPrepare={task => setSatchel(s => prepareStock(s,task))}
         satchel={satchel}
         bench={bench}
         knows={knowsRecipeHere}

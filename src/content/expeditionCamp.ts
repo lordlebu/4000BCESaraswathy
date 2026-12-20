@@ -1,6 +1,6 @@
 import type { TravelFacing } from '../world/expeditionLayout';
 import type { ActiveExpedition } from './expedition';
-import { count, remove } from './satchel';
+import { available, FOOD, moveStock } from './provisions';
 
 const stages = ['establishing', 'established', 'packing', 'ready'] as const;
 export const campActivities = ['meal', 'short-rest', 'overnight'] as const;
@@ -39,7 +39,7 @@ export function readExpeditionCamp(value: unknown): ExpeditionCamp | undefined {
 }
 
 export function mealShortfall(trip: Pick<ActiveExpedition, 'cargo'>, members: number) {
-  return Math.max(0, members - count(trip.cargo, 'item_prepared_food'));
+  return Math.max(0, members - available(trip.cargo, FOOD));
 }
 
 export type CampTrip = Pick<ActiveExpedition, 'cargo' | 'campHistory' | 'revision'> & { camp?: CampState };
@@ -48,9 +48,9 @@ export function finishCampActivity<T extends CampTrip>(trip: T, activity: CampAc
   const camp = trip.camp;
   if (camp?.stage !== 'established' || camp.activity !== activity) return;
   if (activity === 'meal') {
-    if (camp.ate || mealShortfall(trip, members)) return;
+    if (!Number.isSafeInteger(members) || members < 1 || camp.ate || mealShortfall(trip, members)) return;
     return { ...trip, camp: { ...camp, activity: undefined, ate: true },
-      cargo: remove(trip.cargo, 'item_prepared_food', members),
+      cargo: moveStock(trip.cargo, {}, FOOD, members)!.from,
       campHistory: { ...trip.campHistory, ate: true } };
   }
   return { ...trip, camp: { ...camp, activity: undefined }, campHistory: { ...trip.campHistory, rested: true } };

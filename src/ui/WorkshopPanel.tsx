@@ -1,3 +1,5 @@
+import { Provisions } from './Provisions';
+import type { Task } from '../content/provisions';
 // What you can make, and where you would have to be to make it.
 //
 // **Crafting used to live inside the satchel**, which put "what am I carrying" and "what could I
@@ -45,6 +47,7 @@ import { Modal } from './Modal';
 import { LedgerHeading } from './MenuSheet';
 
 export interface WorkshopPanelProps {
+  onPrepare?: (task:Task)=>void;
   satchel: Satchel;
   /** Where the traveller stands, which decides whether a sited process is available. */
   bench: Bench;
@@ -97,7 +100,7 @@ export interface WorkshopPanelProps {
 }
 
 export function WorkshopPanel({
-  satchel,
+  satchel, onPrepare,
   bench,
   knows,
   onMake,
@@ -250,6 +253,7 @@ export function WorkshopPanel({
             Close
           </button>
         </header>
+        {onPrepare && !station && <Provisions stock={satchel} act={onPrepare} />}
 
         {/* **What is pinned, and the way to take it off, first.** Whatever is pinned -- a recipe
             listed further down, or a building stage that is not a recipe at all -- can be unpinned
