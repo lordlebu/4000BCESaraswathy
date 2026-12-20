@@ -24,16 +24,14 @@ const SEED = 'jambhudweepa-evening';
  * 11,8 / 9,8 all give nothing, so the square found nothing and the test failed rather than
  * skipped. It passed locally on an arrival that happened to differ.
  *
- * 8,8 is coast and gives reed fibre, river fish and river clay -- three materials, from the seed
- * the game actually starts with, computed rather than hoped for. Across the map 1075 of 2304
- * tiles yield, so barren ground is the minority; the walk simply landed in it.
+ * 11,9 is a saltreed stand on the expanded wetland and gives reed fibre.
  *
  * Arriving by URL rather than by walking is also the honest thing for this spec: what it tests is
  * the *activity*, and walking was never part of that -- it was a way of finding a subject, which
  * is exactly the sort of incidental machinery that makes a test fail for reasons unrelated to
  * what it guards.
  */
-const GIVING = { x: 8, y: 8 };
+const GIVING = { x: 11, y: 9 };
 
 async function boot(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });

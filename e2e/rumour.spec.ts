@@ -17,7 +17,7 @@ const TOLD =
 test('a place a stranger sent you to keeps the promise on arriving', async ({ page }) => {
   await seedJourney(page, 'dock-8', { flags: [TOLD] });
 
-  await page.goto('/?seed=dock-8&hour=12&at=9,40');
+  await page.goto('/?seed=dock-8&hour=12&at=34,34');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
   await step(page, 'ArrowDown');

@@ -64,7 +64,7 @@ export function recipeSuggestion(pin: string, f: GuidanceFacts): Suggestion | nu
     const tool = shorts.find((s) => s.kind === 'tool');
     const step = tool?.kind === 'tool' ? toolStep(tool.affordance, f.satchel, f.bench, f.knows) : null;
     const raw = wants.materials[0];
-    const clue = raw ? `${nameOf(raw).toLowerCase()}: ${whereFrom(raw) ?? 'explore this map'}`
+    const clue = raw ? `${nameOf(raw).toLowerCase()}: ${whereFrom(raw, f.mapId) ?? 'explore this map'}`
       : wants.kinds.length ? `Look for ${wants.kinds[0]} on this map.`
       : step ? toolLine(step) : 'Open the workshop for the next ingredient or tool.';
     return { ...base, line: `${w.name}: ${w.wants.map((x) => x.label).join(', ')}. ${clue}`, where: clue };

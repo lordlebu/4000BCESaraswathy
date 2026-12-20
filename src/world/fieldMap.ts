@@ -1,3 +1,5 @@
+import { applyHabitat } from './habitat';
+import { BASIN, DELTA, approvedSizes, buildSaltMap, type ReviewSize } from './saltAndSilt';
 import { MERU_RAIL_SERVICE } from '../content/railJourneyState';
 import { railServiceRecord } from '../content/places';
 import { MERU_MAP } from '../content/meru';
@@ -599,6 +601,7 @@ const EXTENT: Record<'square' | 'portrait', Record<'small' | 'large', { width: n
 };
 
 export interface BuildOptions {
+  coast?: ReviewSize;
   seed?: string;
   width?: number;
   height?: number;
@@ -628,6 +631,7 @@ export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): F
   const platform = places.find(p => p.id.startsWith('poi_station_'));
   const built = buildRegion(fieldMap, options, places.filter(p => p !== platform));
   if (platform && !placePlatform(built, platform)) built.unplaced.push(platform);
+  applyHabitat(built.world, fieldMap.id);
   return built;
 }
 
@@ -672,6 +676,9 @@ export function placePlatform(built: FieldMapWorld, platform: PointOfInterest) {
 }
 
 function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: PointOfInterest[]): FieldMapWorld {
+  if (fieldMap.id === DELTA || fieldMap.id === BASIN) {
+    return buildSaltMap(fieldMap, options.seed ?? fieldMap.id, regionalPlaces, options.coast ?? approvedSizes[fieldMap.id], connectPlaces);
+  }
   if (fieldMap.id === TWIN_MAP) {
     const places = regionalPlaces;
     const built = buildHybridTwinCities(fieldMap, options.seed ?? fieldMap.id, places.filter(poi => poi.id !== ARCHERY_POI));
@@ -838,6 +845,12 @@ function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: 
   const nomadGround = placed.find((p) => p.poi.id === 'poi_nomad_ground');
   stampCamp(world, nomadGround?.at ?? null, pitchableFor(nomadGround?.poi ?? null));
 
+  const built = { fieldMap, world, placed, unplaced };
+  connectPlaces(built);
+  return built;
+}
+
+function connectPlaces({ fieldMap, world, placed }: FieldMapWorld): void {
   // Ease the ground between the places, now that we know where they ended up.
   //
   // The third rule of a field map: the rim is hard, the middle is easier, and **the places are
@@ -922,8 +935,6 @@ function buildRegion(fieldMap: FieldMap, options: BuildOptions, regionalPlaces: 
   // thirteen rows off the walk the browser suite makes to reach it.
   const landmark = world.tiles[world.landmark.y]?.[world.landmark.x];
   if (landmark) landmark.biome = 'landmark';
-
-  return { fieldMap, world, placed, unplaced };
 }
 
 /**

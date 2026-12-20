@@ -149,7 +149,7 @@ export function WorkshopPanel({
   const reasonsFor = (r: Recipe): Reason[] =>
     shortfalls(satchel, r.id, bench).map((s) => {
       const step = s.kind === 'tool' ? stepFor(s.affordance) : null;
-      return step ? { text: s.why, from: toolLine(step), act: toolAction(step) } : { text: s.why, from: sourceOf(s) };
+      return step ? { text: s.why, from: toolLine(step), act: toolAction(step) } : { text: s.why, from: sourceOf(s, fieldMapId) };
     });
 
   /** The Pin button's state for one recipe, or nothing where pinning is not offered. */

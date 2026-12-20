@@ -15,10 +15,10 @@ import { requireRoadRoute, step } from './walk';
 
 const ROAD_SEED = 'poi-252';
 const ROAD_MAP = 'field_map_lothal';
-const ROAD_START = { x: 12, y: 14 };
+const ROAD_START = { x: 22, y: 23 };
 // Keep the walk identical with the flag on and off. The road crosses the biome boundary
 // at a consistent step cost and ends clear of the conversation that displaces the rest row.
-const ROAD_WALK = [...Array<string>(6).fill('ArrowUp'), 'ArrowLeft', 'ArrowLeft'];
+const ROAD_WALK = [...Array<string>(6).fill('ArrowLeft'), 'ArrowDown', 'ArrowDown'];
 
 /**
  * The rest action, wherever the night can be spent.
@@ -57,10 +57,11 @@ async function boot(page: Page, query: string) {
 }
 
 async function bootRoad(page: Page, fatigue: boolean) {
+  // At noon Kunch replaces the disabled rest row with Talk on the last tile.
   const { x, y } = ROAD_START;
-  await boot(page, `/?seed=${ROAD_SEED}&map=${ROAD_MAP}&hour=12&at=${x},${y}${fatigue ? '&fatigue=1' : ''}`);
+  await boot(page, `/?seed=${ROAD_SEED}&map=${ROAD_MAP}&hour=8&at=${x},${y}${fatigue ? '&fatigue=1' : ''}`);
   await requireRoadRoute(page, ROAD_SEED, ROAD_MAP, ROAD_START, ROAD_WALK);
-  await expect(page.locator('.journal h2')).toContainText('Plains at 12, 14');
+  await expect(page.locator('.journal h2')).toContainText('Settlement at 22, 23');
 }
 
 test('tiredness stays inert when the flag is off', async ({ page }) => {
@@ -70,16 +71,16 @@ test('tiredness stays inert when the flag is off', async ({ page }) => {
   // everyone. What the flag still gates is the *tiredness*: the mood line and the slower pace.
   await bootRoad(page, false);
   for (const key of ROAD_WALK) await step(page, key);
-  await expect(page.locator('.journal h2')).toContainText('Wetland at 10, 8');
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 16, 25');
 
   await expect(page.locator('.status-tired')).toHaveCount(0);
-  // Midday, so nothing to stop for either way. The row is still listed -- that is the point of
+  // Daylight, so nothing to stop for either way. The row is still listed -- that is the point of
   // the surface -- but it is disabled and says why.
   await expect(rest(page)).toBeDisabled();
 });
 
 test('shelter is offered after dark whether or not the flag is on', async ({ page }) => {
-  await boot(page, '/?seed=poi-252&hour=22');
+  await boot(page, '/?seed=poi-252&at=10,8&hour=22');
   await expect(rest(page)).toBeEnabled({ timeout: 10_000 });
   // And the label says what kind of night it will be, which is the whole explanation of shelter.
   await expect(rest(page)).toHaveText(/roof|camp|bedding|sit out/i);
@@ -89,13 +90,13 @@ test('walking with the flag on leaves the page and the journal working', async (
   await bootRoad(page, true);
   const [first, ...restOfWalk] = ROAD_WALK;
   await step(page, first);
-  await expect(page.locator('.journal h2')).toContainText('Wetland at 12, 13');
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 21, 23');
   for (const key of restOfWalk) await step(page, key);
-  await expect(page.locator('.journal h2')).toContainText('Wetland at 10, 8');
+  await expect(page.locator('.journal h2')).toContainText('Wetland at 16, 25');
 
   // A handful of steps should leave the walker fresh. The unit suite covers the fatigue curve.
   await expect(page.locator('.status-tired')).toHaveCount(0);
-  // Midday, so no bed on offer either.
+  // Daylight, so no bed on offer either.
   await expect(rest(page)).toBeDisabled();
 });
 
@@ -106,7 +107,7 @@ test('the camp button appears at a camp after dark, and sleeping brings the morn
   // standing on The Camp in the Kilns, so the button is reachable without a walk. The first
   // version of this test used a seed that starts elsewhere and skipped every run, which proves
   // nothing at all.
-  await boot(page, '/?seed=camp-23&fatigue=1&hour=23');
+  await boot(page, '/?seed=camp-23&at=10,8&fatigue=1&hour=23');
 
   const camp = rest(page);
   await expect(camp).toBeEnabled({ timeout: 10_000 });
@@ -138,6 +139,6 @@ test('the camp button appears at a camp after dark, and sleeping brings the morn
 test('a camp in daylight is just a place', async ({ page }) => {
   // The negative half. Standing in the same camp at noon must offer nothing -- otherwise the
   // button is a fast-forward rather than somewhere to sleep.
-  await boot(page, '/?seed=camp-23&fatigue=1&hour=12');
+  await boot(page, '/?seed=camp-23&at=10,8&fatigue=1&hour=12');
   await expect(rest(page)).toBeDisabled();
 });

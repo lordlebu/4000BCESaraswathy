@@ -1215,7 +1215,7 @@ Two habits that go with it, both learned by getting them wrong:
   introduce `Math.random()` or time-based values into `world/` or `content/` — all randomness comes
   from `world/rng.ts`. `game/dayNight.ts` is the one place allowed to read the wall clock, because
   what the sky looks like while you walk is presentation, not world state.
-- Saved journeys use a seed key and a single current schema in `src/storageKeys.ts`. It is at 20 — the release clears the retired journeys, world bakes and last seed. Update the journey schema and bake together when changing their data contract. Display preferences live separately in `src/ui/preferences.ts`.
+- Saved journeys use a seed key and a single current schema in `src/storageKeys.ts`. It is at 21 — the release clears the retired journeys, world bakes and last seed. Update the journey schema and bake together when changing their data contract. Display preferences live separately in `src/ui/preferences.ts`.
 - **Dev dependencies grew by three, for a reason.** `jsdom`, `@testing-library/react` and
   `@testing-library/dom` exist because three panel bugs reached a browser before anything noticed.
   Node stays the default test environment; panel files opt in with `// @vitest-environment jsdom`,

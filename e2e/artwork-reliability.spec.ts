@@ -42,7 +42,7 @@ test('a knapping bench loads its compatible base painting', { tag: '@production-
 test('working desert ground frees sandstone once and loads the extraction painting', { tag: '@production-art' }, async ({ page }) => {
   const seed = 'artwork-sandstone';
   const map = 'field_map_dwarka';
-  const at = { x: 36, y: 13 };
+  const at = { x: 39, y: 6 };
   const material = 'material_sandstone';
   // This tile yields one sandstone from a fresh node of five when worked by hand.
   const quarryState = () => page.evaluate(({ storageKey, map, material, node }) => {

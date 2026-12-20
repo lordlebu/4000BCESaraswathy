@@ -21,7 +21,7 @@ const ease = (value: number) => {
   const t = clamp(value);
   return t * t * (3 - 2 * t);
 };
-const mirror = (n: number) => {
+export const mirror = (n: number) => {
   const wrap = n % (PATCH * 2);
   return wrap < PATCH ? wrap : PATCH * 2 - wrap - 1;
 };
@@ -49,7 +49,7 @@ export function sampleMaterials(scene: Phaser.Scene) {
   });
 }
 
-function noiseField(seed: string, width: number, height: number, step: number, salt: string) {
+export function noiseField(seed: string, width: number, height: number, step: number, salt: string) {
   const columns = Math.ceil(width / step) + 1;
   const rows = Math.ceil(height / step) + 1;
   const values = Float32Array.from({ length: columns * rows }, (_, i) =>
@@ -119,11 +119,15 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
     }
   }
   ctx.putImageData(image, 0, 0);
+  return frameTerrain(texture, world, GROUND);
+}
+
+export function frameTerrain(texture: Phaser.Textures.CanvasTexture, world: World, key: string) {
   texture.refresh();
   const frames = world.tiles.map(row => row.map(({ x, y }) => {
     const name = y * world.width + x;
     texture.add(name, 0, x * CELL, y * CELL, CELL, CELL);
     return name;
   }));
-  return { key: GROUND, frames };
+  return { key, frames };
 }

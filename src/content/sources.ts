@@ -13,7 +13,8 @@
 
 import { type Affordance, type MaterialClass, items, material, materialsWithClass, nameOf, recipe, recipesMaking } from './making';
 import { type Shortfall } from './crafting';
-import { biomes, creatures, flora } from './species';
+import { habitatFor } from '../world/habitat';
+import { biomeFor, biomes, creatures, creaturesIn, flora, floraIn } from './species';
 import { fieldMap, fieldMaps, npc, poi } from './places';
 
 const SPECIES_NAME = new Map<string, string>([...creatures, ...flora].map((s) => [s.id, s.name]));
@@ -43,8 +44,27 @@ function grounds(biomeIds: readonly string[]): string {
  * a deer, boar or ibex, in forest or hills". One from the ground names the ground. Anything made
  * names the recipe that makes it, and who teaches that if somebody must.
  */
-export function whereFrom(id: string): string | null {
+export function whereFrom(id: string, map?: string | null): string | null {
   const m = material(id);
+  const habitat = map && habitatFor(map);
+  if (m && habitat === 'dry-basin' && map) {
+    // Local guidance must not send a player to look for a living mangrove
+    // on dry salt. Keep the general bestiary and other regions unchanged.
+    if (id === 'material_mangrove_pole') return 'from salt-preserved timber on the exposed seabed';
+    if (id === 'material_reed_fibre') return 'from dried reeds on the exposed seabed or saltreed along the river';
+    const local = fieldMap(map)!.seedBiomes.filter(b => m.foundIn.includes(b));
+    const sources = new Set<string>();
+    const ground = local.filter(b => {
+      if (!m.wonFrom.length) return true;
+      const residents = [...creaturesIn(b, habitat), ...floraIn(b, habitat)].filter(s => m.wonFrom.includes(s.id));
+      for (const s of residents) sources.add(s.name.toLowerCase());
+      return residents.length > 0;
+    });
+    if (ground.length) {
+      const where = either(ground.map(b => biomeFor(b, habitat)!.name.toLowerCase()));
+      return sources.size ? `from ${either([...sources])}, in ${where}` : `found in ${where}`;
+    }
+  }
   if (m && m.wonFrom.length > 0) {
     const sources = m.wonFrom.map((s) => SPECIES_NAME.get(s) ?? s).map((n) => n.toLowerCase());
     const where = m.foundIn.length > 0 ? `, in ${grounds(m.foundIn)}` : '';
@@ -102,17 +122,17 @@ export function taughtOn(recipeId: string, fieldMapId: string | null): boolean {
 }
 
 /** A shortfall's pointer: where the missing thing comes from, or null when there is nothing to add. */
-export function sourceOf(short: Shortfall): string | null {
+export function sourceOf(short: Shortfall, map?: string | null): string | null {
   if (short.kind === 'place') return null;
   if (short.kind === 'tool') {
     const tools = toolsAffording(short.affordance);
     if (tools.length === 0) return null;
     // The first tool a player could make without being taught, if there is one.
     const makeable = tools.find((t) => recipesMaking(t).some((r) => r.taughtBy.length === 0)) ?? tools[0]!;
-    const how = whereFrom(makeable);
+    const how = whereFrom(makeable, map);
     return `${either(tools.map((t) => a(nameOf(t).toLowerCase())))}${how ? ` -- the ${nameOf(makeable).toLowerCase()} is ${how}` : ''}`;
   }
-  if (short.id) return whereFrom(short.id);
+  if (short.id) return whereFrom(short.id, map);
   if (short.tag) {
     const would = materialsWithClass(short.tag as MaterialClass).map((m) => m.name.toLowerCase());
     return would.length > 0 ? `any ${short.tag}: ${either(would)}` : null;

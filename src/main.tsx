@@ -55,7 +55,7 @@ if (railwayReview) {
 // a dev server's modules is a well-known way to spend an afternoon. `BASE_URL` rather than `/`,
 // because the game is served from a subpath on Pages and from a path nobody chooses on itch.io.
 // A refusal is not an error worth showing: the game plays exactly as it did before there was one.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && import.meta.env.MODE !== 'coast-review' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
   });

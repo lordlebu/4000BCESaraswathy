@@ -1,3 +1,7 @@
+import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
+import { DELTA, BASIN } from '../../world/saltAndSilt';
+import { bakeCoast } from '../coastTerrain';
+import { replacedLayer } from '../coastPlan';
 import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
@@ -5,7 +9,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -422,6 +426,8 @@ export interface WorldSceneData {
 
 export class WorldScene extends Phaser.Scene {
   private world!: World;
+  private precinct: ReturnType<typeof showDistricts> | null = null;
+  private coast: ReturnType<typeof bakeCoast> | null = null;
   /** The field map and its placed points of interest. `world` is this one's ground. */
   private built!: FieldMapWorld;
   /** Which map this scene was started for. Known from `init`, before `built` exists. */
@@ -492,7 +498,7 @@ export class WorldScene extends Phaser.Scene {
   private somaVigilHour?: number;
   private somaPlants: { key: string; sprite: Phaser.GameObjects.Image }[] = [];
   private solidSomaScenery = new Set<string>();
-  private meruFog: ReturnType<typeof createMeruFog> | null = null;
+  private softFog: ReturnType<typeof createMeruFog> | null = null;
   /**
    * Every static thing that belongs to a tile, so it can be hidden when the camera cannot see it.
    *
@@ -673,7 +679,11 @@ export class WorldScene extends Phaser.Scene {
 
   private twinScenery: TwinSceneryReview = {};
 
+  private reviewStart = 0;
+  private reviewEntryMs = 0;
+
   init(data: WorldSceneData): void {
+    this.reviewStart = performance.now();
     this.somaSeed = data.seed;
     this.twinScenery = import.meta.env.DEV ? twinSceneryReview(window.location.search) : TWIN_SCENERY;
     this.character = characterFor(data.characterId);
@@ -687,7 +697,7 @@ export class WorldScene extends Phaser.Scene {
     this.fogSprites = [];
     this.somaPlants = [];
     this.somaVigilHour = undefined;
-    this.meruFog = null;
+    this.softFog = null;
     this.twinAmbience?.destroy();this.twinAmbience=null;this.twinShrubs=[];this.twinTerrainInfo=null;
     this.tileOwned = [];
     this.residentSprites = [];
@@ -839,6 +849,10 @@ export class WorldScene extends Phaser.Scene {
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
+    if ([DELTA, BASIN].includes(this.fieldMapId)) {
+      loadFoothillAtlas(this);
+      loadDistricts(this);
+    }
     // Every sheet, not just the one being walked. They are 9-12 KB each and 55 KB for the set, so
     // loading them all costs less than the machinery to load one lazily and swap textures later --
     // and it means a character can be changed without a scene restart.
@@ -916,6 +930,7 @@ export class WorldScene extends Phaser.Scene {
   create(data: WorldSceneData): void {
     try {
       this.openField(data);
+      this.reviewEntryMs = performance.now() - this.reviewStart;
     } catch (error) {
       console.error('[world] could not open the map', error);
       if (data.regional) {
@@ -1031,11 +1046,25 @@ export class WorldScene extends Phaser.Scene {
     const turf:TwinTurf=requestedTurf&&Object.hasOwn(TWIN_TURF,requestedTurf)?requestedTurf as TwinTurf:'sage';
     const twinTerrain=this.world.twinRegion?bakeTwinTerrain(this,this.world,turf,this.twinScenery.relief):null;
     const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) : null;
-    const terrain = twinTerrain ?? meruTerrain;
+    if ([DELTA, BASIN].includes(this.fieldMapId)) {
+      const coast = this.coast = bakeCoast(this, this.built);
+      const plant = () => {
+        coast.restore();
+        this.precinct?.plant();
+      };
+      if (this.fieldMapId === DELTA) EventBus.onEvent('field-sown', plant);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        EventBus.offEvent('field-sown', plant);
+        coast.dispose();
+        this.precinct = null;
+        this.coast = null;
+      });
+    }
+    const terrain = twinTerrain ?? meruTerrain ?? this.coast;
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
-    if (this.fieldMapId === MERU_MAP) this.meruFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG);
+    if (this.fieldMapId === MERU_MAP || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG);
 
     for (let y = 0; y < height; y += 1) {
       const tileRow: Phaser.GameObjects.Image[] = [];
@@ -1058,7 +1087,7 @@ export class WorldScene extends Phaser.Scene {
         tileRow.push(tileSprite);
         this.tileOwned.push({ sprite: tileSprite, x, y });
         if (terrain) tileSprite.setVertexRoundMode('full');
-        if (this.meruFog) continue;
+        if (this.softFog) continue;
         const fogSprite = this.add
           .image(cx, cy, FOG_TEXTURE)
           // Exactly its own cell. Anything wider bleeds onto neighbouring tiles.
@@ -1143,7 +1172,13 @@ export class WorldScene extends Phaser.Scene {
     }
     const scenery = planScene(this.built, this.twinScenery);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
+    this.precinct = this.coast ? showDistricts(this, this.coast.plan,
+      (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
+    if (this.coast?.sown) this.precinct?.plant();
     for (const item of scenery) {
+      if (item.name && this.precinct?.replaced.has(item.name)) continue;
+      if (this.coast && replacedLayer(this.coast.plan[item.y]![item.x]!, item.sheet,
+        this.fieldMapId === DELTA)) continue;
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
       // says "four tenths of a tile to the left", the scene knows what a tile is in pixels.
@@ -2731,6 +2766,23 @@ export class WorldScene extends Phaser.Scene {
       carriageTexture: this.carriage.texture.key,
       carriageFrame: this.carriage.frame.name,
       twinAmbience: this.twinAmbience?.report()??null,
+      // Source surfaces only. GPU copies and driver memory are not observable here.
+      coastMetrics: this.coast ? {
+        districts: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS).length,
+        sites: this.precinct?.replaced.size,
+        sluice: (this.children.getByName('poi:poi_eastern_field') as Phaser.GameObjects.Image | null)?.frame.name,
+        seed: this.world.seed, entryMs: Math.round(this.reviewEntryMs), discovered: this.discovered.size,
+        textures: [this.coast.key, 'meru:fog', COAST_ATLAS].map(key => {
+          const { width, height } = this.textures.get(key).source[0]!;
+          return { key, width, height, bytes: width * height * 4 };
+        })
+      } : null,
+      coast: this.coast ? {
+        fog: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
+        atlas: this.children.list.some(s => s.name.startsWith('coast:') &&
+          (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS),
+        sown: this.coast.sown, key: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
+        settled: !this.cameras.main.fadeEffect.isRunning, width: this.world.width, height: this.world.height } : null,
       twinGeneration: this.world.twinRegion?.generation ?? null,
       twinRailDetails: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === TWIN_RAIL_DETAILS).length,
       twinScenery: this.world.twinRegion ? {
@@ -2749,7 +2801,7 @@ export class WorldScene extends Phaser.Scene {
         terrainRounding:this.tileSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
         fogRounding:this.fogSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
         filter:this.tileSprites[this.at.y]?.[this.at.x]?.texture.source[0]?.scaleMode}:null,
-      meru: this.meruFog ? {
+      meru: this.fieldMapId === MERU_MAP && this.softFog ? {
         terrain: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
         cameraSettled: !this.cameras.main.fadeEffect.isRunning,
         fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
@@ -3187,8 +3239,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setFog(x: number, y: number, alpha: number, tween = false): void {
-    if (this.meruFog) {
-      this.meruFog.set(x, y, alpha);
+    if (this.softFog) {
+      this.softFog.set(x, y, alpha);
       return;
     }
     const fog = this.fogSprites[y]?.[x];
@@ -3265,7 +3317,8 @@ export class WorldScene extends Phaser.Scene {
       this.setFog(x!, y!, FOG_REMEMBERED, true);
     }
     this.visible = nowVisible;
-    this.meruFog?.flush(at);
+    this.softFog?.flush(at);
+    this.precinct?.reveal(at.x, at.y);
     for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));
 
     // A camp is drawn for the day it is, and shown once its tile is known.

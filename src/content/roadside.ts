@@ -1,6 +1,7 @@
 import { resolveExpedition } from './expeditionDefinitions';
 import { add, count, remove } from './satchel';
 import type { ActiveExpedition } from './expedition';
+import { habitatFor } from '../world/habitat';
 import { creatureFor } from './species';
 import { travellersOn, isGeneratedTraveller } from './travellers';
 
@@ -111,7 +112,7 @@ export function roadStory(trip: ActiveExpedition, visit: boolean) {
     return { subjectId: undefined, title: 'Company on the road', prose: (stranger?.name ?? 'A passing traveller') + ' stopped beside our cart.',
       outcome: profile.greeting };
   }
-  const creature = creatureFor({ x: index, y: 0, biome: profile.biome }, c.seed);
+  const creature = creatureFor({ x: index, y: 0, biome: profile.biome, habitat: habitatFor(profile.map) }, c.seed);
   return { subjectId: creature?.id, title: creature?.name ?? 'Sign beside the road',
     prose: profile.observation,
     outcome: creature ? creature.journalPrompt || 'We waited in the shade and watched.' :

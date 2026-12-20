@@ -1221,7 +1221,7 @@
         "discovery_seawall_courses"
       ],
       "description": "Three seawalls, one behind the other, each built when the last stopped working.",
-      "arrival": "You can wade the outermost at low water and stand on the innermost without getting your feet wet, and between them is four hundred years of a city agreeing, twice, that the sea had won that round."
+      "arrival": "Dust lies against the outermost wall, up to the first course of stone. From here you can count all three, and between them four hundred years of a city agreeing, twice, that the sea had won that round."
     },
     {
       "type": "point_of_interest",
@@ -2017,8 +2017,8 @@
         "lava_field",
         "coast"
       ],
-      "description": "Trackways in the stone, going into the sea.",
-      "arrival": "Three-toed prints in the black rock, a stride and a half apart, walking in a straight line toward water that was not there when they were made. They do not come back."
+      "description": "Trackways in the stone, leading out across the old shoreline.",
+      "arrival": "Three-toed prints in the black rock, a stride and a half apart, walking in a straight line toward what used to be the sea. They do not come back."
     },
     {
       "id": "poi_second_gate",
@@ -2167,8 +2167,8 @@
         "npc_sura",
         "npc_pell"
       ],
-      "description": "Trading twice a day, around a tide that decides when the floor is a floor.",
-      "arrival": "The market runs on the low water and stops on the high, so the day has two mornings and two evenings and everybody's sense of time is bent around it. Prices are quoted in what the tide will allow rather than in what a thing is worth."
+      "description": "Trading twice a day, on the old tide.",
+      "arrival": "The market opens at low water and shuts at high. The sea has gone, but the day still has two mornings and two evenings. A trader sweeps dust out of the drain before laying out her cloth."
     },
     {
       "id": "poi_twin_causeway",

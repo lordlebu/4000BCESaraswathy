@@ -80,8 +80,10 @@ function groundOf(mapId: string): string[] {
     const { world } = buildFieldMap(map, { seed });
     const n = new Map<string, number>();
     for (let y = 0; y < world.height; y++)
-      for (let x = 0; x < world.width; x++)
-        for (const m of yieldsAt(world.seed, { x, y }, world.tiles[y]![x]!.biome)) n.set(m.id, (n.get(m.id) ?? 0) + 1);
+      for (let x = 0; x < world.width; x++) {
+        const tile = world.tiles[y]![x]!;
+        for (const m of yieldsAt(world.seed, tile, tile.biome)) n.set(m.id, (n.get(m.id) ?? 0) + 1);
+      }
     const here = new Set([...n].filter(([, c]) => c >= 3).map(([id]) => id));
     const prev: Set<string> | undefined = common_;
     common_ = prev ? new Set([...prev].filter((id) => here.has(id))) : here;

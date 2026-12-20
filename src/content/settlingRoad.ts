@@ -106,7 +106,7 @@ export function settlingRoad(fieldMapId: string, homestead: Homestead | null, fa
     const short = stage.needs.filter((n) => carriedFor(carried, n) < n.count);
     stageLines.push(`${built} of ${homestead.stages.length} raised. Next, ${stage.name.toLowerCase()}.`);
     for (const n of short) {
-      const where = n.id ? whereFrom(n.id) : null;
+      const where = n.id ? whereFrom(n.id, fieldMapId) : null;
       stageLines.push(`${n.count} ${needName(n)}, you carry ${carriedFor(carried, n)}${where ? `: ${where}` : ''}.`);
     }
     if (helpedHere < stage.backers) stageLines.push(`Hands to raise it: ${helpedHere} of ${stage.backers} people here you have helped.`);

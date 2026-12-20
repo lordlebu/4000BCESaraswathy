@@ -71,7 +71,7 @@ type Enkidu = { at: Point | null; visible: boolean; following: boolean };
 const enkidu = (page: Page) => page.evaluate(() =>
   (window as unknown as { __walker?: () => { enkidu: Enkidu | null } }).__walker?.().enkidu ?? null);
 const readJourney = (page: Page) => page.evaluate((seed) =>
-  JSON.parse(localStorage.getItem(`south-of-tethys-v20:journey:${seed}`) ?? '{}'), seed);
+  JSON.parse(localStorage.getItem(`south-of-tethys-v21:journey:${seed}`) ?? '{}'), seed);
 const findVisit = (page: Page, withEnkidu: boolean) => page.evaluate((withEnkidu) => {
   const campAt = (window as unknown as { __camp: (day: number) => Camp | null }).__camp;
   for (let day = 5; day < 700; day++) {

@@ -5,7 +5,7 @@
 // reopened without stepping off the tile and back on.
 
 import { expect, test, type Page } from '@playwright/test';
-import { approachPlace, openGround, step, walkTo } from './walk';
+import { approachPlace, step, walkTo } from './walk';
 
 // Shares `fielddiary.spec.ts`'s fixture: two steps south of the start is an authored place.
 // See the note there for why searched seeds go stale and what stopped most of it.
@@ -138,7 +138,7 @@ test('species are met by walking, without pressing anything', async ({ page }) =
   // A single ordinary step finds a new species on this seed. The shared Eastern Field approach
   // put this walk in wetland, where a correctly moving tween exceeded the CI arrival budget.
   await page.setViewportSize({ width: 1280, height: 800 });
-  const at = await openGround(page, SEED);
+  const at = '21,10'; // Plains, with Dhol and Palmyra followed by Zebu and Neem.
   await page.goto(`/?seed=${SEED}&map=field_map_lothal&hour=12&at=${at}`);
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
 

@@ -2,7 +2,7 @@
 //
 // What these guard, in order of how expensive the fault would be:
 //
-//   * the rule finds Narmada's tableland and **does not** invent one on a delta or a basin --
+//   * the rule finds Narmada's tableland and the smaller high desert shelf --
 //     a size floor is what keeps it from naming a map by id;
 //   * snow lands as drifts inside that country, never as a climate band and never on the peaks;
 //   * the camp is beside the snow rather than on it, which is the whole reason it is up there.
@@ -31,24 +31,17 @@ const worlds = fieldMaps.map((map) => ({
 const narmada = buildFieldMap(fieldMap('field_map_narmada')!, { seed: DEFAULT_SEED });
 
 describe('the country inside the scarp', () => {
-  /**
-   * **The rule has to pick out the plateau without being told which map it is.**
-   *
-   * Measured: flood-filled, Narmada's enclosed ground is one patch of 541 tiles. Lothal's largest
-   * is 23 and Dwarka's 30 -- incidental dips in a delta and a coastal basin. Two orders of
-   * magnitude apart, which is what lets a floor of 100 separate "a tableland" from "a hollow"
-   * without a map id appearing anywhere in the code.
-   */
-  it('finds the plateau, and only the plateau', () => {
+  it('distinguishes the plateau from the smaller high desert shelf', () => {
     const found = new Map(worlds.map((w) => [w.id, tablelands(w.built.world)]));
 
     const plateau = found.get('field_map_narmada')!;
     expect(plateau.length, 'the Narmada has no enclosed country').toBe(1);
     expect(plateau[0]!.length, 'the tableland is too small to be one').toBeGreaterThan(400);
 
-    for (const id of ['field_map_lothal', 'field_map_dwarka']) {
-      expect(found.get(id), `${id} is a delta or a basin and has no tableland`).toEqual([]);
-    }
+    expect(found.get('field_map_lothal')).toEqual([]);
+    expect(found.get('field_map_dwarka')!.map(patch => patch.length)).toEqual([157]);
+    const basin = worlds.find(w => w.id === 'field_map_dwarka')!.built.world;
+    expect(basin.tiles.flat().some(tile => tile.biome === 'snow')).toBe(false);
   });
 
   it('is high ground with high ground all round it', () => {

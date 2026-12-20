@@ -87,6 +87,7 @@ import {
   knowsQuestion,
   knowsRecipe,
   reasonToSpeak,
+  restored,
   rungOf,
   type WorldMoment
 } from '../journey';
@@ -338,6 +339,9 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const recordsRef = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState(initialJourney.current.progress);
   useEffect(() => {
+    if (world && restored(progress).includes('poi_eastern_field')) {
+      EventBus.emitEvent('field-sown', undefined);
+    }
     if (world?.twinRegion) EventBus.emitEvent('twin-knowledge', {completed: discoveries.filter(d=>isComplete(progress,d.id)).map(d=>d.id),flags:journeyFlags.current});
   }, [world, progress]);
 
@@ -1099,7 +1103,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const underfoot = useMemo(() => {
     if (!world || !arrival) return null;
     const tile = world.tiles[arrival.at.y]?.[arrival.at.x];
-    return tile ? { at: arrival.at, biome: tile.biome, seed: world.seed,placeId:standingOn } : null;
+    return tile ? { at: tile, biome: tile.biome, seed: world.seed, placeId: standingOn } : null;
   }, [world, arrival,standingOn]);
 
   /**
@@ -2285,6 +2289,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       <div className="controls-stack">
       {!atTheDoor && underfoot && <>
       <Controls
+        fieldMapId={fieldMapId}
         seed={seed}
         onGenerate={generate}
         characterId={characterId}

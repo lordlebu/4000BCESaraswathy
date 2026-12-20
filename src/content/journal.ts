@@ -103,7 +103,7 @@ function titleFor(world: World, tile: Tile): string {
   const river = world.rivers.find((r) => r.path.some((p) => p.x === tile.x && p.y === tile.y));
   if (river) return `${river.name.replace(/^the /, 'The ')}, at ${tile.x}, ${tile.y}`;
 
-  const biome = biomeFor(tile.biome);
+  const biome = biomeFor(tile.biome, tile.habitat);
   return biome ? `${biome.name} at ${tile.x}, ${tile.y}` : `Unmapped ground at ${tile.x}, ${tile.y}`;
 }
 
@@ -113,7 +113,7 @@ export function describeTile(
   moment: { timeOfDay: string; weather: string } | null = null
 ): JournalEntry {
   const seed = world.seed;
-  const biome = biomeFor(tile.biome);
+  const biome = biomeFor(tile.biome, tile.habitat);
   const creature = creatureFor(tile, seed);
   const plant = floraFor(tile, seed);
 
@@ -199,7 +199,7 @@ export function describeSurroundings(world: World, at: Point): string {
       if (x < 0 || y < 0 || x >= world.width || y >= world.height) break;
       const tile = world.tiles[y]![x]!;
       if (tile.biome === world.tiles[at.y]![at.x]!.biome) continue;
-      const biome = biomeFor(tile.biome);
+      const biome = biomeFor(tile.biome, tile.habitat);
       if (!biome) continue;
       const names = seen.get(biome.name) ?? [];
       if (!names.includes(name)) names.push(name);

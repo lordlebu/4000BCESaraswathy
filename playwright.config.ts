@@ -13,9 +13,10 @@ import { defineConfig, devices } from '@playwright/test';
 // different code path from dev, and a wrong `base` is the classic way a Pages deploy goes blank.
 //
 //   $env:PLAYWRIGHT_BASE_URL = 'http://localhost:4180/4000BCESaraswathy/'; npm run test:e2e
+const coastal = process.env.PLAYWRIGHT_COAST === '1';
 const productionArt = process.env.PLAYWRIGHT_PRODUCTION_ART === '1';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ??
-  (productionArt ? 'http://127.0.0.1:4173/4000BCESaraswathy/' : 'http://localhost:4173');
+  (coastal ? 'http://127.0.0.1:4174/4000BCESaraswathy/' : productionArt ? 'http://127.0.0.1:4173/4000BCESaraswathy/' : 'http://localhost:4173');
 
 export default defineConfig({
   testDir: './e2e',
@@ -76,7 +77,8 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: productionArt ? 'npm run preview -- --host 127.0.0.1 --strictPort' : 'npm run dev -- --no-open',
+          command: coastal ? 'npm run preview:coast -- --host 127.0.0.1 --strictPort' :
+            productionArt ? 'npm run preview -- --host 127.0.0.1 --strictPort' : 'npm run dev -- --no-open',
           url: baseURL,
           reuseExistingServer: !process.env.CI,
           timeout: 60_000
