@@ -45,8 +45,8 @@ const walker = (page: Page) =>
   page.evaluate(() => (window as unknown as { __walker?: () => Walker }).__walker?.() ?? null);
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-async function boot(page: Page, seed: string, hour: number, at?: Point) {
-  await page.goto(`/?seed=${seed}&map=${MAP}&hour=${hour}${at ? `&at=${at.x},${at.y}` : ''}`);
+async function boot(page: Page, seed: string, hour: number, at?: Point, map = MAP) {
+  await page.goto(`/?seed=${seed}&map=${map}&hour=${hour}${at ? `&at=${at.x},${at.y}` : ''}`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect
     .poll(() => page.evaluate(() => typeof (window as unknown as { __camp?: unknown }).__camp), { timeout: 20_000 })
@@ -54,9 +54,9 @@ async function boot(page: Page, seed: string, hour: number, at?: Point) {
 }
 
 /** The first seed and day, in the first month, for which `want` is true of that day's camp. */
-async function findDay(page: Page, want: (c: Camp, day: number) => boolean): Promise<{ seed: string; day: number; camp: Camp }> {
+async function findDay(page: Page, want: (c: Camp, day: number) => boolean, map = MAP): Promise<{ seed: string; day: number; camp: Camp }> {
   for (const seed of SEEDS) {
-    await boot(page, seed, 12);
+    await boot(page, seed, 12, undefined, map);
     for (let d = 1; d < 30; d += 1) {
       const camp = await campOn(page, d);
       if (camp && want(camp, d)) return { seed, day: d, camp };
@@ -69,7 +69,7 @@ async function findDay(page: Page, want: (c: Camp, day: number) => boolean): Pro
  * Open the journey on that day at that hour, standing at `at` if the game will start there. The clock
  * is written into the save before the page loads, the same way `e2e/camps.spec.ts` does it.
  */
-async function openOn(page: Page, seed: string, day: number, hour: number, at?: Point): Promise<boolean> {
+async function openOn(page: Page, seed: string, day: number, hour: number, at?: Point, map = MAP): Promise<boolean> {
   await page.addInitScript(
     ({ key, defaults, travelled }) => {
       try {
@@ -81,7 +81,7 @@ async function openOn(page: Page, seed: string, day: number, hour: number, at?: 
     },
     { key: journeyStorageKey(seed), defaults: JSON.stringify(journeyFixture()), travelled: day * DAY_MS + 1000 }
   );
-  await boot(page, seed, hour, at);
+  await boot(page, seed, hour, at, map);
   await expect.poll(() => walker(page), { timeout: 30_000 }).not.toBeNull();
   if (!at) return true;
   const stood = await walker(page);
@@ -257,9 +257,11 @@ test("on a runner's day, the runner and a traveller stand at the turn-off tradin
 });
 
 test("on a visitor's day, the visitor is at the camp's fire", async ({ page }) => {
-  const { seed, day, camp } = await findDay(page, (c) => c.visits.length > 0);
+  // The pilgrim's Dwarka circuit leaves time to visit within the walking pace cap.
+  const map = 'field_map_dwarka';
+  const { seed, day, camp } = await findDay(page, (c) => c.visits.length > 0, map);
   const visit = camp.visits[0]!;
-  await openOn(page, seed, day, (visit.arrive + visit.leave) / 2);
+  await openOn(page, seed, day, (visit.arrive + visit.leave) / 2, undefined, map);
   await expect
     .poll(async () => {
       const v = (await travellers(page)).find((t) => t.id === visit.travellerId);

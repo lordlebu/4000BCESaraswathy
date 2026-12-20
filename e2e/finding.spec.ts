@@ -8,12 +8,13 @@ import { seedJourney } from './journey-fixture';
 import { expect, test } from '@playwright/test';
 
 const SEED = 'find-1';
+// Flint lies three steps north, discovered but beyond the landscape viewport.
 
 test('a pinned knife points at the nearest flint, in words and on the map', async ({ page }) => {
   await seedJourney(page, SEED, { pinned: 'recipe_flint_knife' });
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/?seed=${SEED}&at=10,8&hour=12`);
+  await page.goto(`/?seed=${SEED}&at=29,15&hour=12`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
 
   const where = page.locator('.pinned-recipe .pinned-where');
@@ -32,7 +33,7 @@ for (const view of [{ width: 1280, height: 800, touch: false }, { width: 390, he
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await seedJourney(page, 'find-1', { pinned: 'recipe_flint_knife' });
-    await page.goto('/?seed=find-1&at=10,8&hour=12');
+    await page.goto('/?seed=find-1&at=29,15&hour=12');
     const hide = page.getByRole('button', { name: /^Hide marker:/ });
     await expect(hide).toBeVisible({ timeout: 20_000 });
     const snapshot = () => page.evaluate(() => {

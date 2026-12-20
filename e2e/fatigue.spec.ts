@@ -57,8 +57,9 @@ async function boot(page: Page, query: string) {
 }
 
 async function bootRoad(page: Page, fatigue: boolean) {
+  // At noon Kunch replaces the disabled rest row with Talk on the last tile.
   const { x, y } = ROAD_START;
-  await boot(page, `/?seed=${ROAD_SEED}&map=${ROAD_MAP}&hour=12&at=${x},${y}${fatigue ? '&fatigue=1' : ''}`);
+  await boot(page, `/?seed=${ROAD_SEED}&map=${ROAD_MAP}&hour=8&at=${x},${y}${fatigue ? '&fatigue=1' : ''}`);
   await requireRoadRoute(page, ROAD_SEED, ROAD_MAP, ROAD_START, ROAD_WALK);
   await expect(page.locator('.journal h2')).toContainText('Settlement at 22, 23');
 }
@@ -73,7 +74,7 @@ test('tiredness stays inert when the flag is off', async ({ page }) => {
   await expect(page.locator('.journal h2')).toContainText('Wetland at 16, 25');
 
   await expect(page.locator('.status-tired')).toHaveCount(0);
-  // Midday, so nothing to stop for either way. The row is still listed -- that is the point of
+  // Daylight, so nothing to stop for either way. The row is still listed -- that is the point of
   // the surface -- but it is disabled and says why.
   await expect(rest(page)).toBeDisabled();
 });
@@ -95,7 +96,7 @@ test('walking with the flag on leaves the page and the journal working', async (
 
   // A handful of steps should leave the walker fresh. The unit suite covers the fatigue curve.
   await expect(page.locator('.status-tired')).toHaveCount(0);
-  // Midday, so no bed on offer either.
+  // Daylight, so no bed on offer either.
   await expect(rest(page)).toBeDisabled();
 });
 

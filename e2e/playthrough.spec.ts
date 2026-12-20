@@ -262,7 +262,7 @@ test('walk from the settlement to the landmark and get a page for it', { tag: '@
 
 
 test('landmark bearings remain available after leaving an intervening place', async ({ page }) => {
-  await page.goto('?seed=play-test&at=poi_silted_granary&hour=12');
+  await page.goto('?seed=play-test&at=poi_marsh_shrine&hour=12');
   await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
   const view = await survey(page);
   expect(view.here).not.toBe('');
