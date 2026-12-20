@@ -1,3 +1,4 @@
+import { fieldFoot } from '../groundContact';
 // The people on the road as drawn on the map: the road company walking their circuits, the people
 // who keep today's camp, the runner meeting a traveller at the turn-off and the visitor at the fire.
 // Where each of them is drawn, who has stopped because the player called, the marker over whoever
@@ -446,7 +447,7 @@ export class TravellerView {
         return;
       }
       sprite.setVisible(true);
-      sprite.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, at.y * TILE_SIZE + TILE_SIZE - 2);
+      sprite.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, fieldFoot(at.y, TILE_SIZE));
       this.wadeWalker(sprite, at);
       // Sorted by row like everything else that stands on the ground, so a traveller south of the
       // player passes in front of them and one north of them passes behind.
@@ -586,7 +587,7 @@ export class TravellerView {
   /** Draw somebody waiting: still, on their tile, turned to face the player. */
   private standWaiting(sprite: Phaser.GameObjects.Sprite, at: Point): void {
     sprite.setVisible(true);
-    sprite.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, at.y * TILE_SIZE + TILE_SIZE - 2);
+    sprite.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, fieldFoot(at.y, TILE_SIZE));
     this.wadeWalker(sprite, at);
     sprite.setDepth(depthFor(at.y, ROW_SLOT.walker));
     const facing = facingFromStep(this.host.at.x - at.x, this.host.at.y - at.y, 'down');

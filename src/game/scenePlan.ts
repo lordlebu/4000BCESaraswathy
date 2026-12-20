@@ -511,6 +511,9 @@ function facesAt(world: FieldMapWorld['world'], x: number, y: number, edge: Edge
   const neighbour = world.tiles[y + dy]?.[x + dx];
   if (!neighbour) return false;
   if (!cliffAt(here, band(neighbour.elevation), tile.biome, neighbour.biome)) return false;
+  // Leave a continuous ramp where the signed road crosses a band. Both
+  // adjoining turns now terminate at the approach instead of spanning it.
+  if ((tile.road || tile.bridge || tile.ford) && (neighbour.road || neighbour.bridge || neighbour.ford)) return false;
 
   // **The smooth contour only ever takes faces away, never adds them.** Asking the smoothed grid
   // instead of the real one is the obvious move and it invents rock: a majority filter will raise a

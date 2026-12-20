@@ -1,3 +1,4 @@
+import { fieldFoot } from '../groundContact';
 // People who walk up to the traveller: somebody who appears a few tiles off on ground that joins,
 // walks over and stands beside you, and then React opens what they have to say.
 //
@@ -22,7 +23,7 @@ const VISITOR_STEP_MS = 360;
 
 /** Where a visitor stands on a tile: centred, feet two pixels up from its bottom edge, as travellers do. */
 const visitorX = (p: Point): number => p.x * TILE_SIZE + TILE_SIZE / 2;
-const visitorY = (p: Point): number => p.y * TILE_SIZE + TILE_SIZE - 2;
+const visitorY = (p: Point): number => fieldFoot(p.y, TILE_SIZE);
 
 /** What a visitor reads of the scene. Live: a getter answers for the map shown now. */
 export interface VisitorHost {

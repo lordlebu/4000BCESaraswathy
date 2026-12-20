@@ -1,3 +1,4 @@
+import { groundY, uprightFoot } from '../groundContact';
 import { glowStrength } from '../roadLight';
 import { daylightName, practiceOpen } from '../worldTime';
 import { createRig, drawRig } from '../cartRenderer';
@@ -145,7 +146,7 @@ export class ExpeditionScene extends Phaser.Scene {
     this.figures.clear();
     for (const actor of this.travel.walkers) {
       createCharacterAnimations(this, actor.art);
-      const sprite = this.add.sprite(0, 0, actor.art, 0).setOrigin(.5, 1).setScale(WALKER_SCALE);
+      const sprite = this.add.sprite(0, 0, actor.art, 0).setOrigin(uprightFoot.x, uprightFoot.y).setScale(WALKER_SCALE);
       const shadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .45, TILE_SIZE * .17);
       this.figures.set(actor.id, { sprite, shadow });
     }
@@ -323,7 +324,7 @@ export class ExpeditionScene extends Phaser.Scene {
     for (const actor of travel.walkers) {
       const { sprite, shadow } = this.figures.get(actor.id)!;
       const depth = footDepth(actor.d);
-      sprite.setPosition(Math.round(actor.x * TILE_SIZE), Math.round(actor.d * TILE_SIZE));
+      sprite.setPosition(Math.round(actor.x * TILE_SIZE), groundY(actor.d * TILE_SIZE));
       shadow.setPosition(sprite.x, sprite.y);
       if (sprite.depth !== depth) {
         sprite.setDepth(depth);

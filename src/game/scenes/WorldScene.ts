@@ -1,3 +1,4 @@
+import { fieldFoot, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
 import { bakeCoast } from '../coastTerrain';
@@ -1352,6 +1353,14 @@ export class WorldScene extends Phaser.Scene {
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
           item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
         .setDepth(item.depth);
+      // The silhouette follows the same seeded band or corner. Keep it below
+      // the entire face layer so joins never darken neighbouring stone.
+      if (item.sheet === 'cliffs' && !this.world.twinRegion) {
+        const shade = this.add.image(cx, cy + 6, CLIFF_SHEET, item.frame)
+          .setTint(0x211e32).setAlpha(.23).setDepth(item.depth - .05);
+        this.tileOwned.push({ sprite: shade, x:item.x, y:item.y });
+        sprite.setVertexRoundMode('full');
+      }
       if (anchored) sprite.setOrigin(0.5, 1);
       if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
@@ -1530,7 +1539,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)
-      .setOrigin(0.5, 1)
+      .setOrigin(uprightFoot.x, uprightFoot.y)
       .setDisplaySize(PLAYER_FRAME.width * scale, PLAYER_FRAME.height * scale);
     this.player.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 
@@ -1598,7 +1607,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private placePlayer(at: Point): void {
-    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, at.y * TILE_SIZE + TILE_SIZE - 2);
+    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, fieldFoot(at.y, TILE_SIZE));
     this.moveShadow();
     this.sortPlayer(at.y);
   }
@@ -1610,7 +1619,7 @@ export class WorldScene extends Phaser.Scene {
    * a tween and a shadow placed by tile coordinates would jump ahead of him and then wait.
    */
   private moveShadow(): void {
-    this.shadow.setPosition(this.player.x, this.player.y - 1);
+    this.shadow.setPosition(this.player.x, this.player.y);
     this.moveWaterline();
   }
 
@@ -2464,7 +2473,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.ride = {
       from: { x: this.player.x, y: this.player.y },
-      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: ride.to.y * TILE_SIZE + TILE_SIZE - 2 },
+      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: fieldFoot(ride.to.y, TILE_SIZE) },
       at: ride.to,
       start: this.game.loop.now,
       ms: RIDE_TILE_MS * ride.tiles,
@@ -3179,7 +3188,7 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: target.x * TILE_SIZE + TILE_SIZE / 2,
-      y: target.y * TILE_SIZE + TILE_SIZE - 2,
+      y: fieldFoot(target.y, TILE_SIZE),
       duration,
       ease: 'Sine.easeInOut',
       // **Sorted by where his feet are, every frame, rather than by which tile he is headed for.**
