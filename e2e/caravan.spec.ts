@@ -8,7 +8,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 async function depart(page: Page, reverse = false, hour = 6) {
   const start = reverse ? 'field_map_dwarka&at=poi_caravan_camp' : 'field_map_lothal&at=poi_lothal_camp';
   await page.goto('?seed=' + seed + '&map=' + start + '&hour=' + hour + '&door=open&title=skip&events=off&firsts=off');
-  await button(page,'Prepare caravan').click();
+  await button(page,'Travel from here').click();
   await button(page, 'Load caravan').click();
   await button(page,'Issue starter supplies').click();
   for (const label of ['prepared food','prepared food','water skin','reed mat','spare arrows']) {
@@ -76,7 +76,7 @@ test.describe('Private caravan', () => {
     await button(page,'Continue journey').click();
     await expect(page.getByTestId('cart-state')).toHaveText('Travelling');
     await expeditionScreenshot(page, info, 'moving-3.png');
-    await button(page,'Arrive').click({timeout:90000});
+    await button(page,'Enter North Dwarka').click({timeout:90000});
     await expect.poll(async()=> (await saved(page)).fieldMapId,{timeout:30000}).toBe('field_map_dwarka');
     const end = await saved(page);
     expect(end.activeExpedition.phase).toBe('returned');
@@ -108,7 +108,8 @@ test.describe('Caravan in portrait', () => {
     await button(page,'Camp').tap();
     await button(page,'Pack camp').tap();
     await expect(status).toContainText('Ready to depart',{timeout:30000});
-    await button(page,'Return').tap();
+    await button(page,'Turn back').tap();
+    await button(page,'Confirm return').tap();
     await expect.poll(async()=> (await saved(page)).activeExpedition.phase,{timeout:60000}).toBe('returned');
     const home = await saved(page);
     expect(home.fieldMapId).toBe('field_map_dwarka');
@@ -127,7 +128,7 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   await seedJourney(page, seed, { fieldMapId: 'field_map_dwarka', expeditionParty });
   // The 13.5-hour crossing reaches Kunch at the camp at dawn.
   await page.goto('?seed=' + seed + '&map=field_map_dwarka&at=poi_caravan_camp&hour=17&door=open&title=skip&events=off&firsts=off');
-  await button(page, 'Prepare caravan').click();
+  await button(page, 'Travel from here').click();
   await button(page, 'Load caravan').click();
   await button(page, 'Issue starter supplies').click();
   const original = await saved(page);
@@ -163,7 +164,7 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
     await expeditionScreenshot(page, info, 'party-' + n + '.png');
   }
   await button(page, 'Continue journey').click();
-  const arrive = button(page, 'Arrive');
+  const arrive = button(page, 'Enter Lothal');
   await expect(arrive).toBeVisible({timeout: 90000});
   const edge = await saved(page);
   expect(edge.activeExpedition.phase).toBe('arrived');
@@ -205,18 +206,19 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   await expect(page.locator('.place h2')).toHaveText('The Camp in the Kilns', { timeout: 20000 });
   await expect(page.getByRole('dialog', {name:'Arrival', exact:true})).toContainText('Camp in the Kilns');
   await button(page,'Continue').click();
-  await button(page,'Prepare caravan').waitFor();
+  await button(page,'Travel from here').waitFor();
   await expect(page.locator('.place h2')).toHaveText('The Camp in the Kilns');
   const restored = await saved(page);
   for (const key of ['expeditionParty','activeExpedition','satchel','travelled','diaryEvents','fieldMapId'])
     expect(restored[key]).toEqual(landed[key]);
-  await button(page,'Prepare caravan').click();
+  await button(page,'Travel from here').click();
   await expect(button(page,'Load caravan')).toBeVisible();
   if (await button(page,'Wait for Kunch').isVisible()) {
     await button(page,'Wait for Kunch').click();
     await page.getByRole('dialog',{name:/Waiting at/}).getByRole('button',{name:'Wait for Kunch'}).click();
     await button(page,'Speak with Kunch').click();
     await page.getByRole('dialog',{name:'Conversation'}).getByRole('button',{name:/Travel .*Ox cart/}).click({timeout:25000});
+    await page.getByLabel('Private Gorur Gari').check();
     expect((await saved(page)).passage).toBeUndefined();
     expect((await saved(page)).satchel).toEqual(restored.satchel);
   }

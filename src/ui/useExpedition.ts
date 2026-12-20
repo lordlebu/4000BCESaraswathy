@@ -1,6 +1,7 @@
+import { available, prepare as makeStock, type Task } from '../content/provisions';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, transferCargo,
+  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, requiredCargo, transferCargo,
   underway, type ActiveExpedition
 } from '../content/expedition';
 import { regionalExpedition, vehicleExpedition, type ExpeditionRecord } from '../content/somaExpedition';
@@ -285,6 +286,27 @@ export function useExpedition({
       const current = vehicleExpedition(record.current);
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;
       setPreparing(false);
+    },
+    prepareStock(task:Task) {
+      const current = vehicleExpedition(record.current);
+      if (current?.phase === 'preparing') commit(current, makeStock(latest.current.satchel,task));
+    },
+    fill() {
+      const current = vehicleExpedition(record.current);
+      if (current?.phase !== 'preparing' || !party.current) return;
+      const plan = resolveExpedition(current);
+      if (!plan) return;
+      let trip = current;
+      let stock = latest.current.satchel;
+      for (const [id,need] of Object.entries(requiredCargo(plan.definition,2+party.current.recruits.length))) {
+        const n = Math.min(available(stock,id),need-available(trip.cargo,id));
+        if (n <= 0) continue;
+        const result = transferCargo(trip,stock,id,n);
+        if (!result) return;
+        trip = result.trip;
+        stock = result.satchel;
+      }
+      commit(trip,stock);
     },
     load(id: string, amount: number) {
       const current = vehicleExpedition(record.current);

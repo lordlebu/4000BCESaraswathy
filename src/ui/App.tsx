@@ -1343,16 +1343,25 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     setInquiry(o);
   }
   function routeButtons(list: Offer[]) {
-    return <div className="journey-options">{list.map(o => {
-      const why = reason(o, true);
-      return <div key={[o.origin,o.organizer,o.vehicle,o.to].join('/')}>
+    const destinations = new Map<string,Offer[]>();
+    for (const o of list) {
+      const key = [o.origin,o.organizer,o.to,o.mode].join('/');
+      destinations.set(key,[...destinations.get(key) ?? [],o]);
+    }
+    return <div className="journey-options">{[...destinations].map(([key,options]) => {
+      const o = options.find(route => !reason(route,true)) ?? options[0]!;
+      const why = reason(o,true);
+      return <div key={key}>
         <button type="button" data-stone="lapis" disabled={!!why} onClick={() => inquire(o)}>
-          Travel · {fieldMap(o.to)?.name} · {vehicles.find(v => v.id === o.vehicle)?.name ?? 'Passenger train'}
+          Travel · {fieldMap(o.to)?.name} · {options.map(route => vehicles.find(v => v.id === route.vehicle)?.name ?? 'Passenger train').join(' / ')}
         </button>
         <p>{npc(o.organizer)?.name} · {poi(o.origin)?.name} {why}</p>
       </div>;
     })}</div>;
   }
+  const localRoads = inquiry?.mode === 'overland' ? routes.filter(o => o.mode === 'overland' &&
+    o.origin === inquiry.origin && o.organizer === inquiry.organizer) : [];
+  const services = localRoads.filter(o => o.to === inquiry?.to);
   const [loadingRoad, setLoadingRoad] = useState(false);
   const [roadLoadError, setRoadLoadError] = useState(false);
   const loadingRoadRef = useRef(false);
@@ -1570,7 +1579,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         }
       }] : []),
       ...(caravan && !canResume ? [{
-        id: 'prepare-caravan', label: 'Prepare caravan', mark: '☀', blocked: reason(caravan, true) ?? null,
+        id: 'prepare-caravan', label: 'Travel from here', mark: '☀', blocked: reason(caravan, true) ?? null,
         onDo: () => inquire(caravan)
       }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
@@ -2159,6 +2168,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             onChange={e => setInquiry(routes.find(o => o.mode === 'rail' && o.to === e.target.value))}>
             {routes.filter(o => o.mode === 'rail').map(o => <option key={o.to} value={o.to}>{poi(o.landing)?.name}</option>)}
           </select></label>}
+          {localRoads.length > 0 && <label>Destination <select disabled={loadingRoad} value={inquiry.to}
+            onChange={e => setInquiry(localRoads.find(o => o.to === e.target.value && !reason(o,true)))}>
+            {[...new Set(localRoads.map(o => o.to))].map(to => <option key={to} value={to}
+              disabled={!localRoads.some(o => o.to === to && !reason(o,true))}>{fieldMap(to)?.name}</option>)}
+          </select></label>}
+          {services.length > 1 && <fieldset><legend>Transport</legend>{services.map(o =>
+            <label key={o.vehicle}><input type="radio" name="vehicle" checked={o.vehicle === inquiry.vehicle}
+              disabled={loadingRoad || !!reason(o,true)} onChange={() => setInquiry(o)} />
+              {o.vehicle === 'vehicle_ox_cart' ? 'Private Gorur Gari' : 'Public Elephantbird'} {reason(o,true)}</label>)}</fieldset>}
           <p>To {poi(inquiry.landing)?.name} · {fieldMap(inquiry.to)?.name}</p>
           <p>{playableRoad(inquiry) ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
             inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door.' : 'Passenger service · no camping kit required.'}</p>

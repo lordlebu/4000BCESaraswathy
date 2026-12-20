@@ -11,7 +11,7 @@ const location = (seed: string, map: string, poi: string, hour: number) =>
 test('prepare, cancel a wait and meet the returning keeper once @production-art', async ({ page }, info) => {
   const seed = 'kilns-wait';
   await page.goto(location(seed, 'lothal', 'lothal_camp', 12));
-  await button(page, 'Prepare caravan').click();
+  await button(page, 'Travel from here').click();
   await button(page, 'Load caravan').click();
   await button(page, 'Issue starter supplies').click();
   await button(page, 'Load prepared food').click();
@@ -24,7 +24,7 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   await button(page, 'Wait for Kunch').click();
   await expect(waiting).toBeVisible();
   await page.reload();
-  await button(page, 'Prepare caravan').click();
+  await button(page, 'Travel from here').click();
   await button(page, 'Load caravan').click();
   await expect(page.getByRole('dialog',{name:'Prepare journey'})).toBeHidden({timeout:30000});
   const restoredPreparation = page.getByRole('region',{name:'Expedition preparation'});
@@ -54,7 +54,7 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   await expect(page.getByRole('region',{name:'Expedition preparation'})).toBeVisible();
   await expect(button(page, 'Issue starter supplies')).toHaveCount(0);
   await page.reload();
-  await expect(button(page, 'Prepare caravan')).toBeVisible({ timeout: 30000 });
+  await expect(button(page, 'Travel from here')).toBeVisible({ timeout: 30000 });
   expect(await read(page, seed)).toMatchObject({ lastWait: after.lastWait, travelled: after.travelled });
 });
 
@@ -82,7 +82,7 @@ for (const bird of [false, true]) test((bird ? 'Elephantbird' : 'Gorur Gari') +
   if (bird) {
     await button(page, 'Where to go').click();
     await page.getByRole('button',{name:/Travel .*Elephantbird cart/}).click();
-  } else await button(page, 'Prepare caravan').click();
+  } else await button(page, 'Travel from here').click();
   await button(page, 'Load caravan').click();
   await button(page, 'Issue starter supplies').click();
   for (const item of ['prepared food','prepared food','water skin','reed mat']) await button(page, 'Load ' + item).click();
