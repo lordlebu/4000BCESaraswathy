@@ -700,7 +700,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
-      dispatch({ type: 'standing-on', poiId: id });
+      dispatch({ type: 'standing-on', poiId: id, revisit: !!id && visited.current.has(id) });
     };
     const onMoment = (next: GameToUi['moment-changed']) => {
       latest.current.moment = next;

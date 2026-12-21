@@ -57,3 +57,21 @@ it('refuses a shot across solid terrain without spending ammunition',()=>{
   for(let i=0;i<60;i++)drill.step();
   expect(drill.phase).toBe('clear');
 });
+
+import { ExpeditionClock } from '../src/game/expeditionClock';
+it('advances the released arrow through a short foreground stall without banking hidden time',()=>{
+  const run=new BowEncounter(48,[],false);
+  const ticks=new ExpeditionClock();
+  run.aim();
+  run.release(()=>true);
+  const advance=(ms:number,hidden=false)=>{
+    for(let n=ticks.advance(ms,hidden);n>0;n--) run.step();
+  };
+  advance(10000,true);
+  advance(12000);
+  expect(run.age).toBe(0);
+  advance(650);
+  advance(350);
+  expect(run.phase).toBe('clear');
+  expect(run.age).toBeLessThanOrEqual(1.01);
+});

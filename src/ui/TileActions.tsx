@@ -120,6 +120,7 @@ function Row({ action, stone }: { action: TileAction; stone?: TileActionsProps['
         className={stone && 'folio-stone'}
         data-stone={stone ?? action.stone}
         onClick={action.onDo}
+        title={action.blocked ?? action.label}
         disabled={blocked}
         aria-expanded={action.disclosure?.expanded}
         aria-controls={action.disclosure?.controls}

@@ -2,7 +2,7 @@ import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
 const regionalRocks=coastReview && new URLSearchParams(location.search).get('rims')==='regional';
 const RIM_KEY='review:regional-rims';
-import { fieldFoot, uprightFoot } from '../groundContact';
+import { approachFoot, seatedAt, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
 import { bakeCoast } from '../coastTerrain';
@@ -1606,15 +1606,7 @@ export class WorldScene extends Phaser.Scene {
    * Re-playing the animation already running would restart it every frame, so it is checked first.
    */
   private updateAnimation(): void {
-    // Sitting is about where the traveller *is*, not whether they have ever arrived. `beaten`
-    // keeps its entries for the rest of the journey so each page is written once; using it here
-    // meant walking away from a place still played the seated frames.
-    //
-    // A place counts as well as the landmark: sitting down is what reads as "this is a stop", and
-    // it is the whole of the beat a place gets.
-    const atRest =
-      (this.at.x === this.world.landmark.x && this.at.y === this.world.landmark.y) ||
-      poiAt(this.built, this.at) !== null;
+    const atRest = seatedAt(poiAt(this.built,this.at)?.poi.id);
     // In the dugout he sits, facing the way he is paddling, moving or not.
     const action = this.afloat ? 'sit' : actionFor(this.moving, atRest);
     const { key, flipX } = animFor(this.character.key, this.facing, action);
@@ -1631,7 +1623,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private placePlayer(at: Point): void {
-    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, fieldFoot(at.y, TILE_SIZE));
+    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, approachFoot(at.y, TILE_SIZE, poiAt(this.built,at)?.poi.id));
     this.moveShadow();
     this.sortPlayer(at.y);
   }
@@ -2527,7 +2519,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.ride = {
       from: { x: this.player.x, y: this.player.y },
-      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: fieldFoot(ride.to.y, TILE_SIZE) },
+      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: approachFoot(ride.to.y, TILE_SIZE, poiAt(this.built,ride.to)?.poi.id) },
       at: ride.to,
       start: this.game.loop.now,
       ms: RIDE_TILE_MS * ride.tiles,
@@ -3247,7 +3239,7 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: target.x * TILE_SIZE + TILE_SIZE / 2,
-      y: fieldFoot(target.y, TILE_SIZE),
+      y: approachFoot(target.y, TILE_SIZE, poiAt(this.built,target)?.poi.id),
       duration,
       ease: 'Sine.easeInOut',
       // **Sorted by where his feet are, every frame, rather than by which tile he is headed for.**

@@ -67,6 +67,7 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close}:{
     <p role="status">{done ? phase==='clear'?'Target driven off.':phase==='hurt'?'Driven back. Recover with food or medicine.':
       'No clear shot. Regroup or move.':feedback || (phase==='loading'?'Opening the clearing…':
       phase==='flight'?'Arrow away':phase==='aiming'?'Bow drawn':'Charging target · Move or shoot')} · Arrows {ammo}</p>
+    {!done && !ammo && phase!=='flight' && <p>No arrows remaining. {site.road?'Retreat and fill the quiver from the cart.':'Retreat and prepare arrows in Workshop.'}</p>}
     <div className="bow-actions">
       {!done && phase!=='loading' && <>
         {pad.map(([dir,arrow,,x,d])=><button key={dir} className="folio-stone" aria-label={'Move '+dir}

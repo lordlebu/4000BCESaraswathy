@@ -5,7 +5,7 @@ import poses from '../../assets/archery/archers.png?url';
 import target from '../../assets/archery/target.png?url';
 import { arrowFrame, poseColumn, poseRow, weaponAnchors, weaponGeometry } from './archeryPresentation';
 import { BowEncounter } from '../world/bowEncounter';
-import { TICK } from '../world/archery';
+import { ExpeditionClock } from './expeditionClock';
 import { box } from '../world/archeryLayout';
 import { groundY } from './groundContact';
 
@@ -58,12 +58,15 @@ export function mountChallenge(site:BowSite, injured:boolean, report:(phase:stri
     const shaft=scene.add.image(x,y,'local-arrow',arrowFrame(ray.x,ray.d)).setDepth(depth+1).setScale(scale);
     const bow=scene.add.graphics().setDepth(depth+.5);
     const visible=actor.visible;
-    let accumulator=0, last='';
+    const clock=new ExpeditionClock();
+    const suspend=()=>{if(document.hidden)clock.advance(0,true);};
+    document.addEventListener('visibilitychange',suspend);
+    let last='';
     const tick=(_time:number,ms:number)=>{
-      if(document.hidden) return;
+      const steps=clock.advance(scene.game.loop.rawDelta || ms,document.hidden);
+      if(document.hidden)return;
       sync();
-      accumulator+=Math.min(ms,100)/1000;
-      while(accumulator>=TICK){run.step();accumulator-=TICK;}
+      for(let i=0;i<steps;i++)run.step();
       if(last!==run.phase){last=run.phase;report(last);}
       dummy.setPosition(x+run.target.x*scale,y+run.target.d*scale).setVisible(run.phase!=='clear');
       if(run.age>=(injured?6:10)) dummy.setTint(0xff936c);
@@ -94,7 +97,7 @@ export function mountChallenge(site:BowSite, injured:boolean, report:(phase:stri
       if(run.arrow) shaft.setPosition(x+run.arrow.x*scale,groundY(y,(run.arrow.z-run.arrow.d)*scale));
     };
     scene.events.on('update',tick);
-    dispose=()=>{scene.events.off('update',tick);actor.setVisible(visible);for(const obj of [bow,archer,shaft,dummy]) obj.destroy();};
+    dispose=()=>{document.removeEventListener('visibilitychange',suspend);scene.events.off('update',tick);actor.setVisible(visible);for(const obj of [bow,archer,shaft,dummy]) obj.destroy();};
   };
   if(['local-target','local-poses','local-arrow'].every(k=>textures.exists(k))) ready();
   else {load.once('complete',ready);load.start();}

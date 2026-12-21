@@ -135,7 +135,7 @@ export function Here({
           aria-expanded={height !== 'peek'}
           onClick={onHeight}
         >
-          <span className="dock-grip" aria-hidden="true" />
+          {height==='peek' ? <span aria-hidden="true">More ▴</span> : <span className="dock-grip" aria-hidden="true" />}
         </button>
 
         {/* Riding the grip row costs the dock ten pixels rather than the control bar a whole second
