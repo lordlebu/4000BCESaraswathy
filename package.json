@@ -2,7 +2,7 @@
   "name": "south-of-tethys",
   "version": "0.1.0",
   "private": true,
-  "description": "A cozy Jambhudweepa travel prototype: generate a map, wander, and keep a journal.",
+  "description": "Explore ancient Jambhudweepa in Varuna's Field Diary, a naturalist RPG about wildlife, relationships and expeditions by rail, caravan and dhow.",
   "type": "module",
   "license": "MIT",
   "scripts": {

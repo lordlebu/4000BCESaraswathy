@@ -10,75 +10,33 @@ world in layers. Nothing here should make the game sound like an action game or 
 
 ## Name
 
-**South of Tethys**
-
-Subtitle, where a listing has room for one: *Jambhudweepa Adventure*
+**South of Tethys — Varuna's Field Diary**
 
 ## One line
 
-> A slow walk through an invented ancient South Asia, with a naturalist's notebook and no enemies.
+Follow field questions from the wetlands of Lothal to the foothills of Meru.
 
 ## Short description
 
-For fields with a limit of a sentence or two.
-
-> You are Varuna, a naturalist crossing four countries south of an ancient sea. Look closely at what
-> lives there, help the people you meet, and settle among them. No combat, no timer.
+A naturalist RPG in an imagined ancient South Asia. Watch wildlife, learn from neighbours
+and keep a field diary as you travel by tram, railway, dhow and caravan.
 
 ## Full description
 
-```text
-South of Tethys is a slow travel game set in Jambhudweepa, an invented ancient South Asia.
+Start in Lothal. Visit North Dwarka, Narmada and Aravali, ride the tram between
+Harappa and Mohenjodaro and prepare for the Soma expedition to Meru. Walk the coaches
+of a passenger train or load your own Gorur Gari. The day changes as you travel.
+Check departure times, provision your party, cook at camp and earn a place to settle.
 
-You are Varuna, a naturalist. You walk four countries: a river delta at Lothal, the basalt plateau
-of the Narmada, a cold desert around the harbour at Dwarka, and the Aravali crossing. What is out
-as you pass records itself in your collection. The people you meet know their ground better than
-you do, and what they tell you turns into places to go and things to find out.
-
-There is no combat and no threat. Creatures are observed, not fought. The feeling is a quiet
-afternoon walk with a sketchbook.
-
-WHAT IS IN IT
-
-- More than 340 species of animals and plants, each placed where it would live and each with its
-  own written entry
-- Land that gives what is standing on it: cut the rice you were reading about, and find the reed
-  bed visibly worked when you come back
-- A day that passes as you walk, and a night you have to answer with a roof, a camp or your bedroll
-- People on the road who can be talked to and who remember you
-- Three places to settle, won by listening and by being vouched for, then built in three stages
-- A field diary you can keep as text or as a picture
-- A seed in the address, so a journey is a link you can send to someone
-
-WHO IT IS FOR
-
-Players who like to read a world in layers and come back to it. It is part of a larger body of
-worldbuilding, The Ark of South Tethys, and the game shows one era of it.
-
-HOW TO PLAY
-
-Walk with WASD or the arrow keys, or tap where you want to go. Zoom with the + and - buttons, the
-mouse wheel or a pinch. Press E to take what the ground offers and R to unroll your bedding.
-It plays in the browser on a computer, tablet or phone. Your journey is saved in this browser.
-
-READ THE WORLD
-
-Everything the game does not show -- the peoples, the events, the eras -- is in the canon:
-https://south-of-tethys-canon.vercel.app/
-
-CONTACT
-
-Questions, bugs and thoughts: https://x.com/landofmyst
-```
+Follow discoveries and relationships in Records. Practise archery on regional ranges
+or face optional charging targets in Bow & Hearth. Retreat is possible. Field arrows
+are spent and recovery takes supplies. Wildlife remains observational.
 
 ## Controls
 
-| Action | Keyboard | Touch |
-|---|---|---|
-| Walk | WASD or arrow keys | Tap a tile |
-| Zoom | `+` and `-`, mouse wheel, `0` to fit | Pinch, or the on-screen buttons |
-| Take what is here, or work the ground | `E` | The button in the panel |
-| Unroll the bedding | `R` | The button in the panel |
+Walk with WASD, arrows or a tap. Pinch or use the wheel to zoom. Use nearby actions
+and Records on desktop or mobile. Saves are browser-local. Verify the host build before
+advertising fullscreen installation or announcing the v22 reset.
 
 ## Classification
 
@@ -88,7 +46,7 @@ Questions, bugs and thoughts: https://x.com/landofmyst
 | Tags | exploration, worldbuilding, story-rich, atmospheric, relaxing, cozy, crafting, procedural-generation, 2d, singleplayer |
 | Audience | Teens and adults |
 | Rating | Teen (owner's ruling, 1 October 2026) |
-| Content notes | No combat, no violence shown. The wider canon holds wars and a massacre; say so if a release brings any of it into play. |
+| Content notes | Owner review required before publishing for archery, charging targets, injury and recovery. The wider canon holds wars and a massacre; say so if a release brings any of it into play. |
 | Generative AI | Yes: graphics, text and dialogue, code. No audio. |
 | Price | Free (owner's ruling, 1 October 2026) |
 | Contact | <https://x.com/landofmyst> |
