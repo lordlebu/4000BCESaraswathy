@@ -16,7 +16,7 @@ import { fieldMaps } from '../src/content/places';
 import { bindNpcAppearances, rememberNpcAppearance } from '../src/content/npcAppearance';
 import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
 import { hasLeftArrival } from '../src/content/encounterState';
-import { eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
+import { isPagesPreview, resetOnce, eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
 import { caravanRoad } from '../src/world/caravan';
 import { prepareExpedition } from '../src/content/expedition';
 import { expeditionAt, HARAPPA_WORKSHOP } from '../src/content/expeditionDefinitions';
@@ -194,7 +194,7 @@ describe('current journeys', () => {
   it('retires the v20 journey once when both maps ship, preserving display and later storage', () => {
     const old = ['world:old:field_map_lothal', 'last-seed', 'journey:old', 'rail-review:journey:old']
       .map(k => 'south-of-tethys-v20:' + k);
-    const kept = ['south-of-tethys-v21:journey:new', 'south-of-tethys-v22:last-seed',
+    const kept = ['south-of-tethys-v22:journey:new', 'south-of-tethys-v23:last-seed',
       'south-of-tethys-v20:display', 'varuna:showing', 'unrelated:world'];
     for (const k of [...old, ...kept]) localStorage.setItem(k, 'x');
     expect(eraseRetiredStorage(localStorage, 20)).toBe(false);
@@ -213,13 +213,13 @@ describe('current journeys', () => {
   });
 });
 
-it('retains the active v21 road, diary and protected stock through repeated boots',()=>{
+it('retains the active v22 road, diary and protected stock through repeated boots',()=>{
   const map='field_map_lothal';
   const trip=prepareExpedition(expeditionAt(map,'poi_lothal_camp')!,'vehicle_ox_cart',[]);
   const parts=caravanRoad(trip,SEED);
   const prefs={satchelRibbon:false,readingSize:'large',hints:false} as const;
   writeShowing(prefs);
-  const saved={...loadJourney(SEED),version:21,fieldMapId:map,discovered:['21,10'],
+  const saved={...loadJourney(SEED),version:SAVE_VERSION,fieldMapId:map,discovered:['21,10'],
     satchel:{material_delta_rice:3,item_old_relic:1},flags:['story:storyline_guyuk:ruins','bow-injury'],
     expeditionParty:changeExpeditionParty(undefined,{type:'form'}),
     diaryEvents:[{id:'camp',eventId:'camp',origin:'happening',title:'Camp',prose:'Reeds.',choiceId:'watch',
@@ -234,4 +234,26 @@ it('retains the active v21 road, diary and protected stock through repeated boot
     expect(readShowing()).toEqual(prefs);
     saveJourney(SEED,loaded);
   }
+});
+
+it('retires v21 before loading and leaves a new journey intact across launches', () => {
+  const retired = ['last-seed', 'journey:save-test', 'world:save-test:map', 'rail-review:journey:save-test:animation']
+    .map(key => 'south-of-tethys-v21:' + key);
+  for (const key of retired) localStorage.setItem(key, 'old');
+  expect(resetOnce(localStorage)).toBe(true);
+  for (const key of retired) expect(localStorage.getItem(key)).toBeNull();
+  const fresh = loadJourney(SEED);
+  expect(hasBegun(fresh)).toBe(false);
+  saveJourney(SEED, { ...fresh, travelled: 42 });
+  localStorage.setItem(retired[0]!, 'late write from an old tab');
+  expect(resetOnce(localStorage)).toBe(false);
+  expect(localStorage.getItem(retired[0]!)).toBe('late write from an old tab');
+  expect(loadJourney(SEED).travelled).toBe(42);
+});
+
+it('isolates shared-origin previews even when built in production mode', () => {
+  const live = new URL('https://lordlebu.github.io/4000BCESaraswathy/?seed=x');
+  expect(isPagesPreview(live, true)).toBe(false);
+  expect(isPagesPreview(live, false)).toBe(true);
+  expect(isPagesPreview(new URL('pr/123/', live), true)).toBe(true);
 });

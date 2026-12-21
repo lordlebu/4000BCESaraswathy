@@ -1,12 +1,3 @@
-// Can the game still be installed?
-//
-// Being installable is four files agreeing with each other: a manifest, the icons it names, the
-// page that links it, and a service worker template the build can stamp. None of them is imported
-// by anything, so the type checker sees none of them, and a browser's answer to a broken manifest
-// is to silently stop offering to install -- nothing fails and nobody is told. These hold the
-// agreement under Node. Whether the worker actually serves the game with the connection gone is a
-// browser question, answered by hand in `docs/publishing.md`.
-
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -80,16 +71,8 @@ describe('the page and the worker', () => {
     }
   });
 
-  it('leaves the build a stamp to fill in', () => {
-    // `vite.config.ts` replaces this once. Without it every release would share one cache name and
-    // the old release's files would never be thrown away.
-    expect(read('tools/service-worker.js').match(/__BUILD__/g)).toHaveLength(1);
-    expect(read('vite.config.ts')).toContain("replace('__BUILD__'");
-  });
-
-  it('registers the worker against the base path and only in production', () => {
-    const main = read('src/main.tsx');
-    expect(main).toContain('import.meta.env.PROD');
-    expect(main).toContain('${import.meta.env.BASE_URL}sw.js');
+  it('ships a retirement script at the old URL without registering a new worker', () => {
+    expect(read('public/sw.js')).toContain('registration.unregister()');
+    expect(read('src/main.tsx')).not.toContain('serviceWorker.register');
   });
 });

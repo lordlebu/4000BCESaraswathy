@@ -147,7 +147,7 @@ test('the diary survives a reload', async ({ page }) => {
         page.evaluate(() => {
           for (let i = 0; i < localStorage.length; i += 1) {
             const k = localStorage.key(i);
-            if (!k?.startsWith('south-of-tethys-v21:journey:')) continue;
+            if (!k?.startsWith('south-of-tethys-v22:journey:')) continue;
             try {
               const rungs = JSON.parse(localStorage.getItem(k) ?? '{}')?.progress?.rungs;
               if (rungs && Object.keys(rungs).length > 0) return true;
@@ -210,7 +210,7 @@ test('an instance is a place you go into, and it says why when you cannot', asyn
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect.poll(() => page.evaluate(() => {
     const keys = ['poi_kavik_tower-lower_courses', 'discovery_tower_collapse'];
-    return Object.keys(localStorage).filter(key => key.startsWith('south-of-tethys-v21:journey:')).some(key => {
+    return Object.keys(localStorage).filter(key => key.startsWith('south-of-tethys-v22:journey:')).some(key => {
       const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
       return keys.every(artKey => saved.diaryEvents?.some(
         (entry: { art?: { collection: string; key: string } }) =>

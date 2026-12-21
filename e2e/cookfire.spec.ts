@@ -34,6 +34,6 @@ test('dung cakes cook a curry on open ground, and the workshop says so first', a
 
   // One cake burned, two left: read from the save, which is what the satchel is.
   await expect
-    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').satchel?.material_dung_cake, `south-of-tethys-v21:journey:${SEED}`))
+    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').satchel?.material_dung_cake, `south-of-tethys-v22:journey:${SEED}`))
     .toBe(2);
 });
