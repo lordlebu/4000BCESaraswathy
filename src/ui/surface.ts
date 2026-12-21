@@ -240,8 +240,7 @@ export function surfaceReducer(state: SurfaceState, action: SurfaceAction): Surf
       // `onStandingOn` -- but leaving must not disturb `collection` or `progress`, which are
       // not about this tile and have no business being dismissed by a footstep.
       if (action.poiId) {
-        // Arriving somewhere opens it at reading height. This is the one place the dock grows on
-        // its own, and it is the moment the game has something to say.
+        // Read a place on first arrival. Revisits keep the name and Leave in Peek.
         return {
           ...state,
           standingOn: action.poiId,

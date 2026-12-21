@@ -3976,9 +3976,9 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .diary-section > summary { cursor: pointer; padding-block: .65rem; }
 
 /* A stable heading, ground marks and one reachable row of actions. */
-.stage:has(.field-dock[data-height="peek"]) .controls .control-label {font-size:0}
+.stage:has(.field-dock[data-height="peek"]) .controls .control-label {font-size:.8rem}
 .stage:has(.field-dock[data-height="peek"]) .controls .control-count {font-size:12px}
-.stage:has(.field-dock[data-height="peek"]) .controls .control {min-width:44px; padding-inline:7px}
+.stage:has(.field-dock[data-height="peek"]) .controls .control {min-width:44px;flex-direction:column;gap:1px;padding:3px 6px}
 .field-dock.dock .dock-handle {min-height:44px; padding:0; color:var(--ink);font-weight:bold}
 .field-dock.dock .tile-actions-rail {padding:3px 6px;overflow-x:auto}
 .field-dock.dock .tile-actions-rail .tile-action-list {flex-flow:row nowrap;gap:4px;align-items:start}
@@ -4012,7 +4012,7 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 }
 .field-dock[data-height="peek"] p.coach-line {display:none}
 .field-dock.dock[data-height="peek"]:has(button.coach-line,.pinned-recipe,.discovery-notice,.dock-activity-status) .tile-actions-rail {grid-column:1}
-.field-dock[data-height="peek"] .dock-place-context {right:110px;left:auto;max-width:45vw}
+.field-dock[data-height="peek"] .dock-place-context {right:110px;left:auto}
 .field-dock[data-height="peek"] .discovery-notice button {min-width:44px;min-height:44px;padding:2px}
 .field-dock[data-height="peek"] .discovery-notice button:first-of-type {font-size:0}
 .field-dock[data-height="peek"] .discovery-notice button:first-of-type::before {content:"✎ •";font-size:18px}
@@ -4045,5 +4045,14 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .field-dock.dock[data-height="peek"] .standing-stuff {flex:0 1 auto;min-width:24px}
 .field-dock.dock[data-height="peek"] .tile-action-list:has(li:nth-child(4)) .tile-action:first-child .tile-action-words {max-width:7ch}
 .field-dock.dock[data-height="peek"] .dock-body:has(.place) {visibility:hidden}
-.field-dock[data-height="peek"][data-occupant="place"] .dock-place-context {width:calc(100vw - 168px);max-width:calc(100vw - 168px)}
-.field-dock[data-height="peek"][data-occupant="place"] .standing-row {display:none}
+.field-dock[data-height="peek"][data-occupant="notes"] .dock-place-context strong {transform:translateY(11px);font-size:14px}
+.field-dock[data-height="peek"][data-occupant="notes"]:has(.dock-place-context .offer) .dock-body {margin-right:72px}
+.field-dock[data-height="peek"] .dock-place-context {width:calc(100vw - 168px);max-width:calc(100vw - 168px)}
+.field-dock[data-height="peek"]:has(.dock-place-context) .standing-row {display:none}
+/* Fit two-word expedition commands into the same single row as the ground marks. */
+.field-dock-compact.dock[data-height="peek"] .tile-actions-rail .tile-action > button {
+  padding:2px 3px;line-height:1.1;text-align:center;
+}
+.field-dock-compact.dock[data-height="peek"] .tile-action:has(.tile-action-mark:empty) .tile-action-words {
+  min-width:min-content;width:min-content;
+}

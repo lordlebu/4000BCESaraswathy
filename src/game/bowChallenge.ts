@@ -70,7 +70,10 @@ export function mountChallenge(site:BowSite, injured:boolean, report:(phase:stri
     document.addEventListener('visibilitychange',suspend);
     let last='';
     const tick=(_time:number,ms:number)=>{
-      const steps=clock.advance(scene.game.loop.rawDelta || ms,document.hidden);
+      // The practice target shares the walking tween's frame time. Charging
+      // through a stalled draw can finish the drill before a step renders.
+      const elapsed=run.territorial ? scene.game.loop.rawDelta || ms : Math.min(ms,100);
+      const steps=clock.advance(elapsed,document.hidden);
       if(document.hidden)return;
       sync();
       for(let i=0;i<steps;i++)run.step();

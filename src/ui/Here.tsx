@@ -126,6 +126,7 @@ export function Here({
       <div className="dock-head">
         {location && <div className="dock-place-context">
           {(!reading || height==='peek') && <strong>{location.name}</strong>}
+          {reading && height === 'peek' && <button type="button" className="offer" onClick={place.onClose}>Leave</button>}
           {people.length > 0 && <PlaceTalk key={location.id} people={people} onTalk={place.onTalkTo} />}
         </div>}
         <button

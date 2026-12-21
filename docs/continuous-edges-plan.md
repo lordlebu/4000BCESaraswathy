@@ -296,3 +296,5 @@ and other work varied. These samples cannot establish a speedup or GPU cost.
 | Narmada | 428 → 162 | 16824 → 4224 |
 | Twin Cities | 41 → 31 | 9147 → 11130 |
 | Aravali | 380 → 128 | 4008 → 6817 |
+
+The follow-up phone correction retains labelled travel controls and 78.8% visible at 360 × 800. At 390 px the five Soma actions measured 44 px tall with the last ending at x=302. Revisited places expose Leave in Peek. The practice target again uses the actor's bounded frame time after raw wall time overtook movement in both workflows. The territorial encounter and expedition clocks retain their independent pacing. Startup measured 200.73 KiB gzip (+0.23 versus main), above the 200 warning and below 220.
