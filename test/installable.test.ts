@@ -40,7 +40,7 @@ describe('the manifest', () => {
   it('says enough for a browser to offer the install', () => {
     expect(manifest.name).toBeTruthy();
     expect(manifest.short_name.length).toBeLessThanOrEqual(15);
-    expect(manifest.display).toBe('standalone');
+    expect(manifest.display).toBe('fullscreen');
   });
 
   it('starts relative to itself, because the game is served from a path nobody chooses', () => {
