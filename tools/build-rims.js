@@ -896,6 +896,12 @@ function main() {
     if(apply) fs.writeFileSync(path.join(OUT,"frilled.png"),png);
     return;
   }
+  if (process.argv.includes("--escarpments")) {
+    const {paint,width,height}=require("../assets/source/escarpments.cjs");
+    const png=encodePng(width,height,paint());
+    if(apply) fs.writeFileSync(path.join(OUT,"escarpments.png"),png);
+    return;
+  }
   if (process.argv.includes("--regional")) {
     const {paint,width,height}=require("../assets/source/regional-rims.cjs");
     const png=encodePng(width,height,paint());

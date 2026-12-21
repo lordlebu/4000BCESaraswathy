@@ -1,6 +1,9 @@
 import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
-const regionalRocks=coastReview && new URLSearchParams(location.search).get('rims')==='regional';
+import scarpUrl from '../../../assets/escarpments.png?no-inline';
+const rimMode=coastReview ? new URLSearchParams(location.search).get('rims') : null;
+const connected=rimMode==='scarp';
+const regionalRocks=rimMode==='regional'||connected;
 const RIM_KEY='review:regional-rims';
 import { approachFoot, seatedAt, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
@@ -852,7 +855,7 @@ export class WorldScene extends Phaser.Scene {
 
   preload(): void {
     if(regionalRocks && !this.textures.exists(RIM_KEY))
-      this.load.spritesheet(RIM_KEY,regionalUrl,{frameWidth:32,frameHeight:32});
+      this.load.spritesheet(RIM_KEY,rimMode==='scarp'?scarpUrl:regionalUrl,{frameWidth:32,frameHeight:connected?64:32});
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
@@ -1186,7 +1189,7 @@ export class WorldScene extends Phaser.Scene {
       this.textures.get(RIM_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.textures.remove(RIM_KEY));
     }
-    const scenery = planScene(this.built, this.twinScenery,regionalRocks);
+    const scenery = planScene(this.built, this.twinScenery,regionalRocks,connected);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     this.precinct = this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
@@ -1202,8 +1205,8 @@ export class WorldScene extends Phaser.Scene {
         const cell=this.coast?.plan[item.y]?.[item.x];
         if(cell?.district)continue;
         const sprite=this.add.image((item.x+.5+(item.offset?.x??0))*TILE_SIZE,
-          (item.y+.5+(item.offset?.y??0))*TILE_SIZE,RIM_KEY,item.frame)
-          .setDepth(item.depth).setDisplaySize(TILE_SIZE,TILE_SIZE).setVertexRoundMode('full');
+          (item.y+.5+(item.offset?.y??0)-(connected?12/32:0))*TILE_SIZE,RIM_KEY,item.frame)
+          .setDepth(item.depth).setDisplaySize(TILE_SIZE,connected?TILE_SIZE*2:TILE_SIZE).setVertexRoundMode('full');
         this.tileOwned.push({sprite,x:item.x,y:item.y});
         continue;
       }
