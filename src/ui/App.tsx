@@ -2136,7 +2136,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
+    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-bow={challenge ? true : undefined} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}

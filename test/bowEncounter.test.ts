@@ -23,8 +23,37 @@ it('respects friendly obstruction, injury and a single recovery cost',()=>{
   run.aim();run.release(()=>true);
   for(let i=0;i<1/TICK;i++) run.step();
   expect(run.phase).toBe('warning');
+  run.cover.length=0; // The companion steps out of the charge lane.
   for(let i=0;i<14/TICK;i++) run.step();
   expect(run.phase).toBe('hurt');
   expect(recover(prepare({material_neem_bark:1},'Prepare medicine'))).toEqual({});
   expect(recover({})).toBeUndefined();
+});
+
+it('cancels a draw on movement and releases exactly once from the new footing',()=>{
+  const drill=new BowEncounter(48,[],false);
+  let ammo=1;
+  const spend=()=>{ammo--;return true;};
+  drill.aim();
+  drill.move(0,32);
+  expect(drill.release(spend)).toBe(false);
+  drill.aim();
+  expect(drill.release(spend)).toBe(true);
+  expect(drill.arrow!.d).toBeGreaterThan(20);
+  drill.move(-32,32);
+  for(let i=0;i<60;i++)drill.step();
+  expect(drill.phase).toBe('clear');
+  expect(ammo).toBe(0);
+});
+it('refuses a shot across solid terrain without spending ammunition',()=>{
+  const drill=new BowEncounter(48,[],false,0,p=>p.x<16||p.x>24||p.d>8);
+  let ammo=2;
+  drill.aim();
+  expect(drill.release(()=>!!ammo--)).toBe(false);
+  expect(ammo).toBe(2);
+  drill.move(0,32);
+  drill.aim();
+  expect(drill.release(()=>!!ammo--)).toBe(true);
+  for(let i=0;i<60;i++)drill.step();
+  expect(drill.phase).toBe('clear');
 });

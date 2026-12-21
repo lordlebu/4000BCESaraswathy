@@ -3951,7 +3951,13 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
   .journey-options button { width: 100%; white-space: normal; margin-top: .5rem; }
 }
 
-dialog.bow-challenge {
+.stage[data-bow] > :not(.map-surface):not(.bow-challenge) { visibility: hidden; pointer-events: none; }
+.bow-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 4px; }
+.bow-actions button { min-width: 44px; touch-action: manipulation; }
+.bow-challenge {
+  z-index: 90;
+  box-sizing: border-box;
+  width: fit-content;
   position: fixed;
   inset: auto 0 max(8px,env(safe-area-inset-bottom));
   margin: auto;
@@ -3961,6 +3967,10 @@ dialog.bow-challenge {
   color: #fff2cf;
   border: 2px solid #cca76c;
 }
-dialog.bow-challenge::backdrop { background: transparent; }
+
 .bow-challenge p { margin: 0 0 .4rem; }
 .bow-challenge button { min-height: 44px; }
+
+.provision-actions { display: flex; flex-flow: row wrap; gap: .4rem; }
+.provision-actions button { min-height: 44px; white-space: normal; }
+.diary-section > summary { cursor: pointer; padding-block: .65rem; }

@@ -1899,7 +1899,7 @@ export class WorldScene extends Phaser.Scene {
       // too, and for months that walked the traveller off to wherever the zoom happened to end.
       const { gesture, walk } = released(this.gesture);
       this.gesture = gesture;
-      if (!walk) return;
+      if (!walk || this.challenge) return;
 
       const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
       const target = {
@@ -1941,7 +1941,7 @@ export class WorldScene extends Phaser.Scene {
     // falls between two ticks and the traveller simply does not move. Listening for the event as
     // well means every press is remembered until the next frame can act on it.
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (event: KeyboardEvent) => {
-      if (!this.fieldKeys.take(event)) return;
+      if (this.challenge || !this.fieldKeys.take(event)) return;
       const zoom = ZOOM_KEYS[event.code];
       if (zoom !== undefined) {
         this.onZoom({ step: zoom });
@@ -1961,12 +1961,25 @@ export class WorldScene extends Phaser.Scene {
     const challenge = () => {
       if (!this.sys.isActive() || this.challenge || this.moving || this.afloat || this.riding) return;
       this.challenge = true;
+      this.pendingStep=null;
+      this.queuedPath=[];
+      this.fieldKeys.reset();
+      const start=this.at;
+      const clear=(x:number,y:number)=>{
+        const tile=this.world.tiles[Math.floor(y/TILE_SIZE)]?.[Math.floor(x/TILE_SIZE)];
+        return !!tile && isWalkable(tile) && this.passable(tile) && !tile.track &&
+          !this.somaGathering?.blocks(tile) && !poiAt(this.built,tile) &&
+          !this.travellers.under(tile) && !this.wanderers.occupies(tile) &&
+          (!this.walkEdge || this.walkEdge(this.world.tiles[this.at.y]![this.at.x]!,tile));
+      };
       EventBus.emitEvent('local-challenge',{scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
-        lane: (dx,dy) => [.5,1,1.5].every(n => {
-          const tile = this.world.tiles[this.at.y+Math.round(dy*n)]?.[this.at.x+Math.round(dx*n)];
-          return tile && isWalkable(tile) && !tile.track && tile.biome!=='mountains';
-        }),
-        close:()=>{this.challenge=false;}
+        clear,moving:()=>this.moving,
+        move:(dx,dy)=>{
+          const x=this.at.x+dx,y=this.at.y+dy;
+          if(this.challenge&&!this.moving&&Math.hypot(x-start.x,y-start.y)<=2 &&
+            clear((x+.5)*TILE_SIZE,(y+.5)*TILE_SIZE))this.step({x,y});
+        },
+        close:()=>{this.challenge=false;this.fieldKeys.reset();this.input.keyboard?.resetKeys();}
       });
     };
     EventBus.onEvent('field-challenge',challenge);
@@ -3121,9 +3134,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (this.challenge) return;
     this.cullToCamera();
     this.moveShadow();
+    if(this.challenge){if(!this.moving)this.updateAnimation();return;}
     // Before the movement guard: the light keeps changing while the player stands still, and it
     // keeps changing mid-step too.
     this.updateSky();

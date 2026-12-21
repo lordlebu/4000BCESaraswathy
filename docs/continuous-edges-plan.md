@@ -265,3 +265,18 @@ roles for higher drops. Flora and contact shade are part of the frames.
 Only the separate review session (`coastReview=on&rims=regional`) selects
 the sheet. Add `rimSurvey=on` for comparisons without changing discovery.
 The ordinary build retains the established artwork pending selection.
+
+Software Chromium, daylight, seed `jambhudweepa-evening`, 1160 × 760.
+The counts include the old separate contact-shadow images. Meru previously
+used its own ledge pieces and has no comparable old sheet count. Times are
+single scene entries on the shared machine, in milliseconds. Cache warmth
+and other work varied. These samples cannot establish a speedup or GPU cost.
+
+| Region | Existing cliff images | Proposed | Existing entry | Proposed entry |
+|---|---:|---:|---:|---:|
+| North Dwarka | 226 | 87 | 2255 | 3188 |
+| Lothal | 122 | 60 | 5929 | 3226 |
+| Narmada | 428 | 162 | 1952 | 1239 |
+| Twin Cities | 41 | 31 | 2182 | 1470 |
+| Aravali | 380 | 128 | 2948 | 1482 |
+| Meru foothills | separate ledges | 31 | 2558 | 1846 |

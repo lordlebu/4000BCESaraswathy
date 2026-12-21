@@ -232,3 +232,71 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   expect(next.caravan.seed).not.toBe(edge.activeExpedition.caravan.seed);
   expect(next.caravan).toMatchObject({ segment:0, visited:[], quivers:{} });
 });
+
+test('Kunch can send a fed company out again after packing and turning back @slow',async({page},info)=>{
+  // Two signed legs, camp routines, a reload and the next departure.
+  test.setTimeout(360000);
+  const seed='second-trip';
+  const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),journeyStorageKey(seed));
+  const b=(name:string)=>button(page,name);
+  await seedJourney(page,seed,{fieldMapId:'field_map_lothal',satchel:{material_delta_rice:2}});
+  await page.goto('?seed='+seed+'&at=poi_lothal_camp&hour=6&events=off&firsts=off&door=open&title=skip');
+  await b('Travel from here').click();
+  await page.getByRole('combobox',{name:'Destination'}).selectOption('field_map_narmada');
+  await b('Load caravan').click();
+  await b('Issue starter supplies').click();
+  await b('Load provisions').click();
+  await b('Depart').click();
+  await b('Begin journey').click();
+  await b('Halt at campsite').click();
+  const camp=page.getByTestId('camp-status');
+  await expect(camp).toContainText('Halted at campsite',{timeout:90000});
+  await b('Make camp').click();
+  await expect(camp).toContainText('Camp established',{timeout:30000});
+  await b('Communal meal').click();
+  await expect(camp).toContainText('Communal meal completed',{timeout:25000});
+  await b('Camp').click();
+  await b('Pack camp').click();
+  await expect(camp).toContainText('Ready to depart',{timeout:30000});
+  const before=await read();
+  expect(before.activeExpedition.cargo.item_prepared_food).toBeUndefined();
+  await b('Turn back').click();
+  await b('Stay here').click();
+  await page.reload();
+  await b('Resume expedition').click();
+  await expect(camp).toContainText('Ready to depart',{timeout:30000});
+  expect((await read()).activeExpedition.caravan).toEqual(before.activeExpedition.caravan);
+  await b('Turn back').click();
+  await b('Confirm return').click();
+  await b('Continue').click({timeout:90000});
+  await page.getByRole('button',{name:/^Workshop/}).click();
+  const cook=page.getByRole('button',{name:/Prepare food/});
+  await cook.click();
+  await cook.click();
+  await page.getByRole('dialog',{name:'Workshop'}).getByRole('button',{name:'Close',exact:true}).click();
+  await b('Travel from here').click();
+  await expect(page.locator('.journey-inquiry')).toContainText('Kunch');
+  await page.getByRole('combobox',{name:'Destination'}).selectOption('field_map_dwarka');
+  await b('Load caravan').click();
+  await expect(b('Load provisions')).toBeVisible({timeout:30000});
+  await expect(b('Issue starter supplies')).toHaveCount(0);
+  await b('Load provisions').click();
+  await expect.poll(async()=>(await read()).activeExpedition.cargo).toEqual({
+    item_prepared_food:2,item_water_skin:1,item_reed_mat:1
+  });
+  if(await b('Wait for Kunch').isVisible()){
+    await b('Wait for Kunch').click();
+    await page.getByRole('dialog',{name:/Waiting at/}).getByRole('button',{name:'Wait for Kunch'}).click();
+    await b('Speak with Kunch').click();
+    await page.getByRole('dialog',{name:'Conversation'}).getByRole('button',{name:/Travel .*Dwarka/}).click();
+    await b('Load caravan').click();
+  }
+  await expeditionScreenshot(page,info,'replenished.png');
+  await b('Depart').click();
+  await b('Begin journey').click();
+  await expect(page.getByTestId('cart-state')).toHaveText('Halted',{timeout:30000});
+  const next=await read();
+  expect(next.activeExpedition.destination).toBe('poi_caravan_camp');
+  expect(next.satchel.material_delta_rice).toBeUndefined();
+  expect(next.satchel.item_practice_arrow).toBe(10);
+});

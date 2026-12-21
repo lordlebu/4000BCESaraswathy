@@ -8,7 +8,7 @@ crossing, and the mainland Saraswati twin cities. You look closely at what lives
 the maps settle among them, building a place they back and move into.
 
 Wildlife remains observational. Optional **Bow & Hearth** encounters put a charging practice
-target on the ground beside you. Shoot with real arrows or retreat in place. Recover with food or
+target on the ground beside you. Move with WASD, arrow keys or the touch pad. Shoot with real arrows or retreat in place. Recover with food or
 medicine. The regional training grounds still supply separate practice quivers.
 
 ![The map at evening, with the travel journal describing a wetland](docs/images/screenshot.png)

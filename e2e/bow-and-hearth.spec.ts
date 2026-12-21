@@ -204,9 +204,19 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await expect(page.locator(".journal h2")).toContainText("21, 10",{timeout:25000});
   const fight=page.getByRole('button',{name:/Face charging target/});
   await fight.click({timeout:25000});
-  const dialog=page.getByRole('dialog',{name:'Bow encounter'});
+  const dialog=page.getByRole('region',{name:'Bow encounter'});
   await dialog.getByText('Prepare Shot').click();
   await expect(dialog).toContainText('Bow drawn');
+  await page.keyboard.press('ArrowDown');
+  await expect(dialog).toContainText('Move or shoot');
+  const stopped=async(y:number)=>page.waitForFunction(y=>{
+    const w=(window as unknown as {__walker:()=>{y:number;moving:boolean}}).__walker();
+    return w.y===y&&!w.moving;
+  },y);
+  await stopped(11);
+  await dialog.getByRole('button',{name:'Move north'}).click();
+  await stopped(10);
+  await dialog.getByText('Prepare Shot').click();
   await info.attach('field-bow',{body:await page.screenshot(),contentType:'image/png'});
   await dialog.getByText('Release').click();
   await expect(dialog).toContainText('Target driven off');

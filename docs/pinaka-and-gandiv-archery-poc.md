@@ -477,3 +477,10 @@ satchel arrow in the field or one arrow from Varuna’s road quiver. The range
 remains separate. Retreat or reload leaves the party in place with spent arrows
 gone. A hit shortens the next warning until recovery with food or medicine.
 The cart and travel clock remain halted during the drill.
+
+During a drill use the arrows, WASD or touch buttons to move. Field steps
+use the normal terrain, time and discovery rules within two tiles. Road
+steps use the walker's clearance and stay within formation while the cart
+waits. Movement cancels a draw. Tap the target to aim or use the dock.
+Once loose, the arrow keeps its launch trajectory. Solid ground obstacles
+and companions still intercept shots. Escape or Retreat ends the drill.

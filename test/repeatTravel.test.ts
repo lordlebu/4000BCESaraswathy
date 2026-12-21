@@ -73,3 +73,29 @@ it.each([2,3,4])('feeds %i, packs, reverses and reloads for Kunch without anothe
   expect(next.satchel).toEqual(satchel);
   expect(settleExpedition(next.trip,next.satchel)!.satchel).toEqual(stock);
 });
+
+it('sidesteps at a clearing without moving the cart, spending time or replacing the road',()=>{
+  const seed='road-company/old-river/0';
+  const offer=offers('field_map_lothal').find(o=>o.vehicle==='vehicle_ox_cart'&&o.to==='field_map_dwarka')!;
+  const trip=prepareExpedition(journeyRoad(offer)!,offer.vehicle,[]);
+  const road=caravanRoad(trip,seed);
+  const members=(['leadership','scouting'] as const).map((duty,i)=>({
+    id:i?'mithra':'varuna',duty,name:duty,art:''
+  }));
+  let commits=0;
+  const sim=new ExpeditionTravel({...trip,phase:'outbound',route:road[0]!.route,
+    caravan:{version:1,seed,segment:0,signatures:road.map(r=>r.signature),visited:[],quivers:{varuna:1}}},
+    road[0]!.world,members,()=>commits++);
+  sim.command({type:'halt-at-campsite'});
+  for(let i=0;i<5000&&!sim.view().campsite?.canPitch;i++)sim.step();
+  expect(sim.view().campsite?.canPitch).toBe(true);
+  const before={trip:sim.trip,cart:{...sim.cart},commits,d:sim.walkers[0]!.d};
+  for(let i=0;i<10;i++)sim.drillStep({x:0,d:1});
+  expect(sim.walkers[0]!.d).toBeGreaterThan(before.d);
+  expect(sim.cart).toEqual(before.cart);
+  expect(sim.trip).toBe(before.trip);
+  expect(commits).toBe(before.commits);
+  sim.command({type:'roadside',action:{type:'spend',actor:'varuna'}});
+  expect(sim.trip.caravan?.quivers.varuna).toBe(0);
+  expect(commits).toBe(before.commits+1);
+});

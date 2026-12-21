@@ -46,6 +46,11 @@ export class WandererView {
   private standing = new Map<string, Point>();
 
   /** Who the player is alongside now, so coming alongside is said once and not every tick. */
+  occupies(at:Point) {
+    for(const p of this.standing.values())if(p.x===at.x&&p.y===at.y)return true;
+    return false;
+  }
+
   private beside = new Set<string>();
 
   /** Which way each one faces and whether it is on the move, by id: what `animate` steps through. */

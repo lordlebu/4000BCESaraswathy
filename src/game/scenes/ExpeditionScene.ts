@@ -52,6 +52,7 @@ export class ExpeditionScene extends Phaser.Scene {
   private strideTime = 0;
   private wheels = new CartWheels();
   private challenge = false;
+  private sidestep={x:0,d:0,left:0};
   private figures = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image }>();
   private ticks = new ExpeditionClock();
   private changingSegment = false;
@@ -162,14 +163,14 @@ export class ExpeditionScene extends Phaser.Scene {
       if (!practiceOpen(this.clockMinute()) || !trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
       const run = this.travel;
       const actor = this.figures.get('varuna')!.sprite;
+      this.sidestep.left=0;
       this.challenge = true;
       EventBus.emitEvent('local-challenge', {
         scene:this,actor,scale:TILE_SIZE/32,
         friends:[...this.figures.values()].map(f=>f.sprite).filter(sprite=>sprite!==actor),
-        lane:(dx,dy)=>[.25,.5,.75,1,1.25,1.5].every(n=>{
-          const x=actor.x/TILE_SIZE+dx*n, d=actor.y/TILE_SIZE+dy*n;
-          return run.clearShot({x,d});
-        }),
+        clear:(x,y)=>run.clearShot({x:x/TILE_SIZE,d:y/TILE_SIZE}),
+        moving:()=>this.sidestep.left>0,
+        move:(x,d)=>{if(this.challenge)this.sidestep={x,d,left:10};},
         road:{
           ammo:()=>run.trip.caravan?.quivers.varuna ?? 0,
           spend:()=>{
@@ -179,7 +180,11 @@ export class ExpeditionScene extends Phaser.Scene {
             return run.trip!==before;
           }
         },
-        close:()=>{this.challenge=false;}
+        close:()=>{
+          this.challenge=false;
+          this.sidestep.left=0;
+          run.command({type:'order',order:'regroup',recipient:{type:'all'}});
+        }
       });
     };
     const onLayout = (inset: { top: number; bottom: number }) => { this.inset = inset; };
@@ -188,6 +193,7 @@ export class ExpeditionScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       if(this.challenge) EventBus.emitEvent('local-challenge',undefined);
       this.challenge=false;
+      this.sidestep.left=0;
       EventBus.offEvent('expedition-command', onCommand);
       EventBus.offEvent('expedition-inset', onLayout);
       for (const key of owned) forgetSheet(this, key);
@@ -311,9 +317,15 @@ export class ExpeditionScene extends Phaser.Scene {
   }
 
   update(time: number, elapsed: number) {
-    if(this.challenge) return;
     const count = this.ticks.advance(this.game.loop.rawDelta || elapsed, document.hidden);
     for (let i = 0; i < count; i++) {
+      if(this.challenge){
+        if(this.sidestep.left>0){
+          this.travel.drillStep(this.sidestep);
+          this.sidestep.left--;
+        }else this.travel.drillStep({x:0,d:0});
+        continue;
+      }
       const { x, d } = this.travel.cart;
       this.travel.step();
       this.wheels.advance(TILE_SIZE * (this.travel.cart.x - x), TILE_SIZE * (this.travel.cart.d - d));
