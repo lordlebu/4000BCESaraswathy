@@ -17,8 +17,9 @@ import { bindNpcAppearances, rememberNpcAppearance } from '../src/content/npcApp
 import { isGeneratedTraveller, travellersOn } from '../src/content/travellers';
 import { hasLeftArrival } from '../src/content/encounterState';
 import { eraseRetiredStorage, journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../src/storageKeys';
+import { caravanRoad } from '../src/world/caravan';
 import { prepareExpedition } from '../src/content/expedition';
-import { HARAPPA_WORKSHOP } from '../src/content/expeditionDefinitions';
+import { expeditionAt, HARAPPA_WORKSHOP } from '../src/content/expeditionDefinitions';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
 import { rangePeople } from '../src/content/archeryPeople';
 import { ENKIDU_FOLLOWS, ENKIDU_JOINED } from '../src/content/enkidu';
@@ -75,7 +76,7 @@ describe('current journeys', () => {
     expect(before.activeExpedition).toBeUndefined();
     const activeExpedition = {
       ...prepareExpedition(HARAPPA_WORKSHOP, HARAPPA_WORKSHOP.vehicles[0], [{ x: 19, y: 17 }, { x: 19, y: 18 }]),
-      phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1 }
+      phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1, item_date_block: 2, item_old_keepsake: 1 }
     };
     saveJourney(SEED, { ...before, activeExpedition });
     expect(loadJourney(SEED)).toMatchObject({ ...before, activeExpedition });
@@ -210,4 +211,27 @@ describe('current journeys', () => {
     expect(hasLeftArrival(arrival, { x: 3, y: 8 })).toBe(true);
     expect(hasLeftArrival(arrival, { x: 9, y: 11 })).toBe(true);
   });
+});
+
+it('retains the active v21 road, diary and protected stock through repeated boots',()=>{
+  const map='field_map_lothal';
+  const trip=prepareExpedition(expeditionAt(map,'poi_lothal_camp')!,'vehicle_ox_cart',[]);
+  const parts=caravanRoad(trip,SEED);
+  const prefs={satchelRibbon:false,readingSize:'large',hints:false} as const;
+  writeShowing(prefs);
+  const saved={...loadJourney(SEED),version:21,fieldMapId:map,discovered:['21,10'],
+    satchel:{material_delta_rice:3,item_old_relic:1},flags:['story:storyline_guyuk:ruins','bow-injury'],
+    expeditionParty:changeExpeditionParty(undefined,{type:'form'}),
+    diaryEvents:[{id:'camp',eventId:'camp',origin:'happening',title:'Camp',prose:'Reeds.',choiceId:'watch',
+      choiceLabel:'Watch',outcome:'It passes.',day:0,fieldMapId:map}],
+    activeExpedition:{...trip,phase:'outbound',issued:true,checkpoint:2,route:parts[0]!.route,
+      cargo:{item_date_block:2,item_water_skin:1,item_reed_mat:1},
+      caravan:{version:1,seed:SEED,segment:0,signatures:parts.map(r=>r.signature),visited:['0/observe'],quivers:{varuna:1}}}};
+  writeRaw(saved);
+  for(let i=0;i<3;i++){
+    const loaded=loadJourney(SEED);
+    expect(loaded).toMatchObject(saved);
+    expect(readShowing()).toEqual(prefs);
+    saveJourney(SEED,loaded);
+  }
 });

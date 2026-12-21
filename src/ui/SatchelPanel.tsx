@@ -10,6 +10,8 @@
 // nothing is running out — see `content/satchel.ts` for why that is a narrower reversal of
 // `kit.ts` than it looks.
 
+import { Provisions } from './Provisions';
+import type { Task } from '../content/provisions';
 import { item, material } from '../content/making';
 import { KIND_MARK, ThingIcon, materialMark } from './ThingIcon';
 import { type Satchel, count, distinct, itemsHeld, materialsHeld } from '../content/satchel';
@@ -32,6 +34,8 @@ export interface SatchelPanelProps {
    * file. It is also the genre's own arrangement: Stardew, Animal Crossing and Spiritfarer all put
    * using a thing on the thing itself, and none of them has an apothecary screen.
    */
+  onPrepare?: (task:Task)=>void;
+  flags?:readonly string[];
   onUse: (id: string) => void;
   /** True when the tile under foot has something on it. */
   open: boolean;
@@ -89,7 +93,7 @@ function UseRow({ use, n, onUse }: { use: Use; n: number; onUse: (id: string) =>
 
 export function SatchelPanel({
   satchel,
-  onUse,
+  onUse, onPrepare, flags,
   open,
   onClose
 }: SatchelPanelProps) {
@@ -126,6 +130,9 @@ export function SatchelPanel({
           </button>
         </header>
 
+        {onPrepare && <Provisions stock={satchel} act={onPrepare} flags={flags} />}
+        <details className="diary-section" open={!onPrepare}>
+          <summary>Inspect and use carried items</summary>
         {uses.length > 0 && (
           <section className="diary-section satchel-uses">
             <h3>To hand</h3>
@@ -159,6 +166,7 @@ export function SatchelPanel({
           </section>
         )}
 
+        </details>
         {/* **Making moved to `WorkshopPanel`.** A bag is a thing you have and a workshop is a
             thing you do, and putting them on one surface meant crafting required opening your
             bag. The two only ever shared a screen because they touch the same materials, which

@@ -1,3 +1,4 @@
+import { fieldFoot } from '../groundContact';
 import Phaser from 'phaser';
 import { rangePeople } from '../../content/archeryPeople';
 import type { CampTime, CampTrip } from '../../content/expeditionCamp';
@@ -110,7 +111,7 @@ export class SomaGathering {
 
   private place(member: Member) {
     const { x, y } = member.at;
-    member.sprite.setPosition((x + .5) * TILE_SIZE, (y + 1) * TILE_SIZE - 2).setDepth(depthFor(y, ROW_SLOT.walker));
+    member.sprite.setPosition((x + .5) * TILE_SIZE, fieldFoot(y, TILE_SIZE)).setDepth(depthFor(y, ROW_SLOT.walker));
   }
 
   private animate(member: Member, walking = false, sitting = false) {
@@ -236,7 +237,7 @@ export class SomaGathering {
       member.at = next;
       this.animate(member, true);
       this.scene.tweens.add({
-        targets: member.sprite, x: (next.x + .5) * TILE_SIZE, y: (next.y + 1) * TILE_SIZE - 2, duration: PACE_MS,
+        targets: member.sprite, x: (next.x + .5) * TILE_SIZE, y: fieldFoot(next.y, TILE_SIZE), duration: PACE_MS,
         onUpdate: () => member.sprite.setDepth(depthFor(rowAtFoot(member.sprite.y), ROW_SLOT.walker)),
         onComplete: () => {
           this.animate(member);

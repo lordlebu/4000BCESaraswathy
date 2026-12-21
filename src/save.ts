@@ -225,7 +225,7 @@ function readSatchel(value: unknown): Satchel {
   for (const [id, n] of Object.entries(value as Record<string, unknown>)) {
     // A count that is not a positive whole number is a corrupted stack, not a hint. Dropping
     // it keeps `carried()` honest -- every key in a satchel is something actually held.
-    if (typeof n === 'number' && Number.isInteger(n) && n > 0) out[id] = n;
+    if (typeof n === 'number' && Number.isSafeInteger(n) && n > 0) out[id] = n;
   }
   return out;
 }

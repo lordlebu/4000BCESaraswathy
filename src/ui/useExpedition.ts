@@ -1,6 +1,7 @@
+import { available, prepare as makeStock, type Task } from '../content/provisions';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, transferCargo,
+  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, requiredCargo, transferCargo,
   underway, type ActiveExpedition
 } from '../content/expedition';
 import { regionalExpedition, vehicleExpedition, type ExpeditionRecord } from '../content/somaExpedition';
@@ -25,8 +26,9 @@ function caravanAddress(map: string, poi: string) {
 }
 
 export function useExpedition({
-  onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
+  flags, onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
 }: {
+  flags?: readonly string[];
   onCommit?: (trip: ActiveExpedition) => boolean;
   onFinish?: (map: string, anchor: string, recovered: boolean) => void;
   inFlight: RefObject<import('../game/EventBus').RegionalCrossing | undefined>;
@@ -276,6 +278,14 @@ export function useExpedition({
         launch(current, party.current);
       } else void prepare();
     },
+    landingName: trip && fieldMap(resolveExpedition(trip)?.definition.destination.map ?? '')?.name,
+    reviewRoad() {
+      const saved = vehicleExpedition(record.current);
+      if (routeUsable && saved?.phase === 'arrived' && saved.caravan && party.current) {
+        setChecked(undefined);
+        launch(saved,party.current);
+      }
+    },
     landingReady: !open && routeUsable && !preparing && trip?.phase === 'arrived' && !!trip.caravan,
     arrive, steps: checked?.steps, hours: routeUsable ? checked!.hours : 0, trip, preparing, open, view, prepare, routeUsable, reset,
     leaveDraft() {
@@ -285,6 +295,28 @@ export function useExpedition({
       const current = vehicleExpedition(record.current);
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;
       setPreparing(false);
+    },
+    flags,
+    prepareStock(task:Task) {
+      const current = vehicleExpedition(record.current);
+      if (current?.phase === 'preparing') commit(current, makeStock(latest.current.satchel,task,flags));
+    },
+    fill() {
+      const current = vehicleExpedition(record.current);
+      if (current?.phase !== 'preparing' || !party.current) return;
+      const plan = resolveExpedition(current);
+      if (!plan) return;
+      let trip = current;
+      let stock = latest.current.satchel;
+      for (const [id,need] of Object.entries(requiredCargo(plan.definition,2+party.current.recruits.length))) {
+        const n = Math.min(available(stock,id),need-available(trip.cargo,id));
+        if (n <= 0) continue;
+        const result = transferCargo(trip,stock,id,n);
+        if (!result) return;
+        trip = result.trip;
+        stock = result.satchel;
+      }
+      commit(trip,stock);
     },
     load(id: string, amount: number) {
       const current = vehicleExpedition(record.current);

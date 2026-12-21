@@ -1,3 +1,4 @@
+import { groundY, uprightFoot } from '../groundContact';
 import { glowStrength } from '../roadLight';
 import { daylightName, practiceOpen } from '../worldTime';
 import { createRig, drawRig } from '../cartRenderer';
@@ -50,6 +51,8 @@ export class ExpeditionScene extends Phaser.Scene {
   private cullKey = '';
   private strideTime = 0;
   private wheels = new CartWheels();
+  private challenge = false;
+  private sidestep={x:0,d:0,left:0};
   private figures = new Map<string, { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image }>();
   private ticks = new ExpeditionClock();
   private changingSegment = false;
@@ -145,11 +148,12 @@ export class ExpeditionScene extends Phaser.Scene {
     this.figures.clear();
     for (const actor of this.travel.walkers) {
       createCharacterAnimations(this, actor.art);
-      const sprite = this.add.sprite(0, 0, actor.art, 0).setOrigin(.5, 1).setScale(WALKER_SCALE);
+      const sprite = this.add.sprite(0, 0, actor.art, 0).setOrigin(uprightFoot.x, uprightFoot.y).setScale(WALKER_SCALE);
       const shadow = this.add.image(0, 0, SHADOW_TEXTURE).setDisplaySize(TILE_SIZE * .45, TILE_SIZE * .17);
       this.figures.set(actor.id, { sprite, shadow });
     }
     const onCommand = (command: TravelCommand) => {
+      if(this.challenge) return;
       if (command.type === 'wait-dawn') {
         if (!practiceOpen(this.clockMinute())) this.travel.waitForLight();
         return;
@@ -158,20 +162,38 @@ export class ExpeditionScene extends Phaser.Scene {
       const { trip, campsite, formedUp } = this.travel.view();
       if (!practiceOpen(this.clockMinute()) || !trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
       const run = this.travel;
-      EventBus.emitEvent('enter-archery', { seed, practice: {
-        quivers: trip.caravan.quivers,
-        spend: actor => {
-          if (this.travel !== run) return false;
-          const before = run.trip;
-          run.command({ type: 'roadside', action: { type: 'spend', actor } });
-          return run.trip !== before;
+      const actor = this.figures.get('varuna')!.sprite;
+      this.sidestep.left=0;
+      this.challenge = true;
+      EventBus.emitEvent('local-challenge', {
+        scene:this,actor,scale:TILE_SIZE/32,
+        friends:[...this.figures.values()].map(f=>f.sprite).filter(sprite=>sprite!==actor),
+        clear:(x,y)=>run.clearShot({x:x/TILE_SIZE,d:y/TILE_SIZE}),
+        moving:()=>this.sidestep.left>0,
+        move:(x,d)=>{if(this.challenge)this.sidestep={x,d,left:10};},
+        road:{
+          ammo:()=>run.trip.caravan?.quivers.varuna ?? 0,
+          spend:()=>{
+            if(this.travel!==run || !this.challenge) return false;
+            const before=run.trip;
+            run.command({type:'roadside',action:{type:'spend',actor:'varuna'}});
+            return run.trip!==before;
+          }
+        },
+        close:()=>{
+          this.challenge=false;
+          this.sidestep.left=0;
+          run.command({type:'order',order:'regroup',recipient:{type:'all'}});
         }
-      } });
+      });
     };
     const onLayout = (inset: { top: number; bottom: number }) => { this.inset = inset; };
     EventBus.onEvent('expedition-command', onCommand);
     EventBus.onEvent('expedition-inset', onLayout);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if(this.challenge) EventBus.emitEvent('local-challenge',undefined);
+      this.challenge=false;
+      this.sidestep.left=0;
       EventBus.offEvent('expedition-command', onCommand);
       EventBus.offEvent('expedition-inset', onLayout);
       for (const key of owned) forgetSheet(this, key);
@@ -297,6 +319,13 @@ export class ExpeditionScene extends Phaser.Scene {
   update(time: number, elapsed: number) {
     const count = this.ticks.advance(this.game.loop.rawDelta || elapsed, document.hidden);
     for (let i = 0; i < count; i++) {
+      if(this.challenge){
+        if(this.sidestep.left>0){
+          this.travel.drillStep(this.sidestep);
+          this.sidestep.left--;
+        }else this.travel.drillStep({x:0,d:0});
+        continue;
+      }
       const { x, d } = this.travel.cart;
       this.travel.step();
       this.wheels.advance(TILE_SIZE * (this.travel.cart.x - x), TILE_SIZE * (this.travel.cart.d - d));
@@ -323,7 +352,7 @@ export class ExpeditionScene extends Phaser.Scene {
     for (const actor of travel.walkers) {
       const { sprite, shadow } = this.figures.get(actor.id)!;
       const depth = footDepth(actor.d);
-      sprite.setPosition(Math.round(actor.x * TILE_SIZE), Math.round(actor.d * TILE_SIZE));
+      sprite.setPosition(Math.round(actor.x * TILE_SIZE), groundY(actor.d * TILE_SIZE));
       shadow.setPosition(sprite.x, sprite.y);
       if (sprite.depth !== depth) {
         sprite.setDepth(depth);

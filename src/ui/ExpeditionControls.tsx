@@ -1,3 +1,6 @@
+import { Provisions } from './Provisions';
+import { fieldMap } from '../content/places';
+import { available } from '../content/provisions';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import {
@@ -62,16 +65,17 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
             </li>)}
           </ul>}
           {expedition.routeUsable ? <>
+            {trip.issued && <Provisions stock={satchel} act={expedition.prepareStock} flags={expedition.flags} />}
             <table className="expedition-cargo">
               <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Loaded / needed</th>
                 <th scope="col">Transfer</th></tr></thead>
               <tbody>{definition.supplies.map(({ id, label }) => (
-                <tr key={id}><th scope="row">{label}</th><td>{count(satchel, id)}</td>
-                  <td data-testid={id}>{count(trip.cargo, id)} / {supplies[id]}</td>
+                <tr key={id}><th scope="row">{label}</th><td>{available(satchel, id)}</td>
+                  <td data-testid={id}>{available(trip.cargo, id)} / {supplies[id]}</td>
                   <td><div className="archery-actions">
-                    <button type="button" className="folio-stone" aria-label={`Load ${label.toLowerCase()}`} disabled={!count(satchel, id)}
+                    <button type="button" className="folio-stone" aria-label={`Load ${label.toLowerCase()}`} disabled={!available(satchel, id)}
                       onClick={() => expedition.load(id, 1)}>Load</button>
-                    <button type="button" className="folio-stone" aria-label={`Unload ${label.toLowerCase()}`} disabled={!count(trip.cargo, id)}
+                    <button type="button" className="folio-stone" aria-label={`Unload ${label.toLowerCase()}`} disabled={!available(trip.cargo, id)}
                       onClick={() => expedition.load(id, -1)}>Unload</button>
                   </div></td>
                 </tr>
@@ -81,6 +85,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
           </> : <p role="status">There is no clear road to {definition.destination.name} for this transport.</p>}
           <div className="archery-actions">
             <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready || blocked} onClick={expedition.depart}>Depart</button>
+            {trip.issued && !ready && <button type="button" className="folio-stone" onClick={expedition.fill}>Load provisions</button>}
             {waiting}
             {trip.caravan && <button type="button" className="folio-stone" onClick={expedition.leaveDraft}>Gather supplies</button>}
             <button type="button" className="folio-stone" data-stone="carnelian" onClick={expedition.cancel}>Cancel preparation</button>
@@ -165,6 +170,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
   };
   const [waitCard, showWait] = useState(false);
   const dark = !practiceOpen(minute);
+  const [turn, setTurn] = useState(false);
   const [roadMenu, setRoadMenu] = useState(false);
   const trip = view?.trip ?? openingTrip;
   const caravan = trip?.caravan;
@@ -224,8 +230,14 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
         campsite.guiding ? 'The party is already approaching camp.' : roadBlock));
     if (caravan && campsite?.atStop && !camp) actions.push(choice('Explore clearing', () => setRoadMenu(true),
       view?.formedUp ? null : 'Regroup the party first.', 'lapis'));
-    if (trip?.phase !== 'returning') actions.push(choice('Return', () => send({ type: 'return' }), !view ? 'The road is opening.' : roadBlock, 'slate'));
-    if (arrived && definition?.corridor && onArrive) actions.push(choice('Arrive', onArrive, null, 'lapis'));
+    const origin = definition && fieldMap(definition.origin.map)?.name;
+    if (trip?.phase !== 'returning') actions.push(choice(!caravan ? 'Return' : arrived ? 'Return to '+origin : 'Turn back', () => {
+      if (!caravan) return send({type:'return'});
+      send({type:'halt'});
+      send({type:'order',order:'regroup',recipient:{type:'all'}});
+      setTurn(true);
+    }, !view ? 'The road is opening.' : roadBlock, 'slate'));
+    if (arrived && definition?.corridor && onArrive) actions.unshift(choice('Enter '+fieldMap(definition.destination.map)?.name, onArrive, null, 'lapis'));
     else if (arrived && definition && 'cargo' in definition.objective && !trip.delivered) actions.push(choice(definition.objective.action, () => send({ type: 'deliver' }),
       count(trip.cargo, definition.objective.cargo) < definition.objective.quantity ? 'There is not enough cargo to deliver.' : null, 'lapis'));
   }
@@ -262,7 +274,7 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           {trip && <span data-testid="expedition-progress">{trip.caravan && (profile?.name + ' · Segment ' + (trip.caravan.segment + 1) + ' of ' + trip.caravan.signatures.length + ' · ')}Road checkpoint {trip.checkpoint} / {trip.route.length - 1}</span>}
         </p>
         {trip && definition && <p className="archery-result" aria-label="Expedition cargo">
-          {definition.supplies.map(({ id, label }) => <span key={id}>{label} {count(trip.cargo, id)}</span>)}
+          {definition.supplies.map(({ id, label }) => <span key={id}>{label} {available(trip.cargo, id)}</span>)}
         </p>}
         <p className="archery-result" role="status" data-testid="camp-status">
           {definition?.camping && !inCamp && !blocked && (dark || daylightName(minute) === 'Dusk') &&
@@ -283,6 +295,11 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
         <JourneyDial minute={minute} />
         <p>The party keeps watch at the clearing. The road will be easier to see at first light.</p>
         <button className="offer folio-stone" onClick={() => { showWait(false); send({type:'wait-dawn'}); }}>Wait until dawn</button>
+      </MenuSheet>}
+      {turn && definition && <MenuSheet compact title="Turn back?" onClose={() => setTurn(false)}>
+        <p>Return to {fieldMap(definition.origin.map)?.name} along the same road? Used provisions stay spent.</p>
+        <button className="offer" onClick={() => { setTurn(false); send({type:'return'}); }}>Confirm return</button>
+        <button className="offer" onClick={() => setTurn(false)}>Stay here</button>
       </MenuSheet>}
       {roadMenu && caravan && trip && <MenuSheet compact title="Roadside clearing" onClose={() => setRoadMenu(false)}>
         <details>

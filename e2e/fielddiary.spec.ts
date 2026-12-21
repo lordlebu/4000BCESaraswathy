@@ -285,7 +285,7 @@ test('the overworld joins the two field maps, from where the cart leaves', async
     await capture('Elephantbird segment ' + n);
     await button('Continue journey').click();
   }
-  await button('Arrive').click({ timeout: 90000 });
+  await button('Enter The Narmada Plateau').click({ timeout: 90000 });
   const landing = page.getByRole('dialog',{name:'Arrival', exact:true});
   await expect(landing).toContainText('Narmada', {timeout: 25000});
   await expect(landing).toContainText('The road up the scarp is the only part of the plateau anyone built');

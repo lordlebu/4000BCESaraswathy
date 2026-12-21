@@ -1,3 +1,4 @@
+import { groundY, uprightFoot } from '../groundContact';
 import Phaser from 'phaser';
 import arrowUrl from '../../../assets/archery/arrow.png?url';
 import handsUrl from '../../../assets/archery/hands.png?url';
@@ -44,12 +45,12 @@ function sceneryFrame(art: SceneryArt): RangeArt {
   return art;
 }
 
-const FOOT = { x: .5, y: 1 };
+const FOOT = uprightFoot;
 const POSE_FOOT = { x: anchors.foot[0]! / anchors.cell[0]!, y: anchors.foot[1]! / anchors.cell[1]! };
 const FOLLOW_THROUGH = .11;
 const INK = 0x684535;
 const STRING = 0xffe6a6;
-const projectY = (d: number, z = 0) => d - z;
+const projectY = groundY;
 interface ActionArt { body: string; poses: string; hands: string; sleeve: number }
 interface Figure {
   sprite: Phaser.GameObjects.Sprite;

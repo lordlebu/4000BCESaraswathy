@@ -1,3 +1,4 @@
+import { available } from '../content/provisions';
 import { EXPEDITION_DUTIES, type ExpeditionParty, type ExpeditionChange, type ExpeditionDuty } from '../content/expeditionParty';
 import { count, type Satchel } from '../content/satchel';
 
@@ -8,7 +9,7 @@ export function TravelParty({ party, update, capacity, caravan, satchel, locked 
   const members = party ? 2 + party.recruits.length : caravan ? 2 : 1;
   return <details>
     <summary>{members} of {capacity} places · Party and provisions</summary>
-    <p>In the satchel · Meals {count(satchel, 'item_prepared_food')} · Water skins {count(satchel, 'item_water_skin')} · Mats {count(satchel, 'item_reed_mat')}</p>
+    <p>In the satchel · Meals {available(satchel, 'item_prepared_food')} · Water skins {count(satchel, 'item_water_skin')} · Mats {count(satchel, 'item_reed_mat')}</p>
     {!party && <p>{caravan ? 'Varuna and Mithra will travel together.' : 'Travelling alone.'}</p>}
     {!party && !locked && capacity >= 2 &&
       <button type="button" className="offer" onClick={() => update({ type: 'form' })}>Gather Varuna and Mithra</button>}

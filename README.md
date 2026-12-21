@@ -7,8 +7,9 @@ travelling five field maps: river delta, cold desert harbour, basalt plateau, th
 crossing, and the mainland Saraswati twin cities. You look closely at what lives and lies there, help the people you meet, and on three of
 the maps settle among them, building a place they back and move into.
 
-**There is no combat and no threat.** Creatures are observed, not fought. The feeling to aim for is
-a quiet afternoon walk with a sketchbook.
+Wildlife remains observational. Optional **Bow & Hearth** encounters put a charging practice
+target on the ground beside you. Move with WASD, arrow keys or the touch pad. Shoot with real arrows or retreat in place. Recover with food or
+medicine. The regional training grounds still supply separate practice quivers.
 
 ![The map at evening, with the travel journal describing a wetland](docs/images/screenshot.png)
 

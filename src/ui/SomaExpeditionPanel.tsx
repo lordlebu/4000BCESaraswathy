@@ -1,3 +1,4 @@
+import { available } from '../content/provisions';
 import { duration } from "../game/worldTime";
 import { useEffect, useState } from 'react';
 import { somaOrders, type SomaFootView, type SomaOrder } from '../content/somaFoot';
@@ -7,7 +8,7 @@ import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../
 import { requiredCargo } from '../content/expedition';
 import { somaPreparation, somaReady } from '../content/somaTransactions';
 import { rangePeople } from '../content/archeryPeople';
-import { count, type Satchel } from '../content/satchel';
+import { type Satchel } from '../content/satchel';
 import { characterFor } from '../game/characters';
 import type { useSomaExpedition } from './useSomaExpedition';
 import { Modal } from './Modal';
@@ -173,12 +174,12 @@ export function SomaExpeditionPanel(props: Props) {
     <table className="expedition-cargo">
       <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Committed</th></tr></thead>
       <tbody>{somaPreparation.supplies.map(({ id, label }) => <tr key={id}>
-        <th scope="row">{label}</th><td>{count(satchel, id)}</td>
-        <td data-testid={id}>{count(trip.cargo, id)}{preparing && (needs[id] ? ` / ${needs[id]}` : ' · optional')}
+        <th scope="row">{label}</th><td>{available(satchel, id)}</td>
+        <td data-testid={id}>{available(trip.cargo, id)}{preparing && (needs[id] ? ` / ${needs[id]}` : ' · optional')}
           {(preparing || atCamp && !camp) && <div className="archery-actions">
-            <button type="button" className="offer folio-stone" data-stone="lapis" aria-label={`Commit ${label.toLowerCase()}`} disabled={!count(satchel, id)}
+            <button type="button" className="offer folio-stone" data-stone="lapis" aria-label={`Commit ${label.toLowerCase()}`} disabled={!available(satchel, id)}
               onClick={() => soma.cargo(id, 1)}>Commit</button>
-            <button type="button" className="offer folio-stone" aria-label={`Uncommit ${label.toLowerCase()}`} disabled={!count(trip.cargo, id)}
+            <button type="button" className="offer folio-stone" aria-label={`Uncommit ${label.toLowerCase()}`} disabled={!available(trip.cargo, id)}
               onClick={() => soma.cargo(id, -1)}>Remove</button>
           </div>}
         </td>

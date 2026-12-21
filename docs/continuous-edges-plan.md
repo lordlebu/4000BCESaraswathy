@@ -254,3 +254,29 @@ stands in for a lighter east band. It wants paint, not code, and it is not block
 And state the numbers in the prompt, because the two things that went wrong twice were both
 unstated: **which quarter of each corner cell must be empty**, and **that the rock runs off the cell
 edge and is cut flat there**. `test/frames.test.ts` now checks the first automatically.
+
+## Bow & Hearth regional samples
+
+Run `node tools/build-rims.js --regional --apply` to pack the six editable
+pixel profiles. The 896 × 384 RGBA sheet holds 336 native 32px frames
+(1,376,256 decoded bytes). Each profile retains slots 0–21, adds a lone
+cap, a double turn, northern corners and path shoulders, then repeats the
+roles for higher drops. Flora and contact shade are part of the frames.
+Only the separate review session (`coastReview=on&rims=regional`) selects
+the sheet. Add `rimSurvey=on` for comparisons without changing discovery.
+Owner selection for PR #329 keeps all established artwork in production. The six proposed treatments remain isolated for review and have no production approval.
+
+Software Chromium, daylight, seed `jambhudweepa-evening`, 1160 × 760.
+The counts include the old separate contact-shadow images. Meru previously
+used its own ledge pieces and has no comparable old sheet count. Times are
+single scene entries on the shared machine, in milliseconds. Cache warmth
+and other work varied. These samples cannot establish a speedup or GPU cost.
+
+| Region | Existing cliff images | Proposed | Existing entry | Proposed entry |
+|---|---:|---:|---:|---:|
+| North Dwarka | 226 | 87 | 2255 | 3188 |
+| Lothal | 122 | 60 | 5929 | 3226 |
+| Narmada | 428 | 162 | 1952 | 1239 |
+| Twin Cities | 41 | 31 | 2182 | 1470 |
+| Aravali | 380 | 128 | 2948 | 1482 |
+| Meru foothills | separate ledges | 31 | 2558 | 1846 |

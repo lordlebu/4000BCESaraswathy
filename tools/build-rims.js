@@ -890,6 +890,13 @@ function buildSheet({ id, from, to, corners }, apply) {
 function main() {
   const apply = process.argv.includes('--apply');
   console.log(apply ? 'Building rim sheets:' : 'Building rim sheets (dry run, pass --apply to write):');
+  if (process.argv.includes("--regional")) {
+    const {paint,width,height}=require("../assets/source/regional-rims.cjs");
+    const png=encodePng(width,height,paint());
+    console.log("regional-rims",width,height,png.length);
+    if(apply) fs.writeFileSync(path.join(OUT,"regional-rims.png"),png);
+    return;
+  }
   for (const sheet of SHEETS) buildSheet(sheet, apply);
   if (!apply) console.log('\n  Nothing written.');
 }

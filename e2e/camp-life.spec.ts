@@ -212,7 +212,7 @@ test('at the meal you can eat with them, and at night only the watch is up', asy
   const box = (await page.locator('.map-surface canvas').boundingBox())!;
   const tap = {
     x: box.x + w.screen.x + (watch.tile!.x - w.x) * w.cell,
-    y: box.y + w.screen.y + (watch.tile!.y - w.y) * w.cell - w.cell / 2
+    y: box.y + w.screen.y + (watch.tile!.y - w.y) * w.cell
   };
   const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName ?? null, tap);
   expect(hit, 'the watch is drawn under the interface').toBe('CANVAS');

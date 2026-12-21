@@ -133,3 +133,25 @@ reported destination is described as a meeting place, not their current position
 Making a pinned recipe keeps it pinned for repeated crafting. The workshop offers **Done —
 unpin** after it has been made. Building pins continue to follow the next stage. Existing
 workshop, place and talk controls do the actual work; guidance does not duplicate those rules.
+
+## Bow & Hearth · v21
+
+The five headings (Food, Medicine, Materials, Arrows and Relics) read existing stacks.
+Prepare food, Make arrows and Prepare medicine each spend one eligible local input.
+Authored recipes and deliveries still use specific IDs. Ordinary preparation needs no
+fuel, implements or station. Camp, Soma and road provisioning accept named meals directly.
+Loading preserves their identities, cancellation refunds remaining stacks and eating
+removes only consumed portions. A second journey retains the first issue flag.
+
+The original repeat-trip test failed at two, three and four travellers because loading
+required generic prepared food. See `provisions.test.ts` and `repeatTravel.test.ts` for
+the corrected path. The field and caravan browser scenarios capture real shots.
+The player foot pivot follows ground contact across walking and shooting. Scarp lips
+and shadows follow existing elevation breaks without changing the saved route.
+
+The Workshop and Satchel open on the five totals and the ready meal count.
+Use **Recipes and craft knowledge** to inspect specialist recipes and **Inspect
+and use carried items** to read individual stacks. Pins open their recipe and
+stations open their trades. Quick preparation checks the current requests of
+each storyline first. For example, while Guyuk awaits three delta rice, a
+fourth portion or another usable ingredient can supply a meal.

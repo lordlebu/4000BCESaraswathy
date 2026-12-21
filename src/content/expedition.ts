@@ -1,3 +1,4 @@
+import { available, moveStock } from './provisions';
 import { readExpeditionCamp, type CampHistory, type ExpeditionCamp } from './expeditionCamp';
 import { resolveExpedition, type ExpeditionDefinition, type ExpeditionTransport } from './expeditionDefinitions';
 import { item, material } from './making';
@@ -41,7 +42,7 @@ export function requiredCargo(definition: Pick<ExpeditionDefinition, 'supplies'>
 }
 
 export function provisioned(definition: Pick<ExpeditionDefinition, 'supplies'>, cargo: Satchel, members: number) {
-  return Object.entries(requiredCargo(definition, members)).every(([id, quantity]) => count(cargo, id) >= quantity);
+  return Object.entries(requiredCargo(definition, members)).every(([id, quantity]) => available(cargo, id) >= quantity);
 }
 
 export function prepareExpedition(definition: ExpeditionDefinition, vehicle: string, route: readonly Point[],
@@ -78,9 +79,9 @@ export function moveExpeditionSupplies<T extends { cargo: Satchel }>(trip: T, sa
   const from = amount > 0 ? satchel : trip.cargo;
   const to = amount > 0 ? trip.cargo : satchel;
   const quantity = Math.abs(amount);
-  if (count(from, id) < quantity || !Number.isSafeInteger(count(to, id) + quantity)) return null;
-  const source = remove(from, id, quantity);
-  const destination = add(to, id, quantity);
+  const moved = moveStock(from,to,id,quantity);
+  if (!moved) return null;
+  const {from:source,to:destination} = moved;
   return { trip: { ...trip, cargo: amount > 0 ? destination : source }, satchel: amount > 0 ? source : destination };
 }
 
@@ -111,7 +112,7 @@ export function readExpeditionCargo(value: unknown): Satchel {
   const cargo: Satchel = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return cargo;
   for (const [key, quantity] of Object.entries(value)) {
-    if (Number.isSafeInteger(quantity) && quantity > 0 && (item(key) || material(key))) cargo[key] = quantity;
+    if (Number.isSafeInteger(quantity) && quantity > 0 && (item(key) || material(key) || /^(item|material)_[a-z0-9_]+$/.test(key))) cargo[key] = quantity;
   }
   return cargo;
 }

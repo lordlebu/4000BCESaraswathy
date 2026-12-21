@@ -97,7 +97,7 @@ test('Meru trail grades work by keyboard and tap after reload and the scar block
     const before = (await walker(page))!;
     const box = (await page.locator('.map-surface canvas').boundingBox())!;
     await page.mouse.click(box.x + before.screen.x + (target.x - before.x) * before.cell,
-      box.y + before.screen.y + (target.y - before.y - .5) * before.cell);
+      box.y + before.screen.y + (target.y - before.y) * before.cell);
     await page.waitForFunction(walkerIdle, target, { timeout: 15_000 });
   }
   await tapTile(shelf);

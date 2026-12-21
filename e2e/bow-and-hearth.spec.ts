@@ -195,3 +195,37 @@ test('the caravan master remembers the meal after a reload', async ({ page }) =>
   await memory.click();
   await expect(card.locator('.event-topic-reply')).toContainText('the bowl we shared');
 });
+
+test('field bow drill spends one arrow and stays on the same tile after reload', async ({page},info)=>{
+  const seed='bow-walk';
+  const {seedJourney,journeyStorageKey}=await import('./journey-fixture');
+  await seedJourney(page,seed,{satchel:{item_practice_arrow:2}});
+  await page.goto('?seed='+seed+'&door=open&title=skip&events=off&firsts=off&hour=12&at=21,10');
+  await expect(page.locator(".journal h2")).toContainText("21, 10",{timeout:25000});
+  const fight=page.getByRole('button',{name:/Face charging target/});
+  await fight.click({timeout:25000});
+  const dialog=page.getByRole('region',{name:'Bow encounter'});
+  await dialog.getByText('Prepare Shot').click();
+  await expect(dialog).toContainText('Bow drawn');
+  await page.keyboard.press('ArrowDown');
+  await expect(dialog).toContainText('Move or shoot');
+  const stopped=async(y:number)=>page.waitForFunction(y=>{
+    const w=(window as unknown as {__walker:()=>{y:number;moving:boolean}}).__walker();
+    return w.y===y&&!w.moving;
+  },y);
+  await stopped(11);
+  await dialog.getByRole('button',{name:'Move north'}).click();
+  await stopped(10);
+  await dialog.getByText('Prepare Shot').click();
+  await info.attach('field-bow',{body:await page.screenshot(),contentType:'image/png'});
+  await dialog.getByText('Release').click();
+  await expect(dialog).toContainText('Target driven off');
+  await dialog.getByText('Back to journey').click();
+  await page.reload();
+  await expect(fight).toBeVisible({timeout:25000});
+  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).satchel.item_practice_arrow,journeyStorageKey(seed))).toBe(1);
+  await expect(page.locator('.journal h2')).toContainText('21, 10');
+  await fight.click();
+  await dialog.getByText('Retreat').click();
+  await expect(dialog).toHaveCount(0);
+});

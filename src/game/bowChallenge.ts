@@ -1,0 +1,102 @@
+import type Phaser from 'phaser';
+import anchors from '../../assets/archery/anchors.json';
+import arrow from '../../assets/archery/arrow.png?url';
+import poses from '../../assets/archery/archers.png?url';
+import target from '../../assets/archery/target.png?url';
+import { arrowFrame, poseColumn, poseRow, weaponAnchors, weaponGeometry } from './archeryPresentation';
+import { BowEncounter } from '../world/bowEncounter';
+import { TICK } from '../world/archery';
+import { box } from '../world/archeryLayout';
+import { groundY } from './groundContact';
+
+export interface BowSite {
+  scene:Phaser.Scene;
+  actor:Phaser.GameObjects.Sprite;
+  friends:Phaser.GameObjects.Sprite[];
+  scale:number;
+  clear:(worldX:number,worldY:number)=>boolean;
+  move:(dx:number,dy:number)=>void;
+  moving:()=>boolean;
+  road?:{ ammo:()=>number; spend:()=>boolean };
+  close:()=>void;
+}
+export function mountChallenge(site:BowSite, injured:boolean, report:(phase:string)=>void) {
+  const {scene,actor,scale} = site;
+  const origin={x:actor.x,y:actor.y};
+  const clear=(p:{x:number;d:number})=>site.clear(origin.x+p.x*scale,origin.y+p.d*scale);
+  const poseScale=site.road ? actor.scaleY : scale;
+  const row = poseRow(actor.texture.key);
+  // Pick an open ray in the current clearing. Keep the cart and party fixed.
+  const ray = [0,4,6,2,7,5,1,3].map(i => {
+    const angle = i*Math.PI/4;
+    return {angle,x:Math.cos(angle),d:Math.sin(angle)};
+  }).find(({x,d}) => Array.from({length:24},(_,i)=>(i+1)*2).every(n=>clear({x:x*n,d:d*n})) && !site.friends.some(f => {
+    const dx=(f.x-actor.x)/scale, dd=(f.y-actor.y)/scale;
+    const along=dx*x+dd*d;
+    return along>0 && along<60 && Math.abs(dx*d-dd*x)<11;
+  }));
+  if (!ray) { report('blocked'); return; }
+  const covers = site.friends.map(f => box({x:(f.x-actor.x)/scale,d:(f.y-actor.y)/scale},7,7,0,40));
+  const run = new BowEncounter(48,covers,injured,ray.angle,clear);
+  const sync=()=>run.move((actor.x-origin.x)/scale,(actor.y-origin.y)/scale);
+  const {load,textures}=scene;
+  if(!textures.exists('local-target')) load.image('local-target',target);
+  if(!textures.exists('local-poses')) load.spritesheet('local-poses',poses,{frameWidth:anchors.cell[0]!,frameHeight:anchors.cell[1]!});
+  if(!textures.exists('local-arrow')) load.spritesheet('local-arrow',arrow,{frameWidth:anchors.arrow.cell,frameHeight:anchors.arrow.cell});
+  let dispose=()=>{};
+  const ready=()=>{
+    if(!['local-target','local-poses','local-arrow'].every(k=>textures.exists(k))) {report('blocked');return;}
+    const {x,y}=actor;
+    const depth=actor.depth+1;
+    const dummy=scene.add.image(x,y,'local-target').setOrigin(.5,1).setScale(scale).setDepth(depth);
+    dummy.setInteractive().on('pointerup',(pointer:Phaser.Input.Pointer)=>{
+      if(pointer.getDistance()>12)return;
+      if(!site.moving()){sync();run.aim();report(run.phase);}
+    });
+    const archer=scene.add.image(x,y,'local-poses').setScale(poseScale).setDepth(depth)
+      .setOrigin(anchors.foot[0]!/anchors.cell[0]!,anchors.foot[1]!/anchors.cell[1]!);
+    const shaft=scene.add.image(x,y,'local-arrow',arrowFrame(ray.x,ray.d)).setDepth(depth+1).setScale(scale);
+    const bow=scene.add.graphics().setDepth(depth+.5);
+    const visible=actor.visible;
+    let accumulator=0, last='';
+    const tick=(_time:number,ms:number)=>{
+      if(document.hidden) return;
+      sync();
+      accumulator+=Math.min(ms,100)/1000;
+      while(accumulator>=TICK){run.step();accumulator-=TICK;}
+      if(last!==run.phase){last=run.phase;report(last);}
+      dummy.setPosition(x+run.target.x*scale,y+run.target.d*scale).setVisible(run.phase!=='clear');
+      if(run.age>=(injured?6:10)) dummy.setTint(0xff936c);
+      const dx=run.target.x-run.actor.x,dd=run.target.d-run.actor.d;
+      const length=Math.hypot(dx,dd)||1;
+      const facing=Math.abs(dx)>Math.abs(dd)?dx>0?'right':'left':dd>0?'down':'up';
+      const pose={facing,crouching:false} as const;
+      archer.setPosition(actor.x,actor.y);
+      if(archer.depth!==actor.depth+1){
+        archer.setDepth(actor.depth+1);
+        bow.setDepth(actor.depth+1.5);
+        shaft.setDepth(actor.depth+2);
+      }
+      const targetDepth=actor.depth+(dd>=0?2:-.1);
+      if(dummy.depth!==targetDepth)dummy.setDepth(targetDepth);
+      const raised=!site.moving()&&(run.phase==='aiming'||run.phase==='flight');
+      actor.setVisible(visible && (!raised || row===undefined));
+      archer.setVisible(raised && row!==undefined).setFrame((row??0)*16+poseColumn(pose)*2+1);
+      bow.clear();
+      if(raised){
+        const g=weaponGeometry(weaponAnchors(actor.texture.key,pose,true),[dx/length,dd/length],run.arrow?0:1);
+        const pt=([a,b]:readonly number[])=>[actor.x+a!*poseScale,actor.y+b!*poseScale] as const;
+        bow.lineStyle(2*poseScale,0x432b1f).beginPath().moveTo(...pt(g.endA)).lineTo(...pt(g.grip)).lineTo(...pt(g.endB)).strokePath()
+          .lineStyle(poseScale,0xf2dc9a).beginPath().moveTo(...pt(g.endA)).lineTo(...pt(g.string)).lineTo(...pt(g.endB)).strokePath();
+      }
+      if(!run.arrow)shaft.setFrame(arrowFrame(dx/length,dd/length));
+      shaft.setVisible(!!run.arrow);
+      if(run.arrow) shaft.setPosition(x+run.arrow.x*scale,groundY(y,(run.arrow.z-run.arrow.d)*scale));
+    };
+    scene.events.on('update',tick);
+    dispose=()=>{scene.events.off('update',tick);actor.setVisible(visible);for(const obj of [bow,archer,shaft,dummy]) obj.destroy();};
+  };
+  if(['local-target','local-poses','local-arrow'].every(k=>textures.exists(k))) ready();
+  else {load.once('complete',ready);load.start();}
+  return {run, sync, dispose:()=>{run.phase='left';load.off('complete',ready);dispose();}};
+}

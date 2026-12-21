@@ -86,7 +86,7 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
         await shot('segment-'+n);
         await button('Continue journey').click();
       }
-      await button('Arrive').click({timeout:90000});
+      await button('Enter '+({lothal:'Lothal',narmada:'The Narmada Plateau',twins:'Harappa and Mohenjodaro'} as Record<string,string>)[to]).click({timeout:90000});
     } else {
       await expect(button('Step down')).toBeVisible();
       await shot('dhow');

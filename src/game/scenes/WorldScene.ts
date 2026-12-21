@@ -1,3 +1,8 @@
+import { coastReview } from '../../coastReview';
+import regionalUrl from '../../../assets/regional-rims.png';
+const regionalRocks=coastReview && new URLSearchParams(location.search).get('rims')==='regional';
+const RIM_KEY='review:regional-rims';
+import { fieldFoot, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
 import { bakeCoast } from '../coastTerrain';
@@ -515,6 +520,7 @@ export class WorldScene extends Phaser.Scene {
   private beedu:BeeduView|null=null;
   /** The tile window last culled to, so the sweep only runs when it actually changes. */
   private culled: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  private challenge = false;
   private player!: Phaser.GameObjects.Sprite;
   /** The soft ellipse under the traveller, moved with him so he never floats. */
   private shadow!: Phaser.GameObjects.Image;
@@ -845,6 +851,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if(regionalRocks && !this.textures.exists(RIM_KEY))
+      this.load.spritesheet(RIM_KEY,regionalUrl,{frameWidth:32,frameHeight:32});
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
@@ -1139,6 +1147,10 @@ export class WorldScene extends Phaser.Scene {
       const [x, y] = key.split(',').map(Number);
       this.setFog(x!, y!, FOG_REMEMBERED);
     }
+    // Isolated visual comparisons lift the fog without recording discoveries.
+    if(coastReview && new URLSearchParams(location.search).get('rimSurvey')==='on'){
+      for(const row of this.world.tiles)for(const tile of row)this.setFog(tile.x,tile.y,0);
+    }
     EventBus.emitEvent('world-ready', {
       seed: data.seed, fieldMapId: this.built.fieldMap.id,
       world: this.world,
@@ -1170,7 +1182,11 @@ export class WorldScene extends Phaser.Scene {
     if(this.world.twinRegion&&(this.twinScenery.relief||this.twinScenery.civic||this.twinScenery.outlying)){
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
-    const scenery = planScene(this.built, this.twinScenery);
+    if(regionalRocks){
+      this.textures.get(RIM_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.textures.remove(RIM_KEY));
+    }
+    const scenery = planScene(this.built, this.twinScenery,regionalRocks);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     this.precinct = this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
@@ -1182,6 +1198,15 @@ export class WorldScene extends Phaser.Scene {
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
       // says "four tenths of a tile to the left", the scene knows what a tile is in pixels.
+      if(regionalRocks && item.sheet==='cliffs'){
+        const cell=this.coast?.plan[item.y]?.[item.x];
+        if(cell?.district)continue;
+        const sprite=this.add.image((item.x+.5+(item.offset?.x??0))*TILE_SIZE,
+          (item.y+.5+(item.offset?.y??0))*TILE_SIZE,RIM_KEY,item.frame)
+          .setDepth(item.depth).setDisplaySize(TILE_SIZE,TILE_SIZE).setVertexRoundMode('full');
+        this.tileOwned.push({sprite,x:item.x,y:item.y});
+        continue;
+      }
       const jx = (item.offset?.x ?? 0) * TILE_SIZE;
       const jy = (item.offset?.y ?? 0) * TILE_SIZE;
       const cx = item.x * TILE_SIZE + TILE_SIZE / 2 + jx;
@@ -1352,6 +1377,14 @@ export class WorldScene extends Phaser.Scene {
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
           item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
         .setDepth(item.depth);
+      // The silhouette follows the same seeded band or corner. Keep it below
+      // the entire face layer so joins never darken neighbouring stone.
+      if (item.sheet === 'cliffs' && !this.world.twinRegion) {
+        const shade = this.add.image(cx, cy + 6, CLIFF_SHEET, item.frame)
+          .setTint(0x211e32).setAlpha(.23).setDepth(item.depth - .05);
+        this.tileOwned.push({ sprite: shade, x:item.x, y:item.y });
+        sprite.setVertexRoundMode('full');
+      }
       if (anchored) sprite.setOrigin(0.5, 1);
       if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
@@ -1530,7 +1563,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)
-      .setOrigin(0.5, 1)
+      .setOrigin(uprightFoot.x, uprightFoot.y)
       .setDisplaySize(PLAYER_FRAME.width * scale, PLAYER_FRAME.height * scale);
     this.player.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 
@@ -1598,7 +1631,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private placePlayer(at: Point): void {
-    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, at.y * TILE_SIZE + TILE_SIZE - 2);
+    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, fieldFoot(at.y, TILE_SIZE));
     this.moveShadow();
     this.sortPlayer(at.y);
   }
@@ -1610,7 +1643,7 @@ export class WorldScene extends Phaser.Scene {
    * a tween and a shadow placed by tile coordinates would jump ahead of him and then wait.
    */
   private moveShadow(): void {
-    this.shadow.setPosition(this.player.x, this.player.y - 1);
+    this.shadow.setPosition(this.player.x, this.player.y);
     this.moveWaterline();
   }
 
@@ -1866,7 +1899,7 @@ export class WorldScene extends Phaser.Scene {
       // too, and for months that walked the traveller off to wherever the zoom happened to end.
       const { gesture, walk } = released(this.gesture);
       this.gesture = gesture;
-      if (!walk) return;
+      if (!walk || this.challenge) return;
 
       const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
       const target = {
@@ -1908,7 +1941,7 @@ export class WorldScene extends Phaser.Scene {
     // falls between two ticks and the traveller simply does not move. Listening for the event as
     // well means every press is remembered until the next frame can act on it.
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (event: KeyboardEvent) => {
-      if (!this.fieldKeys.take(event)) return;
+      if (this.challenge || !this.fieldKeys.take(event)) return;
       const zoom = ZOOM_KEYS[event.code];
       if (zoom !== undefined) {
         this.onZoom({ step: zoom });
@@ -1925,6 +1958,36 @@ export class WorldScene extends Phaser.Scene {
       this.onZoom({ step: dy > 0 ? -1 : 1 });
     });
 
+    const challenge = () => {
+      if (!this.sys.isActive() || this.challenge || this.moving || this.afloat || this.riding) return;
+      this.challenge = true;
+      this.pendingStep=null;
+      this.queuedPath=[];
+      this.fieldKeys.reset();
+      const start=this.at;
+      const clear=(x:number,y:number)=>{
+        const tile=this.world.tiles[Math.floor(y/TILE_SIZE)]?.[Math.floor(x/TILE_SIZE)];
+        return !!tile && isWalkable(tile) && this.passable(tile) && !tile.track &&
+          !this.somaGathering?.blocks(tile) && !poiAt(this.built,tile) &&
+          !this.travellers.under(tile) && !this.wanderers.occupies(tile) &&
+          (!this.walkEdge || this.walkEdge(this.world.tiles[this.at.y]![this.at.x]!,tile));
+      };
+      EventBus.emitEvent('local-challenge',{scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
+        clear,moving:()=>this.moving,
+        move:(dx,dy)=>{
+          const x=this.at.x+dx,y=this.at.y+dy;
+          if(this.challenge&&!this.moving&&Math.hypot(x-start.x,y-start.y)<=2 &&
+            clear((x+.5)*TILE_SIZE,(y+.5)*TILE_SIZE))this.step({x,y});
+        },
+        close:()=>{this.challenge=false;this.fieldKeys.reset();this.input.keyboard?.resetKeys();}
+      });
+    };
+    EventBus.onEvent('field-challenge',challenge);
+    this.events.once('shutdown',()=>{
+      EventBus.offEvent('field-challenge',challenge);
+      if(this.challenge) EventBus.emitEvent('local-challenge',undefined);
+      this.challenge=false;
+    });
     EventBus.onEvent('new-journey', this.onNewJourney);
     EventBus.onEvent('resume-journey', this.onNewJourney);
     EventBus.onEvent('travel-to', this.onTravelTo);
@@ -2464,7 +2527,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.ride = {
       from: { x: this.player.x, y: this.player.y },
-      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: ride.to.y * TILE_SIZE + TILE_SIZE - 2 },
+      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: fieldFoot(ride.to.y, TILE_SIZE) },
       at: ride.to,
       start: this.game.loop.now,
       ms: RIDE_TILE_MS * ride.tiles,
@@ -2767,6 +2830,10 @@ export class WorldScene extends Phaser.Scene {
       carriageFrame: this.carriage.frame.name,
       twinAmbience: this.twinAmbience?.report()??null,
       // Source surfaces only. GPU copies and driver memory are not observable here.
+      rimReady: coastReview && !this.cameras.main.fadeEffect.isRunning,
+      rimEntry: coastReview ? Math.round(this.reviewEntryMs) : undefined,
+      rims: coastReview ? this.children.list.filter(s=>'texture' in s &&
+        [RIM_KEY,CLIFF_SHEET].includes((s as Phaser.GameObjects.Image).texture.key)).length : undefined,
       coastMetrics: this.coast ? {
         districts: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS).length,
         sites: this.precinct?.replaced.size,
@@ -3069,6 +3136,7 @@ export class WorldScene extends Phaser.Scene {
   update(): void {
     this.cullToCamera();
     this.moveShadow();
+    if(this.challenge){if(!this.moving)this.updateAnimation();return;}
     // Before the movement guard: the light keeps changing while the player stands still, and it
     // keeps changing mid-step too.
     this.updateSky();
@@ -3179,7 +3247,7 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: target.x * TILE_SIZE + TILE_SIZE / 2,
-      y: target.y * TILE_SIZE + TILE_SIZE - 2,
+      y: fieldFoot(target.y, TILE_SIZE),
       duration,
       ease: 'Sine.easeInOut',
       // **Sorted by where his feet are, every frame, rather than by which tile he is headed for.**

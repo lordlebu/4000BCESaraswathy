@@ -119,6 +119,13 @@ export class ExpeditionTravel {
     if (this.placementBlocked || !this.vehicleClear(this.vehicle)) this.blockRoute();
   }
 
+  clearShot(pos: GroundPoint) {
+    // Actor coordinates use the expanded layout, not the signed route grid.
+    return roadGround(this.transport,this.layout.terrain.tiles[Math.floor(pos.d)]?.[Math.floor(pos.x)]) &&
+      !this.vehicle.some(p => overlapsFootprint(pos,p,.08)) &&
+      !this.solids.some(p => overlapsFootprint(pos,p,.08));
+  }
+
   private vehicleClear(parts: readonly TravelFootprint[]) {
     return parts.every(part => vehicleAreaClear(this.layout, this.transport, part));
   }
@@ -198,7 +205,7 @@ export class ExpeditionTravel {
       case 'roadside': {
         if (!this.campsite?.atStop || !this.formedUp) break;
         const result = roadside(this.trip, command.action);
-        if (result) this.publish(result, null, command.action.type === 'transfer' ? 0 : command.action.type === 'spend' ? 1 : 10);
+        if (result) this.publish(result, null, command.action.type === 'transfer' || command.action.type === 'spend' ? 0 : 10);
         break;
       }
       case 'continue':
@@ -297,6 +304,18 @@ export class ExpeditionTravel {
     walker.moving = x !== walker.x || d !== walker.d;
     if (walker.moving) walker.facing = facingBetween(walker, { x, d });
     Object.assign(walker, { x, d });
+  }
+
+  // A step inside the clearing cannot run a route tick or strand the shooter
+  // beyond the distance at which the quiver and formation remain available.
+  drillStep(vector:GroundPoint){
+    const lead=this.walkers.find(w=>w.id==='varuna');
+    if(!lead||!this.campsite?.atStop||this.running)return;
+    const step=limitedGroundStep(vector,2.75*ENCOUNTER_TICK);
+    const next={x:lead.x+step.x,d:lead.d+step.d};
+    if(separation(next,this.cart)<3.35 || separation(next,this.cart)<separation(lead,this.cart))
+      this.walk(lead,step,true);
+    else lead.moving=false;
   }
 
   private advanceCart() {

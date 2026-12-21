@@ -1,3 +1,4 @@
+import { ARROWS, recover, prepare as prepareStock } from '../content/provisions';
 import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
@@ -39,6 +40,8 @@ import { SHELTER_LABEL } from './JournalPanel';
 import type { TileAction } from './TileActions';
 import type { Step } from '../content/making-chain';
 import { diaryCount } from '../content/discoveryChanges';
+const BowChallenge = lazy(()=>import('./BowChallenge'));
+const WOUND = 'bow-injury';
 const WaitCard = lazy(() => import('./WaitCard').then(m => ({default:m.WaitCard})));
 const LocationCard = lazy(() => import('./LocationCard').then(m => ({default:m.LocationCard})));
 const Conversation = lazy(() => import('./Conversation').then(({ Conversation }) => ({ default: Conversation })));
@@ -61,7 +64,7 @@ import { met } from '../content/people';
 import { freshSeed, meruReviewEnabled, rememberSeed, seedFromUrl } from './seed';
 import { JourneySeed } from './journeySeed';
 import { settlingRoad } from '../content/settlingRoad';
-import { distinct, emptySatchel } from '../content/satchel';
+import { distinct, emptySatchel, remove as removeStock } from '../content/satchel';
 import { offeredHere } from '../content/crafting';
 import { standingLine } from '../content/gathering';
 import { rideFrom } from '../content/vehicles';
@@ -348,6 +351,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // What the traveller is carrying. Every rule about changing it lives in `content/satchel.ts`
   // and `content/crafting.ts`; this only holds it and hands it to the save, exactly as
   // `progress` does.
+  const [challenge,setChallenge] = useState<GameToUi['local-challenge']>();
+  useEffect(()=>{
+    EventBus.onEvent('local-challenge',setChallenge);
+    return ()=>{EventBus.offEvent('local-challenge',setChallenge);};
+  },[]);
   const [satchel, setSatchel] = useState(initialJourney.current.satchel ?? emptySatchel());
   // The recipe pinned in the workshop, kept on screen in the dock -- see `PinnedRecipe`.
   const [pinned, setPinned] = useState<string | null>(initialJourney.current.pinned ?? null);
@@ -520,7 +528,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   }, []);
   const somaInFlight = useRef<RegionalCrossing | undefined>(undefined);
   const discovered = useRef<string[]>(initialJourney.current.discovered);
-  const expeditionTravel = useExpedition({ onFinish: finishRoad, onCommit: trip => {
+  const expeditionTravel = useExpedition({ flags: journeyFlags.current, onFinish: finishRoad, onCommit: trip => {
     const o = offers(fieldMapId).find(r => r.origin === trip.origin && r.landing === trip.destination && r.vehicle === trip.vehicle);
     if (!o || reason(o)) {
       setMemory(o && reason(o) || 'Return to the organizer.');
@@ -1342,16 +1350,25 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     setInquiry(o);
   }
   function routeButtons(list: Offer[]) {
-    return <div className="journey-options">{list.map(o => {
-      const why = reason(o, true);
-      return <div key={[o.origin,o.organizer,o.vehicle,o.to].join('/')}>
+    const destinations = new Map<string,Offer[]>();
+    for (const o of list) {
+      const key = [o.origin,o.organizer,o.to,o.mode].join('/');
+      destinations.set(key,[...destinations.get(key) ?? [],o]);
+    }
+    return <div className="journey-options">{[...destinations].map(([key,options]) => {
+      const o = options.find(route => !reason(route,true)) ?? options[0]!;
+      const why = reason(o,true);
+      return <div key={key}>
         <button type="button" data-stone="lapis" disabled={!!why} onClick={() => inquire(o)}>
-          Travel · {fieldMap(o.to)?.name} · {vehicles.find(v => v.id === o.vehicle)?.name ?? 'Passenger train'}
+          Travel · {fieldMap(o.to)?.name} · {options.map(route => vehicles.find(v => v.id === route.vehicle)?.name ?? 'Passenger train').join(' / ')}
         </button>
         <p>{npc(o.organizer)?.name} · {poi(o.origin)?.name} {why}</p>
       </div>;
     })}</div>;
   }
+  const localRoads = inquiry?.mode === 'overland' ? routes.filter(o => o.mode === 'overland' &&
+    o.origin === inquiry.origin && o.organizer === inquiry.organizer) : [];
+  const services = localRoads.filter(o => o.to === inquiry?.to);
   const [loadingRoad, setLoadingRoad] = useState(false);
   const [roadLoadError, setRoadLoadError] = useState(false);
   const loadingRoadRef = useRef(false);
@@ -1552,11 +1569,29 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         culture: speaker.culture, givenName: speaker.givenName
       } : null;
     const defaultRoad = expeditionAt(fieldMapId, standingOn);
-    const caravan = defaultRoad?.corridor && routes.find(o => playableRoad(o)?.id === defaultRoad.id);
+    const departures = routes.filter(o => o.origin === standingOn && playableRoad(o));
+    const usual = departures.find(o => playableRoad(o)?.id === defaultRoad?.id);
+    const caravan = draftOffer?.origin === standingOn && draftOffer ? draftOffer
+      : usual && !reason(usual,true) ? usual : departures.find(o => !reason(o,true)) ?? usual ?? departures[0];
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
       ...(soma?.actions ?? []),
+      ...(regionReady && arrival && !standingOn && !riding && !dark && satchel[ARROWS] ? [{
+        id:'bow-drill-field',label:'Face charging target',mark:'➶',blocked:null,
+        onDo:()=>{EventBus.emitEvent('field-challenge',undefined);}
+      }] : []),
+      ...(journeyFlags.current.includes(WOUND) ? [{
+        id:'recover-bow',label:'Recover with medicine or food',mark:'+',blocked:recover(satchel)?null:'Prepare food or medicine in Workshop.',
+        onDo:()=>{
+          const next=recover(latest.current.satchel);
+          if(!next || !journeyFlags.current.includes(WOUND)) return;
+          journeyFlags.current=journeyFlags.current.filter(f=>f!==WOUND);
+          latest.current.satchel=next;
+          setSatchel(next);
+          flushJourney.current();
+        }
+      }] : []),
       ...(atPassengerEntrance || routes.some(o => o.mode === 'rail' && o.origin === standingOn) ? [{
         id: 'rail-station',
         label: 'Enter passenger station',
@@ -1569,7 +1604,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         }
       }] : []),
       ...(caravan && !canResume ? [{
-        id: 'prepare-caravan', label: 'Prepare caravan', mark: '☀', blocked: reason(caravan, true) ?? null,
+        id: 'prepare-caravan', label: 'Travel from here', mark: '☀', blocked: reason(caravan, true) ?? null,
         onDo: () => inquire(caravan)
       }] : []),
       ...(rangeAtGate(fieldMapId, standingOn) || canResume ? [{
@@ -1694,7 +1729,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.actions
+    soma?.actions, satchel, challenge
   ]);
 
   /**
@@ -2101,7 +2136,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
+    <div className="stage notebook-settings" data-reading-size={readingSize} data-traveller={drawn} data-bow={challenge ? true : undefined} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}
@@ -2117,6 +2152,24 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
           arrivalPoi={caravanOrigin.current?.poi ?? bootSoma.current?.poi}
         />
       )}
+      {challenge && <Suspense fallback={<p role="status">Preparing the bow…</p>}>
+        <BowChallenge site={challenge} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
+          spend={()=>{
+            const before=latest.current.satchel;
+            if(!before[ARROWS]) return false;
+            latest.current.satchel=removeStock(before,ARROWS);
+            if(!flushJourney.current()){latest.current.satchel=before;return false;}
+            setSatchel(latest.current.satchel);
+            return true;
+          }}
+          hurt={()=>{
+            if(!journeyFlags.current.includes(WOUND)){
+              journeyFlags.current=[...journeyFlags.current,WOUND];
+              flushJourney.current();
+            }
+          }}
+          close={()=>{challenge.close();setChallenge(undefined);}} />
+      </Suspense>}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
         <ArcheryControls roadside={expeditionTravel.open} view={archeryView} seed={seed} party={party} updateParty={updateParty}
           prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) && !expeditionAt(fieldMapId, standingOn)?.corridor ? () => void expeditionTravel.prepare() : undefined} />
@@ -2127,7 +2180,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       {expeditionTravel.landingReady && <Modal open label="End of the road" onClose={() => expeditionTravel.reset(expeditionTravel.trip)}>
         <section className="diary menu-sheet folio-compact">
           <h2>{poi(expeditionTravel.trip!.destination)?.name}</h2>
-          <button className="offer" onClick={expeditionTravel.arrive}>Arrive</button>
+          <button className="offer" onClick={expeditionTravel.arrive}>Enter {expeditionTravel.landingName}</button>
+          <button className="offer" onClick={expeditionTravel.reviewRoad}>Review return route</button>
         </section>
       </Modal>}
       {expeditionTravel.open && !archeryOpen && <Suspense fallback={null}>
@@ -2158,6 +2212,15 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
             onChange={e => setInquiry(routes.find(o => o.mode === 'rail' && o.to === e.target.value))}>
             {routes.filter(o => o.mode === 'rail').map(o => <option key={o.to} value={o.to}>{poi(o.landing)?.name}</option>)}
           </select></label>}
+          {localRoads.length > 0 && <label>Destination <select disabled={loadingRoad} value={inquiry.to}
+            onChange={e => setInquiry(localRoads.find(o => o.to === e.target.value && !reason(o,true)))}>
+            {[...new Set(localRoads.map(o => o.to))].map(to => <option key={to} value={to}
+              disabled={!localRoads.some(o => o.to === to && !reason(o,true))}>{fieldMap(to)?.name}</option>)}
+          </select></label>}
+          {services.length > 1 && <fieldset><legend>Transport</legend>{services.map(o =>
+            <label key={o.vehicle}><input type="radio" name="vehicle" checked={o.vehicle === inquiry.vehicle}
+              disabled={loadingRoad || !!reason(o,true)} onChange={() => setInquiry(o)} />
+              {o.vehicle === 'vehicle_ox_cart' ? 'Private Gorur Gari' : 'Public Elephantbird'} {reason(o,true)}</label>)}</fieldset>}
           <p>To {poi(inquiry.landing)?.name} · {fieldMap(inquiry.to)?.name}</p>
           <p>{playableRoad(inquiry) ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
             inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door.' : 'Passenger service · no camping kit required.'}</p>
@@ -2456,12 +2519,14 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
 
       {SatchelPanel && <SatchelPanel
         satchel={satchel}
-        onUse={useCarried}
+        onUse={useCarried} flags={journeyFlags.current}
+        onPrepare={task => setSatchel(s => prepareStock(s,task,journeyFlags.current))}
         open={interrupts.satchel}
         onClose={() => dispatch({ type: 'close-interrupt', which: 'satchel' })}
       />}
 
       {WorkshopPanel && <WorkshopPanel
+        onPrepare={task => setSatchel(s => prepareStock(s,task,journeyFlags.current))}
         satchel={satchel}
         bench={bench}
         knows={knowsRecipeHere}
