@@ -26,8 +26,9 @@ function caravanAddress(map: string, poi: string) {
 }
 
 export function useExpedition({
-  onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
+  flags, onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
 }: {
+  flags?: readonly string[];
   onCommit?: (trip: ActiveExpedition) => boolean;
   onFinish?: (map: string, anchor: string, recovered: boolean) => void;
   inFlight: RefObject<import('../game/EventBus').RegionalCrossing | undefined>;
@@ -295,9 +296,10 @@ export function useExpedition({
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;
       setPreparing(false);
     },
+    flags,
     prepareStock(task:Task) {
       const current = vehicleExpedition(record.current);
-      if (current?.phase === 'preparing') commit(current, makeStock(latest.current.satchel,task));
+      if (current?.phase === 'preparing') commit(current, makeStock(latest.current.satchel,task,flags));
     },
     fill() {
       const current = vehicleExpedition(record.current);

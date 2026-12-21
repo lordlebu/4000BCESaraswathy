@@ -528,7 +528,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   }, []);
   const somaInFlight = useRef<RegionalCrossing | undefined>(undefined);
   const discovered = useRef<string[]>(initialJourney.current.discovered);
-  const expeditionTravel = useExpedition({ onFinish: finishRoad, onCommit: trip => {
+  const expeditionTravel = useExpedition({ flags: journeyFlags.current, onFinish: finishRoad, onCommit: trip => {
     const o = offers(fieldMapId).find(r => r.origin === trip.origin && r.landing === trip.destination && r.vehicle === trip.vehicle);
     if (!o || reason(o)) {
       setMemory(o && reason(o) || 'Return to the organizer.');
@@ -2519,13 +2519,14 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
 
       {SatchelPanel && <SatchelPanel
         satchel={satchel}
-        onUse={useCarried}
+        onUse={useCarried} flags={journeyFlags.current}
+        onPrepare={task => setSatchel(s => prepareStock(s,task,journeyFlags.current))}
         open={interrupts.satchel}
         onClose={() => dispatch({ type: 'close-interrupt', which: 'satchel' })}
       />}
 
       {WorkshopPanel && <WorkshopPanel
-        onPrepare={task => setSatchel(s => prepareStock(s,task))}
+        onPrepare={task => setSatchel(s => prepareStock(s,task,journeyFlags.current))}
         satchel={satchel}
         bench={bench}
         knows={knowsRecipeHere}

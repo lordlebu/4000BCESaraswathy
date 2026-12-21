@@ -209,3 +209,11 @@ describe('not on this ground', () => {
     expect(baseElement.querySelector('.workshop-elsewhere')).toBeNull();
   });
 });
+
+it('starts with one-step preparation and leaves the catalogue folded',()=>{
+  const act=vi.fn();
+  render(<WorkshopPanel {...base} station={null} onPrepare={act} satchel={{material_delta_rice:1,material_flint:2}}/>);
+  expect(screen.getByText('Recipes and craft knowledge').closest('details')!.open).toBe(false);
+  fireEvent.click(screen.getByRole('button',{name:/Prepare food/}));
+  expect(act).toHaveBeenCalledWith('Prepare food');
+});

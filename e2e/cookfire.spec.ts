@@ -20,6 +20,7 @@ test('dung cakes cook a curry on open ground, and the workshop says so first', a
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
 
   await page.getByRole('button', { name: /^Workshop/ }).click();
+  await page.getByText('Recipes and craft knowledge',{exact:true}).click();
   const curry = page.locator('.workshop [data-recipe="recipe_jackfruit_curry"]');
   await expect(curry, 'the curry is not offered to cook').toBeVisible();
   await expect(curry).toContainText(/Burns one dung cake, lit from your lamp/);

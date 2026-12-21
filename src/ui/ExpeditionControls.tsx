@@ -65,7 +65,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
             </li>)}
           </ul>}
           {expedition.routeUsable ? <>
-            {trip.issued && <Provisions stock={satchel} act={expedition.prepareStock} />}
+            {trip.issued && <Provisions stock={satchel} act={expedition.prepareStock} flags={expedition.flags} />}
             <table className="expedition-cargo">
               <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Loaded / needed</th>
                 <th scope="col">Transfer</th></tr></thead>

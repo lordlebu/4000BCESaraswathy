@@ -247,13 +247,13 @@ export function WorkshopPanel({
             <LedgerHeading>{station ? station.name : 'Workshop'}</LedgerHeading>
             {/* At a bench, the bench says what it is; in the open, the place says what it allows.
                 Two different facts, and showing the wrong one is how a header stops being read. */}
-            <p className="muted">{station ? station.description : whereLine(bench, here.length)}</p>
+            <p className="muted">{station ? station.description : onPrepare ? 'Prepare supplies anywhere.' : whereLine(bench, here.length)}</p>
           </div>
           <button type="button" className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
             Close
           </button>
         </header>
-        {onPrepare && !station && <Provisions stock={satchel} act={onPrepare} />}
+        {onPrepare && !station && <Provisions stock={satchel} act={onPrepare} flags={flags} />}
 
         {/* **What is pinned, and the way to take it off, first.** Whatever is pinned -- a recipe
             listed further down, or a building stage that is not a recipe at all -- can be unpinned
@@ -284,6 +284,8 @@ export function WorkshopPanel({
           </section>
         )}
 
+        <details className="diary-section" open={!!station || !!focus || !onPrepare}>
+          <summary>Recipes and craft knowledge</summary>
         {food.length > 0 && (
           <section className="diary-section">
             {/* Named for the evening rather than for the process. `whereCooked` says it needs no
@@ -397,6 +399,7 @@ export function WorkshopPanel({
               : 'Nothing to make yet. Gather something, or find somewhere that can work it.'}
           </p>
         )}
+        </details>
       </section>
     </Modal>
   );

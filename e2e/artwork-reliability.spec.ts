@@ -31,6 +31,7 @@ test('a knapping bench loads its compatible base painting', { tag: '@production-
   await page.goto(`?seed=${seed}&hour=12&door=open&events=off&firsts=off`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: /^Workshop/ }).click();
+  await page.getByText('Recipes and craft knowledge',{exact:true}).click();
   await page.locator('[data-recipe="recipe_flint_knife"]').getByRole('button', { name: 'Make', exact: true }).click();
   const card = page.getByRole('dialog').locator('.activity-card');
   await expectDecoded(card.locator('img.activity-scene'), 'work');

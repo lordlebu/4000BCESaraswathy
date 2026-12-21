@@ -1,3 +1,4 @@
+import { nextBeat, storylines } from './storylines';
 import { add, count, remove, type Satchel } from './satchel';
 
 export const FOOD = 'item_prepared_food';
@@ -43,9 +44,16 @@ export function moveStock(from: Satchel, to: Satchel, id: string, n: number) {
 export function recover(s: Satchel) {
   return take(s, [...remedies,...meals],1)?.from;
 }
-export function prepare(s: Satchel, action: Task) {
+// Preserve each outstanding delivery before choosing an ingredient automatically.
+export function ingredient(s: Satchel, action: Task, flags: readonly string[] = []) {
+  const asks = storylines.flatMap(arc => nextBeat(arc, flags)?.asks ?? []);
+  return tasks[action].inputs.find(id => count(s,id) >
+    asks.reduce((n,a) => a.id === id ? n+a.count : n,0));
+}
+export function prepare(s: Satchel, action: Task, flags: readonly string[] = []) {
   const cost = tasks[action];
-  const paid = take(s,cost.inputs,1);
+  const input = ingredient(s,action,flags);
+  const paid = input && take(s,[input],1);
   return paid && Number.isSafeInteger(count(s,cost.output)+cost.yield)
     ? add(paid.from,cost.output,cost.yield) : s;
 }

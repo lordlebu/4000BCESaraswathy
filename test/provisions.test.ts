@@ -28,3 +28,14 @@ it('prepares once and conserves mixed stacks on failure, transfer and eating',()
   expect(meal.cargo).toEqual({item_spiced_rice:1});
   expect(finishCampActivity(meal,'meal',2)).toBeUndefined();
 });
+
+it('reserves Guyuk’s current delivery and spends only surplus or another ingredient',()=>{
+  const flags=['rumour','absent','ruins'].map(id=>'story:storyline_guyuk:'+id);
+  const rice={material_delta_rice:3};
+  expect(prepare(rice,'Prepare food',flags)).toBe(rice);
+  expect(prepare({...rice,material_river_fish:1},'Prepare food',flags)).toEqual({...rice,[FOOD]:1});
+  const dates={material_date_fruit:3};
+  flags.push('story:storyline_guyuk:forest');
+  expect(prepare(dates,'Prepare food',flags)).toBe(dates);
+  expect(prepare({material_date_fruit:4},'Prepare food',flags)).toEqual({...dates,[FOOD]:1});
+});

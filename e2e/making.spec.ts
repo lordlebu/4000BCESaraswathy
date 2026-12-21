@@ -68,6 +68,7 @@ test('a reed cut on the shore is retted at the bench', async ({ page }) => {
   await playItOut(page);
 
   await page.getByRole('button', { name: /Workshop/ }).click();
+  await page.getByText('Recipes and craft knowledge',{exact:true}).click();
   const workshop = page.getByRole('dialog');
   await expect(workshop).toBeVisible();
 

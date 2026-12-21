@@ -148,3 +148,10 @@ required generic prepared food. See `provisions.test.ts` and `repeatTravel.test.
 the corrected path. The field and caravan browser scenarios capture real shots.
 The player foot pivot follows ground contact across walking and shooting. Scarp lips
 and shadows follow existing elevation breaks without changing the saved route.
+
+The Workshop and Satchel open on the five totals and the ready meal count.
+Use **Recipes and craft knowledge** to inspect specialist recipes and **Inspect
+and use carried items** to read individual stacks. Pins open their recipe and
+stations open their trades. Quick preparation checks the current requests of
+each storyline first. For example, while Guyuk awaits three delta rice, a
+fourth portion or another usable ingredient can supply a meal.
