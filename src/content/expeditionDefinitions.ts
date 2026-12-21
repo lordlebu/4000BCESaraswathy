@@ -59,6 +59,8 @@ export const SOMA_EXPEDITION = {
   mode: 'regional-transfer'
 } as const;
 
+// Arrows are optional cargo. Only the party meals, water skin and mat are required.
+const roadSupplies = [...HARAPPA_WORKSHOP.supplies.slice(0, 3), { id: 'item_practice_arrow', label: 'Spare arrows', quantity: 0 }] as const;
 const oldRiver = [
   { name: 'Dry country', profile: 'dry' },
   { name: 'The old river', profile: 'channel' },
@@ -77,7 +79,7 @@ function privateRoad(origin: ExpeditionPlace, destination: ExpeditionPlace): Exp
     origin, destination, vehicles: ['vehicle_ox_cart'], mode: 'road', camping: true,
     objective: { arrival: true, instruction: 'Follow the old river road. Halt at a clearing to explore or make camp.',
       action: 'Arrive', completed: 'Arrived' },
-    supplies: [...HARAPPA_WORKSHOP.supplies.slice(0, 3), { id: 'item_practice_arrow', label: 'Spare arrows', quantity: 0 }]
+    supplies: roadSupplies
   }];
 }
 
@@ -99,7 +101,7 @@ export const passengerRoads: ExpeditionDefinition[] = fieldMaps.flatMap(map => m
     origin: {map:map.id, poi:site.poi, name:poi(site.poi)!.name},
     destination: {map:road.to, poi:road.arrival_poi, name:poi(road.arrival_poi)!.name},
     corridor: {id:road.art, westbound:map.id > road.to, segments},
-    mode: 'road' as const, vehicles:[road.by], camping:true, supplies:HARAPPA_WORKSHOP.supplies.slice(0, 3),
+    mode: 'road' as const, vehicles:[road.by], camping:true, supplies:roadSupplies,
     objective: { arrival:true as const, instruction:'Follow the road to the next stop.', action:'Arrive', completed:'Arrived' }
   }));
 }));

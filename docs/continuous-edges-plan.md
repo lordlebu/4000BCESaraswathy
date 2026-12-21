@@ -280,3 +280,19 @@ and other work varied. These samples cannot establish a speedup or GPU cost.
 | Twin Cities | 41 | 31 | 2182 | 1470 |
 | Aravali | 380 | 128 | 2948 | 1482 |
 | Meru foothills | separate ledges | 31 | 2558 | 1846 |
+
+### South of Tethys follow-up qualification
+
+- P0 uses forecourt foot positions and selected seats, three dock heights, illustrated opening and journey panels, and explicit quiver states. At 360 × 800 the resting dock measured 108 px (previously 248). The four-pixel chrome union left 78.8% in Peek, 39.2% in Read and 14.9% in Full. This falls 1.2 points short of the approximate Peek target.
+- P1 reuses field and stopped caravan play for fauna_frilled_shringasaurus. Canon describes a solitary animal holding its ground even against caravans. A drive-off credits the existing collection once. Training remains separate.
+- P2 retains Meru and the public edges. In the isolated coast review build use coastReview=on for the encounter and add rims=scarp for the new Dwarka pilot and its four adaptations. Both await selection. The earlier regional experiment remains separate. Rebuild with tools/build-rims.js using --escarpments or --frilled and --apply.
+- P3 retains first-leg reversal and adds a plateau stop, gathering, combat, retreat, camping, reload, return and repeat Kunch departure in coastal CI. Passenger arrows are optional cargo. No version, ration or route change.
+- P4 measured the following software captures. Entry times include startup under variable shared load and do not establish speedups. Eight frame intervals at 360 × 800 had a median of 83 ms. The 1024 × 768 scarp sheet costs 3 MiB RGBA and the 160 × 32 encounter sheet 20 KiB, excluding GPU overhead. Physical devices remain unqualified. The previous field drill had a timing retry in PR #329. Retain existing deadlines.
+
+| Field | Edge images before → review | Entry ms before → review |
+|---|---:|---:|
+| Dwarka | 226 → 87 | 5719 → 5534 |
+| Lothal | 122 → 60 | 4235 → 13091 |
+| Narmada | 428 → 162 | 16824 → 4224 |
+| Twin Cities | 41 → 31 | 9147 → 11130 |
+| Aravali | 380 → 128 | 4008 → 6817 |

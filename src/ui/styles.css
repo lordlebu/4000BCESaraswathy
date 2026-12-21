@@ -4037,7 +4037,13 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .field-dock[data-height="peek"] .pinned-guidance {grid-area:2/2;display:flex;max-width:125px}
 .field-dock[data-height="peek"] .pinned-guidance .pinned-recipe {min-width:44px;overflow:hidden}
 .field-dock[data-height="peek"] .standing-mark {min-width:16px}
-.field-dock[data-height="peek"] .standing-stuff .standing-name {position:static;clip-path:none;width:auto;height:auto;max-width:6ch}
-.field-dock[data-height="peek"] .standing-stuff {flex:1 1 auto;min-width:24px}
-.field-dock[data-height="peek"] .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {position:static;clip-path:none;width:auto;height:auto;max-width:17ch;white-space:nowrap;text-overflow:ellipsis}
+.field-dock[data-height="peek"] .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {position:static;clip-path:none;width:auto;height:auto;max-width:15ch;white-space:nowrap;text-overflow:ellipsis}
 .field-dock[data-height="peek"]:has(.discovery-notice,.pinned-recipe,button.coach-line) .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {max-width:7ch}
+.field-dock.dock[data-height="peek"] .tile-action-key {display:none}
+.field-dock.dock[data-height="peek"] .standing-stuff .standing-name {position:static;clip-path:none;width:auto;height:auto;max-width:7ch}
+.field-dock.dock[data-height="peek"] .standing:not(.standing-stuff) {flex:none;min-width:24px}
+.field-dock.dock[data-height="peek"] .standing-stuff {flex:0 1 auto;min-width:24px}
+.field-dock.dock[data-height="peek"] .tile-action-list:has(li:nth-child(4)) .tile-action:first-child .tile-action-words {max-width:7ch}
+.field-dock.dock[data-height="peek"] .dock-body:has(.place) {visibility:hidden}
+.field-dock[data-height="peek"][data-occupant="place"] .dock-place-context {width:calc(100vw - 168px);max-width:calc(100vw - 168px)}
+.field-dock[data-height="peek"][data-occupant="place"] .standing-row {display:none}

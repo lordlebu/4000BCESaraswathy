@@ -1,3 +1,4 @@
+import {repeatJourney} from './repeat-journey';
 import { expectCoastLife } from './coast-life';
 import { expect, test } from '@playwright/test';
 import { examineFirst } from './context-event';
@@ -100,3 +101,42 @@ for (const [region, west, y, east] of [['lothal', 35, 21, 39], ['dwarka', 36, 31
     expect(errors).toEqual([]);
   });
 }
+
+// Exercises the isolated selection with ordinary actions and a signed, reloadable
+// caravan stop. The public build keeps the approved presentation until selection.
+if (isolated) test('plateau warning, retreat, arrow preparation and field credit survive reload',async({page})=>{
+  const seed='second-trip';
+  const key='salt-review-v'+JOURNEY_VERSION+':journey:'+seed;
+  const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),key);
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const encounter=page.getByRole('region',{name:'Bow encounter'});
+  const approach=page.getByRole('button',{name:/Frilled Shringasaurus holding ground/});
+  const start='?coastReview=on&door=open&title=skip&events=off&firsts=off&chatter=off&hour=12&seed='+seed;
+  await page.addInitScript(({key,data})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,data);
+  },{key,data:JSON.stringify(journeyFixture({fieldMapId:'field_map_narmada',satchel:{material_windfall_wood:1}}))});
+  await page.goto(start+'&map=field_map_narmada&at=6,4',{waitUntil:'domcontentloaded'});
+  await approach.click();
+  await expect(encounter).toContainText('No arrows remaining');
+  await expect(button('Prepare Shot')).toBeDisabled();
+  await button('Retreat').click();
+  await page.getByRole('button',{name:/^Workshop/}).click();
+  await page.getByRole('button',{name:/Make arrows/}).click();
+  await page.getByRole('dialog',{name:'Workshop'}).getByRole('button',{name:'Close',exact:true}).click();
+  await approach.click();
+  await button('Prepare Shot').click();
+  await expect(encounter).toContainText('Bow drawn');
+  await button('Release').click();
+  await expect(encounter).toContainText('Driven off');
+  await button('Back to journey').click();
+  await expect.poll(async()=>(await read()).collection['frilled-shringasaurus']).toMatchObject({kind:'creature'});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(approach).toBeVisible({timeout:25000});
+  expect((await read()).satchel).toEqual({item_practice_arrow:4});
+
+});
+
+if(isolated)test('gather, take the plateau road, drive off, camp, return and depart again @slow',async({page},info)=>{
+  test.setTimeout(360000);
+  await repeatJourney(page,info,true);
+});

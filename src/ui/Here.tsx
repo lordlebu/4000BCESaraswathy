@@ -125,7 +125,7 @@ export function Here({
           a button that says what it does. */}
       <div className="dock-head">
         {location && <div className="dock-place-context">
-          {!reading && <strong>{location.name}</strong>}
+          {(!reading || height==='peek') && <strong>{location.name}</strong>}
           {people.length > 0 && <PlaceTalk key={location.id} people={people} onTalk={place.onTalkTo} />}
         </div>}
         <button
