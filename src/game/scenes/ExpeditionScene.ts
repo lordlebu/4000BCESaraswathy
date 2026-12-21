@@ -1,4 +1,4 @@
-import { territorialArt, territory } from '../../content/territory';
+import { territory } from '../../content/territory';
 import { groundY, uprightFoot } from '../groundContact';
 import { glowStrength } from '../roadLight';
 import { daylightName, practiceOpen } from '../worldTime';
@@ -163,7 +163,7 @@ export class ExpeditionScene extends Phaser.Scene {
       const { trip, campsite, formedUp } = this.travel.view();
       if (!practiceOpen(this.clockMinute()) || !trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
       const profile=roadProfile(trip);
-      if(command.territorial && (!territorialArt || !profile || !territory(profile.map,profile.biome)))return;
+      if(command.territorial && (!profile || !territory(profile.map,profile.biome)))return;
       const run = this.travel;
       const actor = this.figures.get('varuna')!.sprite;
       this.sidestep.left=0;

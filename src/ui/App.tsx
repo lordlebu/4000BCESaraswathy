@@ -74,7 +74,7 @@ import { conditionOf, noNodes, takeableAt, type Nodes } from '../content/nodes';
 import type { CanonStatus, Place } from './canonClient';
 import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
-import { frillSign, frilled, territorialArt } from '../content/territory';
+import { frillSign, frilled } from '../content/territory';
 import { met as recordSpecies, type Collection, emptyCollection, metOnTile, size } from '../content/collection';
 import { clearJourney, hasBegun, loadJourney, saveJourney } from '../save';
 const Opening = lazy(() => import('./Opening').then(module => ({ default: module.Opening })));
@@ -1578,7 +1578,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
       ...(soma?.actions ?? []),
-      ...(territorialArt && !presentationBlocked && !happening && !standingOn && !dark && world && arrival &&
+      ...(!presentationBlocked && !happening && !standingOn && !dark && world && arrival &&
         frillSign(fieldMapId,world.seed,world.tiles[arrival.at.y]![arrival.at.x]!) ? [{
         id:'frill',label:'Frilled Shringasaurus holding ground · Approach',mark:'⚠',blocked:null,
         onDo:()=>{if(!encountersBlocked.current)EventBus.emitEvent('field-challenge','territory');}

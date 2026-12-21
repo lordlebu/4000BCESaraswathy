@@ -2,8 +2,7 @@ import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
 import scarpUrl from '../../../assets/escarpments.png?no-inline';
 const rimMode=coastReview ? new URLSearchParams(location.search).get('rims') : null;
-const connected=rimMode==='scarp';
-const regionalRocks=rimMode==='regional'||connected;
+const scarpMaps = new Set(['field_map_lothal','field_map_dwarka','field_map_twins','field_map_narmada','field_map_aravali']);
 const RIM_KEY='review:regional-rims';
 import { approachFoot, seatedAt, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
@@ -440,6 +439,9 @@ export class WorldScene extends Phaser.Scene {
   private built!: FieldMapWorld;
   /** Which map this scene was started for. Known from `init`, before `built` exists. */
   private fieldMapId = DEFAULT_FIELD_MAP;
+  private get connected() {
+    return scarpMaps.has(this.fieldMapId) && (rimMode === null || rimMode === 'scarp');
+  }
   private twinAmbience: TwinAmbienceView | null = null;
   private twinShrubs: Phaser.GameObjects.Image[] = [];
   private twinTerrainInfo: {palette:string;frames:number;bytes:number}|null=null;
@@ -854,8 +856,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
-    if(regionalRocks && !this.textures.exists(RIM_KEY))
-      this.load.spritesheet(RIM_KEY,rimMode==='scarp'?scarpUrl:regionalUrl,{frameWidth:32,frameHeight:connected?64:32});
+    if((this.connected || rimMode === 'regional') && !this.textures.exists(RIM_KEY))
+      this.load.spritesheet(RIM_KEY,this.connected?scarpUrl:regionalUrl,{frameWidth:32,frameHeight:this.connected?64:32});
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
@@ -1185,6 +1187,8 @@ export class WorldScene extends Phaser.Scene {
     if(this.world.twinRegion&&(this.twinScenery.relief||this.twinScenery.civic||this.twinScenery.outlying)){
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
+    const connected = this.connected;
+    const regionalRocks = connected || rimMode === 'regional';
     if(regionalRocks){
       this.textures.get(RIM_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.textures.remove(RIM_KEY));

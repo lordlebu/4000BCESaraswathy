@@ -298,3 +298,9 @@ and other work varied. These samples cannot establish a speedup or GPU cost.
 | Aravali | 380 → 128 | 4008 → 6817 |
 
 The follow-up phone correction retains labelled travel controls and 78.8% visible at 360 × 800. At 390 px the five Soma actions measured 44 px tall with the last ending at x=302. Revisited places expose Leave in Peek. The practice target again uses the actor's bounded frame time after raw wall time overtook movement in both workflows. The territorial encounter and expedition clocks retain their independent pacing. Startup measured 200.73 KiB gzip (+0.23 versus main), above the 200 warning and below 220.
+
+### Production activation · PR #330
+
+Owner approved the five connected cliff treatments and the Frilled Shringasaurus at b6c3828. Ordinary play now uses the regional atlas in Lothal, North Dwarka, Twin Cities, Narmada and Aravali. Meru keeps its ledges. Territorial encounters use the existing plateau eligibility checks independently of practice and range training. The production-art job now also runs the field injury, recovery and arrow checks and the signed plateau journey through repeat Kunch departure without a review URL or isolated saves. The coastal job retains its separate storage check. The accepted controls, illustrated cards, geography, routes and v21 saves carry forward unchanged.
+
+Track the field drill timing retry seen on #329 and the accepted #330 PR run. Startup measures 200.86 KiB gzip, above the 200 KiB warning and below the 220 KiB ceiling. Physical-device qualification remains open.

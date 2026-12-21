@@ -5,7 +5,8 @@ import {expeditionScreenshot} from './expedition-screenshot';
 
 // Keep the original first-segment reversal. The integrated run goes one
 // segment farther to reach the only plateau stop on the signed road.
-export async function repeatJourney(page:Page,info:TestInfo,isolated:boolean){
+export async function repeatJourney(page:Page,info:TestInfo,plateau:boolean){
+  const isolated=plateau && process.env.PLAYWRIGHT_COAST==='1';
   const seed='second-trip';
   const key=isolated?'salt-review-v'+JOURNEY_VERSION+':journey:'+seed:journeyStorageKey(seed);
   const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),key);
@@ -15,7 +16,7 @@ export async function repeatJourney(page:Page,info:TestInfo,isolated:boolean){
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
   },{key,data});
   await page.goto((isolated?'?coastReview=on&':'?')+'seed='+seed+'&at=poi_lothal_camp&hour=6&events=off&firsts=off&door=open&title=skip');
-  if(isolated){
+  if(plateau){
     await b('Cut and gather').click();
     await page.locator('.activity-choice.primary').click();
     await page.locator('.activity-choice',{hasText:'Put it in the satchel'}).click();
@@ -25,18 +26,18 @@ export async function repeatJourney(page:Page,info:TestInfo,isolated:boolean){
   await page.getByRole('combobox',{name:'Destination'}).selectOption('field_map_narmada');
   await b('Load caravan').click();
   await b('Issue starter supplies').click();
-  if(isolated)await b('Load spare arrows').click();
+  if(plateau)await b('Load spare arrows').click();
   await b('Load provisions').click();
   await b('Depart').click();
   await b('Begin journey').click();
-  if(isolated){
+  if(plateau){
     await b('Continue journey').click();
     await expect(page.getByTestId('expedition-progress')).toContainText('Segment 2',{timeout:90000});
   }
   await b('Halt at campsite').click();
   const camp=page.getByTestId('camp-status');
   await expect(camp).toContainText('Halted at campsite',{timeout:90000});
-  if(isolated){
+  if(plateau){
     const stop=await read();
     await b('Explore clearing').click();
     await page.getByRole('button',{name:/Fill Varuna/}).click();
@@ -73,7 +74,7 @@ export async function repeatJourney(page:Page,info:TestInfo,isolated:boolean){
   expect((await read()).activeExpedition.caravan).toEqual(before.activeExpedition.caravan);
   await b('Turn back').click();
   await b('Confirm return').click();
-  if(isolated){
+  if(plateau){
     await expect(page.getByTestId('expedition-progress')).toContainText('Segment 1',{timeout:90000});
     await b('Continue journey').click();
   }
@@ -107,5 +108,5 @@ export async function repeatJourney(page:Page,info:TestInfo,isolated:boolean){
   const next=await read();
   expect(next.activeExpedition.destination).toBe('poi_caravan_camp');
   expect(next.satchel.material_delta_rice).toBeUndefined();
-  expect(next.satchel.item_practice_arrow).toBe(isolated?9:10);
+  expect(next.satchel.item_practice_arrow).toBe(plateau?9:10);
 }
