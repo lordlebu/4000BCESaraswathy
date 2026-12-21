@@ -37,15 +37,19 @@ if (railwayReview) {
   app.render(<StrictMode>
     <Suspense fallback={<p role="status">Opening the railway review…</p>}><RailwayReview /></Suspense>
   </StrictMode>);
-} else if (loadJourney(seedFromUrl()).railJourney) {
-  const PublicRail = lazy(() => import('./ui/PublicRail'));
-  app.render(<Fallback seed={seedFromUrl()}><Suspense fallback={<p role="status">Opening the train…</p>}>
-    <PublicRail seed={seedFromUrl()} />
-  </Suspense></Fallback>);
 } else {
-  app.render(<Fallback seed={seedFromUrl()}>
-    <StrictMode>
-      <App resetNotice={reset} />
-    </StrictMode>
-  </Fallback>);
+  const seed = seedFromUrl();
+  const journey = loadJourney(seed);
+  if (journey.railJourney) {
+    const PublicRail = lazy(() => import('./ui/PublicRail'));
+    app.render(<Fallback seed={seed}><Suspense fallback={<p role="status">Opening the train…</p>}>
+      <PublicRail seed={seed} initialJourney={journey} />
+    </Suspense></Fallback>);
+  } else {
+    app.render(<Fallback seed={seed}>
+      <StrictMode>
+        <App initialSeed={seed} bootJourney={journey} resetNotice={reset} />
+      </StrictMode>
+    </Fallback>);
+  }
 }
