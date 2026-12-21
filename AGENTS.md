@@ -2,86 +2,52 @@
 
 ## Read at the start of every session
 
-Read [CLAUDE.md](CLAUDE.md) and
-[session-craft](.claude/skills/session-craft/SKILL.md) before planning or changing this game.
-Read [the retrospective](docs/retrospective.md), then the design and testing documents relevant
-to the task. CLAUDE.md remains the detailed source of project rules and owner decisions;
-this file is the Codex entry point and translates the workflow to the tools available here.
-Current explicit user instructions take precedence over repository guidance.
-
-These instructions persist with the repository; they are not global model memory.
-When working in the sibling SouthOfTethys repository, read its own instructions too.
+This file is mandatory policy. Read [orientation](CLAUDE.md) and
+[session-craft](.claude/skills/session-craft/SKILL.md) before planning or changing the game.
+Use [the index](docs/README.md) for relevant design and testing guidance. Consult historical
+evidence for the specific ruling or incident only. Current explicit user instructions take
+precedence. The sibling SouthOfTethys repository has its own policy.
 
 ## Mandatory branch and merge checks
 
-The owner requires checking whether previous work has merged before starting new work.
-Repeat the check immediately before every commit and push, including commits made through
-GitHub file or Git-data tools: a PR can merge during a session.
+Before starting and immediately before **every commit and push**, including connector writes,
+check for a merge during the session. Inspect the working tree, remotes, local commits and
+unpublished changes. Fetch main and the working branch. Check GitHub for the exact head repo,
+branch and base including closed PRs and the last session link. Distinguish reused branches
+by SHA. Record URL, state, reviewed head, merge timestamp and merge commit when available.
+Connector-only sessions must inspect remote equivalents and disclose local uncertainty.
 
-1. Inspect the working tree, current branch, local commits and remotes. Preserve existing user
-   edits and unmerged work. In a connector-only session, inspect the corresponding remote branch,
-   its head SHA and PRs instead; do not imply that a local checkout was inspected.
-2. Refresh the default branch and working branch from the remote. Use GitHub to inspect the PR
-   for the exact head repository/branch and base, including closed PRs and the previous session's
-   PR link when available. If a branch name was reused, distinguish each PR by its head SHA.
-3. Record the PR number/link, state, head SHA, merge timestamp and merge commit when available.
-   Compare the reviewed/merged head with the commits being carried forward; a merged PR does not
-   prove that commits subsequently pushed onto its branch landed.
-4. Use the following decision table. A missing branch, successful push, closed PR, or green CI
-   alone never proves a merge.
+Verify ancestry with `git merge-base --is-ancestor <commit> origin/main` and patch equivalence
+with `git cherry origin/main <branch>`. Squashes can match neither. Compare the actual merged
+PR diff and resulting tree, including commits pushed after review. Use GitHub commit and
+compare endpoints for remote checks. Green CI, branch deletion, closure or push success
+alone never proves a merge. The Claude push hook cannot protect Codex or detect every squash.
 
-| Verified state | Action |
-| --- | --- |
-| Open PR, compatible work | Continue related work on that branch and update the existing PR. |
-| Merged PR | Start a fresh branch from updated main and open a new PR. Carry over only work verified not to have landed. |
-| Closed without merging | Treat its commits as unmerged. Inspect why it closed; preserve the work and do not revive rejected work without authorization. |
-| No PR | Inspect the branch's commits before deciding whether to continue it or open a PR. |
-| Status unavailable or ambiguous | Report it as unknown. Continue independent inspection, but do not push onto a possibly merged branch or discard/replay uncertain commits. |
+- Open and compatible → update the existing branch and PR. One branch and PR per repository.
+  Split only for genuine dependency, reversal, urgency or repository boundary.
+- Merged → branch from refreshed main. Carry only verified missing changes into a new PR.
+- Closed unmerged → investigate and preserve work. Never revive rejected changes without approval.
+- No PR → inspect branch commits before continuing. Unknown state → report it, continue
+  independent inspection and avoid uncertain pushes, discards or replays.
 
-Use both PR metadata and commit evidence. For a local checkout, fetch first, then use
-`git merge-base --is-ancestor <commit> origin/main` for ancestry and
-`git cherry origin/main <branch>` for individual patch equivalence. A multi-commit squash
-may match none of its original commit patches: check the merged PR and resulting diff rather
-than declaring the work absent solely from `git cherry`. Connector sessions can use GitHub's
-PR, commit and compare endpoints for the same evidence.
-
-Feature branches only; never commit directly to main. Keep compatible work on one branch and
-one PR per repository, as CLAUDE.md requires. Split only for a genuine dependency, reversal,
-urgency or repository boundary. Preserve local work before any branch recovery. Before a
-necessary force push, inspect remote-only commits and patch equivalence; use force-with-lease,
-never a blind force push. Do not relax branch protections to get work through.
-
-**Claude's hook is not a Codex hook.** [.claude/hooks/push-gate.sh](.claude/hooks/push-gate.sh)
-is configured for Claude's tool lifecycle and does not automatically intercept Codex shell
-commands or connector writes. It also cannot detect every multi-commit squash merge. These
-explicit checks are mandatory regardless of whether that hook ran.
-
-After publishing work, open or update the PR using available GitHub tools. Report its actual
-URL and verified state (open, merged, closed unmerged, or unknown). A compare link is a fallback
-only when PR creation is unavailable, and only after the branch exists remotely. Do not merge
-merely because work was pushed or checks passed. At the next session, verify the status again.
+Feature branches only. Never push to main or relax protections. Preserve local work before
+recovery. Before any necessary force push inspect remote-only commits and patch equivalence
+and use force-with-lease. Push approved work, then open or update its PR with GitHub tools.
+Use a compare link only if creation is unavailable and the branch exists remotely.
+Never merge without authorization. Repeat verification at the next session.
 
 ## Implementation handoff integrity
 
-Before recommending a merge for any milestone, inspect modified, staged, untracked and relevant
-ignored production files. Confirm the intended commit includes every approved implementation
-change and tracks every required production asset. Check for milestone-critical work that exists
-only locally. Preserve unpublished work and reuse approved art. Commit and push the complete
-approved implementation, then open or update the PR using the branch workflow above.
+Reconcile approved changes and required assets against modified, staged, untracked and
+relevant ignored files and the actual PR diff. Reuse approved art. Verify every required
+production asset is tracked. Distinguish standalone preview, local and published integration.
+Never leave approved work local while recommending merge.
 
-Verify that local HEAD, the remote branch HEAD and the PR head SHA match. Inspect the actual PR
-diff for the approved code and assets. Verify that both required CI runs (push and pull request)
-passed on that exact head. Report **NOT READY TO MERGE** when CI is pending, any approved work
-remains unpublished or any check is unverified or failed. For artwork, distinguish standalone
-previews, local integration and published production integration. Local-only work is never
-merge-ready.
-
-Every final implementation handoff includes the PR URL, exact local HEAD and remote PR head SHA,
-working-tree status, confirmation that all approved production assets are tracked, CI status on
-that head, any outstanding local or unpublished changes, and an explicit merge recommendation.
-After the owner merges, verify the approved changes in the resulting `main` tree, including after
-a squash merge. Confirm main CI and deployment where applicable before beginning the next
-milestone. See [the Meru incident](docs/retrospective.md#meru-implementation-handoff).
+Report PR URL and state, exact local, remote and PR SHAs, working tree, asset coverage,
+unpublished changes, both CI events and a merge verdict. **NOT READY TO MERGE** if heads differ,
+work is unpublished, or either push or PR CI on that head is pending, failed or unverified.
+After owner merge verify approved changes in main even after squash. Confirm main CI and
+applicable deployment before the next milestone. See [Meru](docs/retrospective.md#meru-implementation-handoff).
 
 ## Engineering quality and fallback review
 
@@ -121,7 +87,7 @@ player experience at the real caller, including what happens when data or a depe
   Beedu alone keeps small SNES art. Portraits/events/place views use their separate painted styles.
   New delivery preserves colours/alpha through crop/resize only; older quantized briefs are history.
 
-- Keep the peaceful naturalist game: no combat or experience points. The diary is progression;
+- Keep the peaceful naturalist game: no general combat or XP. Preserve [practice and field encounters](docs/archery.md). The diary is progression;
   observation, understanding, relationships and settling are its core. Read recorded rulings
   before proposing systems or reviving declined ideas.
 - Keep deterministic rules in world/ and content/, with no React or Phaser imports, wall-clock
