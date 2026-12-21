@@ -264,7 +264,7 @@ cap, a double turn, northern corners and path shoulders, then repeats the
 roles for higher drops. Flora and contact shade are part of the frames.
 Only the separate review session (`coastReview=on&rims=regional`) selects
 the sheet. Add `rimSurvey=on` for comparisons without changing discovery.
-The ordinary build retains the established artwork pending selection.
+Owner selection for PR #329 keeps all established artwork in production. The six proposed treatments remain isolated for review and have no production approval.
 
 Software Chromium, daylight, seed `jambhudweepa-evening`, 1160 × 760.
 The counts include the old separate contact-shadow images. Meru previously

@@ -3955,7 +3955,7 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .bow-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 4px; }
 .bow-actions button { min-width: 44px; touch-action: manipulation; }
 .bow-challenge {
-  z-index: 90;
+  z-index: var(--z-dock);
   box-sizing: border-box;
   width: fit-content;
   position: fixed;
