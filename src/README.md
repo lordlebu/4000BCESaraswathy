@@ -1,35 +1,24 @@
-# Source Layout
+# Source guide
 
-**South of Tethys: Jambhudweepa Adventure** — React shell, Phaser canvas, TypeScript throughout.
-Run it with `npm run dev` from the repo root.
+Start at `main.tsx` for mount and `ui/App.tsx` for seed selection, boot state and the
+active field session. React 19 owns the DOM, Records and accessible controls. Phaser 4
+owns the canvas and camera under `game/`. Cross that boundary through EventBus.
+Keep React out of scenes and scene references out of UI state.
 
-| Folder | Role |
-| --- | --- |
-| `world/` | Deterministic world generation. Seeded RNG, noise fields, biome classification, river carving, pathfinding. |
-| `content/` | The data layer over `data/*.json`: which creature and plant live on a tile, and the journal prose. |
-| `game/` | Everything that knows Phaser exists — the scene, the tile textures, and the React↔Phaser bridge. |
-| `ui/` | React chrome: journal panel, seed bar, layout, styles. |
-| `main.tsx` | React entry point. |
-| `save.ts` | Versioned `localStorage` journeys, keyed by seed. |
+## From canon to a walk
 
-## The rules that keep this from tangling
+1. Change authored identities, locations and relationships in
+   [SouthOfTethys](https://github.com/lordlebu/SouthOfTethys). Run
+   `python utils/export_canon_bundle.py --apply` there against the matching game checkout.
+2. Review the whole generated bundle and lock in `data/canon/` together. Never hand-edit
+   them. Run `npm run check:data` here and compare with the upstream export. The local
+   hashes alone cannot establish cross-repository agreement.
+3. Adapt canon in `content/places.ts`. Game-owned recipes live in `data/making/`.
+   Keep costs, timing, gates and calculations here. The historical bestiary is provenance.
+4. Feed typed data into seeded generation under `world/`. Preserve RNG order, deterministic
+   retries and authored anchors. Keep both content and generation independent of rendering.
+5. Trace progression through `journey.ts`, the UI action and the resulting saved state.
+   Test the real caller as well as the rule. A rendered scene alone cannot prove persistence.
 
-**`world/` and `content/` import neither React nor Phaser.** They run under plain Node, so
-`test/` exercises the exact code the game ships rather than a stand-in. Keep new game logic there,
-not in a scene.
-
-**Phaser is confined to `game/`.** Swapping engine versions — or engines — touches one folder.
-
-**Content lives in `data/*.json`.** No hardcoded creature or biome tables in TypeScript. The
-creature and flora files are generated from `docs/bestiary.md`; run `npm run build:data` rather
-than editing them.
-
-**React never renders a tile.** The map is a Phaser canvas; React owns the DOM around it. The two
-talk over `game/EventBus.ts` and nothing else.
-
-**Determinism is a promise.** The same seed must produce the same world and the same journal text,
-so nothing in `world/` or `content/` may use `Math.random()` or the clock. All randomness comes
-from `world/rng.ts`.
-
-See [PLAYTEST.md](PLAYTEST.md) for what to look for while playing, and
-[../docs/phaser-plan.md](../docs/phaser-plan.md) for where this is going.
+See [storage](../docs/persistence.md), [rendering](../docs/rendering.md),
+[testing](../docs/testing.md) and the [playtest route](PLAYTEST.md).

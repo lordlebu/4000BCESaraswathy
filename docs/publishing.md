@@ -4,6 +4,13 @@ Where the game is published, who it is published for, and what the first release
 with every platform compared is a published page, kept current:
 <https://claude.ai/artifact/2FwENKUkVryP1PKAHUi8cv>.
 
+## Release checks
+
+Run `npm ci`, `npm run build` and `npm run preview`. Check the target host and commit
+before describing a feature as deployed. Check both Actions events for the PR head,
+then main CI and the Pages deployment after merge. Use only the existing workflows.
+A tag or manual store release requires separate owner authorization.
+
 ## Where it is
 
 | Place | Address | Updated by |
@@ -17,7 +24,7 @@ with every platform compared is a published page, kept current:
 public the same day. **v0.1.1** followed that evening from #226: the lighter first load, the store
 kit, the installable build and the princess icon. **v0.1.2**, on 1 October from #227, squeezes every
 painting losslessly, links the canon panel into the lore portal, and is the first release also
-published on the repository's Releases page. Pages is the build that is always current; itch.io is
+published on the repository's Releases page. Pages tracks successful main deployments; itch.io is
 a release somebody chose.
 
 The lore the game does not ship is read at <https://south-of-tethys-canon.vercel.app/>, the canon
@@ -81,7 +88,7 @@ the last push. Every run also keeps `south-of-tethys-<version>.zip` as an artifa
 project's URL slug, nothing else. `BUTLER_API_KEY` is a repository **secret**. Put the target under
 Secrets and the publish step is skipped; put the key under Variables and butler gets nothing.
 
-## What the first release taught
+## Historical incidents from the first release
 
 Three things stopped it, none of them in the build, and each looks like something else.
 
@@ -112,7 +119,7 @@ A journey is saved in the browser, under the address the game is played at. One 
 does not appear on itch.io. That is acceptable while the two have separate audiences; if it stops
 being, the answer is exporting and importing a save as text.
 
-## What a player downloads first
+## Historical download measurements (September 2026)
 
 `dist/` is 30 MB, and for a day that was taken to be the cost of opening the game. It is not.
 Plates, scenes, portraits and faces are fetched when a panel first shows them. Measured by
@@ -177,6 +184,13 @@ description, the controls, the tags and the rating answer, and beside it the fiv
 Store, and `devlog-01.md` is a first devlog, drafted for the owner to put into their own words.
 
 ## Installable
+
+For v22, check fullscreen launch and standalone fallback where supported. Test the
+Records control separately. On a returning production profile check that the old
+registration disappears and only matching production game caches are removed.
+Verify an independent fresh profile too. Record browser and device evidence separately.
+Chromium automation alone cannot verify native installation or returning-device cleanup.
+See [the reset contract](persistence.md).
 
 Install through the browser on HTTPS. The manifest requests fullscreen with the standard
 standalone fallback. Its scope, launch URL and Princess icons resolve relative to the manifest.

@@ -1,8 +1,8 @@
 # Diary event overhaul
 
-**Status:** implementation and dedicated card rollout complete. Final PR verification is pending (2026-11-22).
-
-**Branch:** `codex/diary-event-finish`
+**Delivery record.** The occurrence ledger and card rollout are in main. Stage 4 remains
+partial. The November 2026 branch and CI notes below document that delivery. They do
+not establish current CI or save compatibility. See [Records](diary-and-events.md).
 
 **Scope:** `4000BCESaraswathy` owns runtime behaviour and presentation. `SouthOfTethys` owns the
 small `sub_locations[].discoveries` relationship addition and its authored assignments. Prose is
@@ -855,7 +855,7 @@ player-visible contract.
   canon, shared mechanics charge app code, history snapshots charge only the player's save, and
   images remain assets. CI reports these independently.
 
-## Definition of done and current status
+## Definition of done and historical delivery status
 
 | Requirement | Status |
 |---|---|
@@ -867,7 +867,7 @@ player-visible contract.
 | Sub-location discovery ownership comes from validated canon | Delivered. |
 | Goals, ending projection, and export are outside Field Diary | Delivered. |
 | Old saves preserve discoveries, inventory, flags, and location | Delivered. |
-| App-startup and canon chunks stay inside unchanged budgets | Passed for the complete artwork batch. Final PR check pending. |
+| App-startup and canon chunks stay inside unchanged budgets | Passed for the complete artwork batch. PR check was pending at capture. |
 | Event history is compact, paged, and conservatively groups repeats | Delivered in Stage 6. |
 | Contextual cards use honest artwork or text-only composition, never a blank placeholder | Delivered in Stage 7. |
 | Discovery prompts are authored/composed context rather than the universal placeholder | Delivered in Stage 7. |
