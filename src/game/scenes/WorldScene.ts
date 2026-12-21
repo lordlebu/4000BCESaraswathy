@@ -1950,7 +1950,7 @@ export class WorldScene extends Phaser.Scene {
       this.onZoom({ step: dy > 0 ? -1 : 1 });
     });
 
-    const challenge = () => {
+    const challenge = (kind?:'territory') => {
       if (!this.sys.isActive() || this.challenge || this.moving || this.afloat || this.riding) return;
       this.challenge = true;
       this.pendingStep=null;
@@ -1964,7 +1964,7 @@ export class WorldScene extends Phaser.Scene {
           !this.travellers.under(tile) && !this.wanderers.occupies(tile) &&
           (!this.walkEdge || this.walkEdge(this.world.tiles[this.at.y]![this.at.x]!,tile));
       };
-      EventBus.emitEvent('local-challenge',{scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
+      EventBus.emitEvent('local-challenge',{territorial:kind==='territory',scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
         clear,moving:()=>this.moving,
         move:(dx,dy)=>{
           const x=this.at.x+dx,y=this.at.y+dy;

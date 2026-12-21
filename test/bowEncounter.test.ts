@@ -75,3 +75,35 @@ it('advances the released arrow through a short foreground stall without banking
   expect(run.phase).toBe('clear');
   expect(run.age).toBeLessThanOrEqual(1.01);
 });
+
+import {frilled,territory,frillSign} from '../src/content/territory';
+import {met} from '../src/content/collection';
+import {creatures} from '../src/content/species';
+import type {Tile} from '../src/world/types';
+
+it('restricts the territorial encounter to canon ground and records a single meeting',()=>{
+  const animal=creatures.find(c=>c.id===frilled.id)!;
+  expect(animal.name).toBe(frilled.name);
+  for(const biome of animal.biomes)expect(territory('field_map_narmada',biome)).toBe(true);
+  expect(territory('field_map_aravali','coast')).toBe(false);
+  expect(territory('field_map_dwarka','hills')).toBe(false);
+  const tile={x:6,y:4,biome:'plains'} as Tile;
+  expect(frillSign('field_map_narmada','second-trip',tile)).toBe(true);
+  expect(frillSign('field_map_narmada','second-trip',{...tile,road:true})).toBe(false);
+  const album=met({},frilled,'creature');
+  expect(met(album,frilled,'creature')).toBe(album);
+});
+it('allows evading a threatened strike before recoverable contact',()=>{
+  const run=new BowEncounter(48,[],false,0,()=>true,true);
+  for(let n=0;n<600;n++)run.step();
+  expect(run.age).toBe(0);
+  run.aim();run.cancel();
+  for(let n=0;n<420&&!run.striking;n++)run.step();
+  expect(run.striking).toBe(true);
+  expect(run.phase).toBe('warning');
+  run.move(0,32);
+  run.step();
+  expect(run.striking).toBe(false);
+  for(let i=0;i<360;i++)run.step();
+  expect(run.phase).toBe('hurt');
+});

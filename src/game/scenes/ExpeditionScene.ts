@@ -1,3 +1,4 @@
+import { territorialArt, territory } from '../../content/territory';
 import { groundY, uprightFoot } from '../groundContact';
 import { glowStrength } from '../roadLight';
 import { daylightName, practiceOpen } from '../worldTime';
@@ -161,12 +162,14 @@ export class ExpeditionScene extends Phaser.Scene {
       if (command.type !== 'practice') return this.travel.command(command);
       const { trip, campsite, formedUp } = this.travel.view();
       if (!practiceOpen(this.clockMinute()) || !trip.caravan || !roadProfile(trip)?.activities.includes('practice') || trip.camp || !campsite?.atStop || !formedUp) return;
+      const profile=roadProfile(trip);
+      if(command.territorial && (!territorialArt || !profile || !territory(profile.map,profile.biome)))return;
       const run = this.travel;
       const actor = this.figures.get('varuna')!.sprite;
       this.sidestep.left=0;
       this.challenge = true;
       EventBus.emitEvent('local-challenge', {
-        scene:this,actor,scale:TILE_SIZE/32,
+        scene:this,actor,territorial:!!command.territorial,scale:TILE_SIZE/32,
         friends:[...this.figures.values()].map(f=>f.sprite).filter(sprite=>sprite!==actor),
         clear:(x,y)=>run.clearShot({x:x/TILE_SIZE,d:y/TILE_SIZE}),
         moving:()=>this.sidestep.left>0,

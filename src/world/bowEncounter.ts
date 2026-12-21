@@ -10,20 +10,23 @@ export class BowEncounter {
   arrow?: Position;
   private flight?: ReturnType<typeof aimAt>;
   private elapsed = 0;
+  private contact=0;
+  private engaged=false;
+  get striking(){return this.contact>0;}
   readonly actor={x:0,d:0,z:0};
   readonly target: Position;
   constructor(distance:number, readonly cover:Box[], readonly injured:boolean, angle=0,
-    private readonly clear:(p:Ground)=>boolean=()=>true) {
+    private readonly clear:(p:Ground)=>boolean=()=>true,readonly territorial=false) {
     this.target={x:distance*Math.cos(angle),d:distance*Math.sin(angle),z:20};
   }
   get active(){return this.phase==='warning'||this.phase==='aiming'||this.phase==='flight';}
   move(x:number,d:number){
     if(!this.active)return;
-    if(x!==this.actor.x||d!==this.actor.d)this.cancel();
+    if(x!==this.actor.x||d!==this.actor.d){this.engaged=true;this.cancel();}
     Object.assign(this.actor,{x,d});
   }
   cancel(){if(this.phase==='aiming')this.phase='warning';}
-  aim(){if(this.phase==='warning')this.phase='aiming';}
+  aim(){if(this.phase==='warning'){this.engaged=true;this.phase='aiming';}}
   private open(a:Ground,b:Ground){
     const n=Math.ceil(Math.hypot(b.x-a.x,b.d-a.d)/2);
     for(let i=1;i<=n;i++)if(!this.clear({x:a.x+(b.x-a.x)*i/n,d:a.d+(b.d-a.d)*i/n}))return false;
@@ -38,13 +41,13 @@ export class BowEncounter {
     return true;
   }
   step() {
-    if (!this.active) return;
+    if (!this.active || (this.territorial && !this.engaged)) return;
     this.age += TICK;
-    if(this.age>(this.injured?6:10)){
+    if(this.age>(this.territorial?3:this.injured?6:10)){
       const dx=this.actor.x-this.target.x,dd=this.actor.d-this.target.d;
       const ratio=11*TICK/Math.max(1,Math.hypot(dx,dd));
       const next={...this.target,x:this.target.x+dx*ratio,d:this.target.d+dd*ratio};
-      if(this.open(this.target,next)&&!this.cover.some(b=>segmentEntry(this.target,next,b)!==null))
+      if(!this.striking && this.open(this.target,next)&&!this.cover.some(b=>segmentEntry(this.target,next,b)!==null))
         Object.assign(this.target,next);
     }
     if (this.flight && this.arrow) {
@@ -62,6 +65,9 @@ export class BowEncounter {
       }
     }
     if (this.phase!=='clear' && Math.hypot(this.target.x-this.actor.x,this.target.d-this.actor.d)<10 &&
-      this.open(this.target,this.actor)) this.phase='hurt';
+      this.open(this.target,this.actor)){
+      this.contact+=TICK;
+      if(!this.territorial||this.contact>=.65)this.phase='hurt';
+    }else this.contact=0;
   }
 }

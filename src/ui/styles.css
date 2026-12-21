@@ -55,7 +55,6 @@
    * The order is the order things are in front of each other, and the gaps are deliberate: a nested
    * modal takes `--z-modal` plus its depth (see `Modal.tsx`), so there has to be room above it
    * before the front door. */
-  --z-vista: -1;
   --z-dock: 2;
   --z-chrome: 3;
   --z-sheet: 4;
@@ -4026,8 +4025,9 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 :is(.bow-challenge,.archery-controls) button:focus-visible {outline:3px solid #edb758;outline-offset:-3px}
 :is(.bow-challenge,.archery-controls) button:enabled:active {transform:translateY(1px);filter:brightness(.86)}
 .opening.transition-paper {width:100%;height:100dvh;max-width:none;max-height:none;align-content:safe center;isolation:isolate;gap:clamp(6px,1.5vh,18px)}
-.opening.transition-paper .opening-vista {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.3;z-index:var(--z-vista);}
+.opening.transition-paper .opening-vista {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.3;pointer-events:none;}
 .opening.transition-paper .opening-plate {max-width:min(92vw,76dvh);max-height:51dvh;object-fit:contain}
+.opening.transition-paper :is(.opening-title,.opening-saying) {position:relative}
 .opening.transition-paper .opening-foot {position:sticky;bottom:0;background:var(--paper);padding:4px;border-radius:5px}
 @media(min-aspect-ratio: 4/3){
   .opening.transition-paper:has(.opening-plate) {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:safe center}

@@ -890,6 +890,12 @@ function buildSheet({ id, from, to, corners }, apply) {
 function main() {
   const apply = process.argv.includes('--apply');
   console.log(apply ? 'Building rim sheets:' : 'Building rim sheets (dry run, pass --apply to write):');
+  if (process.argv.includes("--frilled")) {
+    const {paint,width,height}=require("../assets/source/frilled.cjs");
+    const png=encodePng(width,height,paint());
+    if(apply) fs.writeFileSync(path.join(OUT,"frilled.png"),png);
+    return;
+  }
   if (process.argv.includes("--regional")) {
     const {paint,width,height}=require("../assets/source/regional-rims.cjs");
     const png=encodePng(width,height,paint());
