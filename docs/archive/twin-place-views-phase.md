@@ -1,6 +1,8 @@
 # Twin-valley place paintings ? 18 November 2026
 
-> **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](twin-terrain-softening.md) override earlier dated counts and production instructions below.
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
+> **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](../twin-cities-art-status.md) and [terrain decision/evidence](twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
 Fifteen new preferred panoramas complete the sixteen-place illustration inventory alongside the
 accepted Harappa courtyard. Simple cozy watercolor / spare fine ink, broad warm/cool palettes,
@@ -13,7 +15,7 @@ Built-in imagegen, one request per place, with the accepted courtyard as a style
 The native outputs are about 1895?1896?830 despite lower-size requests. Center/subject crop and Lanczos
 resize deliver 512?224 RGB PNGs. No palette reduction, quantization, recolouring or dithering.
 The complete exact prompts, native dimensions, source/final SHA-256 hashes, bytes and paths are in
-[`tools/twin-place-views.json`](../tools/twin-place-views.json). New files total **3,677,562 bytes**.
+[`tools/twin-place-views.json`](../../tools/twin-place-views.json). New files total **3,677,562 bytes**.
 
 Final game files: `src/ui/places/<canon-poi-id>-painted.png`.
 Raw sources: existing ignored `assets/source/events/twin-place-views/`.

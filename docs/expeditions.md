@@ -24,11 +24,11 @@ committed location. Production uses the ordinary journey seed and preserves fog 
 
 Use the ordinary Soma session for base camp, party duties and the Three Pressings.
 The review scene is a separate entry point. Check the saved phase before offering a
-new departure. Public train travel and the expedition have different settlement rules.
+new departure.
 
 Public travel remains separate from expedition settlement. The narrated return still
 returns the provisions and records whether fieldwork is ready to share with Ila. A
 dawn, noon or recovery vigil resumes at the Quiet Atelier and prevents new boarding.
 After dusk, public boarding is available again.
 
-See [stage evidence](pinaka-and-gandiv-archery-poc.md) and [open decisions](roadmap.md).
+See [stage evidence](archive/pinaka-and-gandiv-archery-poc.md) and [open decisions](roadmap.md).

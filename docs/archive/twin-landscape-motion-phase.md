@@ -1,5 +1,7 @@
 # Twin-valley landscape and motion polish — 18 November 2026
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 
 ## Rail bridge, mixed verges and walkway follow-up - 18 November 2026
 
@@ -14,7 +16,7 @@ road bridge remains accepted. Owner review/merge and broader final review remain
 
 > **Cave follow-up:** Yamantaka now draws at double map scale in both poses. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](twin-cave-roads-phase.md).
 
-> **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](twin-terrain-softening.md) override earlier dated counts and production instructions below.
+> **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](../twin-cities-art-status.md) and [terrain decision/evidence](twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
 This owner-requested pass follows the completed illustration inventory: all 16 place views,
 20 happening paintings, journey/arrival cards and main portraits already exist. No required

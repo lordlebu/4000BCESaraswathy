@@ -416,7 +416,7 @@ Decisions to settle before this content reaches the game:
    respectively. Captured verbatim here; they should be re-filed when the data is structured.
 3. **Duplicate binomial.** *Riftia* Lava-Vent Tubeworm appears twice in Section 5 (entries 11 and
    27) as `vulcanica` and `asurica`.
-4. **Tone.** The cozy pillar in [game-plan.md](game-plan.md) frames creatures as neighbours to be
+4. **Tone.** The cozy pillar in [game-plan.md](archive/game-plan.md) frames creatures as neighbours to be
    observed rather than fought. Sections 5 and 7 are predatory and horror-leaning. Decide whether
    they are encounterable, journal-only lore, or gated behind a later mode.
 5. **Scale.** 300 species (230 fauna, 70 flora) against an MVP asking for six. The encounter table

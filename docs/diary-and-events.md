@@ -17,5 +17,5 @@ Never grant its reward again.
 - Keep a [painting prompt](event-prompts.md) for each woven template. Check actual
   asset loading as well as prompt coverage. Record missing art under the fallback policy.
 
-[Delivery matrix](diary-event-overhaul-plan.md) · [Conversation](conversation.md)
+[Delivery matrix](archive/diary-event-overhaul-plan.md) · [Conversation](conversation.md)
 · [Stage 4 limitations](roadmap.md)

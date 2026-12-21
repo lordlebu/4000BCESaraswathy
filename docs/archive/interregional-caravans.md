@@ -1,5 +1,7 @@
 # Along the old river
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 The owner authorized private Gorur Gari journeys between the Camp in the Kilns
 at Lothal and the Caravan Ground at North Dwarka on 14 December 2026.
 [SouthOfTethys #203](https://github.com/lordlebu/SouthOfTethys/pull/203)
@@ -58,7 +60,7 @@ Run `npx vitest run test/caravan.test.ts test/expedition.test.ts` and
 `npm run test:e2e -- e2e/caravan.spec.ts --workers=1`. For a release check,
 point PLAYWRIGHT_BASE_URL at the production preview and set PINAKA_RECORD_VIDEO
 to 1. Inspect the clearing, both segment changes and the final regional landing.
-See [testing](testing.md) for the full CI and regression commands.
+See [testing](../testing.md) for the full CI and regression commands.
 
 ## Arrival, rendering and review
 

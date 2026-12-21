@@ -1,5 +1,7 @@
 # Roads and Hands
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 The plan that followed the owner's play of Lothal on 1 October 2026. The published page is
 <https://claude.ai/artifact/ChfGzFLRjhZsCaZCNXNkjH>; this file records what was built and why, so
 the reasoning outlives the page.

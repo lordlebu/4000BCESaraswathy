@@ -32,5 +32,5 @@ remains separate. Retreat or reload leaves the party in place with spent arrows
 gone. A hit shortens the next warning until recovery with food or medicine.
 
 For approved assets, drill configuration and delivery history see the
-[range record](pinaka-and-gandiv-archery-poc.md). Party state is covered in
+[range record](archive/pinaka-and-gandiv-archery-poc.md). Party state is covered in
 [expeditions](expeditions.md).

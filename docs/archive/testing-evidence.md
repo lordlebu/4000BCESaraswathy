@@ -1,5 +1,7 @@
 # How this project tests, and what it cost to learn
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 
 ## Journey reset and encounter regression
 
@@ -896,7 +898,7 @@ Verification closed on implementation head `c65f8e9`: both
 completed successfully. Type checking, unit tests, builds, bundle/canon checks and all eight
 browser shards passed; completed browser logs reported no retries. These are commit-specific CI
 results, not a claim that the PR has merged or the live Pages deployment has been verified.
-See [the notebook status](compact-notebook.md#status--10-november-2026) for merge and follow-up details.
+See [the notebook status](../compact-notebook.md#status--10-november-2026) for merge and follow-up details.
 
 ### Map coverage is not a count of places visited
 

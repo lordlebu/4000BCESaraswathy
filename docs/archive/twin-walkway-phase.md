@@ -1,12 +1,14 @@
 # Rail bridge, mixed verges, walkway lights and otter wake - 18 November 2026
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 ## Owner selections and art policy
 
 The target is the **upper RAIL bridge at y=25**. The lower ROAD bridge at y=27 is accepted and
 retained, along with all older-map bridges. The first causeway interpretation was corrected by
 the owner's screenshot. Flat code-drawn shadow samples were rejected. The owner approved the
 subsequent generated **nes jrpg sprite** rail bridge with shaded stone supports/timber and a
-shaped cast shadow. Only that crossing uses the new art. [Exact generation prompt and approvals](twin-walkway-art-prompts.json).
+shaped cast shadow. Only that crossing uses the new art. [Exact generation prompt and approvals](../twin-walkway-art-prompts.json).
 
 Approved vegetation C: simple object-style cliff shrubs plus actual old-map grass at desert/
 grass borders. Approved lighting: the new covered clay lamp. Samples were shown before applying

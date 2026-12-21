@@ -1,5 +1,7 @@
 # Devlog 1 — draft
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 For the itch.io project page (**Edit game → Devlogs → New devlog**, type *Major update or launch*)
 and as the first article on IndieDB. A draft in the owner's voice: change anything that does not
 sound like you before posting. Attach `01-lothal-morning.jpg` and `04-collection.jpg`.

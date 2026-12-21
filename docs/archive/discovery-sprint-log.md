@@ -1,5 +1,7 @@
 # Discovery sprint completion record
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 Branch: `feat/noticeable-discoveries`; PR: https://github.com/lordlebu/4000BCESaraswathy/pull/256.
 Baseline: #255 merged as `1cd13b9c9e3f507f94d21cc185387a7ef043fdba`.
 Checkpoints: transition layer `58b0342`, player-facing integration `30957d2`.
@@ -26,7 +28,7 @@ See [the sprint plan](discovery-sprint.md) for acceptance criteria. All three wo
 
 ## CI follow-up — 10 November 2026
 
-The prior all-green review was incomplete: push run 42691597540 failed while parallel PR run 42691606797 passed on the same head. See [the detailed cause/evidence record](testing.md#discovery-sprint-ci-follow-up-10-november-2026). AGENTS.md now explicitly requires checking both event types.
+The prior all-green review was incomplete: push run 42691597540 failed while parallel PR run 42691606797 passed on the same head. See [the detailed cause/evidence record](testing-evidence.md#discovery-sprint-ci-follow-up-10-november-2026). AGENTS.md now explicitly requires checking both event types.
 
 Addressed lazy-diary readiness at the missed Records paths, the landmark test's DOM-stillness inference and swallowed waits, and the pin control's detached-element geometry read. Exposed pending keyboard input alongside existing movement debug state so the browser waiter cannot declare idle before a tap is consumed. Landmark taps now use the whole dock boundary. The exact failed CI navigation trace was inaccessible, so no gameplay root-cause claim is made beyond the verified observation flaws.
 

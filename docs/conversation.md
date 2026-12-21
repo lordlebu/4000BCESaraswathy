@@ -202,7 +202,7 @@ keeps its presentation-only behavior and waits for a future owner decision on ad
 
 ## Scene-first presentation
 
-Use the railway's nearby-speaker entry point as the reference for [contextual UI](ui-streamline-plan.md#seamless-ui-integration).
+Use the railway's nearby-speaker entry point as the reference for [contextual UI](archive/ui-streamline-plan.md#seamless-ui-integration).
 Settlement and camp cues follow existing visibility, targeting and call-out rules. Opening a
 conversation keeps the field dock in place. Portrait inspection can open above the exchange
 and returns to the current beat. The shared window and progression contracts are listed below.

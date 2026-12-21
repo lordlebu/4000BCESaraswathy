@@ -47,7 +47,7 @@ Report PR URL and state, exact local, remote and PR SHAs, working tree, asset co
 unpublished changes, both CI events and a merge verdict. **NOT READY TO MERGE** if heads differ,
 work is unpublished, or either push or PR CI on that head is pending, failed or unverified.
 After owner merge verify approved changes in main even after squash. Confirm main CI and
-applicable deployment before the next milestone. See [Meru](docs/retrospective.md#meru-implementation-handoff).
+applicable deployment before the next milestone. See [Meru](docs/archive/retrospective.md#meru-implementation-handoff).
 
 ## Engineering quality and fallback review
 

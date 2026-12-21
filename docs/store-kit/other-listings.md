@@ -13,7 +13,7 @@ is no automated route.
 | Field | Put in it |
 |---|---|
 | File | `south-of-tethys-<version>.zip` from the Release run's artifacts. `index.html` is at its root, which is what Newgrounds expects. |
-| Title | South of Tethys |
+| Title | South of Tethys — Varuna's Field Diary |
 | Dimensions | 960 × 600, and allow fullscreen and touch |
 | Icon / thumbnail | `cover.jpg`, cropped square by their uploader round the traveller |
 | Description | The **Short description** from `listing.md` |
@@ -49,8 +49,8 @@ rather than hosting it, and is approved by staff before it shows.
 | Screenshots | The five, in order |
 | Contact / social | <https://x.com/landofmyst> |
 
-IndieDB rewards pages that post. The devlog in [devlog-01.md](devlog-01.md) is written to be posted
-there as the first article as well as on itch.io.
+The [original devlog](../archive/devlog-01.md) is historical. Check any new article
+against the release being submitted.
 
 ## Microsoft Store
 
@@ -59,7 +59,7 @@ installable first, verify the target build — see *Installable* in
 [publishing.md](../publishing.md).
 
 1. Register as an individual developer at <https://storedeveloper.microsoft.com/> and reserve the
-   name **South of Tethys**.
+   name **South of Tethys — Varuna's Field Diary** after owner approval.
 2. Open <https://www.pwabuilder.com/>, give it the Pages address of the game, and let it report on
    the manifest. Confirm eligibility for an online-only app without a caching worker.
 3. Choose **Package for stores → Windows**, fill in the publisher details Partner Center gave in

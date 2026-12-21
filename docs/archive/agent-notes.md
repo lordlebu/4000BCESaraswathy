@@ -1,10 +1,12 @@
 # CLAUDE.md
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project
 
-Current art forms: [element-by-element guide](docs/art-direction.md#current-element-by-element-direction--17-november-2026).
+Current art forms: [element-by-element guide](../art-direction.md#current-element-by-element-direction--17-november-2026).
 Mixed art forms are intentional. Inspect approved references; ask when style is uncertain and
 show representative samples for owner selection before applying new/replacement art, including
 code-native drawings. Keep accepted assets/exceptions. Options remain review-only until chosen.
@@ -27,10 +29,10 @@ The older loop — a procedural world with a landmark to find and a travel journ
 runs underneath, deliberately kept. See "Known issues".
 
 The Saraswati twin-cities map and its latest scale and art decisions are documented in
-[docs/twin-cities.md](docs/twin-cities.md).
+[docs/twin-cities.md](../twin-cities.md).
 The owner-approved highland palette and baked terrain borders are recorded in
-[docs/twin-terrain-softening.md](docs/twin-terrain-softening.md); the
-[current completion audit](docs/twin-cities-art-status.md) supersedes older backlog counts.
+[docs/twin-terrain-softening.md](twin-terrain-softening.md); the
+[current completion audit](../twin-cities-art-status.md) supersedes older backlog counts.
 
 Stack: **React 19 + Phaser 4 + TypeScript + Vite**. React owns the DOM chrome, Phaser owns the map
 canvas, and the game logic belongs to neither.
@@ -365,7 +367,7 @@ and a step's log cannot be read without a GitHub login, so the error has to be p
 **The v22 release is installable and online-only.** The manifest requests fullscreen with
 standalone fallback where supported. The app no longer registers a caching worker. Keep
 `public/sw.js` at the old URL so returning browsers can remove the game's production caches
-and unregister the previous worker. See [publishing](docs/publishing.md) for release checks.
+and unregister the previous worker. See [publishing](../publishing.md) for release checks.
 
 **Canon's data is its own chunk.** `vite.config.ts` splits `data/canon/` into `canon-*.js` beside
 `phaser-*.js`, so a canon release does not re-download the app, and `check:size` budgets it **gzipped**
@@ -734,7 +736,7 @@ never seen. `page.touchscreen` is single-touch; use CDP's `Input.dispatchTouchEv
 at four device sizes, resting and standing in a place. Its floors are set from what was measured,
 not from what was hoped — change the layout and read the failure before changing the number.
 
-The merged public railway is the reference for [scene-first contextual UI](docs/ui-streamline-plan.md#seamless-ui-integration).
+The merged public railway is the reference for [scene-first contextual UI](ui-streamline-plan.md#seamless-ui-integration).
 Reuse the dock, action rail, sheets and existing conversation surfaces. Keep the controls each
 activity needs available in its own layout. Preserve dock budgets and blocked-action discovery,
 dialogue pacing and diary triggers, modal focus and Escape behavior, and the existing camera and
@@ -1228,4 +1230,4 @@ Two habits that go with it, both learned by getting them wrong:
 
 Use `ConversationWindow` for existing and future NPC conversations. The road encounter card sets
 the presentation. Keep progression in each existing controller and field actions in the dock.
-See the [conversation migration matrix](docs/conversation.md#independent-npc-conversation-window).
+See the [conversation migration matrix](../conversation.md#independent-npc-conversation-window).

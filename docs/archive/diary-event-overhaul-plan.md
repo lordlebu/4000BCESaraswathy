@@ -1,8 +1,10 @@
 # Diary event overhaul
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 **Delivery record.** The occurrence ledger and card rollout are in main. Stage 4 remains
 partial. The November 2026 branch and CI notes below document that delivery. They do
-not establish current CI or save compatibility. See [Records](diary-and-events.md).
+not establish current CI or save compatibility. See [Records](../diary-and-events.md).
 
 **Scope:** `4000BCESaraswathy` owns runtime behaviour and presentation. `SouthOfTethys` owns the
 small `sub_locations[].discoveries` relationship addition and its authored assignments. Prose is
@@ -872,7 +874,7 @@ player-visible contract.
 | Contextual cards use honest artwork or text-only composition, never a blank placeholder | Delivered in Stage 7. |
 | Discovery prompts are authored/composed context rather than the universal placeholder | Delivered in Stage 7. |
 | Sub-location outcome advances beyond its pre-entry description | Delivered in Stage 7. |
-| `places` fallback art persists and reopens | Implemented. Final PR verification pending. |
+| `places` fallback art persists and reopens | Implemented. Final verification was pending at capture. |
 | Centralized arrival/discovery/sub-location/woven arbitration | Not delivered; retain as a later Stage 4 refinement unless a concrete collision appears. |
 | Keyboard, reduced-motion, desktop, and phone-landscape coverage remains green | Delivered for PR #269; GitHub must rerun full E2E after Stages 6–7. |
 

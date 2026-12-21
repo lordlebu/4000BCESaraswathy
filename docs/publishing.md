@@ -181,7 +181,7 @@ description, the controls, the tags and the rating answer, and beside it the fiv
 `npm run store:shots` takes from the built game. Paste from it; do not write a listing afresh.
 
 `other-listings.md` says which field takes which piece on Newgrounds, IndieDB and the Microsoft
-Store, and `devlog-01.md` is a first devlog, drafted for the owner to put into their own words.
+Store, and the [original devlog](archive/devlog-01.md) is historical launch copy.
 
 ## Installable
 

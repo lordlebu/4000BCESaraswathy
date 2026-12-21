@@ -84,4 +84,4 @@ Confirm **Turn back** at a safe halt to retrace the same road. **Enter** with th
 destination. A later trip from there starts a new journey.
 
 For cargo transactions, arrival recovery and approved scenery see the
-[caravan implementation record](interregional-caravans.md). See [open decisions](roadmap.md).
+[caravan implementation record](archive/interregional-caravans.md). See [open decisions](roadmap.md).

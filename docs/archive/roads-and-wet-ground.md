@@ -1,5 +1,7 @@
 # Roads and wet ground — closed
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 Seven asks from play, in one programme: paths that vanished and a player who got stuck; no bridges;
 wading in river and swamp; places and buildings laid out with some sense; roads lit and easy to
 follow while rivers are hard going; swamp that looks sunk and runs into the river; and all of it by

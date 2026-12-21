@@ -1,5 +1,7 @@
 # Pinaka and Gandiv — Regional archery ranges
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 Five practice grounds use Varuna’s Field Diary’s top-down camera, which follows the controlled archer on both ground axes.
 
 | Range | Overworld entrance | Setting and roster |

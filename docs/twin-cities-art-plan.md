@@ -31,7 +31,7 @@ when a link does not specify a location, as before the pilot.
 The owner approved the generated JRPG **rail** bridge with proper cast shading (upper crossing),
 vegetation C (object shrubs at cliffs, old grass at borders), and covered clay walkway lamps.
 The lower **road** bridge is accepted and retained. Otters gain a short bounded trail using the
-accepted water ripple. [Selections, provenance, implementation and verification](twin-walkway-phase.md).
+accepted water ripple. [Selections, provenance, implementation and verification](archive/twin-walkway-phase.md).
 New/replacement art must be sampled for owner selection before applying it; mixed forms and
 accepted exceptions are deliberate. Final phase checks pass: 3,863 unit tests, ten focused browser cases and
 type/build/data/size gates (app 219.6/220 KiB gzip). Rail abutments overlap both banks; the
@@ -45,12 +45,12 @@ half-tile entrance; 75% Icmic cooker; reused Maru cook portrait/nomad sprite; sp
 highland trees/frozen conifers; stone/sandstone/brick road masks and small grassy path stones.
 Every cave rest now selects shared-meal and three-companion sleeping paintings through the
 actual standing-on POI, keeping other shelters unchanged. Both new rest paintings are delivered.
-[Scope, provenance and verification](twin-cave-roads-phase.md). Muted sage and the very slow cave
+[Scope, provenance and verification](archive/twin-cave-roads-phase.md). Muted sage and the very slow cave
 schedule remain approved. Final phase checks pass: 3,860 unit tests, eight browser cases and
 type/build/size/data gates (app 218.0/220 KiB gzip). Owner review/merge and the broader final
 integrated review remain pending.
 
-> **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](twin-terrain-softening.md) override earlier dated counts and production instructions below.
+> **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](archive/twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
 
 ## Terrain height and palette follow-up - 18 November 2026
@@ -60,7 +60,7 @@ transitions directly into a shared ground atlas. Ground stays one quad per tile,
 per-frame animation or biome/elevation/save changes. The northeast meadow uses a muted sage
 palette and sparse broad turf/stone clusters instead of the bright flat green. Cool lichen and
 dry olive are available as development review samples; the owner selected sage.
-See [terrain samples and implementation notes](twin-terrain-softening.md). Buildings, sprites,
+See [terrain samples and implementation notes](archive/twin-terrain-softening.md). Buildings, sprites,
 portraits, event cards and the accepted Beedu remain unchanged. The owner approved muted sage. Eight combined browser checks pass; final
 integrated review remains pending.
 
@@ -75,7 +75,7 @@ phase-end browser, build and size checks pass. Desert haze remains after its mea
 comparison; the cave software-renderer samples are noisy, as recorded in the phase ledger.
 The cave turn is now 120 seconds with a single slow out-and-back, independent of journey-time
 jumps. Existing buildings, Beedu and saved geography remain accepted. See the
-[landscape/motion ledger](twin-landscape-motion-phase.md) for scope, exact prompt and budgets.
+[landscape/motion ledger](archive/twin-landscape-motion-phase.md) for scope, exact prompt and budgets.
 
 After this pass, the required work is still the final integrated visual/gameplay/save/performance
 review, resolving findings, and owner review/merge. Further character and seasonal art is optional.
@@ -94,7 +94,7 @@ buildings, accepted courtyard, Beedu, portraits, events and gameplay rules are u
 Beedu sighting/event, tram turnaround, optional Kang bust, save/reload and measured frame/load
 review. Resolve findings, then review/merge. Extra NPC replacements and seasonal animation takes
 remain optional; this is not a new map repaint. Earlier illustration backlog counts below are
-historical. See [current audit](twin-cities-art-status.md) and [place production ledger](twin-place-views-phase.md).
+historical. See [current audit](twin-cities-art-status.md) and [place production ledger](archive/twin-place-views-phase.md).
 
 
 ## Northeast highlands — owner update, 18 November 2026

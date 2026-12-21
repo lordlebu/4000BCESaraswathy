@@ -1,5 +1,7 @@
 # Phaser Plan: One Engine, One Month, One Demo
 
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
 This plan takes **South of Tethys: Jambhudweepa Adventure** from the vanilla-canvas prototype on
 `main` to a hostable demo built on **React + Phaser 4 + TypeScript + Vite**.
 
@@ -14,7 +16,7 @@ Working branch: `feat/phaser-shell`.
 ## Context — why change the stack at all
 
 The prototype on `main` renders the world with hand-written `canvas` calls in
-[`src/main.js`](../src/main.js). That was the right call for proving the idea, and it is now the
+`src/main.js` (retired `src/main.js`). That was the right call for proving the idea, and it is now the
 ceiling. Everything the cozy slice still needs — smooth movement between tiles, a camera that
 follows the player, fog that fades rather than snaps, ambient particles, a day/night tint, sprite
 tiles, audio — is work the renderer would have to grow from scratch. Phaser 4 ships all of it, is
@@ -37,11 +39,11 @@ only in `main.js` — means the migration is cheap. Roughly 85% of the work surv
 | Asset | Fate |
 | --- | --- |
 | `docs/bestiary.md`, `data/*.json`, `tools/build-species-data.js` | **Unchanged.** Engine-agnostic. The largest body of work in the repo, carried over at zero cost. |
-| [`src/generator.js`](../src/generator.js) | Ported to TS. Logic preserved; the flat-field bug fixed. |
-| [`src/species.js`](../src/species.js) | Ported to TS. `fetch` becomes a build-time `import`. |
-| [`src/journal.js`](../src/journal.js) | Ported to TS almost verbatim. |
-| [`src/smoke-test.js`](../src/smoke-test.js) | Assertions preserved; the runner becomes Vitest. |
-| [`src/main.js`](../src/main.js) | ~180 lines replaced by Phaser. The `localStorage` save/load block ports. |
+| `src/generator.js` (retired `src/generator.js`) | Ported to TS. Logic preserved; the flat-field bug fixed. |
+| `src/species.js` (retired `src/species.js`) | Ported to TS. `fetch` becomes a build-time `import`. |
+| `src/journal.js` (retired `src/journal.js`) | Ported to TS almost verbatim. |
+| `src/smoke-test.js` (retired `src/smoke-test.js`) | Assertions preserved; the runner becomes Vitest. |
+| `src/main.js` (retired `src/main.js`) | ~180 lines replaced by Phaser. The `localStorage` save/load block ports. |
 | `tools/serve.js`, `tools/stop-server.js`, `run.cmd` | Retired — the Vite dev server replaces them. |
 
 ### What this decision retires
@@ -154,7 +156,7 @@ the coast, and the new tests fail if the flat-field bug returns.
    the tween, so movement reads as walking rather than teleporting. `sea` stays impassable.
 4. Fog of war on the discovered-tiles set, with a tint/alpha fade rather than a hard black square.
 5. `Varuna.png` as a player sprite anchored by the feet, with the facing flip carried over from
-   [`main.js:122`](../src/main.js#L122).
+   `main.js:122` (retired `src/main.js#L122`).
 6. `EventBus` wiring: scene emits `tile-entered` / `world-ready`; React emits `new-journey` /
    `observe`.
 7. React journal panel and seed bar rebuilt from `index.html`'s markup.

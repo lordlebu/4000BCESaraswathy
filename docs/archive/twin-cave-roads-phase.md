@@ -1,6 +1,8 @@
 # Cave household, highland trees and masonry roads - 18 November 2026
 
-This document records the art delivery at the time. The [current Twin Cities profile and save rules](twin-cities-uplift.md) and the [generated cook schedule](strangers-and-happenings.md#what-was-built-for-them) apply to the running game.
+> Historical evidence. See the [archive index](README.md) for current guidance.
+
+This document records the art delivery at the time. The [current Twin Cities profile and save rules](../twin-cities-uplift.md) and the [generated cook schedule](../strangers-and-happenings.md#what-was-built-for-them) apply to the running game.
 
 ## Implemented owner requests
 
@@ -30,7 +32,7 @@ cave-specific pair, never a generic roof card. The traveller is a generic adult 
 following the activity paintings' convention, rather than an avatar-dependent portrait.
 
 Built-in imagegen used the accepted Mirlepa/Yamantaka portraits as identity references and the
-cave place painting as setting reference. [Exact prompts](twin-cave-rest-prompts.json).
+cave place painting as setting reference. [Exact prompts](../twin-cave-rest-prompts.json).
 Original 1448x1086 outputs remain ignored under `assets/source/events/cave-roads/`.
 Compact full-colour 512x384 sources: `assets/source/twins/rest-cave/`; identical runtime copies:
 `src/ui/scenes/`. Import used resize only, no palette/colour/alpha reduction or dithering.
