@@ -254,3 +254,14 @@ stands in for a lighter east band. It wants paint, not code, and it is not block
 And state the numbers in the prompt, because the two things that went wrong twice were both
 unstated: **which quarter of each corner cell must be empty**, and **that the rock runs off the cell
 edge and is cut flat there**. `test/frames.test.ts` now checks the first automatically.
+
+## Bow & Hearth regional samples
+
+Run `node tools/build-rims.js --regional --apply` to pack the six editable
+pixel profiles. The 896 × 384 RGBA sheet holds 336 native 32px frames
+(1,376,256 decoded bytes). Each profile retains slots 0–21, adds a lone
+cap, a double turn, northern corners and path shoulders, then repeats the
+roles for higher drops. Flora and contact shade are part of the frames.
+Only the separate review session (`coastReview=on&rims=regional`) selects
+the sheet. Add `rimSurvey=on` for comparisons without changing discovery.
+The ordinary build retains the established artwork pending selection.

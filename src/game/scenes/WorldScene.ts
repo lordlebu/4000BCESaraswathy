@@ -1,3 +1,7 @@
+import { coastReview } from '../../coastReview';
+import regionalUrl from '../../../assets/regional-rims.png';
+const regionalRocks=coastReview && new URLSearchParams(location.search).get('rims')==='regional';
+const RIM_KEY='review:regional-rims';
 import { fieldFoot, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
@@ -847,6 +851,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if(regionalRocks && !this.textures.exists(RIM_KEY))
+      this.load.spritesheet(RIM_KEY,regionalUrl,{frameWidth:32,frameHeight:32});
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
@@ -1141,6 +1147,10 @@ export class WorldScene extends Phaser.Scene {
       const [x, y] = key.split(',').map(Number);
       this.setFog(x!, y!, FOG_REMEMBERED);
     }
+    // Isolated visual comparisons lift the fog without recording discoveries.
+    if(coastReview && new URLSearchParams(location.search).get('rimSurvey')==='on'){
+      for(const row of this.world.tiles)for(const tile of row)this.setFog(tile.x,tile.y,0);
+    }
     EventBus.emitEvent('world-ready', {
       seed: data.seed, fieldMapId: this.built.fieldMap.id,
       world: this.world,
@@ -1172,7 +1182,11 @@ export class WorldScene extends Phaser.Scene {
     if(this.world.twinRegion&&(this.twinScenery.relief||this.twinScenery.civic||this.twinScenery.outlying)){
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
-    const scenery = planScene(this.built, this.twinScenery);
+    if(regionalRocks){
+      this.textures.get(RIM_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.textures.remove(RIM_KEY));
+    }
+    const scenery = planScene(this.built, this.twinScenery,regionalRocks);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     this.precinct = this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
@@ -1184,6 +1198,15 @@ export class WorldScene extends Phaser.Scene {
       // The offset is a fraction of a cell and only decor carries one -- see `Placement.offset`.
       // Converting it here rather than in the plan is the same split as everything else: the plan
       // says "four tenths of a tile to the left", the scene knows what a tile is in pixels.
+      if(regionalRocks && item.sheet==='cliffs'){
+        const cell=this.coast?.plan[item.y]?.[item.x];
+        if(cell?.district)continue;
+        const sprite=this.add.image((item.x+.5+(item.offset?.x??0))*TILE_SIZE,
+          (item.y+.5+(item.offset?.y??0))*TILE_SIZE,RIM_KEY,item.frame)
+          .setDepth(item.depth).setDisplaySize(TILE_SIZE,TILE_SIZE).setVertexRoundMode('full');
+        this.tileOwned.push({sprite,x:item.x,y:item.y});
+        continue;
+      }
       const jx = (item.offset?.x ?? 0) * TILE_SIZE;
       const jy = (item.offset?.y ?? 0) * TILE_SIZE;
       const cx = item.x * TILE_SIZE + TILE_SIZE / 2 + jx;
@@ -2794,6 +2817,10 @@ export class WorldScene extends Phaser.Scene {
       carriageFrame: this.carriage.frame.name,
       twinAmbience: this.twinAmbience?.report()??null,
       // Source surfaces only. GPU copies and driver memory are not observable here.
+      rimReady: coastReview && !this.cameras.main.fadeEffect.isRunning,
+      rimEntry: coastReview ? Math.round(this.reviewEntryMs) : undefined,
+      rims: coastReview ? this.children.list.filter(s=>'texture' in s &&
+        [RIM_KEY,CLIFF_SHEET].includes((s as Phaser.GameObjects.Image).texture.key)).length : undefined,
       coastMetrics: this.coast ? {
         districts: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS).length,
         sites: this.precinct?.replaced.size,

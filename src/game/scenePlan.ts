@@ -1,3 +1,4 @@
+import { meruGrade } from '../world/meruTraversal';
 import { planTwinScene } from './twinArt';
 import {planTwinLandscape,twinLandscapeClear} from './twinLandscape';
 import {planTwinLamps} from './twinWalkway';
@@ -676,6 +677,60 @@ function planRim(world: FieldMapWorld['world'], rim: Rim): Placement[] {
   return out;
 }
 
+// The review shares the old face predicate and the settlement exclusion sets.
+// A turn owns both arms. Face, apron and sparse vegetation share one quad.
+export const rimRegions=['field_map_lothal','field_map_dwarka','field_map_twins',
+  'field_map_narmada','field_map_meru_foothills','field_map_aravali'];
+
+export function regionalRims(built:FieldMapWorld, reserved=forecourtsOf(built)):Placement[] {
+  const {world,fieldMap}=built, region=rimRegions.indexOf(fieldMap.id), out:Placement[]=[];
+  if(region<0)return planCliffs(world);
+  const meru=fieldMap.id===MERU_MAP;
+  const clear=(x:number,y:number)=>{
+    const t=world.tiles[y]?.[x];
+    return t && !reserved.has(x+','+y) && !t.track && !t.bridge && !t.ford &&
+      !t.plank && !t.biome.startsWith('sky_') && !['sea','river','settlement'].includes(t.biome);
+  };
+  const drop=(x:number,y:number,e:Edge)=>{
+    const {dx,dy}=EDGE_STEP[e],a=world.tiles[y]?.[x],b=world.tiles[y+dy]?.[x+dx];
+    if(!a||!b||!clear(x,y)||!clear(x+dx,y+dy)||a.road||b.road)return 0;
+    const diff=band(a.elevation)-band(b.elevation);
+    if(diff<=0)return 0;
+    return (meru ? meruGrade(a,b)==='cliff' : facesAt(world,x,y,e)) ? diff : 0;
+  };
+  for(const row of world.tiles)for(const t of row){
+    const {x,y}=t;
+    if(!clear(x,y))continue;
+    const add=(frame:number,e:Edge,height=1)=>out.push({sheet:'cliffs',
+      frame:region*56+frame+(height===2?28:0),x,y,offset:OVERHANG[e],
+      depth:depthFor(y,ROW_SLOT.undergrowth)});
+    if(t.road){
+      if(!meru)for(const e of ['s','e'] as const){
+        const {dx,dy}=EDGE_STEP[e],b=world.tiles[y+dy]?.[x+dx];
+        if(b?.road&&clear(b.x,b.y)&&band(t.elevation)!==band(b.elevation))add(e==='s'?26:27,e);
+      }
+      continue;
+    }
+    const n=drop(x,y,'n'),s=drop(x,y,'s'),east=drop(x,y,'e'),west=drop(x,y,'w');
+    const v=tileHash(world.seed,x,y,'escarpment')%4;
+    if(s){
+      const l=drop(x-1,y,'s'),r=drop(x+1,y,'s');
+      const diagonal=world.tiles[y+1]?.[x+(east?1:-1)];
+      const inner=diagonal && band(diagonal.elevation)>=band(t.elevation);
+      const frame=east&&west?23:east?(inner?18:16):west?(inner?19:17):
+        !l&&!r?22:!l?21:!r?20:8+v;
+      add(frame,'s',s);
+    }
+    if(n&&!s&&(east||west))add(east?24:25,'n',n);
+    else if(n&&!s)add(v,'n',n);
+    if(!s&&!n){
+      if(east)add(4+v,'e',east);
+      if(west)add(12+v,'w',west);
+    }
+  }
+  return out;
+}
+
 export function planCliffs(world: FieldMapWorld['world']): Placement[] {
   // The bands, from the shared pass. A tile that turns suppresses the edges its corner stands in
   // for, so the predicate asks the turn as well as the drop.
@@ -1298,11 +1353,11 @@ export function somaSceneryFootprint(scenery: readonly Placement[]) {
  * state, so the whole plan is a function of the world and nothing else. Two calls with the same
  * world return the same plan, which is what makes it worth asserting against.
  */
-export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}): Placement[] {
+export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, regional = false): Placement[] {
   if (built.world.twinRegion) {
     const original=planTwinScene(built);
     const base=planTwinScenery(built,original,review),clear=twinLandscapeClear(built,base);
-    return [...base,...planTwinLandscape(built,base,planCliffs(built.world),planDecor(built.world,clear),clear),...planTwinLamps(built)];
+    return [...base,...planTwinLandscape(built,base,regional ? regionalRims(built,clear) : planCliffs(built.world),planDecor(built.world,clear),clear),...planTwinLamps(built)];
   }
   // **A forecourt round every place**: the tile it stands on and the eight around it, kept clear of
   // huts, scrub and props, so a place has ground in front of it and the road arrives somewhere.
@@ -1319,11 +1374,12 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}):
     ...planBank(built.world),
     ...planShore(built.world),
     ...planUndersideShade(built.world),
-    ...(meru ? planMeruRelief(built.world) : planCliffs(built.world)),
+    ...(regional ? regionalRims(built,builtOn) : meru ? planMeruRelief(built.world) : planCliffs(built.world)),
+    ...(meru && regional ? planMeruRelief(built.world).filter(p=>p.name==='meru:steps') : []),
     // After the faces, so a stone covers the end of the band it is tidying rather than sitting
     // behind it.
-    ...(meru ? [] : planCliffJoints(built.world)),
-    ...(meru ? [] : planCliffTalus(built.world, builtOn)),
+    ...(meru || regional ? [] : planCliffJoints(built.world)),
+    ...(meru || regional ? [] : planCliffTalus(built.world, builtOn)),
     ...(meru ? [] : planTreeline(built.world)),
     // After the treeline, before the decor: growth over an island's lip is a rim like those two,
     // and it hangs in front of the rock face it grew on.
