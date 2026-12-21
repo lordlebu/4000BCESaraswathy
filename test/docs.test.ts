@@ -19,7 +19,7 @@
 // is the same guard on this side of the line.
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import lock from '../data/canon/canon.lock.json';
@@ -116,7 +116,7 @@ describe('every document is readable text', () => {
         e.isDirectory() ? walk(join(dir, e.name)) : /\.(md|json)$/.test(e.name) ? [join(dir, e.name)] : []
       );
     const bad: string[] = [];
-    for (const file of [...walk('docs'), ...walk('data'), 'README.md', 'CLAUDE.md']) {
+    for (const file of [...walk('docs'), ...walk('data'), 'README.md', 'CLAUDE.md', 'AGENTS.md', 'src/README.md', 'src/PLAYTEST.md']) {
       try {
         strict.decode(readFileSync(join(ROOT, file)));
       } catch {
@@ -125,4 +125,17 @@ describe('every document is readable text', () => {
     }
     expect(bad, 'files that are not valid UTF-8').toEqual([]);
   });
+});
+
+it('keeps local paths in the documentation entry points reachable', () => {
+  const missing: string[] = [];
+  for (const file of ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/README.md', 'docs/archive/README.md']) {
+    const source = readFileSync(join(ROOT, file), 'utf8');
+    for (const [, href] of source.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (/^(?:[a-z]+:|#)/i.test(href)) continue;
+      const path = decodeURIComponent(href.split(/[?#]/)[0]);
+      if (!existsSync(join(ROOT, dirname(file), path))) missing.push(file + ' → ' + href);
+    }
+  }
+  expect(missing).toEqual([]);
 });
