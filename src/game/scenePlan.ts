@@ -682,7 +682,7 @@ function planRim(world: FieldMapWorld['world'], rim: Rim): Placement[] {
 export const rimRegions=['field_map_lothal','field_map_dwarka','field_map_twins',
   'field_map_narmada','field_map_meru_foothills','field_map_aravali'];
 
-export function regionalRims(built:FieldMapWorld, reserved=forecourtsOf(built)):Placement[] {
+export function regionalRims(built:FieldMapWorld, reserved=forecourtsOf(built), connected=false):Placement[] {
   const {world,fieldMap}=built, region=rimRegions.indexOf(fieldMap.id), out:Placement[]=[];
   if(region<0)return planCliffs(world);
   const meru=fieldMap.id===MERU_MAP;
@@ -702,7 +702,7 @@ export function regionalRims(built:FieldMapWorld, reserved=forecourtsOf(built)):
     const {x,y}=t;
     if(!clear(x,y))continue;
     const add=(frame:number,e:Edge,height=1)=>out.push({sheet:'cliffs',
-      frame:region*56+frame+(height===2?28:0),x,y,offset:OVERHANG[e],
+      frame:connected ? region*64+frame+(height===2?32:0) : region*56+frame+(height===2?28:0),x,y,offset:OVERHANG[e],
       depth:depthFor(y,ROW_SLOT.undergrowth)});
     if(t.road){
       if(!meru)for(const e of ['s','e'] as const){
@@ -719,7 +719,9 @@ export function regionalRims(built:FieldMapWorld, reserved=forecourtsOf(built)):
       const inner=diagonal && band(diagonal.elevation)>=band(t.elevation);
       const frame=east&&west?23:east?(inner?18:16):west?(inner?19:17):
         !l&&!r?22:!l?21:!r?20:8+v;
-      add(frame,'s',s);
+      const upRight=connected && !r && east && drop(x+1,y-1,'s');
+      const upLeft=connected && !l && west && drop(x-1,y-1,'s');
+      add(upRight?28+(v%2)*2:upLeft?29+(v%2)*2:frame,'s',s);
     }
     if(n&&!s&&(east||west))add(east?24:25,'n',n);
     else if(n&&!s)add(v,'n',n);
@@ -1353,11 +1355,11 @@ export function somaSceneryFootprint(scenery: readonly Placement[]) {
  * state, so the whole plan is a function of the world and nothing else. Two calls with the same
  * world return the same plan, which is what makes it worth asserting against.
  */
-export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, regional = false): Placement[] {
+export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, regional = false, connected = false): Placement[] {
   if (built.world.twinRegion) {
     const original=planTwinScene(built);
     const base=planTwinScenery(built,original,review),clear=twinLandscapeClear(built,base);
-    return [...base,...planTwinLandscape(built,base,regional ? regionalRims(built,clear) : planCliffs(built.world),planDecor(built.world,clear),clear),...planTwinLamps(built)];
+    return [...base,...planTwinLandscape(built,base,regional ? regionalRims(built,clear,connected) : planCliffs(built.world),planDecor(built.world,clear),clear),...planTwinLamps(built)];
   }
   // **A forecourt round every place**: the tile it stands on and the eight around it, kept clear of
   // huts, scrub and props, so a place has ground in front of it and the road arrives somewhere.
@@ -1374,7 +1376,7 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, 
     ...planBank(built.world),
     ...planShore(built.world),
     ...planUndersideShade(built.world),
-    ...(regional ? regionalRims(built,builtOn) : meru ? planMeruRelief(built.world) : planCliffs(built.world)),
+    ...(regional ? regionalRims(built,builtOn,connected) : meru ? planMeruRelief(built.world) : planCliffs(built.world)),
     ...(meru && regional ? planMeruRelief(built.world).filter(p=>p.name==='meru:steps') : []),
     // After the faces, so a stone covers the end of the band it is tidying rather than sitting
     // behind it.

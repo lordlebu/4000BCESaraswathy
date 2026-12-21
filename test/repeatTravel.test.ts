@@ -1,3 +1,4 @@
+import { roadside } from '../src/content/roadside';
 import { expect,it } from 'vitest';
 import { offers } from '../src/content/interregional';
 import { fieldMaps } from '../src/content/places';
@@ -98,4 +99,18 @@ it('sidesteps at a clearing without moving the cart, spending time or replacing 
   sim.command({type:'roadside',action:{type:'spend',actor:'varuna'}});
   expect(sim.trip.caravan?.quivers.varuna).toBe(0);
   expect(commits).toBe(before.commits+1);
+});
+
+it('loads optional Kunch ammunition and returns just the unspent arrows from the plateau',()=>{
+  const issued=issueExpeditionSupplies(prepareExpedition(first,first.vehicles[0]!,[]),{},2)!;
+  expect(requiredCargo(first,2).item_practice_arrow).toBe(0);
+  const loaded=transferCargo(issued.trip,issued.satchel,'item_practice_arrow',2)!;
+  expect(loaded.satchel.item_practice_arrow).toBe(8);
+  const road=caravanRoad(loaded.trip,seed);
+  const outbound: ActiveExpedition={...loaded.trip,phase:'outbound',route:road[1]!.route,
+    caravan:{version:1,segment:1,seed,signatures:road.map(r=>r.signature),visited:[],quivers:{}}};
+  const armed=roadside(outbound,{type:'transfer',actor:'varuna'})!;
+  expect(armed.caravan?.quivers.varuna).toBe(2);
+  const spent=roadside(armed,{type:'spend',actor:'varuna'})!;
+  expect(settleExpedition(spent,loaded.satchel)!.satchel.item_practice_arrow).toBe(9);
 });

@@ -125,7 +125,8 @@ export function Here({
           a button that says what it does. */}
       <div className="dock-head">
         {location && <div className="dock-place-context">
-          {!reading && <strong>{location.name}</strong>}
+          {(!reading || height==='peek') && <strong>{location.name}</strong>}
+          {reading && height === 'peek' && <button type="button" className="offer" onClick={place.onClose}>Leave</button>}
           {people.length > 0 && <PlaceTalk key={location.id} people={people} onTalk={place.onTalkTo} />}
         </div>}
         <button
@@ -135,7 +136,7 @@ export function Here({
           aria-expanded={height !== 'peek'}
           onClick={onHeight}
         >
-          <span className="dock-grip" aria-hidden="true" />
+          {height==='peek' ? <span aria-hidden="true">More ▴</span> : <span className="dock-grip" aria-hidden="true" />}
         </button>
 
         {/* Riding the grip row costs the dock ten pixels rather than the control bar a whole second

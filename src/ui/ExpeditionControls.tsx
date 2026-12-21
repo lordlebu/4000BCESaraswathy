@@ -1,3 +1,4 @@
+import { territory } from '../content/territory';
 import { Provisions } from './Provisions';
 import { fieldMap } from '../content/places';
 import { available } from '../content/provisions';
@@ -322,6 +323,10 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           disabled={!count(trip.cargo, 'item_practice_arrow') || caravan.quivers[actor] === 5}
           onClick={() => send({ type: 'roadside', action: { type: 'transfer', actor } })}>
           Fill {characterFor(actor).name}’s quiver · {caravan.quivers[actor] ?? 0} / 5</button>)}
+        {clearing && territory(clearing.map,clearing.biome) && !dark &&
+          <button className="offer folio-stone" onClick={()=>{setRoadMenu(false);send({type:'practice',territorial:true});}}>
+            Frilled Shringasaurus holding ground · Approach
+          </button>}
         {clearing?.activities.includes('practice') && dark && <p role="status">{closure}</p>}
         {clearing?.activities.includes('practice') && !dark && <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>}
       </MenuSheet>}

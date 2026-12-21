@@ -29,3 +29,17 @@ it.each(rimRegions)('places one regional treatment on real breaks and restores %
     }
   }
 });
+
+it.each(rimRegions)('registers connected corners on the same signed breaks after reload on %s',id=>{
+  const built=buildFieldMap(fieldMap(id)!,{seed:'jambhudweepa-evening'});
+  const old=regionalRims(built), next=regionalRims(built,undefined,true);
+  expect(next).toEqual(regionalRims(rebake(built)!,undefined,true));
+  expect(next.map(({frame,...placement})=>placement)).toEqual(old.map(({frame,...placement})=>placement));
+  next.forEach(({frame},i)=>{
+    expect(Math.floor(frame/64)).toBe(rimRegions.indexOf(id));
+    const before=old[i]!.frame;
+    expect(frame%64>=32).toBe(before%56>=28);
+    if(frame%32>=28) expect([16,17,18,19,23]).toContain(before%28);
+    else expect(frame%32).toBe(before%28);
+  });
+});

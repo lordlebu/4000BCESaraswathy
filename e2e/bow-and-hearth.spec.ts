@@ -202,6 +202,7 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await seedJourney(page,seed,{satchel:{item_practice_arrow:2}});
   await page.goto('?seed='+seed+'&door=open&title=skip&events=off&firsts=off&hour=12&at=21,10');
   await expect(page.locator(".journal h2")).toContainText("21, 10",{timeout:25000});
+  await page.locator('.dock-handle').click();
   const fight=page.getByRole('button',{name:/Face charging target/});
   await fight.click({timeout:25000});
   const dialog=page.getByRole('region',{name:'Bow encounter'});
@@ -222,6 +223,7 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await expect(dialog).toContainText('Target driven off');
   await dialog.getByText('Back to journey').click();
   await page.reload();
+  await page.locator('.dock-handle').click();
   await expect(fight).toBeVisible({timeout:25000});
   expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).satchel.item_practice_arrow,journeyStorageKey(seed))).toBe(1);
   await expect(page.locator('.journal h2')).toContainText('21, 10');

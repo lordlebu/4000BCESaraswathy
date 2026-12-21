@@ -78,7 +78,7 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
   const onward = () => (at >= last || (title === 'only' && at === -2) ? onDone() : setAt(at + 1));
   const ending = at >= last || (title === 'only' && at === -2);
   const plate = at >= 0 ? prologue.plates[at]! : null;
-  const pictures = bindingCandidates(openingBinding(plate ?? undefined));
+  const pictures = bindingCandidates(openingBinding(plate ?? prologue.plates[0]));
 
   return (
     <Modal open label="Opening" onClose={onDone} initialFocus={next}>
@@ -89,6 +89,7 @@ export function Opening({ prologue, onDone, title }: OpeningProps) {
           if (e.key === 'ArrowRight') onward();
         }}
       >
+        {!plate && <Artwork sources={pictures} className="opening-vista" />}
         {plate ? (
           <>
             <Artwork sources={pictures} className="opening-plate" />

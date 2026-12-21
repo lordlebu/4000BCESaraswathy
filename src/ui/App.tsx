@@ -74,7 +74,8 @@ import { conditionOf, noNodes, takeableAt, type Nodes } from '../content/nodes';
 import type { CanonStatus, Place } from './canonClient';
 import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
-import { type Collection, emptyCollection, metOnTile, size } from '../content/collection';
+import { frillSign, frilled } from '../content/territory';
+import { met as recordSpecies, type Collection, emptyCollection, metOnTile, size } from '../content/collection';
 import { clearJourney, hasBegun, loadJourney, saveJourney } from '../save';
 const Opening = lazy(() => import('./Opening').then(module => ({ default: module.Opening })));
 import { bearingTo } from '../content/journal';
@@ -596,7 +597,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const presentationBlocked = Boolean(inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
     expeditionTravel.open || expeditionTravel.preparing || atTheDoor || titleUp || opening || arrivalPage || firstCard ||
     talkingTo || (surface !== null && surface !== 'here') || Object.values(interrupts).some(Boolean));
-  encountersBlocked.current = presentationBlocked || placeOpen;
+  encountersBlocked.current = presentationBlocked || placeOpen || !!challenge;
   const { happening, setHappening, resolveEvent, happens, storyRef, card: eventCard } = useHappenings({
     fieldSession,
     latest,
@@ -700,7 +701,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
-      dispatch({ type: 'standing-on', poiId: id });
+      dispatch({ type: 'standing-on', poiId: id, revisit: !!id && visited.current.has(id) });
     };
     const onMoment = (next: GameToUi['moment-changed']) => {
       latest.current.moment = next;
@@ -1577,7 +1578,12 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
       ...(soma?.actions ?? []),
-      ...(regionReady && arrival && !standingOn && !riding && !dark && satchel[ARROWS] ? [{
+      ...(!presentationBlocked && !happening && !standingOn && !dark && world && arrival &&
+        frillSign(fieldMapId,world.seed,world.tiles[arrival.at.y]![arrival.at.x]!) ? [{
+        id:'frill',label:'Frilled Shringasaurus holding ground · Approach',mark:'⚠',blocked:null,
+        onDo:()=>{if(!encountersBlocked.current)EventBus.emitEvent('field-challenge','territory');}
+      }] : []),
+      ...(regionReady && arrival && !standingOn && !riding && !dark && dockHeight!=='peek' && satchel[ARROWS] ? [{
         id:'bow-drill-field',label:'Face charging target',mark:'➶',blocked:null,
         onDo:()=>{EventBus.emitEvent('field-challenge',undefined);}
       }] : []),
@@ -1729,7 +1735,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.actions, satchel, challenge
+    soma?.actions, satchel, challenge, dockHeight, presentationBlocked, happening
   ]);
 
   /**
@@ -2153,7 +2159,8 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
         />
       )}
       {challenge && <Suspense fallback={<p role="status">Preparing the bow…</p>}>
-        <BowChallenge site={challenge} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
+        <BowChallenge site={challenge} recorded={!!collection[frilled.id]}
+          record={()=>setCollection(previous=>recordSpecies(previous,frilled,'creature'))} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
           spend={()=>{
             const before=latest.current.satchel;
             if(!before[ARROWS]) return false;

@@ -1,8 +1,10 @@
 import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
-const regionalRocks=coastReview && new URLSearchParams(location.search).get('rims')==='regional';
+import scarpUrl from '../../../assets/escarpments.png?no-inline';
+const rimMode=coastReview ? new URLSearchParams(location.search).get('rims') : null;
+const scarpMaps = new Set(['field_map_lothal','field_map_dwarka','field_map_twins','field_map_narmada','field_map_aravali']);
 const RIM_KEY='review:regional-rims';
-import { fieldFoot, uprightFoot } from '../groundContact';
+import { approachFoot, seatedAt, uprightFoot } from '../groundContact';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
 import { bakeCoast } from '../coastTerrain';
@@ -437,6 +439,9 @@ export class WorldScene extends Phaser.Scene {
   private built!: FieldMapWorld;
   /** Which map this scene was started for. Known from `init`, before `built` exists. */
   private fieldMapId = DEFAULT_FIELD_MAP;
+  private get connected() {
+    return scarpMaps.has(this.fieldMapId) && (rimMode === null || rimMode === 'scarp');
+  }
   private twinAmbience: TwinAmbienceView | null = null;
   private twinShrubs: Phaser.GameObjects.Image[] = [];
   private twinTerrainInfo: {palette:string;frames:number;bytes:number}|null=null;
@@ -851,8 +856,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
-    if(regionalRocks && !this.textures.exists(RIM_KEY))
-      this.load.spritesheet(RIM_KEY,regionalUrl,{frameWidth:32,frameHeight:32});
+    if((this.connected || rimMode === 'regional') && !this.textures.exists(RIM_KEY))
+      this.load.spritesheet(RIM_KEY,this.connected?scarpUrl:regionalUrl,{frameWidth:32,frameHeight:this.connected?64:32});
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
@@ -1182,11 +1187,13 @@ export class WorldScene extends Phaser.Scene {
     if(this.world.twinRegion&&(this.twinScenery.relief||this.twinScenery.civic||this.twinScenery.outlying)){
       bakeTwinScenery(this,Boolean(this.twinScenery.relief));
     }
+    const connected = this.connected;
+    const regionalRocks = connected || rimMode === 'regional';
     if(regionalRocks){
       this.textures.get(RIM_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.textures.remove(RIM_KEY));
     }
-    const scenery = planScene(this.built, this.twinScenery,regionalRocks);
+    const scenery = planScene(this.built, this.twinScenery,regionalRocks,connected);
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     this.precinct = this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
@@ -1202,8 +1209,8 @@ export class WorldScene extends Phaser.Scene {
         const cell=this.coast?.plan[item.y]?.[item.x];
         if(cell?.district)continue;
         const sprite=this.add.image((item.x+.5+(item.offset?.x??0))*TILE_SIZE,
-          (item.y+.5+(item.offset?.y??0))*TILE_SIZE,RIM_KEY,item.frame)
-          .setDepth(item.depth).setDisplaySize(TILE_SIZE,TILE_SIZE).setVertexRoundMode('full');
+          (item.y+.5+(item.offset?.y??0)-(connected?12/32:0))*TILE_SIZE,RIM_KEY,item.frame)
+          .setDepth(item.depth).setDisplaySize(TILE_SIZE,connected?TILE_SIZE*2:TILE_SIZE).setVertexRoundMode('full');
         this.tileOwned.push({sprite,x:item.x,y:item.y});
         continue;
       }
@@ -1606,15 +1613,7 @@ export class WorldScene extends Phaser.Scene {
    * Re-playing the animation already running would restart it every frame, so it is checked first.
    */
   private updateAnimation(): void {
-    // Sitting is about where the traveller *is*, not whether they have ever arrived. `beaten`
-    // keeps its entries for the rest of the journey so each page is written once; using it here
-    // meant walking away from a place still played the seated frames.
-    //
-    // A place counts as well as the landmark: sitting down is what reads as "this is a stop", and
-    // it is the whole of the beat a place gets.
-    const atRest =
-      (this.at.x === this.world.landmark.x && this.at.y === this.world.landmark.y) ||
-      poiAt(this.built, this.at) !== null;
+    const atRest = seatedAt(poiAt(this.built,this.at)?.poi.id);
     // In the dugout he sits, facing the way he is paddling, moving or not.
     const action = this.afloat ? 'sit' : actionFor(this.moving, atRest);
     const { key, flipX } = animFor(this.character.key, this.facing, action);
@@ -1631,7 +1630,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private placePlayer(at: Point): void {
-    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, fieldFoot(at.y, TILE_SIZE));
+    this.player.setPosition(at.x * TILE_SIZE + TILE_SIZE / 2, approachFoot(at.y, TILE_SIZE, poiAt(this.built,at)?.poi.id));
     this.moveShadow();
     this.sortPlayer(at.y);
   }
@@ -1958,7 +1957,7 @@ export class WorldScene extends Phaser.Scene {
       this.onZoom({ step: dy > 0 ? -1 : 1 });
     });
 
-    const challenge = () => {
+    const challenge = (kind?:'territory') => {
       if (!this.sys.isActive() || this.challenge || this.moving || this.afloat || this.riding) return;
       this.challenge = true;
       this.pendingStep=null;
@@ -1972,7 +1971,7 @@ export class WorldScene extends Phaser.Scene {
           !this.travellers.under(tile) && !this.wanderers.occupies(tile) &&
           (!this.walkEdge || this.walkEdge(this.world.tiles[this.at.y]![this.at.x]!,tile));
       };
-      EventBus.emitEvent('local-challenge',{scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
+      EventBus.emitEvent('local-challenge',{territorial:kind==='territory',scene:this,actor:this.player,friends:[],scale:TILE_SIZE/32,
         clear,moving:()=>this.moving,
         move:(dx,dy)=>{
           const x=this.at.x+dx,y=this.at.y+dy;
@@ -2527,7 +2526,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.ride = {
       from: { x: this.player.x, y: this.player.y },
-      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: fieldFoot(ride.to.y, TILE_SIZE) },
+      to: { x: ride.to.x * TILE_SIZE + TILE_SIZE / 2, y: approachFoot(ride.to.y, TILE_SIZE, poiAt(this.built,ride.to)?.poi.id) },
       at: ride.to,
       start: this.game.loop.now,
       ms: RIDE_TILE_MS * ride.tiles,
@@ -3247,7 +3246,7 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: target.x * TILE_SIZE + TILE_SIZE / 2,
-      y: fieldFoot(target.y, TILE_SIZE),
+      y: approachFoot(target.y, TILE_SIZE, poiAt(this.built,target)?.poi.id),
       duration,
       ease: 'Sine.easeInOut',
       // **Sorted by where his feet are, every frame, rather than by which tile he is headed for.**

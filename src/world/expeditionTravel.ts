@@ -33,7 +33,7 @@ export interface TravelWalker extends TravelMember, GroundPoint {
 import { roadside, type RoadsideAction } from '../content/roadside';
 
 export type TravelCommand =
-  | { type: 'practice' }
+  | { type: 'practice'; territorial?: boolean }
   | { type: 'wait-dawn' }
   | { type: 'roadside'; action: RoadsideAction }
   | { type: 'continue' | 'halt' | 'return' | 'deliver' | 'halt-at-campsite' | 'make-camp' | 'pack-camp' | 'cancel-activity' }

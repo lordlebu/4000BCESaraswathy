@@ -171,6 +171,7 @@ export function ArcheryControls({ view, roadside, ...expedition }: Omit<Expediti
           <strong>{player?.name ?? 'Archer'}</strong>
           <span data-testid={`${player?.id}-status`}>{view?.playerStatus ?? 'Entering'}</span>
           <span data-testid={`${player?.id}-ammo`}>{view?.arrows ?? '–'} arrows</span>
+          {view?.arrows===0 && <span>No arrows remaining. {view.canReplenish ? "Replenish arrows here." : "Check training supplies."}</span>}
           {view?.result && <span className="archery-outcome">{view.result}</span>}
         </p>
         <div className="archery-actions archery-practice" role="group" aria-label="Practice actions">

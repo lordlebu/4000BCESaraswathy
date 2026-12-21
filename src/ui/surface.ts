@@ -144,7 +144,7 @@ export type SurfaceAction =
   | { type: 'open-interrupt'; which: keyof Interrupts }
   | { type: 'close-interrupt'; which: keyof Interrupts }
   /** The world says the traveller moved. `poiId` is null off an authored place. */
-  | { type: 'standing-on'; poiId: string | null }
+  | { type: 'standing-on'; poiId: string | null; revisit?: boolean }
   /** Show or hide the satchel ribbon. */
   | { type: 'toggle-satchel-ribbon' }
   /** Listen to somebody. Takes the dock, at full height. */
@@ -240,15 +240,14 @@ export function surfaceReducer(state: SurfaceState, action: SurfaceAction): Surf
       // `onStandingOn` -- but leaving must not disturb `collection` or `progress`, which are
       // not about this tile and have no business being dismissed by a footstep.
       if (action.poiId) {
-        // Arriving somewhere opens it at reading height. This is the one place the dock grows on
-        // its own, and it is the moment the game has something to say.
+        // Read a place on first arrival. Revisits keep the name and Leave in Peek.
         return {
           ...state,
           standingOn: action.poiId,
           surface: 'here',
           placeOpen: true,
           talkingTo: null,
-          dockHeight: 'read'
+          dockHeight: action.revisit ? 'peek' : 'read'
         };
       }
       // Walking out gives the map back rather than leaving a page of prose open over it, and it

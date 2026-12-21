@@ -5,8 +5,8 @@ const pad = [
   ['west','←','KeyA',-1,0,'ArrowLeft'],['north','↑','KeyW',0,-1,'ArrowUp'],
   ['south','↓','KeyS',0,1,'ArrowDown'],['east','→','KeyD',1,0,'ArrowRight']
 ] as const;
-export default function BowChallenge({site,stock,injured,spend,hurt,close}:{
-  site:BowSite; stock:number; injured:boolean; spend:()=>boolean; hurt:()=>void; close:()=>void;
+export default function BowChallenge({site,stock,injured,spend,hurt,close,record,recorded}:{
+  record:()=>void; recorded:boolean; site:BowSite; stock:number; injured:boolean; spend:()=>boolean; hurt:()=>void; close:()=>void;
 }) {
   const exit=useRef(close);
   exit.current=close;
@@ -15,7 +15,12 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close}:{
   const [phase,setPhase]=useState('loading');
   const [feedback,say]=useState('');
   const [ammo,setAmmo]=useState(site.road?.ammo() ?? stock);
+  const remaining=useRef(ammo);
+  remaining.current=ammo;
   const [wounded]=useState(injured);
+  const [known]=useState(recorded);
+  const repeat=useRef<number | undefined>(undefined);
+  function stop(){window.clearInterval(repeat.current);repeat.current=undefined;}
   const done=phase==='clear'||phase==='hurt'||phase==='blocked';
   function move(x:number,d:number){
     const run=mounted.current?.run;
@@ -27,8 +32,9 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close}:{
   }
   useEffect(()=>{
     dock.current?.focus();
-    const current=mounted.current=mountChallenge(site,wounded,setPhase);
+    const current=mounted.current=mountChallenge(site,wounded,setPhase,()=>remaining.current>0);
     const cancel=()=>{
+      stop();
       if(current){current.run.cancel();setPhase(current.run.phase);}
     };
     const key=(e:KeyboardEvent)=>{
@@ -45,10 +51,13 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close}:{
       window.removeEventListener('keydown',key,true);
       window.removeEventListener('blur',cancel);
       window.removeEventListener('pointercancel',cancel);
-      current?.dispose();
+      stop();current?.dispose();
     };
   },[site,wounded]);
-  useEffect(()=>{if(phase==='hurt') hurt();},[phase,hurt]);
+  useEffect(()=>{
+    if(phase==='hurt') hurt();
+    if(phase==='clear' && site.territorial && !recorded)record();
+  },[phase,hurt,recorded,site,record]);
   const shoot=(release:boolean)=>{
     const current=mounted.current;
     if(!current||!ammo||!current.run.active)return;
@@ -64,14 +73,20 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close}:{
     setPhase(shot.phase);
   };
   return <section className="bow-challenge" ref={dock} tabIndex={-1} aria-label="Bow encounter">
-    <p role="status">{done ? phase==='clear'?'Target driven off.':phase==='hurt'?'Driven back. Recover with food or medicine.':
+    <p role="status">{done ? phase==='clear'?site.territorial?'Frill lowered. Driven off.'+(known?'':' Added to the collection.'):'Target driven off.':phase==='hurt'?'Driven back. Recover with food or medicine.':
       'No clear shot. Regroup or move.':feedback || (phase==='loading'?'Opening the clearing…':
-      phase==='flight'?'Arrow away':phase==='aiming'?'Bow drawn':'Charging target · Move or shoot')} · Arrows {ammo}</p>
+      phase==='flight'?'Arrow away':phase==='aiming'?'Bow drawn':phase==='approach'?'Closing in · Move or shoot':phase==='strike'?'Horns lowered · Move now':site.territorial?'Frilled Shringasaurus · Keep your distance':'Charging target · Move or shoot')} · Arrows {ammo}</p>
+    {!done && !ammo && phase!=='flight' && <p>No arrows remaining. {site.road?'Retreat and fill the quiver from the cart.':'Retreat and prepare arrows in Workshop.'}</p>}
     <div className="bow-actions">
       {!done && phase!=='loading' && <>
         {pad.map(([dir,arrow,,x,d])=><button key={dir} className="folio-stone" aria-label={'Move '+dir}
-          onClick={()=>move(x,d)}>{arrow}</button>)}
-        <button className="folio-stone" disabled={!ammo || phase!=='warning'} onClick={()=>shoot(false)}>Prepare Shot</button>
+          onPointerDown={e=>{
+            if(!e.isPrimary)return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            stop();move(x,d);repeat.current=window.setInterval(()=>{if(!site.moving())move(x,d);},180);
+          }} onPointerUp={stop} onLostPointerCapture={stop} onPointerCancel={stop}
+          onClick={e=>{if(e.detail===0)move(x,d);}}>{arrow}</button>)}
+        <button className="folio-stone" disabled={!ammo || (phase!=='warning' && phase!=='strike' && phase!=='approach')} onClick={()=>shoot(false)}>Prepare Shot</button>
         <button className="folio-stone" disabled={!ammo || phase==='flight'} onClick={()=>shoot(true)}>{phase==='aiming'?'Release':'Aim and shoot'}</button>
       </>}
       <button className="folio-stone" onClick={close}>{done?'Back to journey':'Retreat'}</button>

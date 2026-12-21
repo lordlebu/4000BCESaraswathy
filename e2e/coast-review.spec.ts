@@ -1,3 +1,4 @@
+import {repeatJourney} from './repeat-journey';
 import { expectCoastLife } from './coast-life';
 import { expect, test } from '@playwright/test';
 import { examineFirst } from './context-event';
@@ -100,3 +101,52 @@ for (const [region, west, y, east] of [['lothal', 35, 21, 39], ['dwarka', 36, 31
     expect(errors).toEqual([]);
   });
 }
+
+// Run the same controls against the normal release and the isolated storage build.
+const production = process.env.PLAYWRIGHT_PRODUCTION_ART === '1';
+const tag = production ? ' @production-art' : '';
+if (isolated || production) test('plateau warning, retreat, arrow preparation and field credit survive reload'+tag,async({page})=>{
+  const seed='second-trip';
+  const key=isolated?'salt-review-v'+JOURNEY_VERSION+':journey:'+seed:journeyStorageKey(seed);
+  const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),key);
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const encounter=page.getByRole('region',{name:'Bow encounter'});
+  const approach=page.getByRole('button',{name:/Frilled Shringasaurus holding ground/});
+  const start=(isolated?'?coastReview=on&':'?')+'door=open&title=skip&events=off&firsts=off&chatter=off&hour=12&seed='+seed;
+  await page.addInitScript(({key,data})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,data);
+  },{key,data:JSON.stringify(journeyFixture({fieldMapId:'field_map_narmada',satchel:{material_windfall_wood:1,item_prepared_food:1}}))});
+  await page.goto(start+'&map=field_map_narmada&at=6,4',{waitUntil:'domcontentloaded'});
+  await approach.click();
+  await expect(encounter).toContainText('No arrows remaining');
+  await expect(button('Prepare Shot')).toBeDisabled();
+  await button('Retreat').click();
+  await page.getByRole('button',{name:/^Workshop/}).click();
+  await page.getByRole('button',{name:/Make arrows/}).click();
+  await page.getByRole('dialog',{name:'Workshop'}).getByRole('button',{name:'Close',exact:true}).click();
+  await approach.click();
+  await button('Prepare Shot').click();
+  await expect(encounter).toContainText('Bow drawn');
+  await expect(encounter).toContainText('Driven back',{timeout:25000});
+  await button('Back to journey').click();
+  await expect.poll(async()=>(await read()).flags).toContain('bow-injury');
+  expect((await read()).satchel.item_practice_arrow).toBe(5);
+  await button('Recover with medicine or food').click();
+  await expect.poll(async()=>(await read()).satchel).toEqual({item_practice_arrow:5});
+  expect((await read()).flags ?? []).not.toContain('bow-injury');
+  await approach.click();
+  await button('Prepare Shot').click();
+  await button('Release').click();
+  await expect(encounter).toContainText('Driven off');
+  await button('Back to journey').click();
+  await expect.poll(async()=>(await read()).collection['frilled-shringasaurus']).toMatchObject({kind:'creature'});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(approach).toBeVisible({timeout:25000});
+  expect((await read()).satchel).toEqual({item_practice_arrow:4});
+
+});
+
+if(isolated || production)test('gather, take the plateau road, drive off, camp, return and depart again @slow'+tag,async({page},info)=>{
+  test.setTimeout(360000);
+  await repeatJourney(page,info,true);
+});
