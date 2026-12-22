@@ -223,7 +223,9 @@ a 60-second estimate. File timing does not predict wall time with parallel worke
 Refresh only when measured skew warrants it. Validate changes by comparing the
 union of shard IDs, including multiplicities, with unsharded Playwright discovery.
 Run `npx playwright test --list --grep-invert @production-art --reporter=json`
-for the reference inventory. Production artwork and coastal review remain independent.
+for the reference inventory. The production suite runs in three parts against one shared Pages build.
+Use `PLAYWRIGHT_PRODUCTION_ART=1` for discovery with `--grep @production-art`.
+Coastal review retains its own server, build and namespace.
 
 ## Reproduce CI before diagnosing CI
 

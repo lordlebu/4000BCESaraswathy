@@ -1,0 +1,11 @@
+name: Install the locked game toolchain
+description: Match CI and release Node versions and use the npm download cache.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+      shell: bash

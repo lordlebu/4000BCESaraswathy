@@ -27,11 +27,7 @@ jobs:
           test "${{ needs.browser-scope.result }}" = success
           case "${{ needs.browser-scope.outputs.profile }}" in full|docs|docs-test) ;; *) exit 1 ;; esac
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - name: CI policy regression tests
         run: node --test tools/ci.test.cjs
       - name: Documentation and installation contracts
@@ -111,7 +107,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v${{ needs.browser-scope.outputs.playwright }}-noble
       options: --ipc=host
     strategy:
-      # Every shard reports. One shard failing must not cancel the other three, because which
+      # Every shard reports. One shard failing must not cancel the others, because which
       # tests the others were about to run is exactly what you want to know while reading the
       # failure.
       fail-fast: false
@@ -122,11 +118,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
 
       # **Everything runs everywhere, including the walk.**
       #
@@ -171,33 +163,60 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  production-art:
+  pages-build:
     needs: browser-scope
+    if: needs.browser-scope.outputs.profile == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build the Pages configuration once
+        env:
+          DEPLOY_BASE: /${{ github.event.repository.name }}/
+          VITE_CANON_API: ${{ vars.VITE_CANON_API }}
+        run: |
+          npm run build
+          npm run check:size
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-dist
+          path: dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  production-art:
+    needs: [browser-scope, pages-build]
     if: needs.browser-scope.outputs.profile == 'full'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.browser-scope.outputs.playwright }}-noble
       options: --ipc=host
+    # Split long travel captures across workers while sharing one production build.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v7
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+          name: pages-dist
+          path: dist
       - name: Production artwork browser checks
         env:
           DEPLOY_BASE: /4000BCESaraswathy/
           PLAYWRIGHT_PRODUCTION_ART: '1'
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-art-report
-        run: |
-          npm run build
-          npm run test:e2e -- --grep @production-art
+        run: npm run test:e2e -- --grep @production-art --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: '!cancelled()'
         with:
-          name: playwright-art-report
+          name: playwright-art-report-${{ matrix.part }}
           path: playwright-art-report/
           retention-days: 7
 
@@ -213,11 +232,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - name: Review coastal production scenes and the caravan between them
         env:
           DEPLOY_BASE: /4000BCESaraswathy/
@@ -263,3 +278,38 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
             node tools/ci-timing.js >> "$GITHUB_STEP_SUMMARY"
+
+  # Only a completed full run can supply a Pages candidate. Exercise packaging
+  # on feature runs too, without granting them any deployment permissions.
+  candidate:
+    needs: [browser-scope, check, browser, production-art, coastal-review]
+    if: needs.browser-scope.outputs.profile == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: pages-dist
+          path: dist
+      - name: Record and verify the tested archive
+        env:
+          DEPLOY_BASE: /${{ github.event.repository.name }}/
+          CI_RUN: ${{ github.run_id }}
+          TEST_RESULTS: >-
+            {"check":"${{ needs.check.result }}","browser":"${{ needs.browser.result }}",
+            "productionArt":"${{ needs.production-art.result }}","coast":"${{ needs.coastal-review.result }}"}
+        run: |
+          node tools/candidate.js pack pages.zip
+          mv dist tested-dist
+          node tools/candidate.js verify pages.zip
+          diff -qr tested-dist dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-${{ github.sha }}
+          path: |
+            pages.zip
+            pages.zip.json
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 2 }}
+          if-no-files-found: error
+          overwrite: true
