@@ -1,10 +1,10 @@
 {
-  "name": "South of Tethys: Jambhudweepa Adventure",
-  "short_name": "South of Tethys",
+  "name": "Varuna's Field Diary",
+  "short_name": "Field Diary",
   "description": "A slow walk through an invented ancient South Asia, with a naturalist's notebook and no enemies.",
   "start_url": ".",
   "scope": ".",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "any",
   "background_color": "#1b1420",
   "theme_color": "#1b1420",

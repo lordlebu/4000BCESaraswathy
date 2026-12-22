@@ -6,6 +6,8 @@ test('the front door clears retired journeys, bakes and last seed while keeping 
   const current = journeyStorageKey('current-seed');
   const retired = [
     'south-of-tethys:last-seed',
+    'south-of-tethys-v21:last-seed', 'south-of-tethys-v21:journey:old-seed',
+    'south-of-tethys-v21:world:old-seed:field_map_lothal', 'south-of-tethys-v21:rail-review:journey:old-seed:animation',
     'south-of-tethys-v20:last-seed', 'south-of-tethys-v20:journey:old-seed',
     'south-of-tethys-v20:world:old-seed:field_map_lothal', 'south-of-tethys-v20:rail-review:journey:old-seed',
     'south-of-tethys:old-seed',

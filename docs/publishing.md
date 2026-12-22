@@ -178,29 +178,14 @@ Store, and `devlog-01.md` is a first devlog, drafted for the owner to put into t
 
 ## Installable
 
-From the release after v0.1.0 the game can be installed from the browser and opened again with no
-connection. Four files agree to make that so: `public/manifest.webmanifest`, the two icons it names
-(`python tools/build-icons.py` cuts them, the tab's `favicon.ico` and the rest from the owner's
-painting of the Asura-Tainted Princess, kept at 512 pixels as `assets/icon.png`), the link in `index.html`, and
-`tools/service-worker.js`, which the build stamps and writes to `dist/sw.js`.
+Install through the browser on HTTPS. The manifest requests fullscreen with the standard
+standalone fallback. Its scope, launch URL and Princess icons resolve relative to the manifest.
+Records toggles native fullscreen where supported. Installed display mode is controlled by the OS.
 
-**It keeps what the player has been sent, and nothing else.** Fetching all 30 MB up front to be
-"fully offline" would multiply the first visit by seven. Offline, the game opens and plays on any
-ground already walked; a plate never seen waits for a connection.
-
-**The page is fetched from the network first**, and from the cache only when there is none.
-Answered cache-first, a returning player is handed last release's page for ever. **The cache is
-named for the build**, and a new build deletes the old one — which matters most on itch.io, where
-every release is served from a new path on the same origin and would otherwise leave its whole
-cache behind.
-
-`test/installable.test.ts` holds the four files to each other. What it cannot see is a browser, so
-this was checked by hand on 30 September 2026: served from a nested path, the worker took control,
-kept 43 files, and with the server stopped and the browser offline the game reopened and drew. Do
-that again after changing the worker.
-
-The worker runs in production builds only. The browser suite runs against the dev server and never
-meets it.
+Keep `public/sw.js` at the previous worker URL so returning browsers can retire their registration.
+The game requires a connection and leaves asset caching to the browser. Journey v22 starts fresh
+once per storage context before resolving the seed. Keep that version for ordinary deployments.
+Shared-origin Pages previews use separate journey keys.
 
 ## Jams
 

@@ -42,8 +42,8 @@ function verified(anchor: RailAnchor, seed: string) {
   return !!railStationLanding(anchor, built) && built.placed.some(p => p.poi.id === platform);
 }
 
-export default function PublicRail({ seed }: { seed: string }) {
-  const [journey, setJourney] = useState(() => loadJourney(seed));
+export default function PublicRail({ seed, initialJourney }: { seed: string; initialJourney: Journey }) {
+  const [journey, setJourney] = useState(initialJourney);
   const [error, setError] = useState('');
   const [turnover, setTurnover] = useState<PassengerTurnover>();
   useEffect(() => {

@@ -11,7 +11,7 @@
 // of a question are open — is asked of `journey.ts`. Nothing here recomputes a ladder.
 
 import { ManuscriptSpine, Ornament } from './Ornament';
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   type Progress,
   blockedBy,
@@ -149,6 +149,32 @@ export interface DiaryProps {
   lead?: ReactNode;
 }
 
+function FullscreenButton() {
+  const [active, setActive] = useState(() => Boolean(document.fullscreenElement));
+  useEffect(() => {
+    const sync = () => setActive(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen || !document.exitFullscreen) return null;
+
+  const label = active ? 'Exit full screen' : 'Enter full screen';
+  async function toggle() {
+    try {
+      // Include the modal portals outside #root, and keep the running canvas mounted.
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      // A browser may decline the request. Only fullscreenchange changes the label.
+    }
+  }
+  return <button type="button" className="folio-stone" data-stone="slate" aria-label={label} title={label} onClick={toggle}>
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d={active ? 'M1 6H6V1 M12 1V6H17 M1 12H6V17 M12 17V12H17' : 'M2 7V2H7 M11 2H16V7 M2 11V16H7 M11 16H16V11'} />
+    </svg>
+  </button>;
+}
+
 export function Diary({
   readingSize = 'compact',
   onReadingSize,
@@ -243,6 +269,7 @@ export function Diary({
                 <option value="large">Large</option>
               </select>
             </label>}
+            <FullscreenButton />
             <button type="button" ref={closeRef} className="diary-close folio-stone" data-stone="slate" onClick={onClose}>
               Close
             </button>

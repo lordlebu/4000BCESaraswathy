@@ -12,7 +12,7 @@
 import { expect, test } from '@playwright/test';
 
 const SEED = 'placeholder-e2e';
-const KEY = `south-of-tethys-v21:world:${SEED}:field_map_narmada`;
+const KEY = `south-of-tethys-v22:world:${SEED}:field_map_narmada`;
 
 test('a biome with no sheet art still draws, and says what it is', async ({ page }) => {
   await page.goto(`/?seed=${SEED}&map=field_map_narmada&at=2,0&hour=12`);

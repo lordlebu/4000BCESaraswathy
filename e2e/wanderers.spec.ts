@@ -145,7 +145,7 @@ test('Sinauli opens after three real tiles and records the sighting once across 
   const walker = () => page.evaluate(() => (window as unknown as {
     __walker?: () => { x: number; y: number; moving: boolean };
   }).__walker?.());
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('south-of-tethys-v21:journey:patrol-0') ?? '{}'));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('south-of-tethys-v22:journey:patrol-0') ?? '{}'));
   const walk = async (key: string, x: number, y: number) => {
     await page.keyboard.press(key);
     await expect.poll(walker, { timeout: 15000 }).toMatchObject({ x, y, moving: false });

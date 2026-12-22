@@ -87,3 +87,37 @@ test('notebook reading size and map coverage survive reload', async ({ page }) =
   await expect(mapCoverage).toHaveText(coverage);
   await expect(diary.locator('.reading').last()).toHaveCSS('font-size', '18px');
 });
+
+test('Records toggles document fullscreen and follows an external exit', async ({ page }) => {
+  await page.goto('?seed=notebook-review&hour=12&at=poi_eastern_field');
+  await expect(page.locator('.place')).toBeVisible({ timeout: 20_000 });
+  await openRecords(page);
+  const enter = page.getByRole('button', { name: 'Enter full screen' });
+  const exit = page.getByRole('button', { name: 'Exit full screen' });
+  await enter.click();
+  await expect(exit).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
+  await exit.click();
+  await expect(enter).toBeVisible();
+  await enter.click();
+  await expect(exit).toBeVisible();
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(enter).toBeVisible();
+  await expect(page.locator('.map-surface canvas')).toBeAttached();
+});
+
+test('@production-art the installed launch and icons stay inside the Pages project', async ({ page }) => {
+  await page.goto('?door=shut&title=skip');
+  const href = await page.locator('link[rel="manifest"]').evaluate((link: HTMLLinkElement) => link.href);
+  const base = new URL('./', page.url()).href;
+  expect(href).toBe(base + 'manifest.webmanifest');
+  const manifest = await (await page.request.get(href)).json();
+  expect(manifest.display).toBe('fullscreen');
+  expect(new URL(manifest.start_url, href).href).toBe(base);
+  expect(new URL(manifest.scope, href).href).toBe(base);
+  for (const icon of manifest.icons) {
+    const url = new URL(icon.src, href).href;
+    expect(url.startsWith(base)).toBe(true);
+    expect((await page.request.get(url)).ok()).toBe(true);
+  }
+});

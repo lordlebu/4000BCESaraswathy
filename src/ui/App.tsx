@@ -61,7 +61,7 @@ const RecordTabs = lazy(() => import('./Records'));
 const GoalsPanel = lazy(() => import('./GoalsPanel').then(module => ({ default: module.GoalsPanel })));
 
 import { met } from '../content/people';
-import { freshSeed, meruReviewEnabled, rememberSeed, seedFromUrl } from './seed';
+import { freshSeed, meruReviewEnabled, rememberSeed } from './seed';
 import { JourneySeed } from './journeySeed';
 import { settlingRoad } from '../content/settlingRoad';
 import { distinct, emptySatchel, remove as removeStock } from '../content/satchel';
@@ -76,7 +76,7 @@ import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
 import { frillSign, frilled } from '../content/territory';
 import { met as recordSpecies, type Collection, emptyCollection, metOnTile, size } from '../content/collection';
-import { clearJourney, hasBegun, loadJourney, saveJourney } from '../save';
+import { clearJourney, hasBegun, loadJourney, saveJourney, type Journey as SavedJourney } from '../save';
 const Opening = lazy(() => import('./Opening').then(module => ({ default: module.Opening })));
 import { bearingTo } from '../content/journal';
 const Journey = lazy(() => import('./Journey').then(module => ({ default: module.Journey })));
@@ -202,16 +202,19 @@ const ShelterMark = lazy(() =>
 );
 type FieldSession = typeof import('./fieldSession');
 
-export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
+export function App({ initialSeed, bootJourney, resetNotice }: {
+  initialSeed: string;
+  bootJourney: SavedJourney;
+  resetNotice: boolean;
+}) {
   const [fieldSession, setFieldSession] = useState<FieldSession | null>(null);
   const [fieldSessionFailed, setFieldSessionFailed] = useState(false);
   const {
     PhaserGame, ActivityModal, CollectionPanel, EventCard, FieldKit,
     Negotiation, Overworld, PeoplePanel, SatchelPanel, WorkshopPanel, StrangerFace, hospitalityOffer, enkiduEncounter
   } = fieldSession ?? {};
-  // Read the save once. Calling loadJourney per state initialiser would parse the same JSON
-  // three times and, worse, let the three copies drift.
-  const initialJourney = useRef(loadJourney(seedFromUrl()));
+  // Reuse the snapshot that selected this screen. Ref arguments run on every render.
+  const initialJourney = useRef(bootJourney);
   const [archeryOpen, setArcheryOpen] = useState(false);
   const passage = useRef(initialJourney.current.passage);
   const [pending, setPending] = useState(passage.current);
@@ -266,7 +269,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const pageOpenRef = useRef(false);
   const [cardOpen, setCardOpen] = useState(false);
 
-  const [seed, setSeed] = useState(seedFromUrl);
+  const [seed, setSeed] = useState(initialSeed);
   const encounters = useRef<EncounterState | undefined>(initialJourney.current.encounters);
   const npcAppearances = useRef(initialJourney.current.npcAppearances ?? {});
   bindNpcAppearances(seed, npcAppearances.current);
@@ -368,10 +371,11 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   const crossing = useRef(false);
   // The opening, while it plays over the map booting behind it. See `Opening.tsx`.
   const [opening, setOpening] = useState(false);
+  const [showing] = useState(readShowing);
   // A screen preference shared by live notes and the portalled diary.
-  const [readingSize, setReadingSize] = useState<ReadingSize>(() => readShowing().readingSize ?? 'compact');
+  const [readingSize, setReadingSize] = useState<ReadingSize>(showing.readingSize ?? 'compact');
   // The first morning's hints, on unless the player turned them off. See `content/coach.ts`.
-  const [hints, setHints] = useState(() => readShowing().hints ?? true);
+  const [hints, setHints] = useState(showing.hints ?? true);
   // Where the traveller first stood this session, so the coach knows they have walked.
   const firstAt = useRef<string | null>(null);
   // What the traveller has drawn down. The one piece of world state a save has to hold, because
@@ -579,7 +583,7 @@ export function App({ resetNotice = false }: { resetNotice?: boolean } = {}) {
   // `preferences.ts` says why this is not in the save.
   const [ui, dispatch] = useReducer(surfaceReducer, initialSurface, (base) => {
     // Only the ribbon is the reducer's; `hints` is App's own state (see `coach`).
-    const { satchelRibbon } = readShowing();
+    const { satchelRibbon } = showing;
     return satchelRibbon === undefined ? base : { ...base, satchelRibbon };
   });
   const { surface, interrupts, standingOn, placeOpen, satchelRibbon, dockHeight, talkingTo } = ui;

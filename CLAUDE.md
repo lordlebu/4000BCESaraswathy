@@ -362,12 +362,10 @@ three things that stopped the first release and looked like something else: an u
 email fails butler in one second like a bad key would, butler cannot tick *played in the browser*,
 and a step's log cannot be read without a GitHub login, so the error has to be pasted in.
 
-**The game is installable, and the worker is a build product.** `tools/service-worker.js` is a
-template: `vite.config.ts` stamps it with a hash of the bundle's file names and writes `dist/sw.js`.
-It caches what has been fetched rather than everything, fetches the page network-first so a release
-is never hidden behind its own cache, and deletes every cache but its own build's. `src/main.tsx`
-registers it in production only, so neither `npm run dev` nor the browser suite ever runs one.
-`docs/publishing.md` > *Installable* has the by-hand offline check to repeat after changing it.
+**The v22 release is installable and online-only.** The manifest requests fullscreen with
+standalone fallback where supported. The app no longer registers a caching worker. Keep
+`public/sw.js` at the old URL so returning browsers can remove the game's production caches
+and unregister the previous worker. See [publishing](docs/publishing.md) for release checks.
 
 **Canon's data is its own chunk.** `vite.config.ts` splits `data/canon/` into `canon-*.js` beside
 `phaser-*.js`, so a canon release does not re-download the app, and `check:size` budgets it **gzipped**
@@ -1215,7 +1213,7 @@ Two habits that go with it, both learned by getting them wrong:
   introduce `Math.random()` or time-based values into `world/` or `content/` — all randomness comes
   from `world/rng.ts`. `game/dayNight.ts` is the one place allowed to read the wall clock, because
   what the sky looks like while you walk is presentation, not world state.
-- Saved journeys use a seed key and a single current schema in `src/storageKeys.ts`. It is at 21 — the release clears the retired journeys, world bakes and last seed. Update the journey schema and bake together when changing their data contract. Display preferences live separately in `src/ui/preferences.ts`.
+- Saved journeys use a seed key and a single current schema in `src/storageKeys.ts`. It is at 22 — a one-time fresh start per storage context clears retired journeys, world bakes, the last seed and rail review state without migration. Current and newer saves and display preferences survive. Update the journey schema and bake together when changing their data contract. Display preferences live separately in `src/ui/preferences.ts`.
 - **Dev dependencies grew by three, for a reason.** `jsdom`, `@testing-library/react` and
   `@testing-library/dom` exist because three panel bugs reached a browser before anything noticed.
   Node stays the default test environment; panel files opt in with `// @vitest-environment jsdom`,
