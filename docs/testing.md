@@ -241,6 +241,12 @@ volume rather than the checkout, because `rolldown` and `esbuild` ship per-platf
 Windows `node_modules` dies on the first import inside Linux. Run from Bash or Windows Git Bash.
 The container reuses a verified install only while the complete lockfile hash, image,
 Node, npm, platform and architecture match. A failed install leaves no valid marker.
+To check cache reuse without running browser tests, run
+`npm run test:ci -- --list e2e/bow-and-hearth.spec.ts` twice and look for
+`Using verified container dependencies` on the second run. If Docker exposes
+fewer than four CPUs, set `CI_CPUS` to the available count for this installation
+check only. Record the mismatch before comparing any browser timings.
+
 Docker Desktop on Windows adds real filesystem overhead — a full suite that
 CI does in 17 minutes has taken 31 here. **It reproduces behaviour, not timings.**
 
