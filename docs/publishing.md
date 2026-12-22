@@ -6,6 +6,8 @@ with every platform compared is a published page, kept current:
 
 ## Release checks
 
+[Pages deployed v22](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/50994840391) from 83c6be0. This does not establish the version on itch.io. See [D01](decision-register.md#d01--field-archery-and-disclosure) before store submission.
+
 Run `npm ci`, `npm run build` and `npm run preview`. Check the target host and commit
 before describing a feature as deployed. Check both Actions events for the PR head,
 then main CI and the Pages deployment after merge. Use only the existing workflows.

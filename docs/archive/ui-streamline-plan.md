@@ -4,7 +4,7 @@
 
 **All six stages have shipped.** This is the plan as argued, with the
 measurements it was argued from, and each shipped stage marked where it sits. The plate view under
-B′ shipped alongside them, and fault 7 carries a correction to its own first version. Read it alongside `docs/ui-handoff.md`, which is the design record for the arrangement this
+B′ shipped alongside them, and fault 7 carries a correction to its own first version. Read it alongside `docs/archive/ui-handoff.md`, which is the design record for the arrangement this
 proposes to change and explains why most of it is the way it is. That document's one live rule —
 *ask `journey.ts`, do not reimplement it* — is untouched by everything below, and every stage here
 is a rearrangement of presentation with no new rule in a component.
@@ -633,7 +633,7 @@ the modal primitive in stage 1 like everything else.
 
 **Touching `journey.ts`, `world/` or `content/`.** Nothing in this plan needs a rule changed. If a
 stage finds it does, that is the signal to stop and add a tested function there rather than compute
-it in a component — the one live rule from `docs/ui-handoff.md`, and the one this codebase has been
+it in a component — the one live rule from `docs/archive/ui-handoff.md`, and the one this codebase has been
 bitten by three times.
 
 ## What this plan is betting

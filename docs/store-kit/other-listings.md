@@ -20,7 +20,7 @@ is no automated route.
 | Author comments | The **Full description**, without the HOW TO PLAY block if there is a separate controls field |
 | Genre | Adventure |
 | Tags | exploration, worldbuilding, relaxing, pixel-art, nature, story |
-| Rating | **Teen.** Owner review required for archery, field hazards and injury. Nudity: none. Language: none. Adult themes: mild, for the wider history the world refers to. |
+| Rating | **Teen.** Owner review required for archery, driving off territorial wildlife, field hazards and injury. Nudity: none. Language: none. Adult themes: mild, for the wider history the world refers to. |
 | AI disclosure | Yes. Newgrounds asks, and restricts AI-generated art in its Art Portal; read the current rule for games on the upload form before submitting, because it has changed more than once. |
 
 **The AI rule is the one thing that could stop this listing.** The paintings in the game came from
@@ -66,7 +66,7 @@ installable first, verify the target build — see *Installable* in
    step 1, and download the package.
 4. Upload the package in Partner Center. The listing takes the **Short description**, the **Full
    description**, the five screenshots and the cover.
-5. Use the current listing's title and content notes. Disclose field archery, time-dependent
+5. Use the current listing's title and content notes. Disclose field archery against territorial wildlife, time-dependent
    travel and recovery. Keep Free, teens and adults, and the Teen policy. Take questionnaire
    results and any disclosure changes to the owner before submitting.
 

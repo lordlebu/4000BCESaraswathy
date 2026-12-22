@@ -79,7 +79,7 @@ paced as storylets.
 
 **27 and 28 September: Settling In.** Six phases in four game pull requests (#216–#219) and three
 canon ones (#141–#143): who is here, standing and rumours, camps, cart points, homesteads on Lothal,
-then Dwarka and the Narmada. See `docs/settling-in.md`.
+then Dwarka and the Narmada. See `docs/archive/settling-in.md`.
 
 In all, 30 plan pages were published over the nine weeks. Most put their questions to the owner
 before anything was built, and most were closed with a record in `docs/`.

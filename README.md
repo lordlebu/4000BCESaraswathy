@@ -13,9 +13,11 @@ matter more than how far you walk. Your field diary tracks progress without expe
   **People**. Follow clues from conversations, investigate discoveries and share field notes.
 - Gather materials, craft tools and cook before leaving camp. Recruit companions, pack
   provisions and plan halts. Where settlement is available, earn local support to build a home.
-- Practise with Varuna or Mithra at regional archery grounds. Wildlife is for observation.
-  Optional **Bow & Hearth** encounters put a charging target in the field. You can retreat,
-  but arrows spent there stay spent. Food and medicine help you recover.
+- Practise with Varuna or Mithra at regional archery grounds. Most wildlife
+  encounters are observational. In **Bow & Hearth**, distinguish charging practice targets
+  from a territorial Frilled Shringasaurus in Narmada or Aravali. Choose whether to
+  approach. Driving it off can record it in your collection. You can retreat, but spent
+  arrows stay spent. A hit can injure you. Food and medicine help you recover.
 
 ## Getting around
 
@@ -41,7 +43,7 @@ Journeys stay in this browser on this site. Changing devices, clearing site data
 opening a different host can leave you without your save.
 
 **Release note for v22 ([#331](https://github.com/lordlebu/4000BCESaraswathy/pull/331)).**
-These changes apply once that build reaches your host. The first visit clears older
+[Deployed to Pages](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/50994840391) on 22 December 2026. Other hosts update separately. The first v22 visit clears older
 journeys, cached worlds and the last seed without migration. Display preferences survive.
 The game requires a connection. Where supported, install from the browser menu for
 fullscreen launch with standalone fallback, or use the fullscreen control in Records.

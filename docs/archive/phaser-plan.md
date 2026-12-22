@@ -201,7 +201,7 @@ close the tab, reopen, and find the journey intact.
 5. Update `src/PLAYTEST.md` for the new build; fix 3–5 showcase seeds.
 6. Retire `main`'s vanilla files and the `tools/serve.js` stack in one commit, so the repo has a
    single way to run.
-7. Playtest round; log findings in `docs/playtest-notes.md`.
+7. Playtest round; log findings in `docs/archive/playtest-notes.md`.
 8. Delete `feat/react-upgrade`.
 
 ---

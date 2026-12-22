@@ -1,21 +1,28 @@
-# Open decisions and deferred work
+# Development priorities
 
-This is a review list. It does not authorize implementation.
+Use the [decision register](decision-register.md) for evidence, options and authority.
+This sequence is advisory. No feature work is approved here.
 
-- **Rail and Soma.** Owner decisions still open are whether a public railway leg can substitute for the
-narrated expedition transfer, vendor exchange terms, the proposed passenger lines in
-S4H, and any onboard meal or rest effect. The differing canon accounts of Soma's
-duration remain as written.
-- **Diary.** Stage 4 of the [delivery matrix](archive/diary-event-overhaul-plan.md) is partial.
-  Central candidate arbitration and a contextual prose/art quality gate remain proposals.
-- **Crafting.** Recheck the five trade-only items, bench blade wording and crossing
-  timing against current data and CI before treating [audit findings](archive/crafting-audit.md)
-  as live defects.
-- **Progression.** Keep parked endings and unstarted simplification phases deferred.
-  Consult [ending decisions](archive/endgame-plan.md) and [ownership rulings](archive/a-lighter-game.md)
-  before proposing changes. The abandoned React upgrade is visual reference only.
-- **Art.** Retain [approval evidence](twin-cities-art-status.md) and the
-  [art plan](twin-cities-art-plan.md). Unselected variants remain review-only.
-- **Release.** Verify installation and returning-worker retirement on actual devices.
-  Owner review is required for field-archery disclosures. See the
-  [fallback register](fallback-register.md) for severity and resolution evidence.
+## Required before the relevant claim or release
+
+- Verify the exact documentation head on both CI events and reconcile main after owner merge.
+- Before external submission obtain owner review of wildlife and injury disclosures (D01).
+- Before device-specific promises verify installation, fallback and returning profiles (D09).
+
+## Recommended next work
+
+1. Reproduce the two F1 presentation paths with actual saves and scenes (D08).
+2. Observe first and repeat journeys using the [interaction audit](interaction-audit.md).
+   Check discovery, stopping and resumption, existing shortcuts and blocked actions (D07).
+3. With approval, evaluate suggested supplies and clearer outcome feedback (D02, D04).
+   Preserve the collection and expedition contracts while reviewing D01 and D03.
+
+## Deferred
+
+Require a reproducible problem before centralizing event arbitration (D06). Keep passenger
+additions (D05), audio and further regions (D10) behind existing journey improvements.
+
+## Excluded
+
+Keep automatic story resolution out of scope (D12). Do not reopen the retired prototype,
+withdrawn vignette or abandoned React upgrade. See [delivery history](milestones.md).

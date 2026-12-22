@@ -75,7 +75,7 @@ roster to walk beside the cart or regroup. Explore the clearing before
 pitching camp. Wildlife observations and traveller meetings leave diary
 entries. The central station has one bundle of five arrows for the party.
 Fill Varuna’s quiver from cargo and choose **Target practice** at the halted cart.
-A charging target uses an open lane in that clearing. Resolve it or retreat before continuing.
+A charging target uses an open lane in that clearing. Eligible plateau clearings also offer a separate [territorial encounter](archery.md#territorial-wildlife). Resolve it or retreat before continuing.
 
 **Make camp** starts the existing living camp routine. Share a meal, take
 a short rest or stay until dawn, then pack. The journey clock counts road
@@ -84,4 +84,4 @@ Confirm **Turn back** at a safe halt to retrace the same road. **Enter** with th
 destination. A later trip from there starts a new journey.
 
 For cargo transactions, arrival recovery and approved scenery see the
-[caravan implementation record](archive/interregional-caravans.md). See [open decisions](roadmap.md).
+[caravan implementation record](archive/interregional-caravans.md). See [open decisions](decision-register.md).

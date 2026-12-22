@@ -1,9 +1,9 @@
 # Working on Varuna's Field Diary
 
-[AGENTS.md](AGENTS.md) is the mandatory policy. Start with the branch and merge checks
-there and the [session skill](.claude/skills/session-craft/SKILL.md). For a task, read the
-relevant entry below and follow its evidence links. The [archive](docs/archive/README.md)
-preserves decision history. A dated proposal is never sufficient authority to ship it.
+[AGENTS.md](AGENTS.md) is the mandatory policy. Check the branch and PR there first.
+For design work use [product direction](docs/product-design.md), [interaction evidence](docs/interaction-audit.md)
+and the [decision register](docs/decision-register.md). Use the [index](docs/README.md)
+for specialist work. Historical proposals are not authorization.
 
 ## First trace the player action
 
@@ -27,7 +27,7 @@ can reach the mechanic.
   distinction between a passenger journey and the narrated transfer. Check the saved
   phase, location and fog at both ends.
 - [Archery](docs/archery.md) distinguishes practice from field encounters. Keep equipment
-  with the actor when switching control. The charging fixture adds no canon animal.
+  with the actor when switching control. Distinguish the practice target from the territorial Frilled Shringasaurus.
   Verify spent arrows survive retreat and reload.
 
 ## Code and data boundaries
@@ -77,6 +77,6 @@ through the [fallback register](docs/fallback-register.md).
 
 For documentation run `npx vitest run test/docs.test.ts`, check links and scripts, inspect
 the scoped diff and run `git diff --check`. Metadata can trigger browser CI even alongside
-Markdown. Follow the mandatory handoff policy for both events. For outstanding choices
+Markdown. Follow the mandatory handoff policy for both events. For priorities
 see [roadmap](docs/roadmap.md). Older module notes and owner decisions remain searchable
 in [the engineering record](docs/archive/agent-notes.md).

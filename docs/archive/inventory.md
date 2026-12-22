@@ -4,7 +4,7 @@ The 107 inputs totalled 1,941,160 bytes, with 91 under docs. Links resolve to th
 post-reset location. ACTIVE includes specialist references and generated catalogs.
 UPDATE marks revised guidance. CONSOLIDATE means current rules moved into shorter guides.
 ARCHIVE includes historical provenance kept in place for art and source dependencies.
-No unique record was removed. The bestiary is historical, never an exporter input.
+No unique record was removed. The v22 closure moved two rendering plans and retired four pointer-only files after updating their Markdown callers. The bestiary is historical, never an exporter input.
 
 | Original path | Treatment | Compatibility |
 |---|---|---|
@@ -26,7 +26,7 @@ No unique record was removed. The bestiary is historical, never an exporter inpu
 | [docs/bestiary.md](../bestiary.md) | ARCHIVE | |
 | [docs/build-plan.md](build-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/compact-notebook.md](../compact-notebook.md) | ACTIVE | |
-| [docs/continuous-edges-plan.md](../continuous-edges-plan.md) | ACTIVE | |
+| [docs/continuous-edges-plan.md](continuous-edges-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/conversation.md](../conversation.md) | ACTIVE | |
 | [docs/cozy-systems-plan.md](cozy-systems-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/crafting-audit.md](crafting-audit.md) | ARCHIVE | Original path retained for callers. |
@@ -52,9 +52,9 @@ No unique record was removed. The bestiary is historical, never an exporter inpu
 | [docs/pinaka-and-gandiv-archery-poc.md](pinaka-and-gandiv-archery-poc.md) | CONSOLIDATE | |
 | [docs/placing-the-buildings-plan.md](placing-the-buildings-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/plate-prompts.md](../plate-prompts.md) | ACTIVE | |
-| [docs/playtest-notes.md](playtest-notes.md) | ARCHIVE | Original path retained for callers. |
+| [docs/playtest-notes.md](playtest-notes.md) | ARCHIVE | Archived directly. |
 | [docs/portrait-prompts.md](../portrait-prompts.md) | ACTIVE | |
-| [docs/props-and-rims-plan.md](../props-and-rims-plan.md) | ACTIVE | |
+| [docs/props-and-rims-plan.md](props-and-rims-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/publishing.md](../publishing.md) | UPDATE | |
 | [docs/rendering.md](../rendering.md) | ACTIVE | |
 | [docs/retrospective.md](retrospective.md) | ARCHIVE | Original path retained for callers. |
@@ -65,8 +65,8 @@ No unique record was removed. The bestiary is historical, never an exporter inpu
 | [docs/satchel-and-hearth.md](../satchel-and-hearth.md) | ACTIVE | |
 | [docs/scaling-study.md](../scaling-study.md) | ARCHIVE | |
 | [docs/settling-art.md](../settling-art.md) | ACTIVE | |
-| [docs/settling-in.md](settling-in.md) | CONSOLIDATE | Original path retained for callers. |
-| [docs/shoreline-plan.md](shoreline-plan.md) | ARCHIVE | Original path retained for callers. |
+| [docs/settling-in.md](settling-in.md) | CONSOLIDATE | Archived directly. |
+| [docs/shoreline-plan.md](shoreline-plan.md) | ARCHIVE | Archived directly. |
 | [docs/sky-buildings-plan.md](sky-buildings-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/sky-islands-plan.md](sky-islands-plan.md) | ARCHIVE | Original path retained for callers. |
 | [docs/sprite-heights.md](../sprite-heights.md) | ACTIVE | |
@@ -99,7 +99,7 @@ No unique record was removed. The bestiary is historical, never an exporter inpu
 | [docs/twin-valley-implementation.md](../twin-valley-implementation.md) | ARCHIVE | |
 | [docs/twin-walkway-phase.md](twin-walkway-phase.md) | ARCHIVE | |
 | [docs/ui-affordances-plan.md](ui-affordances-plan.md) | ARCHIVE | Original path retained for callers. |
-| [docs/ui-handoff.md](ui-handoff.md) | ARCHIVE | Original path retained for callers. |
+| [docs/ui-handoff.md](ui-handoff.md) | ARCHIVE | Archived directly. |
 | [docs/ui-streamline-plan.md](ui-streamline-plan.md) | CONSOLIDATE | Original path retained for callers. |
 | [docs/ui-visual-refinement-plan.md](../ui-visual-refinement-plan.md) | ACTIVE | |
 | [docs/world-generator.md](../world-generator.md) | UPDATE | |

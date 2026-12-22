@@ -3,7 +3,7 @@
 Read these as historical records. Dates are the first full date mentioned, which may
 be a cited decision. Undated records are preserved as captured at the v22 reset.
 Proposals, verification notes and outstanding items describe their own period.
-Use [open decisions](../roadmap.md) and [current policy](../../AGENTS.md) today.
+Use [open decisions](../decision-register.md) and [current policy](../../AGENTS.md) today.
 
 The [engineering record](agent-notes.md) and [testing evidence](testing-evidence.md)
 preserve the longer pre-consolidation handbooks at 0b0220e. See [orientation](../../CLAUDE.md)
@@ -50,3 +50,5 @@ covers [Soma](../expeditions.md) and [rail](../transport.md).
 | [Devlog 1 — draft](devlog-01.md) | Undated | [publishing](../publishing.md) |
 | [Along the old river](interregional-caravans.md) | 14 December 2026 | [transport](../transport.md) |
 | [Pinaka and Gandiv — Regional archery ranges](pinaka-and-gandiv-archery-poc.md) | Undated | [archery](../archery.md) |
+| [Continuous edges and regional production approval](continuous-edges-plan.md) | PR #330 | [Rendering](../rendering.md) |
+| [Props and rims](props-and-rims-plan.md) | 2026-09-09 | [Rendering](../rendering.md) |

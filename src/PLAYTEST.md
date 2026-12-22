@@ -16,6 +16,8 @@ browser and storage context. Start without review parameters and keep the same s
    inspect party duties, resume fieldwork and return. Check the notes with Ila.
 5. Compare a practice quiver with a daylight charging target. Shoot once and retreat.
    Confirm field ammunition remains spent after reload and check recovery after a hit.
+   Separately approach a territorial Frilled Shringasaurus in eligible daylight terrain.
+   Compare retreat and a successful defence, including collection credit and spent arrows.
 6. On v22 check a retired fixture in isolation, then save and reload twice. Check preferences,
    current journey and seed survive. Follow [release checks](../docs/publishing.md#installable).
 7. Repeat key actions with touch in portrait and landscape. Check reading size, focus return,

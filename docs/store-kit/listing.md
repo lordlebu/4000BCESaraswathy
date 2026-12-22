@@ -30,7 +30,7 @@ Check departure times, provision your party, cook at camp and earn a place to se
 
 Follow discoveries and relationships in Records. Practise archery on regional ranges
 or face optional charging targets in Bow & Hearth. Retreat is possible. Field arrows
-are spent and recovery takes supplies. Wildlife remains observational.
+are spent and recovery takes supplies. In a separate optional encounter, shoot to drive off a territorial Frilled Shringasaurus or retreat. You can be injured.
 
 ## Controls
 
@@ -46,7 +46,7 @@ advertising fullscreen installation or announcing the v22 reset.
 | Tags | exploration, worldbuilding, story-rich, atmospheric, relaxing, cozy, crafting, procedural-generation, 2d, singleplayer |
 | Audience | Teens and adults |
 | Rating | Teen (owner's ruling, 1 October 2026) |
-| Content notes | Owner review required before publishing for archery, charging targets, injury and recovery. The wider canon holds wars and a massacre; say so if a release brings any of it into play. |
+| Content notes | Owner review required before publishing for archery, charging targets, territorial wildlife, injury and recovery. The wider canon holds wars and a massacre; say so if a release brings any of it into play. |
 | Generative AI | Yes: graphics, text and dialogue, code. No audio. |
 | Price | Free (owner's ruling, 1 October 2026) |
 | Contact | <https://x.com/landofmyst> |

@@ -31,6 +31,17 @@ satchel arrow in the field or one arrow from Varuna’s road quiver. The range
 remains separate. Retreat or reload leaves the party in place with spent arrows
 gone. A hit shortens the next warning until recovery with food or medicine.
 
+## Territorial wildlife
+
+The [territory rules](../src/content/territory.ts) select plains, hills or mountains
+in Narmada and Aravali. In daylight the field action uses seeded signs away from roads,
+tracks, bridges, fords and planks. Caravan clearings use their regional biome and daylight.
+**Approach** is voluntary. A successful defence drives the animal off. BowChallenge
+calls App’s collection handler for an unrecorded Frilled Shringasaurus. A player can
+be hurt or retreat. The drill target above has no such species entry.
+See [production approval](archive/continuous-edges-plan.md#production-activation--pr-330)
+and [D01](decision-register.md#d01--field-archery-and-disclosure).
+
 For approved assets, drill configuration and delivery history see the
 [range record](archive/pinaka-and-gandiv-archery-poc.md). Party state is covered in
 [expeditions](expeditions.md).

@@ -18,4 +18,4 @@ Never grant its reward again.
   asset loading as well as prompt coverage. Record missing art under the fallback policy.
 
 [Delivery matrix](archive/diary-event-overhaul-plan.md) · [Conversation](conversation.md)
-· [Stage 4 limitations](roadmap.md)
+· [Stage 4 limitations](decision-register.md#d06--diary-arbitration)

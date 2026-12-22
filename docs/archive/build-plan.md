@@ -193,7 +193,7 @@ worth reading afterward.
 | 4.2 | Rewrite `README.md` to lead with a play link, a screenshot, and `npm install && npm run dev` |
 | 4.3 | Update `src/PLAYTEST.md` for the React build; add 3–5 fixed playtest seeds |
 | 4.4 | Add a `LICENSE` (none currently exists) |
-| 4.5 | Playtest round with the questions already listed in `PLAYTEST.md`; log findings in `docs/playtest-notes.md` |
+| 4.5 | Playtest round with the questions already listed in `PLAYTEST.md`; log findings in `docs/archive/playtest-notes.md` |
 
 ---
 

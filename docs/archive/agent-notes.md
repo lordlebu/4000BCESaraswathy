@@ -270,7 +270,7 @@ The art docs, in the order they are useful:
 | File | What it holds |
 |---|---|
 | `docs/retrospective.md` | **read first**: the whole project to 28 September 2026, what worked, what did not, what next |
-| `docs/settling-in.md` | the Settling In plan, concluded: camps, cart points, homesteads, and what was measured |
+| `docs/archive/settling-in.md` | the Settling In plan, concluded: camps, cart points, homesteads, and what was measured |
 | `docs/living-camps.md` | camps with people, **closed**: the measurements, the rulings, the way in's look, the rail decided, clearings, shadows, night light, and waiting at the pier |
 | `docs/crafting-audit.md` | **closed**: crafting audited -- the seven faults, benches that count, the tool to make, "Not on this ground", the data the owner ruled on, and Dwarka's cold desert |
 | `docs/satchel-and-hearth.md` | making made easier: the pin, cook fires, windfall wood, events that help, the pointer, the next step, and the rest of the `App.tsx` split |
@@ -282,7 +282,7 @@ The art docs, in the order they are useful:
 | `docs/art-brief.md` | prompt blocks for terrain, objects and figures |
 | `docs/plate-prompts.md` | the species plate queue, per-tool prompt notes, and the emoji tables |
 | `docs/rendering.md` | why the frame costs what it costs, and the four levers when it costs more |
-| `docs/shoreline-plan.md` | the coast and riverbank emboss: what is planned, and what it must not touch |
+| `docs/archive/shoreline-plan.md` | the coast and riverbank emboss: what is planned, and what it must not touch |
 | `docs/props-and-rims-plan.md` | prop shadows, cliff joints, island flora and underside shading — and the art still wanted |
 | `docs/continuous-edges-plan.md` | why a rim still reads as a tile, and the three mechanisms that would stop it |
 | `docs/sky-islands-plan.md` | the floating islands: what the reference cannot buy, and what the layers can |
@@ -576,7 +576,7 @@ nothing in it changes without a press.
 canon's `found_at` is everywhere somebody *ever* goes, and reading it as a set put Kunch at three
 places at once. The panel lists who is here before anything else, with one line for where the
 others went, and the map draws a pip per person at each place's door. Nobody is drawn standing at a
-place; the pips and the panel are how a player knows. See `docs/settling-in.md`.
+place; the pips and the panel are how a player knows. See `docs/archive/settling-in.md`.
 
 **Anybody walking near can be talked to, and the row shares the rest row's slot.** The scene reports
 who is within six tiles (`travellers-nearby`) and the rail names one of them. While somebody is near
@@ -744,7 +744,7 @@ dialogue pacing and diary triggers, modal focus and Escape behavior, and the exi
 
 ### Settling: camps, cart points and homesteads
 
-The Settling In plan, built 27 September 2026; `docs/settling-in.md` is the record and the
+The Settling In plan, built 27 September 2026; `docs/archive/settling-in.md` is the record and the
 retrospective. The rules, because they are rules rather than history:
 
 - **A map is left only from its cart point** (canon's `departs_from`; `mayLeaveFrom` and

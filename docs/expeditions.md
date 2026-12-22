@@ -31,4 +31,4 @@ returns the provisions and records whether fieldwork is ready to share with Ila.
 dawn, noon or recovery vigil resumes at the Quiet Atelier and prevents new boarding.
 After dusk, public boarding is available again.
 
-See [stage evidence](archive/pinaka-and-gandiv-archery-poc.md) and [open decisions](roadmap.md).
+See [stage evidence](archive/pinaka-and-gandiv-archery-poc.md) and [open decisions](decision-register.md).

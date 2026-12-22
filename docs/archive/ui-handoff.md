@@ -349,7 +349,7 @@ ground until someone draws them.
 ## What is deliberately not specified here
 
 Art direction, layout, palette, typography, animation, and how the three-scale navigation
-actually looks and feels are yours. `docs/art-brief.md` and `docs/playtest-notes.md` are the
+actually looks and feels are yours. `docs/art-brief.md` and `docs/archive/playtest-notes.md` are the
 existing context. The constraints above are about where code lives and which functions own
 which rules — not about how any of it should look.
 
