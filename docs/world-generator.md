@@ -5,6 +5,10 @@ dispatches the [coastal profiles](salt-and-silt.md), [Twin Cities](twin-cities-u
 and Meru foothills. Keep named arrivals, archery entrances and rail stops reachable.
 Check each region independently with fresh generation and a [saved bake](persistence.md).
 
+For [curated exploration](gameplay.md#curated-exploration), select known destinations from
+validated anchors. Keep guidance outside generation so following or dismissing a cue
+cannot change RNG order, geography, regional habitats or the saved bake.
+
 ## Historical prototype design
 
 The design below records early ideas. Its optional inputs, terrain examples and

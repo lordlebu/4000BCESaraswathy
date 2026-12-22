@@ -1,6 +1,6 @@
 # What reached players
 
-Release baseline for v22. Use shipped callers and tests for behaviour, the cited
+Release baseline for v22. [Continuous journey direction](product-design.md) is forward-looking. Existing boundaries describe delivery history, not requirements to retain separate systems. Use shipped callers and tests for behaviour, the cited
 programmes for intent, and the [register](decision-register.md) for unresolved choices.
 A merged implementation establishes neither player preference nor universal device support.
 

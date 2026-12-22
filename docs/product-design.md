@@ -1,11 +1,33 @@
-# Product direction
+# One game, one continuous journey
 
-Owner brief for Varuna’s Field Diary. Use this reference when judging proposals.
-The [decision register](decision-register.md) holds the evidence and approval status.
+**Owner-approved direction.** Varuna’s Field Diary is a living-world naturalist RPG.
+A conversation at a station, a night on the road and an observation in the foothills
+belong to the same person and the same history. A short walk should also be worthwhile.
 
-**Simplify interaction, not simulation.** A player should be able to follow a bird,
-learn why a place matters or help a neighbour in a short visit. The same landscape
-should reward another visit with more knowledge of its seasons, routes and people.
+**Simplify interaction, not simulation.** Converge existing systems before adding new ones.
+Continuity means carrying decisions and consequences across scenes. It does not require
+one map, one renderer or one state object. Keep regional ecology, geography and narrative
+specificity even when several activities share a control.
+
+| Use this reference | Preserve and extend |
+|---|---|
+| Regional exploration | Action hierarchy, NPC conversations, portraits, relationships, dialogue choices, Records, reading and progression feedback |
+| Railway and Gorur Gari | Environmental quality, regional scenery, composed destinations, transitions and contextual guidance |
+| Existing archery | Aim, movement, equipment, ammunition and tactical companion control |
+
+Ordinary play offers **Move, Observe, Talk, Interact and Travel** where useful. Reveal
+route, companions, load, rest, trade and settlement decisions when they matter. Keep
+detailed crafting, fieldwork, cargo, building and group orders accessible on demand.
+
+Archery can extend to suitable contexts. Only designated threats activate focused combat
+for confrontation or defence. Return to the preceding activity with consequences intact.
+Training remains a deliberate activity. No unrestricted attacks, universal hostility,
+combat XP or new weapons are authorized. Ordinary play should carry no idle combat controls.
+
+This direction supersedes earlier blanket exclusions of combat and assumptions that
+activities must stay independent. It preserves existing art approvals and canon.
+[Delivery history](milestones.md) describes shipped scope. [Open decisions](decision-register.md)
+include exploration freedom, encounter presentation, reward rules and technical ownership.
 
 ## Review a player intention
 

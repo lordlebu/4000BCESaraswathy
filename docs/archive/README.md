@@ -1,6 +1,6 @@
 # Development archive
 
-Read these as historical records. Dates are the first full date mentioned, which may
+Read these as historical records. [Owner direction](../product-design.md) supersedes blanket combat exclusions and independent-mode assumptions. Dates are the first full date mentioned, which may
 be a cited decision. Undated records are preserved as captured at the v22 reset.
 Proposals, verification notes and outstanding items describe their own period.
 Use [open decisions](../decision-register.md) and [current policy](../../AGENTS.md) today.

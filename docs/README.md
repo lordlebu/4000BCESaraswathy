@@ -13,14 +13,17 @@ evidence and never supersede later approvals.
 |---|---|
 | Evaluate design | [Product direction](product-design.md) · [Interaction audit](interaction-audit.md) |
 | Verify delivery and owner choices | [Milestones](milestones.md) · [Decision register](decision-register.md) |
-| Build and understand the code | [Architecture and canon export](../src/README.md) |
-| Trace progression and settlement | [Gameplay](gameplay.md) · [Records and events](diary-and-events.md) |
+| Build and understand the code | [Architecture and canon export](../src/README.md) · [Ownership audit](../src/README.md#journey-ownership-audit) |
+| Trace exploration, progression and settlement | [Journey model](gameplay.md) · [Records and events](diary-and-events.md) |
 | Generate regions | [World generator](world-generator.md) · [Twin Cities](twin-cities-uplift.md) · [Coast](salt-and-silt.md) |
 | Move between regions | [Transport](transport.md) · [Expeditions](expeditions.md) |
-| Check practice and field hazards | [Archery](archery.md) |
+| Check practice and focused combat | [Archery](archery.md) |
 | Change presentation | [UI](ui-design.md) · [Art direction](art-direction.md) · [Placement](art-placement.md) · [Rendering](rendering.md) |
 | Check a release | [Persistence](persistence.md) · [Testing](testing.md) · [Playtest](../src/PLAYTEST.md) · [Publishing](publishing.md) |
 | Assess risk and pending decisions | [Fallback register](fallback-register.md) · [Roadmap](roadmap.md) |
+
+Use [milestones](milestones.md) for shipped scope. Planned sections describe approved
+direction or recommendations. Only the register tracks decisions still needing approval.
 
 ## Specialist references
 

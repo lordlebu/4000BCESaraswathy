@@ -21,6 +21,8 @@ amount of cropping could remove.
 
 ## The game, in one paragraph
 
+> **Historical scope.** The following combat exclusion is superseded by [current product direction](product-design.md). The original art and narrative evidence is preserved.
+
 **South of Tethys: Jambhudweepa Adventure** is a cozy 2D top-down exploration game set in an
 invented ancient South Asia — river deltas, monsoon forest, ochre hill country, a highland spine,
 and a warm sea to the west. The player wanders a tile map on foot, reads a travel journal about the

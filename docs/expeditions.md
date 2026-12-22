@@ -32,3 +32,25 @@ dawn, noon or recovery vigil resumes at the Quiet Atelier and prevents new board
 After dusk, public boarding is available again.
 
 See [stage evidence](archive/pinaka-and-gandiv-archery-poc.md) and [open decisions](decision-register.md).
+
+## Planned convergence
+
+Soma was an early bridge between travel and regional play. Keep invitation, objectives,
+field observations, Three Pressings and the reporting outcome in the expedition.
+Use ordinary [travel](transport.md) for movement and existing party IDs for companions.
+
+1. At preparation, reuse the supply rules already imported by somaTransactions.
+   Offer the missing essentials for the actual party, keeping the optional mat and
+   uncommitted supplies distinct. Revalidate after a roster change or interruption.
+2. Keep narrated transfer as the reference path. An ordinary train landing proves
+   location only. Under a future D03 ruling, check an accepted objective, eligible
+   direction, roster, load, actual arrival and time before credit. An intermediate
+   stop, platform visit or wrong destination never implies completed fieldwork.
+3. Let regional exploration restore local fog and movement. Keep Base Camp distinct
+   from the two eligible clearing sites in somaCamp. Reuse meal and rest settlement
+   while preserving the camp stage, fieldwork order and saved vigil clock.
+4. On departure back, distinguish returning supplies from reporting to Ila. Reopen
+   the pending leg after interruption without granting a second arrival, a second
+   refund or an extra diary outcome. Test deferral, cancellation and resumed vigils.
+
+No timetable, narrated duration, canon account or narrative gate changes here.

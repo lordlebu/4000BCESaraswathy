@@ -263,3 +263,10 @@ a feature working perfectly. Both are found from the data now, so the tests foll
 Where the data cannot be imported, as in the browser spec, **name the half that only grows**: a
 plate is added and never taken away, so a painted species is a safe constant and an unpainted one is
 not.
+
+## Future continuity checks
+
+Use the [phase criteria](roadmap.md) and [persistence comparisons](persistence.md#proposed-continuity-checks)
+when implementing a slice. Reuse the nearest browser scenario and add focused rule
+coverage for a demonstrated gap. Keep a normal entry check alongside fixtures.
+Documentation edits alone do not require a local replay of the browser matrix.

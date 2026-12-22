@@ -67,3 +67,21 @@ camp counts depend on the chosen view and are estimates from the scenario. No in
 about player preference follows from a passing assertion. Next observe a fresh and a
 returning player on touch and keyboard. Record backtracking, blocked attempts, whether
 they find the existing shortcuts, and what they believe will be spent before committing.
+
+## Convergence comparisons for owner review
+
+These are hypotheses for the next playtest. Compare the same route, stock, roster,
+start and end state. The ten-input cart and four-input repeat examples above do
+not cover equivalent work.
+
+- **Low risk (D07).** Compare the same action label, a nearby blocked reason and return
+  to the last valid section across camp, workshop and conversation. Remove a repeated
+  dismissal only if reversible and no information or choice is lost.
+- **Moderate (D02).** Compare manual loading, filling only missing essentials on request
+  and previewing the previous load. Recompute quantities for changed people and stock.
+  Confirm scarce spending. Never restore old amounts blindly or issue a second grant.
+- **Architectural (D03, D14, D15).** Compare interrupted journeys, threat exits and
+  returning to fieldwork using [the same persistence checks](persistence.md#proposed-continuity-checks).
+  Count a shorter path as useful only if consequences and specialist access survive.
+- **Avoid (D12).** Do not auto-answer, auto-trade, trigger a fight from proximity alone
+  or skip an arrival obligation to reduce clicks.

@@ -1,5 +1,10 @@
 # Rendering — how the map gets drawn, and what it costs
 
+For future work compare the travel scenery and [cutaway](transport.md#dynamic-train-cutaway)
+with the same region on foot. Preserve sightlines, pixel alignment, foreground occlusion,
+fog and camera projection. A scenic backdrop cannot imply an unreachable path is walkable.
+Use [D14](decision-register.md#d14--encounter-presentation) before selecting combat bounds.
+
 Twin Cities uses the shared terrain atlas and its approved rail treatment. See the [current map profile](twin-cities-uplift.md#add-a-profile) for new maps.
 
 > **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).

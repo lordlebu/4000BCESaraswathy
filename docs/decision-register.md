@@ -7,11 +7,18 @@ for counts, [delivery history](milestones.md) for scope and [fallback evidence](
 for technical severity. Priority measures consequence, not effort. A rejected recommendation
 is the reviewer's assessment unless an owner ruling is cited.
 
+## Approved direction
+
+The [owner brief](product-design.md) settles convergence, the common travel lifecycle,
+Soma’s role, threat-only focused combat and presentation references. It supersedes
+conflicting early constraints. It does not choose a storage architecture or settle
+the following details. D01–D05 retain their original subjects.
+
 ## Owner review
 
 ### D01 — Field archery and disclosure
 
-**High · Owner decision required · Changes not recommended · Verified copy error, reward impact is judgment**
+**High · Owner decision required · Moderate gameplay usability improvements · Reward impact is judgment**
 
 - **Position and evidence.** [Bow & Hearth](archery.md) includes drills and voluntary
   territorial defence. [The repeat journey](../e2e/repeat-journey.ts) checks that driving off
@@ -33,7 +40,7 @@ is the reviewer's assessment unless an owner ruling is cited.
 **High · Owner decision required · Moderate gameplay usability improvements · Judgment**
 
 - **Position and evidence.** [Travel traces](interaction-audit.md#travel-and-specialist-play)
-  show automatic minimum cargo filling on an eligible cart, but individual Soma food commits.
+  show player-requested minimum cargo filling on an eligible cart, but individual Soma food commits.
   One issue per journey and partial reloads matter.
 - **Challenge.** Repeating the same food commitment scales with roster size without changing
   the destination. No player evidence yet establishes that loading is the main obstacle.
@@ -54,9 +61,10 @@ is the reviewer's assessment unless an owner ruling is cited.
   return notes and saved clocks have different obligations.
 - **Alternatives.** Explain separation at booking, accept a qualified rail arrival as a leg,
   or replace narrated travel.
-- **Recommendation and impact.** Keep separate settlement and vigil guards. Explain which
-  journey advances fieldwork before boarding. A unified leg requires proof of exactly-once
-  arrival, compatible clock, cargo and recovery across reloads. Silent substitution risks lost work.
+- **Recommendation and impact.** Converge on the ordinary travel lifecycle. Keep the narrated
+  option and existing eligibility until the owner defines qualifying rail legs. Explain
+  credit before boarding. Current separation can confuse travellers. Automatic credit
+  could skip a vigil or double-charge time. Test both directions and interrupted landings.
 
 ### D04 — Preparation grades and fatigue
 
@@ -87,6 +95,45 @@ is the reviewer's assessment unless an owner ruling is cited.
 - **Recommendation and impact.** Keep inspection and existing dialogue pending explicit
   terms. Clarify availability to avoid fruitless searching. New exchanges require inventory
   and save checks. Preserve differing accounts of Soma duration for the canon owner.
+
+### D13 — Exploration freedom
+
+**High · Owner decision required · Moderate gameplay usability improvements · Hypothesis**
+
+- **Position and evidence.** Regional walking and the [station and cart paths](interaction-audit.md)
+  offer different levels of direction. The owner approves richer local guidance.
+- **Challenge and alternatives.** A long search can obscure a destination. Compare open
+  walking with optional cues, destination-led routes with detours and discrete local scenes.
+- **Recommendation and impact.** Pilot optional cues at one existing destination. Compare
+  independent discovery, backtracking and return after a detour. Keeping current navigation
+  risks missed interactions. Removing free movement risks lost habitat and route choices.
+
+### D14 — Encounter presentation
+
+**High · Owner decision required · Significant architectural changes · Judgment**
+
+- **Position and evidence.** [Bow challenges](../src/game/bowChallenge.ts) already work
+  from regional and expedition scenes. A small playable focus is approved.
+- **Challenge and alternatives.** Compare temporary bounds on the parent camera with
+  a dedicated local scene. Bounds reuse real terrain but can clip escape routes near
+  edges. A separate scene can control composition but must reconstruct terrain, actors,
+  ammunition and the return point.
+- **Recommendation and impact.** Evaluate both with edge terrain, companions, touch and
+  interruption. Prefer the lower transfer cost if all actions stay reachable. Keep the
+  implementation undecided. Unbounded travel can pull attention away from a threat.
+
+### D15 — Shared journey ownership
+
+**High · Owner decision required · Significant architectural changes · Judgment**
+
+- **Position and evidence.** The [ownership audit](../src/README.md#journey-ownership-audit)
+  finds an existing passage coordinator and several authoritative local checkpoints.
+- **Challenge and alternatives.** Retain separate integrations, share pure checks and
+  validated handoffs, or centralize mutations in one manager.
+- **Recommendation and impact.** Compare two modes using the same observable outcome
+  before extracting rules. Prefer explicit responsibilities over a new global manager.
+  Current repeated projections can drift. Moving every save field at once risks lost
+  progress and broad regressions. Require separate approval for ownership or schema changes.
 
 ## Review findings
 

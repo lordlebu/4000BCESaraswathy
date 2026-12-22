@@ -1,5 +1,34 @@
 # Transport
 
+## Common lifecycle — planned
+
+1. Choose a destination or objective from a valid origin.
+2. Compare eligible routes, elapsed time, availability and blocked reasons.
+3. Prepare only if needed. Show missing essentials, optional equipment and companions.
+4. Board or depart after confirming consequential costs.
+5. Travel with the vehicle’s own timetable, controls and scenery.
+6. Offer optional local activities such as conversation or observation.
+7. Handle interruptions and designated threats only where supported.
+8. Halt, explore, camp or resume at supported checkpoints.
+9. Verify arrival and settle time, resources and outcomes once.
+10. Restore ordinary exploration at the confirmed landing.
+
+These are lifecycle points, not ten screens. Steps 6–8 can recur or be absent.
+Compare the existing [interaction traces](interaction-audit.md#travel-and-specialist-play).
+
+| Increment | What to share | What stays local |
+|---|---|---|
+| Railway and private Gorur Gari first | Use existing offers and passage identity to compare departure, interruption, recovery and verified landing. Reuse one outcome check per leg. | Rail keeps stations, schedules, coach controls and passenger turnover. The cart keeps party cargo, segments, turn-back and camps. |
+| Public Elephantbird and coastal dhow | Reuse route permissions, cost explanation and arrival acknowledgement. | Keep public keeper, vehicle and fare. Preserve maritime narration without adding road cargo. |
+| Regional tram and walking | Apply only eligibility, movement and return guarantees. | Local rides stay direct. Walking needs no ticket or persistent trip for each step. A planned foot transfer can have its own duration. |
+| Future transport | Demonstrate an existing route cannot express the intended journey before adding a new capability. | Expose only supported stops, activities and risks. |
+
+Pilot the same interrupted-arrival check on one rail and one private cart route.
+The contrast tests whether a shared boundary works without unifying the simulations.
+Keep the existing paths until parity is demonstrated. See [transaction rules](persistence.md).
+
+## Shipped behaviour
+
 ## Public passenger railway
 
 In ordinary play, choose a rail destination, walk to the platform, check the service
@@ -25,8 +54,8 @@ window and exterior preview frame and stays separate from the playable grid. The
 coach keep the original orthogonal art, cameras and animation. Passenger and vendor conversations
 use the shared event card, with the original lines, destinations and trade rules.
 
-This architecture is intended for later use at archery ranges and campsites. Combat, new weapons,
-crafting changes, additional artwork and new vendor or dialogue content are separate decisions.
+Use the scenery approach as a reference for other contexts. A shared visual treatment
+does not authorize new controls, artwork, vendor terms or weapons.
 
 #### Dynamic train cutaway
 
@@ -69,8 +98,8 @@ alone together or take their existing Harappa recruits. Load one prepared
 meal per person, a water skin and a reed mat. The shared starter issue
 can be collected once. Spare arrows are optional.
 
-Choose **Continue journey** to set off. At the next stretch the cart waits
-for the party. **Halt at campsite** goes to the clearing. Use the party
+Choose **Depart** and **Begin journey** after loading. At a road halt use
+**Continue journey** to move on. **Halt at campsite** goes to the clearing. Use the party
 roster to walk beside the cart or regroup. Explore the clearing before
 pitching camp. Wildlife observations and traveller meetings leave diary
 entries. The central station has one bundle of five arrows for the party.

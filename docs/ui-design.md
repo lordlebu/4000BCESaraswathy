@@ -6,7 +6,17 @@ touch targets, reading size and the measured map budget in `e2e/chrome-budget.sp
 Check portrait and landscape with real touch capability. Keep guidance inside known fog.
 See [Records](diary-and-events.md) and [coach cutaway](transport.md#dynamic-train-cutaway).
 
-### Seamless UI integration
+## Direction for new work
+
+Apply the [owner references](product-design.md). Keep exploration’s placement, portrait,
+conversation, choice and Records patterns. Bring travel’s regional composition, nearby
+guidance and clearly staged destinations into the scene behind them. Do not transplant
+a coach dashboard onto the field. Show one useful next action, preserve an accessible
+reason when blocked, and offer detail without taking over the scene. On return restore
+the previous focus and reading position where still valid. Compare keyboard, touch,
+portrait and landscape at the same location.
+
+## Seamless UI integration
 
 Use the contact sheet as a reference for visual hierarchy. Keep the scene prominent, with a compact
 place and time header where the scene already has that context, a short action rail, and reading or
@@ -28,7 +38,8 @@ management surfaces opened on demand. Reuse `ActionDock`, `TileActions`, `MenuSh
 - **Archery range** keeps the actor and target selectors, shot and stance controls, movement inputs
   and Global ceasefire reachable during practice. Use the existing order surfaces for details.
 
-Each activity keeps its own controls and layout within the existing viewport and dock budgets.
+Keep specialized controls within the existing viewport and dock budgets. Match ordinary
+actions to the exploration hierarchy wherever their meaning is the same.
 Keep required blocked actions discoverable at peek and their reasons available through the existing
 read or detail surfaces. Preserve keyboard and touch input, the existing 44px target minimum,
 modal focus entry and trap, Escape, focus restoration and background inertness. Keep scene input,

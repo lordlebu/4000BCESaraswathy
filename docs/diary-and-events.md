@@ -19,3 +19,13 @@ Never grant its reward again.
 
 [Delivery matrix](archive/diary-event-overhaul-plan.md) · [Conversation](conversation.md)
 · [Stage 4 limitations](decision-register.md#d06--diary-arbitration)
+
+## Planned cross-context record
+
+Let movement, fieldwork and defence report outcomes to the same history. Keep passenger
+summaries and caravan summaries mutually exclusive for a given leg. Distinguish an
+arrival fact from an objective award and a sighting from an earned interpretation.
+Resuming a card must neither replay an effect nor discard a queued meeting. Preserve
+the exploration conversation window and actor identity when a meeting continues after
+travel. Test a repeat conversation before assuming passengers share regional standing.
+See [D06](decision-register.md#d06--diary-arbitration) before changing event ownership.

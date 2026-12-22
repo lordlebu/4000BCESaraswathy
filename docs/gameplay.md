@@ -1,4 +1,34 @@
-# Progression and camp life
+# One journey across activities
+
+## Target model
+
+Follow [product direction](product-design.md). **Explore** a region and choose an
+intention. **Travel** when reaching it requires a journey. **Defend** only when a
+designated threat calls for it. Return to the interrupted activity or continue from
+a confirmed arrival. A change of scene never implies a new character, clock or ledger.
+
+For example, ask a neighbour about a distant plant, choose a connection, pack meals,
+halt with companions, respond to a threat and resume at that halt. A spent arrow stays
+spent. Arriving unlocks only the objectives whose conditions are satisfied. The same
+diary can lead the player back to that neighbour. This illustrates a design contract,
+not a promised quest.
+
+Use the same conversation, equipment, crafting, party and camp rules wherever eligible.
+An expedition coordinates objectives across those activities. A home stays tied to its
+region. Use [transport](transport.md) for the leg lifecycle and [persistence](persistence.md)
+for interruption invariants. [Technical evidence](../src/README.md#journey-ownership-audit)
+distinguishes shared rules from proposed work.
+
+## Curated exploration
+
+Keep free walking and discovery available while testing clearer local destinations.
+Offer a route cue tied to a known clue, a visible resident or a nearby feature. Let the
+player ignore it, take a detour and return without losing the objective. Respect fog and
+time-dependent presence. A local encounter may focus attention, but preserve the entry
+point and return path. Test this in one existing region before deciding how much movement
+to constrain (D13). No removal of continuous maps is approved.
+
+## Current progression
 
 Observation, conversation and field questions change understanding. Check the
 [diary](diary-and-events.md) after each action. Keep discovery rungs independent of

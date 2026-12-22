@@ -23,3 +23,12 @@ browser and storage context. Start without review parameters and keep the same s
 7. Repeat key actions with touch in portrait and landscape. Check reading size, focus return,
    map clearance, pinch and fullscreen entry/exit where offered. Record unavailable controls
    separately from failures. A narrow desktop window cannot verify physical-device installation.
+
+## Future continuity comparison
+
+For each proposed slice, record current and candidate journeys with the same seed,
+roster, load and input device. Start once without shortcuts and once from a save.
+Use the [audit](../docs/interaction-audit.md) as a scenario guide. Check a detour,
+a declined commitment, an interruption and resumption. Ask the player where they
+are, what changed, what they spent and what they can do next. Capture unexpected
+outcomes separately from preferences. Never count fixture setup as player effort.

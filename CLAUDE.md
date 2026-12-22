@@ -23,12 +23,11 @@ can reach the mechanic.
 - [Transport](docs/transport.md) covers travel offers, boarding and cutaways. Trace
   origin, party, provisions, departure, committed arrival and recovery. Do not settle
   a leg twice. A rail review scene cannot demonstrate public access.
-- [Expeditions](docs/expeditions.md) covers Soma, base camp and the vigil. Preserve the
-  distinction between a passenger journey and the narrated transfer. Check the saved
-  phase, location and fog at both ends.
-- [Archery](docs/archery.md) distinguishes practice from field encounters. Keep equipment
-  with the actor when switching control. Distinguish the practice target from the territorial Frilled Shringasaurus.
-  Verify spent arrows survive retreat and reload.
+- [Soma](docs/expeditions.md) currently distinguishes public travel from narrated legs.
+  Check phase, fog and location. Convergence is approved, rail eligibility is open.
+- [Archery](docs/archery.md) separates training, drills and territorial defence.
+  Preserve actor equipment, injury and spent arrows through exit and reload.
+- See the [ownership audit](src/README.md#journey-ownership-audit) before changing transitions.
 
 ## Code and data boundaries
 

@@ -45,3 +45,21 @@ and [D01](decision-register.md#d01--field-archery-and-disclosure).
 For approved assets, drill configuration and delivery history see the
 [range record](archive/pinaka-and-gandiv-archery-poc.md). Party state is covered in
 [expeditions](expeditions.md).
+
+## Planned focused combat
+
+Reuse aiming, preparation, cancellation, stance, movement and companion commands where
+the actor and context support them. Range practice and drills remain explicit choices.
+A designated threat can request defence at a valid site. A nearby NPC or animal alone
+never enables attack. Do not expose a permanent combat bar during ordinary travel.
+
+- Enter from a confirmed location or halt. Remember the actor, party, parent activity,
+  position, camera, input focus and pending objective. Suspend competing actions.
+- Keep the threat, escape path, usable ground and relevant companions in reach without
+  demanding a regional walk. Respect terrain, occlusion, fog, keyboard and touch.
+- Debit the correct stock on release. Preserve injury and recovery across supported
+  exits. On resolution, retreat or interruption restore control and the preceding
+  context without advancing the route or duplicating an encounter reward.
+
+Compare bounded camera and dedicated scene approaches under [D14](decision-register.md#d14--encounter-presentation).
+A focused experience is approved. Its technical implementation remains open.

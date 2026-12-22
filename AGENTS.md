@@ -86,9 +86,9 @@ player experience at the real caller, including what happens when data or a depe
   Beedu alone keeps small SNES art. Portraits/events/place views use their separate painted styles.
   New delivery preserves colours/alpha through crop/resize only; older quantized briefs are history.
 
-- Keep the peaceful naturalist game: no general combat or XP. Preserve [practice and field encounters](docs/archery.md). The diary is progression;
-  observation, understanding, relationships and settling are its core. Read recorded rulings
-  before proposing systems or reviving declined ideas.
+- Follow [product direction](docs/product-design.md). Preserve knowledge and relationship
+  progression. Limit combat to designated threats. No unrestricted attacks or combat XP.
+  Check [owner decisions](docs/decision-register.md) before changing scope.
 - Keep deterministic rules in world/ and content/, with no React or Phaser imports, wall-clock
   randomness or Math.random(). Preserve seeded call ordering and the world's seed contract.
 - Phaser belongs in game/; React owns the surrounding DOM. Communicate through EventBus,

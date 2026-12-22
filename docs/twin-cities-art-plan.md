@@ -929,6 +929,8 @@ desert and coast feel like one living landscape.
 
 The player's overarching goal is to understand how the valley stays habitable, record that
 understanding in the diary, and return to people with evidence that changes the conversation.
+> **Historical scope.** The following combat exclusion is superseded by [current product direction](product-design.md). The original art and narrative evidence is preserved.
+
 Keep the peaceful naturalist game: no combat, royal obedience meter, experience points,
 mandatory meditation timer or new currency.
 
