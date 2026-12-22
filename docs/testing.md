@@ -163,6 +163,21 @@ added beside existing ones failed in the two-worker file run and passed alone, b
 share a page. If a new test resizes or navigates differently from its neighbours, check it in
 isolation before believing either result.
 
+## Measuring the verification baseline
+
+Use the same commit, seed, viewport and renderer for comparisons. Record the browser
+build and runner limits. Compare the elapsed interval across jobs separately from
+the sum of their durations. For each Playwright HTML report count retries and
+skips separately, including tests that passed only on retry. A single green run
+cannot establish a flake rate.
+
+Run `npm run build`, `npm run check:size` and `npm run measure:load` for a root-hosted
+production sample. The last command estimates transfer through canvas creation and
+settling. Measure time to a usable map separately from navigation to the first
+valid `window.__walker()` snapshot with entry screens dismissed. Keep development
+server samples separate. Use `npm run perf` for frame times and `npm run simulate`
+for seeded event coverage. Neither measures save compatibility.
+
 ## What skips the browser suite
 
 CI checks both feature pushes and pull requests (D11). A newer run cancels older
