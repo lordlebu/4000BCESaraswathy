@@ -191,7 +191,7 @@ the proposed merge with the event's base commit.
 |---|---|---|
 | `docs` | Listed Markdown guides, documentation gallery images and description-only edits to the root package or web manifest | CI policy, documentation, art references and installation metadata |
 | `docs-test` | The same set plus edits to the existing documentation validation test | All documentation checks and TypeScript |
-| `full` | Everything else, including workflow edits, art inputs, lockfiles, ambiguous comparisons and empty diffs | Core suite, build, budgets, canon, four browser shards, production art and coastal review |
+| `full` | Everything else, including workflow edits, art inputs, lockfiles, ambiguous comparisons and empty diffs | Core suite, build, budgets, canon, eight browser shards, production art and coastal review |
 
 The required `check` and `browser` jobs verify classification. Only the two targeted
 profiles permit skipped browser groups. Those runs allocate no Playwright containers.
@@ -203,6 +203,27 @@ unavailable. These figures exclude billing rounding.
 On Linux or in WSL, run `node --test tools/ci.test.cjs` for the Git and Bash fixtures.
 Run `npm test -- test/docs.test.ts test/artAsks.test.ts test/installable.test.ts`
 for the targeted contracts. Add `npm run typecheck` for documentation test edits.
+
+## Assigning regression coverage
+
+Use Vitest for deterministic rules, migration and recovery fixtures, simulation,
+component integration, asset references and documentation. Keep the browser path
+when it verifies input, camera, rendering, real storage, touch or a complete player
+journey. For example, the bow unit tests verify flight and resource rules. The
+field drill must still release through the UI and verify ammunition after reload.
+Coastal review uses a distinct build and storage namespace, so its overlapping
+production journeys are intentional. Do not trim one suite to balance another.
+
+Playwright discovers the current non-production inventory on each runner.
+[Shard planning](../tools/browser-shards.js) assigns whole files, longest first,
+to the lightest group. [Weights](../tools/browser-seconds.json) are rounded mean
+summed test seconds per file across main runs 51088175771 and 51112022092,
+including retries. Sum across every shard before averaging runs. New files receive
+a 60-second estimate. File timing does not predict wall time with parallel workers.
+Refresh only when measured skew warrants it. Validate changes by comparing the
+union of shard IDs, including multiplicities, with unsharded Playwright discovery.
+Run `npx playwright test --list --grep-invert @production-art --reporter=json`
+for the reference inventory. Production artwork and coastal review remain independent.
 
 ## Reproduce CI before diagnosing CI
 

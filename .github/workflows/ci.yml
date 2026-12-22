@@ -93,43 +93,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tools/ci-scope.js
 
-  # The unit suite runs under Node and cannot see the canvas. These jobs are the only thing that
-  # proves Phaser still boots and draws — worth their own runners given how new Phaser 4 is.
-  #
-  # **Four shards, because the suite outgrew one runner and the margin was gone before anybody
-  # noticed.** This job used to be a single runner with `timeout-minutes: 30`, sized by a comment
-  # that assumed "the suite takes its usual 4 or 5" minutes. Measured in September 2026, at a
-  # hosted runner's size — 4 CPUs, 16 GB, SwiftShader — the 129 tests are **45 CPU-minutes of
-  # work**, which two workers finish in **22.5 minutes**. Against a 30-minute cap that is not a
-  # margin, it is a coin toss: six runs of the identical suite on `main` measured 17.3, 21.9,
-  # 22.1, 28.6, 29.3 and 29.3 minutes, and run 35345668203 went over and was killed with 49 tests
-  # unreported.
-  #
-  # Nothing was wrong with the tests. Nothing was skipped to fix it, and nothing runs anywhere it
-  # did not run before — the work is spread across four runners, which is what this file's own
-  # comment said to do when the suite got slow: *split it by time, shard the suite, so no test is
-  # left running only where nobody can act on it.*
-  #
-  # **Measured on CI, twice, and the pair is the point:**
-  #
-  #                      shard 1   shard 2   shard 3   shard 4
-  #     35354275483        6.6       6.1      16.7       4.4     one flaky walk
-  #     35366992526        6.6       6.1       6.7       3.6     clean
-  #
-  # A clean run is **6.7 minutes at worst and evenly balanced**. The 16.7 was not the shard: the
-  # map crossing blew its own 480-second budget and `retries: 1` re-ran it, which is ten minutes
-  # on one shard. The second run confirms that rather than leaving it inferred.
-  #
-  # **The cap below is sized against 16.7 and not against 6.7 on purpose**, because the flaky
-  # case is the one that actually happens and the one a cap exists for.
-  #
-  # The walk's budget is recorded rather than tuned -- see `docs/testing.md` and the rule there
-  # about measuring a signal before moving a threshold. Two runs is not yet a signal.
-  #
-  # Raising the shard count is unnecessary and barely works anyway, which is worth knowing before
-  # somebody tries it: modelled on the per-file durations, at six the worst shard is 16.3 minutes
-  # and at eight 11.6, because a handful of files dominate -- `reachable.spec.ts` is 6.6 minutes
-  # by itself -- and a file cannot be split across shards.
+  # Keep all gameplay coverage on both events. Group files by historical duration.
   browser-shard:
     needs: browser-scope
     if: needs.browser-scope.outputs.profile == 'full'
@@ -152,24 +116,8 @@ jobs:
       # failure.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    # **Sized from the slowest measured shard plus the image, and not from a hope.** The slowest
-    # shard measured 16.7 minutes -- the run with the flaky walk in it, deliberately, because a cap
-    # is for the bad run and not the good one -- and pulling the image is a minute or two. It was 45
-    # while two install steps could spend 27 minutes between them; those steps are gone (see
-    # `container` above), so 30 bounds the worst honest run with room to spare.
-    #
-    # The old 30 was the number that broke: it was chosen when the suite was believed to take
-    # four or five minutes, and it stopped bounding a hang and started deciding runs. A cap is
-    # only a backstop here -- Playwright's own 180-second per-test timeout is what actually
-    # bounds a hung test -- so it should be comfortably above the worst honest run rather than
-    # near it.
-    #
-    # **40 since the walk's own budget went from eight minutes to fifteen** (3 October 2026; the
-    # measurements are beside `test.setTimeout` in `e2e/playthrough.spec.ts`). A shard where the
-    # walk fails spends it twice -- the try and its retry -- plus about seven minutes for everything
-    # else: 2 x 15 + 7 is 37, and a lower cap would let a failing walk be killed by the cap instead
-    # of reported by Playwright, which is the failure that left 49 tests unreported once already.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    # Leave room for the longest journey and its diagnostic retry.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -201,7 +149,10 @@ jobs:
       # 180-second per-test timeout -- comfortable but not generous, and the config's own note
       # calling it "about a minute" is the stale number that let this creep past unread.
       - name: Browser suite
-        run: npm run test:e2e -- --grep-invert @production-art --shard=${{ matrix.shard }}/4
+        run: |
+          npx playwright test --list --reporter=json --grep-invert @production-art > /tmp/inventory.json
+          node tools/browser-shards.js /tmp/inventory.json ${{ matrix.shard }} ${{ strategy.job-total }} /tmp/shard.txt
+          npm run test:e2e -- --grep-invert @production-art --test-list /tmp/shard.txt
       # **Uploaded whenever the suite ran, not only when the job failed.** `trace: 'on-first-retry'`
       # captures exactly what a diagnosis needs, and a flaky test is one that *passed* on the
       # retry -- so under `if: failure()` the job goes green and throws the trace away. That is

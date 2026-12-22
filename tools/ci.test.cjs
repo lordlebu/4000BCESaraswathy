@@ -103,3 +103,16 @@ esac`, { mode: 0o755 });
   rmSync(join(cwd, 'node_modules/.bin/playwright'));
   assert.match(install(), /installing/);
 });
+
+test('shards partition discovered files exactly once, including new specs', () => {
+  const { plan } = require('./browser-shards');
+  const weights = require('./browser-seconds.json');
+  const files = [...Object.keys(weights), 'nested/brand-new.spec.ts'];
+  const suites = files.map(file => ({file}));
+  const groups = plan(suites, 8);
+  assert.deepEqual(groups.flatMap(g => g.files).sort(), files.sort());
+  assert.deepEqual(plan(suites.reverse(), 8), groups);
+  assert.ok(groups.every(g => g.files.length));
+  assert.throws(() => plan([...suites, suites[0]], 8));
+  assert.throws(() => plan([{file:'bad>name'}], 1));
+});
