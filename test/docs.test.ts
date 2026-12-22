@@ -105,18 +105,24 @@ describe('every woven event has its art request written', () => {
   });
 });
 
+const walk = (dir: string): string[] =>
+  readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : /\.(md|json)$/.test(e.name) ? [join(dir, e.name)] : []
+  );
+
+const documents = [
+  ...walk('docs'), ...walk('src'), 'README.md', 'AGENTS.md', 'CLAUDE.md',
+  '.claude/skills/session-craft/SKILL.md', 'assets/wanderers/README.md',
+].filter(file => file.endsWith('.md'));
+
 describe('every document is readable text', () => {
   it('decodes every doc and data file as UTF-8, strictly', () => {
     // `docs/event-prompts.md` shipped with its prompts in cp1252 -- written through a Windows shell
     // redirect -- and every test that read it passed, because `readFileSync(..., 'utf8')` quietly
     // swaps a bad byte for U+FFFD. A strict decoder refuses instead, which is the only way to see it.
     const strict = new TextDecoder('utf-8', { fatal: true });
-    const walk = (dir: string): string[] =>
-      readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? walk(join(dir, e.name)) : /\.(md|json)$/.test(e.name) ? [join(dir, e.name)] : []
-      );
     const bad: string[] = [];
-    for (const file of [...walk('docs'), ...walk('data'), 'README.md', 'CLAUDE.md', 'AGENTS.md', 'src/README.md', 'src/PLAYTEST.md']) {
+    for (const file of [...documents, ...walk('docs').filter(f => f.endsWith('.json')), ...walk('data')]) {
       try {
         strict.decode(readFileSync(join(ROOT, file)));
       } catch {
@@ -127,15 +133,42 @@ describe('every document is readable text', () => {
   });
 });
 
-it('keeps local paths in the documentation entry points reachable', () => {
+// Inline Markdown paths and ordinary GitHub-style heading fragments. Ignore example
+// syntax in code spans and fenced blocks. Historical commands are evidence only.
+it('resolves local links, images and Markdown headings across the guides and archive', () => {
   const missing: string[] = [];
-  for (const file of ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/README.md', 'docs/archive/README.md']) {
-    const source = readFileSync(join(ROOT, file), 'utf8');
+  for (const file of documents) {
+    const source = readFileSync(join(ROOT, file), 'utf8').replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
     for (const [, href] of source.matchAll(/\]\(([^\s)]+)\)/g)) {
-      if (/^(?:[a-z]+:|#)/i.test(href)) continue;
-      const path = decodeURIComponent(href.split(/[?#]/)[0]);
-      if (!existsSync(join(ROOT, dirname(file), path))) missing.push(file + ' → ' + href);
+      if (/^[a-z]+:/i.test(href)) continue;
+      const [path, fragment] = href.split('#');
+      const target = path ? join(ROOT, dirname(file), decodeURIComponent(path.split('?')[0])) : join(ROOT, file);
+      if (!existsSync(target)) missing.push(file + ' → ' + href);
+      else if (fragment && target.endsWith('.md')) {
+        const headings = readFileSync(target, 'utf8').matchAll(/^#{1,6} (.+)$/gm);
+        const anchors = Array.from(headings, ([, title]) =>
+          title.trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-'));
+        if (!anchors.includes(decodeURIComponent(fragment))) missing.push(file + ' → ' + href);
+      }
     }
   }
   expect(missing).toEqual([]);
+});
+
+it('keeps guide commands and decision references current', () => {
+  const guide = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+  const ids = Array.from(guide('docs/decision-register.md').matchAll(/^### (D\d+) — /gm), m => m[1]);
+  expect(ids.length).toBeGreaterThan(0);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const file of documents.filter(f => !f.replaceAll('\\', '/').startsWith('docs/archive/'))) {
+    for (const [, name] of guide(file).matchAll(/\bnpm run ([\w:.-]+)/g))
+      expect(Object.hasOwn(pkg.scripts, name), file + ' → ' + name).toBe(true);
+  }
+  for (const file of ['docs/roadmap.md', 'docs/milestones.md']) {
+    for (const id of guide(file).match(/\bD\d+\b/g) ?? []) expect(ids, file).toContain(id);
+  }
+  for (const file of ['CLAUDE.md', 'docs/README.md']) {
+    for (const name of ['decision-register', 'product-design'])
+      expect(guide(file)).toContain('(' + (file === 'CLAUDE.md' ? 'docs/' : '') + name + '.md)');
+  }
 });
