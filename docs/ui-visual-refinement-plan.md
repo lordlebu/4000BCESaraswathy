@@ -33,7 +33,7 @@ The two prose excerpts come from the Soma expedition dialogue in the game's plac
   reading sizes. Keep its book, leaf, people, section and lens marks. Match their rounded
   1.4-unit strokes and external SVG symbol loading. Use a 24-unit grid for simple corners,
   32 for rings, 36 for engraved corners and stamps and 96 × 16 for horizontal rules.
-- [The UI plan](ui-streamline-plan.md) protects the visible scene. The dock, sheet and arrival
+- [The UI plan](archive/ui-streamline-plan.md) protects the visible scene. The dock, sheet and arrival
   share translucent parchment. The dock and full rail panel already have grain at 101° and 7°.
   Reuse those angles and periods on new paper. Never double the grain or extend a binding
   through a deckled mask. Leave shared selectors, especially `.diary`, alone.

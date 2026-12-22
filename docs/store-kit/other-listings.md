@@ -13,14 +13,14 @@ is no automated route.
 | Field | Put in it |
 |---|---|
 | File | `south-of-tethys-<version>.zip` from the Release run's artifacts. `index.html` is at its root, which is what Newgrounds expects. |
-| Title | South of Tethys |
+| Title | South of Tethys — Varuna's Field Diary |
 | Dimensions | 960 × 600, and allow fullscreen and touch |
 | Icon / thumbnail | `cover.jpg`, cropped square by their uploader round the traveller |
 | Description | The **Short description** from `listing.md` |
 | Author comments | The **Full description**, without the HOW TO PLAY block if there is a separate controls field |
 | Genre | Adventure |
 | Tags | exploration, worldbuilding, relaxing, pixel-art, nature, story |
-| Rating | **Teen.** Violence: none. Nudity: none. Language: none. Adult themes: mild, for the wider history the world refers to. |
+| Rating | **Teen.** Owner review required for archery, driving off territorial wildlife, field hazards and injury. Nudity: none. Language: none. Adult themes: mild, for the wider history the world refers to. |
 | AI disclosure | Yes. Newgrounds asks, and restricts AI-generated art in its Art Portal; read the current rule for games on the upload form before submitting, because it has changed more than once. |
 
 **The AI rule is the one thing that could stop this listing.** The paintings in the game came from
@@ -34,7 +34,7 @@ rather than hosting it, and is approved by staff before it shows.
 
 | Field | Put in it |
 |---|---|
-| Name | South of Tethys |
+| Name | South of Tethys — Varuna's Field Diary |
 | Summary | The **One line** from `listing.md` |
 | Description | The **Full description** |
 | Genre | Adventure |
@@ -49,26 +49,26 @@ rather than hosting it, and is approved by staff before it shows.
 | Screenshots | The five, in order |
 | Contact / social | <https://x.com/landofmyst> |
 
-IndieDB rewards pages that post. The devlog in [devlog-01.md](devlog-01.md) is written to be posted
-there as the first article as well as on itch.io.
+The [original devlog](../archive/devlog-01.md) is historical. Check any new article
+against the release being submitted.
 
 ## Microsoft Store
 
 Free for an individual, and takes an installable web app by its address. It needs the game to be
-installable first, which it is from the release after v0.1.0 — see *Installable* in
+installable first, verify the target build — see *Installable* in
 [publishing.md](../publishing.md).
 
 1. Register as an individual developer at <https://storedeveloper.microsoft.com/> and reserve the
-   name **South of Tethys**.
+   name **South of Tethys — Varuna's Field Diary** after owner approval.
 2. Open <https://www.pwabuilder.com/>, give it the Pages address of the game, and let it report on
-   the manifest and the service worker.
+   the manifest. Confirm eligibility for an online-only app without a caching worker.
 3. Choose **Package for stores → Windows**, fill in the publisher details Partner Center gave in
    step 1, and download the package.
 4. Upload the package in Partner Center. The listing takes the **Short description**, the **Full
    description**, the five screenshots and the cover.
-5. Answer the age-rating questionnaire for what is in the game: no violence, no gambling, no user
-   interaction. Expect a rating of 3+ or 7+ from the questionnaire itself; the *audience* is still
-   teens and adults, and the description says so.
+5. Use the current listing's title and content notes. Disclose field archery against territorial wildlife, time-dependent
+   travel and recovery. Keep Free, teens and adults, and the Teen policy. Take questionnaire
+   results and any disclosure changes to the owner before submitting.
 
 Use the **Pages** address and not the itch.io one: itch.io serves each release from a new path, and
 the store package points at one address for good.

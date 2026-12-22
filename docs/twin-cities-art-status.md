@@ -31,7 +31,7 @@ for scope. The dated production records below are historical.
 The owner approved the generated JRPG **rail** bridge with proper cast shading (upper crossing),
 vegetation C (object shrubs at cliffs, old grass at borders), and covered clay walkway lamps.
 The lower **road** bridge is accepted and retained. Otters gain a short bounded trail using the
-accepted water ripple. [Selections, provenance, implementation and verification](twin-walkway-phase.md).
+accepted water ripple. [Selections, provenance, implementation and verification](archive/twin-walkway-phase.md).
 New/replacement art must be sampled for owner selection before applying it; mixed forms and
 accepted exceptions are deliberate. Final phase checks pass: 3,863 unit tests, ten focused browser cases and
 type/build/data/size gates (app 219.6/220 KiB gzip). Rail abutments overlap both banks; the
@@ -45,12 +45,12 @@ half-tile entrance; 75% Icmic cooker; reused Maru cook portrait/nomad sprite; sp
 highland trees/frozen conifers; stone/sandstone/brick road masks and small grassy path stones.
 Every cave rest now selects shared-meal and three-companion sleeping paintings through the
 actual standing-on POI, keeping other shelters unchanged. Both new rest paintings are delivered.
-[Scope, provenance and verification](twin-cave-roads-phase.md). Muted sage and the very slow cave
+[Scope, provenance and verification](archive/twin-cave-roads-phase.md). Muted sage and the very slow cave
 schedule remain approved. Final phase checks pass: 3,860 unit tests, eight browser cases and
 type/build/size/data gates (app 218.0/220 KiB gzip). Owner review/merge and the broader final
 integrated review remain pending.
 
-> **Current checkpoint - 18 November 2026:** Required illustration backlog: **0**. Muted sage is owner approved; terrain borders, shrubs, slow cave walks and bounded ambience are implemented. Final integrated visual/gameplay/save/hardware review and owner merge remain. [Terrain evidence](twin-terrain-softening.md).
+> **Current checkpoint - 18 November 2026:** Required illustration backlog: **0**. Muted sage is owner approved; terrain borders, shrubs, slow cave walks and bounded ambience are implemented. Final integrated visual/gameplay/save/hardware review and owner merge remain. [Terrain evidence](archive/twin-terrain-softening.md).
 
 
 ## Terrain height and palette follow-up - 18 November 2026
@@ -60,7 +60,7 @@ transitions directly into a shared ground atlas. Ground stays one quad per tile,
 per-frame animation or biome/elevation/save changes. The northeast meadow uses a muted sage
 palette and sparse broad turf/stone clusters instead of the bright flat green. Cool lichen and
 dry olive are available as development review samples; the owner selected sage.
-See [terrain samples and implementation notes](twin-terrain-softening.md). Buildings, sprites,
+See [terrain samples and implementation notes](archive/twin-terrain-softening.md). Buildings, sprites,
 portraits, event cards and the accepted Beedu remain unchanged. The owner approved muted sage. Eight combined browser checks pass; final
 integrated review remains pending.
 
@@ -75,7 +75,7 @@ phase-end browser, build and size checks pass. Desert haze remains after its mea
 comparison; the cave software-renderer samples are noisy, as recorded in the phase ledger.
 The cave turn is now 120 seconds with a single slow out-and-back, independent of journey-time
 jumps. Existing buildings, Beedu and saved geography remain accepted. See the
-[landscape/motion ledger](twin-landscape-motion-phase.md) for scope, exact prompt and budgets.
+[landscape/motion ledger](archive/twin-landscape-motion-phase.md) for scope, exact prompt and budgets.
 
 After this pass, the required work is still the final integrated visual/gameplay/save/performance
 review, resolving findings, and owner review/merge. Further character and seasonal art is optional.
@@ -87,7 +87,7 @@ Updated 18 November 2026. Companion to the [original plan](twin-cities-art-plan.
 **No required illustrations remain.** All sixteen authored places now have preferred painted
 views: fifteen new full-colour 512?224 panoramas and the accepted Harappa courtyard. They use
 cozy watercolor/fine ink, varied warm/cool palettes and each place's authored features. See
-[the exact delivery inventory, prompts and rebuild ledger](twin-place-views-phase.md).
+[the exact delivery inventory, prompts and rebuild ledger](archive/twin-place-views-phase.md).
 
 Other completed art/gameplay work:
 

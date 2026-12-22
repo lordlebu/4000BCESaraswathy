@@ -1,10 +1,10 @@
 # Salt & Silt implementation ledger
 
-Owner approved **64×48 Lothal and 48×48 North Dwarka**, all 18 anchors and artwork, compounds, soft fog, living scenery and the single coordinated reset. Both profiles and the 48-frame atlas are production defaults in journey v21. Alternative sizes remain survey fixtures. Starting on the settlement road keeps free walking clear of automatic conversations. Named arrivals still use the approved anchors.
+Owner approved **64×48 Lothal and 48×48 North Dwarka**, all 18 anchors and artwork, compounds, soft fog, living scenery and the single coordinated reset. Both profiles and the 48-frame atlas became production defaults in journey v21. Alternative sizes remain survey fixtures. Starting on the settlement road keeps free walking clear of automatic conversations. Named arrivals still use the approved anchors.
 
 ## Review
 
-Run `npm run build:coast` then `npm run preview:coast` to review the production bundle on port 4174. Vite writes it under ignored `dump/coast-review/`. The separate mode disables service worker registration. Both this build and the dev server accept `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. The opt-in uses a separate salt-review-v21 save namespace. An ordinary production build ignores the review parameter.
+Run `npm run build:coast` then `npm run preview:coast` to review the production bundle on port 4174. Vite writes it under ignored `dump/coast-review/`. No v22 mode registers a caching worker. Both this build and the dev server accept `?coastReview=on&map=field_map_lothal&at=poi_lothal_camp&seed=jambhudweepa-evening&hour=12&door=open&title=skip&events=off&firsts=off&chatter=off`. Use `field_map_dwarka` and `poi_tide_market` for the market. The opt-in uses a separate salt-review-v22 save namespace. An ordinary production build ignores the review parameter.
 
 - Meru's mask receives the existing discovery and road states. Only changed cells and the neighbourhood of a move are repainted on arrival. The mask is released on scene shutdown.
 - The survey frame carries the footprints of the firing yards, galleries, docks, raised dwellings, gate terraces and market ranges. Contiguous foundations share edges. POIs and crossings take precedence. Tall foreground sprites fade where they cover the player.
@@ -52,6 +52,8 @@ Each entry reported one fog mask and stable texture dimensions. Sizes use RGBA s
 
 With the approved 48-frame atlas in the ordinary production build, one software Chromium run at 1160×760 measured initial entry and reload at 2788 and 1821 ms for live-lothal, 2549 and 1511 ms for live-dwarka. Both retained one mask and stable texture sizes. The worker controlled both reloads. These timings cover Phaser setup only.
 
-In production, startup retires previous journeys, cached worlds and the last seed. The v21 persistence check retains reading preferences, newly saved travel and both regenerated maps on a second startup. The worker template test covers replacement, cache isolation, network-first shell refresh and offline reuse in a simulated worker. Lothal’s existing neem, tamarind and dhatura sources supply the ingredients needed to keep the six-seed crafting checks intact. Dwarka now supplies shilajit tonic ingredients.
+For v22 see [persistence](persistence.md).
+
+**Historical v21 checks.** In production, startup retired previous journeys, cached worlds and the last seed. The v21 persistence check retains reading preferences, newly saved travel and both regenerated maps on a second startup. The worker template test covers replacement, cache isolation, network-first shell refresh and offline reuse in a simulated worker. Lothal’s existing neem, tamarind and dhatura sources supply the ingredients needed to keep the six-seed crafting checks intact. Dwarka now supplies shilajit tonic ingredients.
 
 Remaining gates include exact-head CI and verification of the official export after the owner merges canon #207. Real-device qualification is outstanding.

@@ -1,0 +1,223 @@
+# Decision register
+
+This is the single list of product and engineering decisions. The owner decides policy,
+design and scope. A recommendation grants no implementation permission. Update an existing
+ID in place, retaining the rationale when it closes. See [interaction traces](interaction-audit.md)
+for counts, [delivery history](milestones.md) for scope and [fallback evidence](fallback-register.md)
+for technical severity. Priority measures consequence, not effort. A rejected recommendation
+is the reviewer's assessment unless an owner ruling is cited.
+
+## Approved direction
+
+The [owner brief](product-design.md) settles convergence, the common travel lifecycle,
+Soma’s role, threat-only focused combat and presentation references. It supersedes
+conflicting early constraints. It does not choose a storage architecture or settle
+the following details. D01–D05 retain their original subjects.
+
+## Owner review
+
+### D01 — Field archery and disclosure
+
+**High · Owner decision required · Moderate gameplay usability improvements · Reward impact is judgment**
+
+- **Position and evidence.** [Bow & Hearth](archery.md) includes drills and voluntary
+  territorial defence. [The repeat journey](../e2e/repeat-journey.ts) checks that driving off
+  the Frilled Shringasaurus spends an arrow and records the animal. The previous claim of
+  purely observational wildlife was false. Free and Teen remain [owner policy](store-kit/listing.md).
+- **Challenge.** Collection credit may encourage confrontation. App also calls
+  `metOnTile` on arrival when the seeded creature is out. [Canon](../data/canon/species.json)
+  places the species in Narmada and Aravali. Neither fact proves an equally discoverable
+  peaceful sighting in a particular walk.
+- **Alternatives.** Keep the reward, verify or provide an equivalent observation route,
+  or restrict collection credit to observation. Review territorial injury disclosures in each case.
+- **Recommendation and impact.** Retain voluntary defence and verify equal nonviolent access
+  before changing rewards. Approve accurate store wording before submission. A change to
+  collection rules could affect existing progress. Keeping today’s feedback may suggest that
+  shooting is expected.
+
+### D02 — Preparation across journeys
+
+**High · Owner decision required · Moderate gameplay usability improvements · Judgment**
+
+- **Position and evidence.** [Travel traces](interaction-audit.md#travel-and-specialist-play)
+  show player-requested minimum cargo filling on an eligible cart, but individual Soma food commits.
+  One issue per journey and partial reloads matter.
+- **Challenge.** Repeating the same food commitment scales with roster size without changing
+  the destination. No player evidence yet establishes that loading is the main obstacle.
+- **Alternatives.** Retain individual entry, offer a preview of missing essentials with
+  one explicit commit, or deduct supplies automatically at departure.
+- **Recommendation and impact.** Evaluate the preview first. Preserve manual adjustment,
+  optional cargo, cancellation and final confirmation. This saves repeated input while
+  keeping costs visible. Guard against stale rosters, duplicate deductions after reload
+  and consuming reserved meals. Keep distinct underlying trip rules.
+
+### D03 — Railway and Soma settlement
+
+**High · Owner decision required · Significant architectural changes · Judgment**
+
+- **Position and evidence.** [Soma](expeditions.md) settles a narrated leg at its intended
+  arrival. [Public rail](transport.md) runs on a timetable. See the [S4L record](archive/pinaka-and-gandiv-archery-poc.md#s4l--public-railway-and-soma-expedition).
+- **Challenge.** Reaching the same geography suggests equivalent progress. Vigils, provisions,
+  return notes and saved clocks have different obligations.
+- **Alternatives.** Explain separation at booking, accept a qualified rail arrival as a leg,
+  or replace narrated travel.
+- **Recommendation and impact.** Converge on the ordinary travel lifecycle. Keep the narrated
+  option and existing eligibility until the owner defines qualifying rail legs. Explain
+  credit before boarding. Current separation can confuse travellers. Automatic credit
+  could skip a vigil or double-charge time. Test both directions and interrupted landings.
+
+### D04 — Preparation grades and fatigue
+
+**Medium · Owner decision required · Moderate gameplay usability improvements · Judgment**
+
+- **Position and evidence.** [Activity rules](../src/content/activity.ts) distinguish clean,
+  fair and clumsy outcomes. Preparation can add yield. [Fatigue](../src/game/fatigue.ts)
+  is opted into with `?fatigue=1` by WorldScene. [Simplification phases 3–5](archive/a-lighter-game.md)
+  were never authorized as a package.
+- **Challenge.** A label may sound punitive even when the action succeeds. A hidden variant
+  costs maintenance and can distort comparisons with ordinary play.
+- **Alternatives.** Keep both, emphasize actual yield and retire the experiment separately,
+  or flatten all outcomes and make fatigue standard.
+- **Recommendation and impact.** Keep meaningful tool and timing effects. Evaluate outcome
+  wording first. Retire the flag only after checking dependencies and owner intent. Making it
+  universal adds routine upkeep. Flattening outcomes changes the economy.
+
+### D05 — Passenger interactions and canon
+
+**Medium · Owner decision required · Changes not recommended · Judgment**
+
+- **Position and evidence.** The [S4H review](archive/pinaka-and-gandiv-archery-poc.md#decisions-for-owner-review)
+  records possible passenger lines, vendor exchange terms and aboard meal or rest effects.
+  Existing interactions do not establish authorization for these benefits.
+- **Challenge.** A visible vendor can imply trade. An added effect can bypass regional costs.
+- **Alternatives.** Retain conversation and inspection, approve specific lines only, or
+  define item IDs, quantities, per-run limits and clock effects.
+- **Recommendation and impact.** Keep inspection and existing dialogue pending explicit
+  terms. Clarify availability to avoid fruitless searching. New exchanges require inventory
+  and save checks. Preserve differing accounts of Soma duration for the canon owner.
+
+### D13 — Exploration freedom
+
+**High · Owner decision required · Moderate gameplay usability improvements · Hypothesis**
+
+- **Position and evidence.** Regional walking and the [station and cart paths](interaction-audit.md)
+  offer different levels of direction. The owner approves richer local guidance.
+- **Challenge and alternatives.** A long search can obscure a destination. Compare open
+  walking with optional cues, destination-led routes with detours and discrete local scenes.
+- **Recommendation and impact.** Pilot optional cues at one existing destination. Compare
+  independent discovery, backtracking and return after a detour. Keeping current navigation
+  risks missed interactions. Removing free movement risks lost habitat and route choices.
+
+### D14 — Encounter presentation
+
+**High · Owner decision required · Significant architectural changes · Judgment**
+
+- **Position and evidence.** [Bow challenges](../src/game/bowChallenge.ts) already work
+  from regional and expedition scenes. A small playable focus is approved.
+- **Challenge and alternatives.** Compare temporary bounds on the parent camera with
+  a dedicated local scene. Bounds reuse real terrain but can clip escape routes near
+  edges. A separate scene can control composition but must reconstruct terrain, actors,
+  ammunition and the return point.
+- **Recommendation and impact.** Evaluate both with edge terrain, companions, touch and
+  interruption. Prefer the lower transfer cost if all actions stay reachable. Keep the
+  implementation undecided. Unbounded travel can pull attention away from a threat.
+
+### D15 — Shared journey ownership
+
+**High · Owner decision required · Significant architectural changes · Judgment**
+
+- **Position and evidence.** The [ownership audit](../src/README.md#journey-ownership-audit)
+  finds an existing passage coordinator and several authoritative local checkpoints.
+- **Challenge and alternatives.** Retain separate integrations, share pure checks and
+  validated handoffs, or centralize mutations in one manager.
+- **Recommendation and impact.** Compare two modes using the same observable outcome
+  before extracting rules. Prefer explicit responsibilities over a new global manager.
+  Current repeated projections can drift. Moving every save field at once risks lost
+  progress and broad regressions. Require separate approval for ownership or schema changes.
+
+## Review findings
+
+### D06 — Diary arbitration
+
+**Medium · Deferred · Significant architectural changes · Judgment**
+
+- **Position and evidence.** [Stage 4](archive/diary-event-overhaul-plan.md#implementation-progress)
+  remains partial. Priority and cancellation exist. Central arbitration and a contextual
+  text/art gate were proposed. The [incident register](fallback-register.md) records stale reports.
+- **Challenge and alternatives.** A central queue could coordinate overlapping events, or
+  duplicate existing readiness rules. Compare a focused ordering guard with a rewrite.
+- **Recommendation and impact.** Reproduce a collision before redesign. Preserve pending
+  encounters, focus return and one-time rewards. A premature rewrite risks lost memories.
+
+### D07 — Context and repeated navigation
+
+**Medium · Deferred · Low-risk interaction improvements · Hypothesis**
+
+- **Position and evidence.** [Making and camp paths](interaction-audit.md#prepare-make-and-settle)
+  revisit menus. Discovery already offers direct reading. The [scene contract](ui-design.md)
+  protects keyboard and touch access.
+- **Challenge and alternatives.** Reopening can be administrative or a deliberate pause.
+  Compare current navigation, restoring the last safe section and automatic repeat.
+- **Recommendation and impact.** Observe first-use and repeat sessions. Prefer contextual
+  return and visible blocked reasons over auto-repeat. Keep story, recruitment, resource and
+  time choices deliberate. Stale focus after a changed scene is the main regression risk.
+
+### D08 — Fallback visibility
+
+**High · Deferred · Moderate gameplay usability improvements · Verified paths, incidence unknown**
+
+- **Position and evidence.** [VisitorView](../src/game/systems/VisitorView.ts) can return
+  the player's tile. [Soma roster](../src/ui/SomaExpeditionPanel.tsx) can substitute a
+  generic trainee label. Both are recorded F1 paths.
+- **Challenge and alternatives.** A passing acknowledgement can hide overlap. A generic
+  name can obscure assignment. Compare current recovery with deterministic adjacent placement
+  and saved profile resolution.
+- **Recommendation and impact.** Reproduce isolated tiles and unresolved IDs before changing
+  recovery. Preserve the queue and genuine isolation case. Better identification helps
+  the player without inventing terrain or people. No specific live incident is attributed.
+
+### D09 — Installation evidence
+
+**High · Deferred · Low-risk interaction improvements · Evidence gap**
+
+- **Position and evidence.** [Pages deployment](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/50994840391)
+  succeeded. [Installation tests](../test/installable.test.ts) check configuration.
+- **Challenge and alternatives.** Chromium and manifest assertions cannot certify native
+  installation. Qualify the copy or verify installed and returning profiles on actual devices.
+- **Recommendation and impact.** Keep support conditional. Check fullscreen fallback,
+  retirement, preference retention and second launch before stronger claims. No runtime change.
+
+### D10 — Audio and additional regions
+
+**Low · Deferred · Changes not recommended · Hypothesis**
+
+- **Position and evidence.** The [build plan](archive/build-plan.md) proposed ambient audio.
+  No tracked MP3, WAV or OGG files or game audio playback calls were found in the reviewed tree.
+  [Canon counts](../README.md#world-and-canon) distinguish regions and field maps.
+- **Challenge and alternatives.** An ambient loop or new map might support immersion but
+  neither is established as a barrier to exploration. Compare optional sound, new regions
+  and deeper existing routes.
+- **Recommendation and impact.** Prioritize existing routes. New audio needs mute and
+  accessibility review. New regions cost authored content, art, navigation and persistence work.
+
+### D11 — Verification overhead
+
+**Medium · Resolved · Low-risk interaction improvements · Verified documentation conflict**
+
+- **Position and evidence.** The previous session skill claimed orientation owned policy
+  and assumed fixed host limitations. [Policy](../AGENTS.md) requires actual tool checks.
+- **Challenge and alternatives.** Repeating full local suites for prose duplicates CI.
+  Removing either CI event would lose independent evidence, as the [sprint incident](archive/testing-evidence.md#discovery-sprint-ci-follow-up-10-november-2026) shows.
+- **Recommendation and impact.** Scope the skill to tasks, run targeted checks locally and
+  retain both CI events. This reduces startup work without reducing regression coverage.
+
+### D12 — Automatic progression
+
+**Medium · Rejected · Changes not recommended · Review judgment**
+
+- **Position and evidence.** [Settlement](archive/settling-in.md) and the homestead trace
+  depend on local knowledge, evidence and language.
+- **Challenge and alternatives.** One-click resolution is faster than answering, but turns
+  earned knowledge into a silent gate. Compare hints, automatic answers and unchanged play.
+- **Recommendation and impact.** Reject automatic answers. Prefer a clue when blocked.
+  Keep the player's interpretation and avoid bypassing progression.

@@ -1,6 +1,6 @@
 # Art Brief — South of Tethys
 
-> **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](twin-walkway-phase.md).
+> **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).
 
 > **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
 
@@ -20,6 +20,8 @@ amount of cropping could remove.
 ---
 
 ## The game, in one paragraph
+
+> **Historical scope.** The following combat exclusion is superseded by [current product direction](product-design.md). The original art and narrative evidence is preserved.
 
 **South of Tethys: Jambhudweepa Adventure** is a cozy 2D top-down exploration game set in an
 invented ancient South Asia — river deltas, monsoon forest, ochre hill country, a highland spine,

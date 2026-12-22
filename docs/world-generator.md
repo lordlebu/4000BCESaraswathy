@@ -1,4 +1,18 @@
-# World Map Generator Design
+# World generation
+
+Start with `src/world/fieldMap.ts`. It joins canon places to seeded layouts and
+dispatches the [coastal profiles](salt-and-silt.md), [Twin Cities](twin-cities-uplift.md)
+and Meru foothills. Keep named arrivals, archery entrances and rail stops reachable.
+Check each region independently with fresh generation and a [saved bake](persistence.md).
+
+For [curated exploration](gameplay.md#curated-exploration), select known destinations from
+validated anchors. Keep guidance outside generation so following or dismissing a cue
+cannot change RNG order, geography, regional habitats or the saved bake.
+
+## Historical prototype design
+
+The design below records early ideas. Its optional inputs, terrain examples and
+algorithm are proposals from that period. Use the runtime types for current contracts.
 
 ## Generator Goals
 The generator should produce readable, explorable geography before it produces decoration. A good map should have coastlines, rivers, mountains, forests, dry regions, wetlands, settlements, and landmarks that feel connected.
