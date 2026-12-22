@@ -165,26 +165,29 @@ isolation before believing either result.
 
 ## What skips the browser suite
 
-The suite is the slowest thing in CI, so it does not run on changes that cannot reach a browser.
-The rule is a safe list rather than a denylist, and the list is short because an ambiguous case
-should err towards checking.
+CI checks both feature pushes and pull requests (D11). A newer run cancels older
+runs for the same branch or PR within that event. Main and nightly runs always run
+in full. Pushes compare the whole branch from its merge base with main. PRs compare
+the proposed merge with the event's base commit.
 
-| Change | Browser suite |
-|---|---|
-| `*.md` anywhere | skipped |
-| anything under `docs/` — prose and the images embedded in it | skipped |
-| anything under `assets/source/` — the raw art the builders read | skipped |
-| `assets/*.png`, `src/ui/plates/*.png` | **runs** |
-| workflows, code, `data/canon/`, an empty diff | **runs** |
+[The classifier](../tools/ci-scope.js) selects the narrowest verified profile.
 
-The distinction that matters is **shipping versus not**. `assets/source/` holds inputs: changing
-one does not change a pixel the game draws, because the sheet under `assets/` only moves when
-somebody runs the tool and commits the output — and that output *is* a change to `assets/`, which
-is not on the list. The built sheets and the painted plates are imported by `src/` and ship, and
-two specs compare rendered frames, so an art change there can genuinely fail a test.
+| Profile | Eligible changes | Required checks |
+|---|---|---|
+| `docs` | Listed Markdown guides, documentation gallery images and description-only edits to the root package or web manifest | CI policy, documentation, art references and installation metadata |
+| `docs-test` | The same set plus edits to the existing documentation validation test | All documentation checks and TypeScript |
+| `full` | Everything else, including workflow edits, art inputs, lockfiles, ambiguous comparisons and empty diffs | Core suite, build, budgets, canon, four browser shards, production art and coastal review |
 
-Workflow files are deliberately absent from the safe list: a change to how CI runs should be
-checked by CI. So is an empty diff.
+The required `check` and `browser` jobs verify classification. Only the two targeted
+profiles permit skipped browser groups. Those runs allocate no Playwright containers.
+A broken classifier fails verification. The scope summary records the decision.
+The browser summary reports elapsed and summed job seconds for completed work
+in the current attempt, excluding the gate. Use GitHub's job logs if timing data is
+unavailable. These figures exclude billing rounding.
+
+On Linux or in WSL, run `node --test tools/ci.test.cjs` for the Git and Bash fixtures.
+Run `npm test -- test/docs.test.ts test/artAsks.test.ts test/installable.test.ts`
+for the targeted contracts. Add `npm run typecheck` for documentation test edits.
 
 ## Reproduce CI before diagnosing CI
 
@@ -220,8 +223,10 @@ sprites — a test that needed more time than it had.
 
 Two things to know before reading a duration off it. Linux dependencies live in a named Docker
 volume rather than the checkout, because `rolldown` and `esbuild` ship per-platform binaries and a
-Windows `node_modules` dies on the first import inside Linux; the first run installs, later ones
-start immediately. And Docker Desktop on Windows adds real filesystem overhead — a full suite that
+Windows `node_modules` dies on the first import inside Linux. Run from Bash or Windows Git Bash.
+The container reuses a verified install only while the complete lockfile hash, image,
+Node, npm, platform and architecture match. A failed install leaves no valid marker.
+Docker Desktop on Windows adds real filesystem overhead — a full suite that
 CI does in 17 minutes has taken 31 here. **It reproduces behaviour, not timings.**
 
 ## Seeding a save from a spec: write it into the next load

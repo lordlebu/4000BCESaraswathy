@@ -10,53 +10,73 @@ on:
   schedule:
     - cron: '0 3 * * *'
 
+# Never let a PR run displace its independent push evidence (D11).
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.ref == 'refs/heads/main' || github.event_name == 'schedule') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'schedule' }}
+
 jobs:
   check:
+    needs: browser-scope
+    if: '!cancelled()'
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
+      - name: Require successful classification
+        run: |
+          test "${{ needs.browser-scope.result }}" = success
+          case "${{ needs.browser-scope.outputs.profile }}" in full|docs|docs-test) ;; *) exit 1 ;; esac
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: CI policy regression tests
+        run: node --test tools/ci.test.cjs
+      - name: Documentation and installation contracts
+        if: needs.browser-scope.outputs.profile != 'full'
+        run: npm test -- test/docs.test.ts test/artAsks.test.ts test/installable.test.ts
       - name: Verify approved journey sheets
+        if: needs.browser-scope.outputs.profile == 'full'
         run: node tools/build-journey-art.js --check
       - name: Typecheck
+        if: needs.browser-scope.outputs.profile != 'docs'
         run: npm run typecheck
       - name: Test
+        if: needs.browser-scope.outputs.profile == 'full'
         run: npm test
       - name: Write artwork coverage report
+        if: needs.browser-scope.outputs.profile == 'full'
         run: node tools/diary-content-coverage.mjs --artwork > artwork-coverage.json
       - uses: actions/upload-artifact@v7
+        if: needs.browser-scope.outputs.profile == 'full'
         with:
           name: artwork-coverage
           path: artwork-coverage.json
           retention-days: 7
       - name: Build
+        if: needs.browser-scope.outputs.profile == 'full'
         run: npm run build
       # The app's own chunk against a budget. Canon's bundle is budgeted in the canon repo, but that
       # gate sees only canon's files; this sees everything Vite put in the page. See the tool.
       - name: App chunk inside its budget
+        if: needs.browser-scope.outputs.profile == 'full'
         run: npm run check:size
       # The generated data files are a projection of the species canon in the SouthOfTethys
       # repo, which is not in this checkout — so CI cannot rebuild them to compare. They are
       # checked against data/canon.lock.json instead, which catches a hand-edit to a generated
       # file or a half-applied export.
       - name: Canon data matches the lock
+        if: needs.browser-scope.outputs.profile == 'full'
         run: npm run check:data
 
-  # Is there any code in this change?
-  #
-  # Its own job rather than a step inside the browser job, because there are four browser jobs now
-  # and the answer is the same for all of them. It is also the only one that needs the full history
-  # the comparison below reads, so the shards get the fast shallow clone.
+  # Compute the profile once before allocating containers. Only this job needs history.
   browser-scope:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     outputs:
-      code: ${{ steps.scope.outputs.code }}
+      profile: ${{ steps.scope.outputs.profile }}
       # The Playwright the lockfile pins, which picks the shards' container image. Read from the
       # lockfile rather than written here, the way `tools/ci-local.sh` reads it, so a bump cannot
       # leave CI driving a different Chromium from the one the tests were written against.
@@ -69,43 +89,9 @@ jobs:
       - id: pw
         run: echo "v=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
       - id: scope
-        run: |
-          # A push to main re-verifies everything: it is the branch that gets deployed, and
-          # being wrong there is expensive in a way that saving four minutes is not.
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "on main — running the full suite"
-            exit 0
-          fi
-          base=$(git merge-base origin/main HEAD)
-          changed=$(git diff --name-only "$base" HEAD)
-          echo "$changed"
-          # Everything counts as code except an explicit safe list, and the list is short on
-          # purpose: an ambiguous case should err towards checking, and an empty diff lands here
-          # and runs the suite for the same reason. Workflow files are deliberately *not* safe --
-          # a change to how CI runs should be checked by CI.
-          #
-          # What is safe, and why each one cannot reach the browser:
-          #
-          #   *.md            prose.
-          #   docs/**         prose and the images embedded in it. Nothing under src/ or tools/
-          #                   reads anything in docs/ -- checked, not assumed.
-          #   assets/source/  the raw art the sheet builders read. Changing one of these does not
-          #                   change a pixel the game draws: it changes an *input*, and the built
-          #                   sheet under assets/ only moves when somebody runs the tool and
-          #                   commits the output -- which is itself a change to assets/, and that
-          #                   is not on this list.
-          #
-          # `assets/*.png` and `src/ui/plates/*.png` are pointedly absent. Those are imported by
-          # `src/` and ship in the bundle, so a change to one changes what renders, and two specs
-          # compare rendered frames. An art change that cannot break a test is still an art change
-          # that can break a screenshot.
-          if echo "$changed" | grep -qvE '(^docs/|^assets/source/|\.md$)'; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "documentation only — skipping the browser suite"
-          fi
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node tools/ci-scope.js
 
   # The unit suite runs under Node and cannot see the canvas. These jobs are the only thing that
   # proves Phaser still boots and draws — worth their own runners given how new Phaser 4 is.
@@ -146,6 +132,7 @@ jobs:
   # by itself -- and a file cannot be split across shards.
   browser-shard:
     needs: browser-scope
+    if: needs.browser-scope.outputs.profile == 'full'
     runs-on: ubuntu-latest
     # **Inside Playwright's own image, with Chromium and every package it needs already in it.**
     # The shards used to install about forty Ubuntu packages from Azure's mirror and download a
@@ -188,12 +175,10 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
-        if: needs.browser-scope.outputs.code == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-        if: needs.browser-scope.outputs.code == 'true'
 
       # **Everything runs everywhere, including the walk.**
       #
@@ -216,7 +201,6 @@ jobs:
       # 180-second per-test timeout -- comfortable but not generous, and the config's own note
       # calling it "about a minute" is the stale number that let this creep past unread.
       - name: Browser suite
-        if: needs.browser-scope.outputs.code == 'true'
         run: npm run test:e2e -- --grep-invert @production-art --shard=${{ matrix.shard }}/4
       # **Uploaded whenever the suite ran, not only when the job failed.** `trace: 'on-first-retry'`
       # captures exactly what a diagnosis needs, and a flaky test is one that *passed* on the
@@ -229,7 +213,7 @@ jobs:
       # written on a retry and a screenshot only on a failure -- so under a megabyte a run, held
       # for seven days.
       - uses: actions/upload-artifact@v7
-        if: '!cancelled() && needs.browser-scope.outputs.code == ''true'''
+        if: '!cancelled()'
         with:
           # Unique per shard: upload-artifact refuses to write the same name twice in one run.
           name: playwright-report-${{ matrix.shard }}
@@ -238,6 +222,7 @@ jobs:
 
   production-art:
     needs: browser-scope
+    if: needs.browser-scope.outputs.profile == 'full'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.browser-scope.outputs.playwright }}-noble
@@ -246,14 +231,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        if: needs.browser-scope.outputs.code == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-        if: needs.browser-scope.outputs.code == 'true'
       - name: Production artwork browser checks
-        if: needs.browser-scope.outputs.code == 'true'
         env:
           DEPLOY_BASE: /4000BCESaraswathy/
           PLAYWRIGHT_PRODUCTION_ART: '1'
@@ -262,7 +244,7 @@ jobs:
           npm run build
           npm run test:e2e -- --grep @production-art
       - uses: actions/upload-artifact@v7
-        if: '!cancelled() && needs.browser-scope.outputs.code == ''true'''
+        if: '!cancelled()'
         with:
           name: playwright-art-report
           path: playwright-art-report/
@@ -272,6 +254,7 @@ jobs:
   # production-art build and its save namespace unchanged.
   coastal-review:
     needs: browser-scope
+    if: needs.browser-scope.outputs.profile == 'full'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.browser-scope.outputs.playwright }}-noble
@@ -280,14 +263,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        if: needs.browser-scope.outputs.code == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-        if: needs.browser-scope.outputs.code == 'true'
       - name: Review coastal production scenes and the caravan between them
-        if: needs.browser-scope.outputs.code == 'true'
         env:
           DEPLOY_BASE: /4000BCESaraswathy/
           PLAYWRIGHT_COAST: '1'
@@ -296,33 +276,39 @@ jobs:
           npm run build:coast
           npm run test:e2e -- coast-review.spec.ts journey-review.spec.ts --grep "coast-review.spec.ts|dwarka to lothal"
       - uses: actions/upload-artifact@v7
-        if: '!cancelled() && needs.browser-scope.outputs.code == ''true'''
+        if: '!cancelled()'
         with:
           name: playwright-coast-report
           path: playwright-coast-report/
           retention-days: 7
 
-  # The required status check, and the only reason this job exists.
-  #
-  # `main`'s ruleset requires a check named `browser`, and a matrix reports as `browser-shard (1)`
-  # and so on -- four names that did not exist yesterday and that the ruleset cannot be taught
-  # without somebody editing repository settings every time the shard count changes. This gate
-  # keeps the name the rule already asks for.
-  #
-  # `if: always()` for the reason the scope step was written the way it was: **a required check
-  # that does not report leaves a pull request pending for ever rather than failing it**, which is
-  # worse than a red one. So it runs whatever the shards did, and reads their aggregate result --
-  # `needs.browser-shard.result` is `success` only when every shard succeeded.
+  # Required even when the matrix is intentionally absent.
   browser:
-    needs: [browser-shard, production-art, coastal-review]
+    needs: [browser-scope, check, browser-shard, production-art, coastal-review]
     if: always()
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Browser and production artwork checks passed
+      - uses: actions/checkout@v7
+      - name: Verify scope and all required results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "browser shards: ${{ needs.browser-shard.result }}"
-          echo "production artwork: ${{ needs.production-art.result }}"
-          [ "${{ needs.browser-shard.result }}" = "success" ] &&
-            [ "${{ needs.production-art.result }}" = "success" ] &&
-            [ "${{ needs.coastal-review.result }}" = "success" ]
+          node <<'NODE'
+          const jobs = JSON.parse(process.env.RESULTS);
+          const scope = jobs['browser-scope'];
+          const groups = ['browser-shard', 'production-art', 'coastal-review'].map(key => jobs[key].result);
+          console.log(scope.outputs.profile, scope.result, jobs.check.result, groups);
+          if (!require('./tools/ci-scope').passed(scope.outputs.profile, scope.result, jobs.check.result, groups)) process.exit(1);
+          NODE
+      - name: Report job and step timings
+        if: always() && !cancelled()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
+            node tools/ci-timing.js >> "$GITHUB_STEP_SUMMARY"
