@@ -220,6 +220,9 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await dialog.getByText('Prepare Shot').click();
   await info.attach('field-bow',{body:await page.screenshot(),contentType:'image/png'});
   await dialog.getByText('Release').click();
+  // Flight advances on capped rendered ticks. Wait for the real outcome control,
+  // then assert which outcome occurred. A hit or retreat must still fail.
+  await dialog.getByText('Back to journey').waitFor({state:'visible'});
   await expect(dialog).toContainText('Target driven off');
   await dialog.getByText('Back to journey').click();
   await page.reload();

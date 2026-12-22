@@ -1,6 +1,6 @@
 # Builds the game as a portable folder and publishes it to itch.io.
 #
-# `pages.yml` deploys every push to `main`, which makes Pages the build that is always current. This
+# `pages.yml` deploys verified main commits, which makes Pages the build that is always current. This
 # is the other thing: a release somebody chose. itch.io is where game jams are held and where a
 # player looks for a game, and a jam entry must not change under its judges because a pull request
 # merged -- so this runs on a version tag, or by hand from the Actions tab, and never on a push.
@@ -33,6 +33,7 @@ on:
 
 permissions:
   # Write, for one thing only: attaching the zip to a GitHub release when the run is for a tag.
+  actions: read
   contents: write
 
 # Two releases racing would leave itch.io holding whichever finished last, not whichever is newer.
@@ -46,12 +47,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - id: ci
+        uses: ./.github/actions/verified
+      - uses: ./.github/actions/setup
       - run: npm test
+        id: unit
       - name: Build
         # VITE_CANON_API is a variable and never a secret, for the reason `pages.yml` gives: Vite
         # inlines every VITE_* value into the bundle.
@@ -60,6 +60,7 @@ jobs:
           DEPLOY_BASE: ./
           VITE_CANON_API: ${{ vars.VITE_CANON_API }}
       - run: npm run check:size
+        id: size
       - name: Inside itch.io's limits
         # An HTML5 upload over these is accepted and then does not play, which reads as a broken
         # build rather than as a limit. 1,000 files and 500 MB extracted are itch.io's; the game is
@@ -73,21 +74,26 @@ jobs:
           [ "$mb" -le 500 ] || { echo "over itch.io's 500 MB limit"; exit 1; }
       - name: Name the version
         id: version
-        # A tag is the version. A run by hand is the package version and the commit it was cut from.
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            echo "name=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[A-Za-z0-9._+-]+$ ]] || exit 1
+            echo "name=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           else
             echo "name=$(node -p "require('./package.json').version")+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
-      - name: Zip
-        # index.html at the root of the archive, which is what every portal expects.
-        run: cd dist && zip -qr "../south-of-tethys-${{ steps.version.outputs.name }}.zip" .
-      - uses: actions/upload-artifact@v4
+      - name: Package the portable build with release evidence
+        env:
+          DEPLOY_BASE: ./
+          CI_RUN: ${{ steps.ci.outputs.run }}
+          TEST_RESULTS: >-
+            {"mainCI":"success","unit":"${{ steps.unit.outcome }}","size":"${{ steps.size.outcome }}"}
+        run: node tools/candidate.js pack "south-of-tethys-${{ steps.version.outputs.name }}.zip"
+      - uses: actions/upload-artifact@v7
         with:
           name: south-of-tethys-${{ steps.version.outputs.name }}
-          path: south-of-tethys-*.zip
+          path: south-of-tethys-*.zip*
           if-no-files-found: error
+          overwrite: true
       - name: Publish to itch.io
         if: ${{ vars.ITCH_TARGET != '' }}
         # butler is itch.io's own uploader, fetched from itch.io rather than through a third-party
@@ -111,10 +117,10 @@ jobs:
         run: |
           zip="south-of-tethys-${{ steps.version.outputs.name }}.zip"
           if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
-            gh release upload "${{ github.ref_name }}" "$zip" --clobber
+            gh release upload "${{ github.ref_name }}" "$zip" "$zip.json" --clobber
           else
             notes="Play in the browser: https://lordlebu.itch.io/south-of-tethys"
             notes="$notes -- or unzip this and serve the folder from any local web server."
             notes="$notes The world it is set in: https://south-of-tethys-canon.vercel.app/"
-            gh release create "${{ github.ref_name }}" "$zip" --title "South of Tethys ${{ github.ref_name }}" --notes "$notes"
+            gh release create "${{ github.ref_name }}" "$zip" "$zip.json" --title "South of Tethys ${{ github.ref_name }}" --notes "$notes"
           fi

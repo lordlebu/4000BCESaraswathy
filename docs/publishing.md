@@ -18,7 +18,7 @@ A tag or manual store release requires separate owner authorization.
 | Place | Address | Updated by |
 |---|---|---|
 | itch.io | <https://lordlebu.itch.io/south-of-tethys> | `release.yml`, on a `v*` tag or by hand |
-| GitHub Pages | the repository's Pages URL | `pages.yml`, on every push to `main` |
+| GitHub Pages | the repository's Pages URL | `pages.yml`, after successful current main push CI |
 | GitHub Releases | the repository's Releases page | `release.yml`, on a `v*` tag: the same zip itch.io was sent |
 | Lore portal | <https://south-of-tethys-canon.vercel.app/> | the canon repo's `deploy-canon-service.yml`, on every canon change |
 
@@ -75,7 +75,36 @@ Recorded because none of it lives in the repository and all of it would have to 
 itch.io serves it. The AI disclosure is Yes because it is true; itch.io filters on it and can
 delist a project that answers otherwise.
 
+## Verified builds and rollback
+
+CI builds the repository subpath once with the public `VITE_CANON_API` variable.
+Never put credentials in Vite variables. Production tests and candidate packaging
+download the same output. The candidate job checks a ZIP round trip against that
+tree. Its adjacent JSON records commit, package, canon version and lock hash,
+journey schema, base, CI run, results and SHA-256 for the archive and each file.
+Keep the JSON outside the playable folder.
+
+Pages accepts the matching successful main push run only. A manual Pages run
+on main reuses that candidate. Verify the CI ID and SHA before retrying. If the
+artifact expired, rerun full main verification to regenerate it. A superseded
+commit cannot deploy after waiting for approval. The final main check happens
+immediately before the Pages action. Verify the deployment SHA afterwards.
+
+Keep main candidates for 30 days and feature candidates for two. Before rollback,
+compare both records and test copies of current saves against the proposed reader,
+including a resumed journey, party, cargo and diary. Equal schema numbers alone
+do not establish compatibility. If the reader would reset or discard progress,
+stop and prepare a forward compatibility fix. With owner approval revert via a
+PR and verify the resulting new main SHA. Never replay an older Pages job to
+bypass main verification.
+
 ## Releasing
+
+Only tag or manually release an owner-approved commit with successful main push
+CI. The release job checks that run before rebuilding with the portable `./` base.
+It records portable test results and checksums beside the ZIP. The Pages bundle
+cannot substitute for this artifact. A manual Release run can publish to itch.io.
+
 
 ```bash
 git tag -a v0.2.0 origin/main -m "v0.2.0: what changed"
@@ -235,7 +264,7 @@ rules page, not the jam's summary, every time; they change between years.
   Once it is listed, an update could be pushed from `release.yml`; that is worth doing then and not
   before.
 
-Everything that *can* go from git already does: Pages on every merge, itch.io and GitHub Releases
+Everything that *can* go from git already does: Pages after main verification, itch.io and GitHub Releases
 on every `v*` tag, and the lore portal on every canon change.
 
 **Ruled, 1 October 2026:** no quantising of the ground art; and the lore portal shows every field of

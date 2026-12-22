@@ -103,3 +103,62 @@ esac`, { mode: 0o755 });
   rmSync(join(cwd, 'node_modules/.bin/playwright'));
   assert.match(install(), /installing/);
 });
+
+test('shards partition discovered files exactly once, including new specs', () => {
+  const { plan } = require('./browser-shards');
+  const weights = require('./browser-seconds.json');
+  const files = [...Object.keys(weights), 'nested/brand-new.spec.ts'];
+  const suites = files.map(file => ({file}));
+  const groups = plan(suites, 8);
+  assert.deepEqual(groups.flatMap(g => g.files).sort(), files.sort());
+  assert.deepEqual(plan(suites.reverse(), 8), groups);
+  assert.ok(groups.every(g => g.files.length));
+  assert.throws(() => plan([...suites, suites[0]], 8));
+  assert.throws(() => plan([{file:'bad>name'}], 1));
+});
+
+test('only the exact successful main push from this repository can supply a release', () => {
+  const { verified } = require('./verified-main');
+  const run = { id:42, event:'push', head_branch:'main', head_sha:'current',
+    head_repository:{full_name:'owner/game'}, status:'completed', conclusion:'success' };
+  const eligible = (changes, trigger='42') => verified({...run, ...changes}, 'current', 'owner/game', trigger);
+  assert.ok(eligible({}));
+  assert.ok(eligible({}, '')); // manual dispatch still needs main verification
+  for (const changes of [{event:'pull_request'}, {event:'schedule'}, {head_branch:'topic'},
+    {head_sha:'older'}, {head_repository:{full_name:'fork/game'}}, {status:'in_progress'},
+    {conclusion:'failure'}, {conclusion:'cancelled'}, {conclusion:'skipped'}, {id:41}]) {
+    assert.equal(eligible(changes), false);
+  }
+  assert.equal(verified(undefined, 'current', 'owner/game'), false);
+});
+
+test('candidate round trip rejects wrong commit, base, schema, failed results and tampering', t => {
+  const { mkdirSync, readFileSync, symlinkSync, appendFileSync } = require('node:fs');
+  const cwd = sandbox(t);
+  symlinkSync(resolve('src'), join(cwd, 'src'));
+  symlinkSync(resolve('data'), join(cwd, 'data'));
+  const env = { ...process.env, GITHUB_SHA:'1'.repeat(40), CI_RUN:'123', DEPLOY_BASE:'/game/',
+    TEST_RESULTS:JSON.stringify({check:'success',browser:'success',productionArt:'success',coast:'success'}) };
+  const invoke = op => execFileSync(process.execPath, [resolve('tools/candidate.js'), op, 'pages.zip'],
+    {cwd, env, stdio:'pipe'});
+  mkdirSync(join(cwd, 'dist'));
+  writeFileSync(join(cwd, 'dist/index.html'), 'fixture');
+  invoke('pack');
+  const dest = join(cwd, 'dist');
+  rmSync(dest, {recursive:true});
+  const file = join(cwd, 'pages.zip.json');
+  const manifest = JSON.parse(readFileSync(file, 'utf8'));
+  for (const changes of [{commit:'older'}, {base:'./'}, {saveSchema:-1}, {tests:{browser:'failure'}},
+    {ciRun:'122'}, {canonLockSha256:'modified'}]) {
+    writeFileSync(file, JSON.stringify({...manifest, ...changes}));
+    assert.throws(() => invoke('verify'));
+    assert.ok(!existsSync(dest));
+  }
+  writeFileSync(file, JSON.stringify(manifest));
+  invoke('verify');
+  assert.equal(readFileSync(join(dest, 'index.html'), 'utf8'), 'fixture');
+  rmSync(dest, {recursive:true});
+  appendFileSync(join(cwd, 'pages.zip'), 'modified');
+  assert.throws(() => invoke('verify'));
+  assert.ok(!existsSync(dest));
+});

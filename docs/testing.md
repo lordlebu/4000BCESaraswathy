@@ -163,6 +163,21 @@ added beside existing ones failed in the two-worker file run and passed alone, b
 share a page. If a new test resizes or navigates differently from its neighbours, check it in
 isolation before believing either result.
 
+## Measuring the verification baseline
+
+Use the same commit, seed, viewport and renderer for comparisons. Record the browser
+build and runner limits. Compare the elapsed interval across jobs separately from
+the sum of their durations. For each Playwright HTML report count retries and
+skips separately, including tests that passed only on retry. A single green run
+cannot establish a flake rate.
+
+Run `npm run build`, `npm run check:size` and `npm run measure:load` for a root-hosted
+production sample. The last command estimates transfer through canvas creation and
+settling. Measure time to a usable map separately from navigation to the first
+valid `window.__walker()` snapshot with entry screens dismissed. Keep development
+server samples separate. Use `npm run perf` for frame times and `npm run simulate`
+for seeded event coverage. Neither measures save compatibility.
+
 ## What skips the browser suite
 
 CI checks both feature pushes and pull requests (D11). A newer run cancels older
@@ -176,7 +191,7 @@ the proposed merge with the event's base commit.
 |---|---|---|
 | `docs` | Listed Markdown guides, documentation gallery images and description-only edits to the root package or web manifest | CI policy, documentation, art references and installation metadata |
 | `docs-test` | The same set plus edits to the existing documentation validation test | All documentation checks and TypeScript |
-| `full` | Everything else, including workflow edits, art inputs, lockfiles, ambiguous comparisons and empty diffs | Core suite, build, budgets, canon, four browser shards, production art and coastal review |
+| `full` | Everything else, including workflow edits, art inputs, lockfiles, ambiguous comparisons and empty diffs | Core suite, build, budgets, canon, eight browser shards, production art and coastal review |
 
 The required `check` and `browser` jobs verify classification. Only the two targeted
 profiles permit skipped browser groups. Those runs allocate no Playwright containers.
@@ -188,6 +203,29 @@ unavailable. These figures exclude billing rounding.
 On Linux or in WSL, run `node --test tools/ci.test.cjs` for the Git and Bash fixtures.
 Run `npm test -- test/docs.test.ts test/artAsks.test.ts test/installable.test.ts`
 for the targeted contracts. Add `npm run typecheck` for documentation test edits.
+
+## Assigning regression coverage
+
+Use Vitest for deterministic rules, migration and recovery fixtures, simulation,
+component integration, asset references and documentation. Keep the browser path
+when it verifies input, camera, rendering, real storage, touch or a complete player
+journey. For example, the bow unit tests verify flight and resource rules. The
+field drill must still release through the UI and verify ammunition after reload.
+Coastal review uses a distinct build and storage namespace, so its overlapping
+production journeys are intentional. Do not trim one suite to balance another.
+
+Playwright discovers the current non-production inventory on each runner.
+[Shard planning](../tools/browser-shards.js) assigns whole files, longest first,
+to the lightest group. [Weights](../tools/browser-seconds.json) are rounded mean
+summed test seconds per file across main runs 51088175771 and 51112022092,
+including retries. Sum across every shard before averaging runs. New files receive
+a 60-second estimate. File timing does not predict wall time with parallel workers.
+Refresh only when measured skew warrants it. Validate changes by comparing the
+union of shard IDs, including multiplicities, with unsharded Playwright discovery.
+Run `npx playwright test --list --grep-invert @production-art --reporter=json`
+for the reference inventory. The production suite runs in three parts against one shared Pages build.
+Use `PLAYWRIGHT_PRODUCTION_ART=1` for discovery with `--grep @production-art`.
+Coastal review retains its own server, build and namespace.
 
 ## Reproduce CI before diagnosing CI
 
@@ -226,6 +264,12 @@ volume rather than the checkout, because `rolldown` and `esbuild` ship per-platf
 Windows `node_modules` dies on the first import inside Linux. Run from Bash or Windows Git Bash.
 The container reuses a verified install only while the complete lockfile hash, image,
 Node, npm, platform and architecture match. A failed install leaves no valid marker.
+To check cache reuse without running browser tests, run
+`npm run test:ci -- --list e2e/bow-and-hearth.spec.ts` twice and look for
+`Using verified container dependencies` on the second run. If Docker exposes
+fewer than four CPUs, set `CI_CPUS` to the available count for this installation
+check only. Record the mismatch before comparing any browser timings.
+
 Docker Desktop on Windows adds real filesystem overhead — a full suite that
 CI does in 17 minutes has taken 31 here. **It reproduces behaviour, not timings.**
 
