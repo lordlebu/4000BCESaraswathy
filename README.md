@@ -1,37 +1,76 @@
-# South of Tethys — Varuna's Field Diary
+<p align="center">
+  <img src="docs/images/field-diary/journey.gif" width="720" alt="A journey through Lothal and the caravan grounds, past a campfire under the stars to the passenger railway at Meru">
+</p>
 
-**[Play now in your browser](https://lordlebu.github.io/4000BCESaraswathy/)** · Free · Single player
+<h1 align="center">South of Tethys<br><em>Varuna's Field Diary</em></h1>
 
-Travel through Jambhudweepa, an imagined ancient South Asia, as a naturalist. Start in
-Lothal, watch the wetlands and talk to the people who live there. A sighting can give
-you a question to follow across the country. What you learn and whom you get to know
-matter more than how far you walk. Your field diary tracks progress without experience points.
+<p align="center">
+  <strong>A naturalist RPG set in Jambhudweepa, an imagined ancient South Asia</strong><br>
+  Free · Single player · Desktop and mobile browsers
+</p>
 
-## A day in the field
+<h2 align="center">
+  <a href="https://lordlebu.github.io/4000BCESaraswathy/">▶ Play Now</a>
+  &nbsp; · &nbsp;
+  <a href="https://south-of-tethys-canon.vercel.app/">📖 Explore Lore</a>
+</h2>
 
-- Open **Records** to read the **Diary**, follow **Goals**, revisit **Met** and look up
-  **People**. Follow clues from conversations, investigate discoveries and share field notes.
-- Gather materials, craft tools and cook before leaving camp. Recruit companions, pack
-  provisions and plan halts. Where settlement is available, earn local support to build a home.
-- Practise with Varuna or Mithra at regional archery grounds. Most wildlife
-  encounters are observational. In **Bow & Hearth**, distinguish charging practice targets
-  from a territorial Frilled Shringasaurus in Narmada or Aravali. Choose whether to
-  approach. Driving it off can record it in your collection. You can retreat, but spent
-  arrows stay spent. A hit can injure you. Food and medicine help you recover.
+Start among the kilns of Lothal. Spend a morning watching the wetlands, or pack a reed mat
+and enough food for the road north. A question in your diary might take you all the way
+to the foothills of Meru.
 
-## Getting around
+<h2 align="center">🌿 Discover</h2>
 
-Explore Lothal, North Dwarka, Narmada and Aravali. Harappa and Mohenjodaro share
-the Saraswati valley and its tram. Take a coastal dhow, join a public Elephantbird
-caravan or arrange a private **Gorur Gari** between Lothal and North Dwarka.
+Return to a familiar place at a different hour to see which creatures are out. Ask a
+neighbour about a local custom, follow a clue and watch an earlier interpretation change
+in your **Diary**. Open **Records** to check **Goals**, revisit **Met** or find **People**.
+What you learn and the relationships you build drive progress without experience points.
 
-Check the timetable at a station and walk through the passenger coaches to find
-a seat or speak to a fellow traveller. The **Soma expedition** starts at the Rail-Head
-in Aravali and takes your party to Mount Meru Base Camp. Public rail travel alone
-doesn't complete the expedition.
+<h2 align="center">🚂 Travel</h2>
 
-Each seed gives a repeatable landscape within a generator version. Authored places and
-regional rules shape what you find. A different seed has its own journey.
+Ride the ostrich tram between Harappa and Mohenjodaro. Take a coastal dhow or walk
+through the coaches of a passenger train to meet fellow travellers. Join a public
+Elephantbird caravan or load a private **Gorur Gari** for the road to North Dwarka.
+
+For the **Soma expedition**, speak to Ila and prepare at the Rail-Head in Aravali.
+A public train ride to Meru alone won’t complete the expedition.
+
+<h2 align="center">🏕️ Live</h2>
+
+Gather reeds, make rope and cook a meal for your companions. At a caravan halt,
+explore the clearing, make camp or rest until dawn. Earn local support to build a
+home in Lothal, North Dwarka or Narmada.
+
+<h2 align="center">🏹 Defend</h2>
+
+Practise with Varuna or Mithra at regional archery grounds. In the field, **Bow & Hearth**
+offers charging-target drills. You can also choose to approach a territorial Frilled
+Shringasaurus in Narmada or Aravali. Driving it off can record it in your collection.
+
+You can retreat. Spent field arrows stay spent, and a hit can cause injury.
+Food and medicine help you recover.
+
+<h2 align="center">Scenes from the journey</h2>
+
+The slideshow mixes game art and gameplay, with a railway montage at Meru.
+Select a framed screenshot below for a closer look.
+
+| The Camp in the Kilns | The Caravan Ground |
+| :---: | :---: |
+| ![Lantern light around the Lothal camp with its illustrated location panel](docs/images/field-diary/kilns.jpg) | ![A yoked ox and Gorur Gari beside a winding dirt road](docs/images/field-diary/road.jpg) |
+| **Expedition camp** | **Aravali Archery Ground** |
+| ![Companions gathered around the fire near a loaded cart](docs/images/field-diary/camp.jpg) | ![An archer facing a row of practice targets in Aravali](docs/images/field-diary/archery.jpg) |
+
+## World and canon
+
+Part of **The Ark of South Tethys: A Solarpunk Odyssey**. The
+[canon project](https://github.com/lordlebu/SouthOfTethys) supplies **235 creatures and 114 plants**
+(235 fauna and 114 flora) among 620 entities in export 3.15.0. That's 349 species across nine
+canon regions. Six field maps are exported, including Meru. The game defines
+**Eighteen kinds of ground** and **Seven kinds of landmark**. These are data totals,
+not a checklist for a single journey.
+
+Each seed gives a repeatable landscape within a generator version. A different seed has its own journey.
 
 ## Controls, installation and saves
 
@@ -48,15 +87,6 @@ journeys, cached worlds and the last seed without migration. Display preferences
 The game requires a connection. Where supported, install from the browser menu for
 fullscreen launch with standalone fallback, or use the fullscreen control in Records.
 Installation doesn't provide offline play.
-
-## World and canon
-
-Part of **The Ark of South Tethys: A Solarpunk Odyssey**. The
-[canon project](https://github.com/lordlebu/SouthOfTethys) supplies **235 creatures and 114 plants**
-(235 fauna and 114 flora) among 620 entities in export 3.15.0. That's 349 species across nine
-canon regions. Six field maps are exported, including Meru. The game defines
-**Eighteen kinds of ground** and **Seven kinds of landmark**. These are data totals,
-not a checklist for a single journey.
 
 ## Run locally
 
