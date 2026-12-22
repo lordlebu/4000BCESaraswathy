@@ -29,7 +29,7 @@ cd "$(dirname "$0")/.."
 # The image has to match the Playwright the repo is pinned to. A mismatch means a different
 # Chromium than the one CI drives, which is the whole thing this is trying to avoid, so it is read
 # from the lockfile rather than written down here where it would rot.
-VERSION="$(node -p "require('@playwright/test/package.json').version")"
+VERSION="$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")"
 IMAGE="mcr.microsoft.com/playwright:v${VERSION}-noble"
 
 # Linux dependencies cannot live in the checkout, because the checkout already holds this machine's.
@@ -71,9 +71,7 @@ echo "  volume  ${VOLUME}"
 echo "  limits  ${CPUS} cpus, ${MEMORY} memory"
 echo
 
-# `npm ci` wipes node_modules before installing, so it cannot be the thing that decides whether to
-# install. A marker inside the volume survives between runs and makes the first run slow and every
-# run after it immediate.
+# ci-install.sh validates the Linux volume before each run.
 # `-t` only when there is a terminal to attach to. Without the guard this refuses to start under
 # any automation, which is exactly where it is most useful.
 TTY_FLAG=""
@@ -85,15 +83,11 @@ docker run --rm ${TTY_FLAG} \
   -v "${HOST_DIR}:/w" \
   -v "${VOLUME}:/w/node_modules" \
   -w /w \
-  -e CI=true \
+  -e CI=true -e "CI_IMAGE=${IMAGE}" \
   "${IMAGE}" \
   bash -lc '
     set -euo pipefail
-    if [ ! -f node_modules/.ci-local-ready ]; then
-      echo "  installing Linux dependencies into the volume (first run only)"
-      npm ci --no-audit --no-fund
-      touch node_modules/.ci-local-ready
-    fi
+    bash tools/ci-install.sh
     # CI=true matters: it is what makes playwright.config stop reusing a running dev server and
     # start its own, and what turns retries on -- both of which change what a failure looks like.
     npx playwright test "$@"
