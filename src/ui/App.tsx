@@ -3,12 +3,9 @@ import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
 import { hasRoadArt } from '../game/expeditionVehicleArt';
-import { TravelParty } from './TravelParty';
-import { PersonPortrait } from './PersonPortrait';
 import { acknowledge, depart, landed, passengerDiary, offers, servicePresent, unavailable, type Offer, type Passage } from '../content/interregional';
 import { npc, roadBetween } from '../content/places';
 import { vehicles } from '../content/making';
-import { ConversationWindow } from './ConversationWindow';
 import { NarrativeCorners, NarrativePaper } from './NarrativePaper';
 import { somaVigilResume } from '../content/somaVigilState';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
@@ -33,10 +30,8 @@ import { useDiscoveryNotices } from './useDiscoveryNotices';
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, lazy, Suspense } from 'react';
 import { EventBus, type GameToUi } from '../game/EventBus';
-import { Controls } from './Controls';
 import { FrontDoor } from './FrontDoor';
-import { Here } from './Here';
-import { SHELTER_LABEL } from './JournalPanel';
+import { SHELTER_LABEL } from './shelterLabels';
 import type { TileAction } from './TileActions';
 import type { Step } from '../content/making-chain';
 import { diaryCount } from '../content/discoveryChanges';
@@ -51,7 +46,6 @@ import { readShowing, writeShowing, type ReadingSize } from './preferences';
 import { arrivalPoint, DEFAULT_FIELD_MAP, fieldMap, fieldMaps, poi } from '../content/places';
 import { characterFor, walkers } from '../game/characters';
 import { isGeneratedTraveller, travellerAttributes, travellersOn } from '../content/travellers';
-import { SatchelStrip } from './SatchelStrip';
 import type { RecordTab } from './Records';
 const ExpeditionPreparation = lazy(() => import('./ExpeditionControls').then(module => ({ default: module.ExpeditionPreparation })));
 const SomaSession = lazy(() => import('./SomaSession').then(module => ({ default: module.SomaSession })));
@@ -210,7 +204,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const [fieldSession, setFieldSession] = useState<FieldSession | null>(null);
   const [fieldSessionFailed, setFieldSessionFailed] = useState(false);
   const {
-    PhaserGame, ActivityModal, CollectionPanel, EventCard, FieldKit,
+    PhaserGame, Here, Controls, SatchelStrip, PersonPortrait, TravelParty, ConversationWindow,
+    ActivityModal, CollectionPanel, EventCard, FieldKit,
     Negotiation, Overworld, PeoplePanel, SatchelPanel, WorkshopPanel, StrangerFace, hospitalityOffer, enkiduEncounter
   } = fieldSession ?? {};
   // Reuse the snapshot that selected this screen. Ref arguments run on every render.
@@ -2209,7 +2204,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
             dispatch({ type: 'talk-to', npcId: wait.offer.organizer });
           }
         }} /></Suspense>}
-      {inquiry && !wait && <Modal open label="Prepare journey" onClose={() => {
+      {inquiry && !wait && PersonPortrait && TravelParty && <Modal open label="Prepare journey" onClose={() => {
         if (loadingRoadRef.current) return;
         setRoadLoadError(false);
         setInquiry(undefined);
@@ -2361,7 +2356,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       {/* The canvas is attached before Phaser reports the first tile. Controls that can open
           activities must wait for that tile so a click has a place to act on. */}
       <div className="controls-stack">
-      {!atTheDoor && underfoot && <>
+      {!atTheDoor && underfoot && Controls && SatchelStrip && <>
       <Controls
         fieldMapId={fieldMapId}
         seed={seed}
@@ -2616,7 +2611,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
       {/* One surface, two layers: the notes are the floor, a place sits over them, and canon
           is a section inside the notes rather than a panel of its own. */}
-      {talkingTo && <ConversationWindow label="Conversation" onClose={() => dispatch({ type: 'stop-talking' })}>
+      {talkingTo && ConversationWindow && <ConversationWindow label="Conversation" onClose={() => dispatch({ type: 'stop-talking' })}>
         <section className="activity-card"><NarrativePaper>
           <Suspense fallback={<p role="status">Opening conversation…</p>}>
             {routeButtons(routes.filter(o => o.organizer === talkingTo))}
@@ -2631,7 +2626,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         </NarrativePaper></section>
       </ConversationWindow>}
 
-      <Here
+      {Here && <Here
         open={fieldDockOpen}
         activityStatus={soma?.campStatus}
         compactRail={soma?.compactRail}
@@ -2706,7 +2701,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           <CanonPanel place={place} status={canon} />
         </Suspense> : null}
         actions={tileActions}
-      />
+      />}
 
       {/* The arrival still stops the world for a moment, but it can no longer sit below the map —
           there is no below. It comes to the middle, which is where you want to read it anyway. */}
