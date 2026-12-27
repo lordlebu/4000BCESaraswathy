@@ -162,3 +162,13 @@ test('candidate round trip rejects wrong commit, base, schema, failed results an
   assert.throws(() => invoke('verify'));
   assert.ok(!existsSync(dest));
 });
+
+test('the cart review entry is forbidden in Pages and portable candidates', t => {
+  const { mkdirSync } = require('node:fs');
+  const { inventory } = require('./candidate');
+  const dir = sandbox(t);
+  writeFileSync(join(dir, 'index.html'), 'game');
+  mkdirSync(join(dir, 'e2e'));
+  writeFileSync(join(dir, 'e2e/cart-review.html'), 'review');
+  assert.throws(() => inventory(dir), /browser fixtures/);
+});

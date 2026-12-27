@@ -10,6 +10,7 @@ const lock = 'data/canon/canon.lock.json';
 function inventory(dir) {
   const files = fs.readdirSync(dir, {recursive:true}).sort();
   assert(files.includes('index.html'));
+  assert(!files.includes('e2e'), 'Release artifacts cannot contain browser fixtures');
   const hashes = {};
   for (const file of files) {
     const name = path.join(dir, file);

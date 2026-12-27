@@ -2,6 +2,28 @@
 
 Use [AGENTS](../AGENTS.md) for required gates. Read the [diagnostic history](archive/testing-evidence.md) for sharding measurements, component traps, timing budgets, freeze investigations and incident traces. Recheck workflow settings before using historical numbers.
 
+## Verification commands
+
+Use Node 22 and `npm ci`. Install matching Chromium with `npx playwright install chromium`
+for browser work. Use Linux or WSL for the Git and Bash fixtures. Browser-only
+commands also work from Windows PowerShell. Stop existing preview servers and
+run one browser suite at a time.
+
+| Command | Coverage |
+|---|---|
+| `npm run verify:docs` | CI policy, documentation, art references and installation metadata |
+| `npm run verify:quick` | Documentation checks, typecheck and canon lock |
+| `npm run verify:smoke` | Front door, traveller selection, Records and reload |
+| `npm run verify:journey` | Playthrough, transport, expeditions and journey reset |
+| `npm run verify:cart` | Dedicated production renderer fixture and 128 canvas checks |
+| `npm run verify:visual` | Pages build and artwork, cart fixture and coastal review |
+| `npm run verify:full` | Policy, journey sheets, types, unit tests, canon, build budgets, browser journeys and visual checks |
+| `npm run verify:release` | Full verification plus portable build, size budget and asset inventory |
+
+These commands do not publish. Hosted checks still verify the candidate ZIP,
+artifact provenance and release limits. The local release command leaves the
+portable output in `dist/`. Keep the hosted push and PR evidence for the same SHA.
+
 ## Journey reset and encounter regression
 
 Use a real browser movement fixture for an automatic encounter. Open the map, walk, verify that
@@ -223,9 +245,13 @@ a 60-second estimate. File timing does not predict wall time with parallel worke
 Refresh only when measured skew warrants it. Validate changes by comparing the
 union of shard IDs, including multiplicities, with unsharded Playwright discovery.
 Run `npx playwright test --list --grep-invert @production-art --reporter=json`
-for the reference inventory. The production suite runs in three parts against one shared Pages build.
-Use `PLAYWRIGHT_PRODUCTION_ART=1` for discovery with `--grep @production-art`.
-Coastal review retains its own server, build and namespace.
+for the reference inventory. Three production groups share the clean Pages build. With
+`PLAYWRIGHT_PRODUCTION_ART=1` set for discovery, use `--grep @production-art`
+and exclude `cart-motion.spec.ts` only when pairing with the dedicated cart job.
+That fourth job sets the flag during the Vite build too, enabling the extra HTML
+entry in `dump/cart-review/`. It serves that folder on port 4175. Pages and
+portable candidates reject the `e2e/` directory. Coastal review retains its own
+server, build and namespace.
 
 ## Reproduce CI before diagnosing CI
 

@@ -29,10 +29,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: CI policy regression tests
+        if: needs.browser-scope.outputs.profile == 'full'
         run: node --test tools/ci.test.cjs
       - name: Documentation and installation contracts
         if: needs.browser-scope.outputs.profile != 'full'
-        run: npm test -- test/docs.test.ts test/artAsks.test.ts test/installable.test.ts
+        run: npm run verify:docs
       - name: Verify approved journey sheets
         if: needs.browser-scope.outputs.profile == 'full'
         run: node tools/build-journey-art.js --check
@@ -177,6 +178,7 @@ jobs:
           VITE_CANON_API: ${{ vars.VITE_CANON_API }}
         run: |
           npm run build
+          test ! -e dist/e2e
           npm run check:size
       - uses: actions/upload-artifact@v7
         with:
@@ -198,21 +200,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, cart]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      - name: Build and verify the isolated cart renderer
+        if: matrix.part == 'cart'
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-art-report
+        run: npm run verify:cart
       - uses: actions/download-artifact@v7
+        if: matrix.part != 'cart'
         with:
           name: pages-dist
           path: dist
       - name: Production artwork browser checks
+        if: matrix.part != 'cart'
         env:
           DEPLOY_BASE: /4000BCESaraswathy/
           PLAYWRIGHT_PRODUCTION_ART: '1'
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-art-report
-        run: npm run test:e2e -- --grep @production-art --shard=${{ matrix.part }}/${{ strategy.job-total }}
+        run: npm run test:e2e -- --grep @production-art --grep-invert cart-motion.spec.ts --shard=${{ matrix.part }}/3
       - uses: actions/upload-artifact@v7
         if: '!cancelled()'
         with:
