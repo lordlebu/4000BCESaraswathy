@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedSomaInvitation } from './meru-fixture';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
 import type { Journey } from '../src/save';
 
@@ -115,7 +116,7 @@ test.describe('portrait preparation', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('forms the core pair, conserves starter supplies and closes the Meru URL shortcut', async ({ page }, info) => {
     const seed = 'soma-touch';
-    await seedJourney(page, seed, { fieldMapId: aravali, flags: ['soma:invitation-accepted'], characterId: 'mithra' });
+    await seedSomaInvitation(page, seed);
     await page.goto(`/?seed=${seed}&map=${meru}&at=poi_rail_head&hour=10&door=open&title=skip&events=off&firsts=off`);
     await expect(place(page)).toHaveText('The Rail-Head', { timeout: 25_000 });
     expect((await walker(page))?.meru).toBeNull();

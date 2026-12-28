@@ -1,7 +1,7 @@
-import { available, prepare as makeStock, type Task } from '../content/provisions';
+import { prepare as makeStock, type Task } from '../content/provisions';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, requiredCargo, transferCargo,
+  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, fillExpeditionCargo, transferCargo,
   underway, type ActiveExpedition
 } from '../content/expedition';
 import { regionalExpedition, vehicleExpedition, type ExpeditionRecord } from '../content/somaExpedition';
@@ -10,10 +10,9 @@ import { expeditionAt, resolveExpedition } from '../content/expeditionDefinition
 import { acceptsExpeditionCommit } from '../content/expeditionCamp';
 import { finishExpeditionJourney } from '../content/expeditionDiary';
 import { occurrenceId, type DiaryEventEntry } from '../content/diaryEvents';
-import type { ExpeditionParty } from '../content/expeditionParty';
+import { partySize, type ExpeditionParty } from '../content/expeditionParty';
 import type { Satchel } from '../content/satchel';
-import { stepCostOn } from '../content/species';
-import { DAY_MS, travelTimeMs } from '../game/dayNight';
+import { DAY_MS } from '../game/dayNight';
 import { EventBus, type GameToUi } from '../game/EventBus';
 import type { TravelView } from '../world/expeditionTravel';
 import type { Point, World } from '../world/types';
@@ -207,8 +206,8 @@ export function useExpedition({
     if (!party.current && !underway(current)) return;
     const token = ++request.current;
     try {
-      const [{ expeditionRoute, validExpeditionRoute }, { roadExpedition }] = await Promise.all([
-        import('../world/expeditionRoute'), import('../world/expeditionTransport')
+      const [{ expeditionRoute, validExpeditionRoute }, { roadExpedition }, { expeditionLegMs }] = await Promise.all([
+        import('../world/expeditionRoute'), import('../world/expeditionTransport'), import('../game/expeditionClock')
       ]);
       if (token !== request.current || latest.current.world !== world || latest.current.poiId !== poiId ||
           latest.current.fieldMapId !== map || record.current !== previous) return;
@@ -232,10 +231,9 @@ export function useExpedition({
         const valid = !!landing && verifyRoad(staged, road) && places.current.some(p => p.poiId === definition.origin.poi);
         if (!valid && !resuming) return false;
         const steps = road.reduce((sum, s) => sum + s.route.length - 1, 0);
-        const hours = road.reduce((sum, s) => sum + s.route.slice(1).reduce((cost, p) =>
-          cost + travelTimeMs(stepCostOn(s.world.tiles[p.y]![p.x]!)), 0), 0) * 24 / DAY_MS;
+        const hours = road.reduce((sum, s) => sum + expeditionLegMs(s.world, s.route), 0) * 24 / DAY_MS;
         setChecked(valid ? { world, route: staged.route, hours, steps } : undefined);
-        if (resuming && valid && party.current && partyFitsTransport(2 + party.current.recruits.length, plan.transport)) {
+        if (resuming && valid && party.current && partyFitsTransport(partySize(party.current), plan.transport)) {
           // The last step is already saved. Resume its landing confirmation without
           // rebuilding an entire Phaser scene for a road with no remaining moves.
           if (staged.phase !== 'arrived') launch(staged, party.current);
@@ -249,10 +247,9 @@ export function useExpedition({
         ...next, route: expeditionRoute(definition, plan.transport, map, world, places.current)
       } : next;
       const valid = Boolean(plan && validExpeditionRoute(tripToCheck, map, world, places.current));
-      const hours = valid ? tripToCheck.route.slice(1).reduce((total, p) =>
-        total + travelTimeMs(stepCostOn(world.tiles[p.y]![p.x]!)), 0) * 24 / DAY_MS : 0;
+      const hours = valid ? expeditionLegMs(world, tripToCheck.route) * 24 / DAY_MS : 0;
       setChecked(valid ? { world, route: tripToCheck.route, hours } : undefined);
-      if (resuming && valid && party.current && plan && partyFitsTransport(2 + party.current.recruits.length, plan.transport)) {
+      if (resuming && valid && party.current && plan && partyFitsTransport(partySize(party.current), plan.transport)) {
         launch(current, party.current);
         return;
       }
@@ -304,19 +301,8 @@ export function useExpedition({
     fill() {
       const current = vehicleExpedition(record.current);
       if (current?.phase !== 'preparing' || !party.current) return;
-      const plan = resolveExpedition(current);
-      if (!plan) return;
-      let trip = current;
-      let stock = latest.current.satchel;
-      for (const [id,need] of Object.entries(requiredCargo(plan.definition,2+party.current.recruits.length))) {
-        const n = Math.min(available(stock,id),need-available(trip.cargo,id));
-        if (n <= 0) continue;
-        const result = transferCargo(trip,stock,id,n);
-        if (!result) return;
-        trip = result.trip;
-        stock = result.satchel;
-      }
-      commit(trip,stock);
+      const result = fillExpeditionCargo(current, latest.current.satchel, partySize(party.current));
+      if (result) commit(result.trip, result.satchel);
     },
     load(id: string, amount: number) {
       const current = vehicleExpedition(record.current);
@@ -327,14 +313,14 @@ export function useExpedition({
     issue() {
       const current = vehicleExpedition(record.current);
       if (!current || !party.current) return;
-      const result = issueExpeditionSupplies(current, latest.current.satchel, 2 + party.current.recruits.length);
+      const result = issueExpeditionSupplies(current, latest.current.satchel, partySize(party.current));
       if (result) commit(result.trip, result.satchel);
     },
     depart() {
       const current = vehicleExpedition(record.current);
       if (current?.phase !== 'preparing' || !party.current || !routeUsable || current.route !== checked?.route) return;
       const resolved = resolveExpedition(current);
-      const members = 2 + party.current.recruits.length;
+      const members = partySize(party.current);
       if (!resolved || !partyFitsTransport(members, resolved.transport) ||
           !provisioned(resolved.definition, current.cargo, members) ||
           expeditionAt(latest.current.fieldMapId, latest.current.poiId, current.id)?.id !== current.id) return;
@@ -355,7 +341,7 @@ export function useExpedition({
       if (!current || current.phase !== 'recovery' && !underway(current)) return;
       const resolved = resolveExpedition(current);
       if (current.phase !== 'recovery' && routeUsable && party.current && resolved &&
-          partyFitsTransport(2 + party.current.recruits.length, resolved.transport) && view?.state !== 'Route blocked') return;
+          partyFitsTransport(partySize(party.current), resolved.transport) && view?.state !== 'Route blocked') return;
       const members = ['Varuna', 'Mithra'];
       const recruits = party.current?.recruits ?? [];
       if (recruits.length) {

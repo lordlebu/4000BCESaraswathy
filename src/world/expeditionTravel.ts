@@ -10,7 +10,7 @@ import {
   type ExpeditionLayout, type TravelFacing, type TravelFootprint
 } from './expeditionLayout';
 import { findPath } from './pathfind';
-import { CAMP_MINUTES, mealShortfall, type CampActivity, type CampTime } from '../content/expeditionCamp';
+import { CAMP_MINUTES, canStartCampActivity, type CampActivity, type CampTime } from '../content/expeditionCamp';
 import { ExpeditionCampRoutine } from './expeditionCampRoutine';
 
 export interface TravelMember {
@@ -263,8 +263,7 @@ export class ExpeditionTravel {
         break;
       }
       case 'camp-activity':
-        if (this.state !== 'Route blocked' && camp?.stage === 'established' && !camp.activity &&
-          (command.activity !== 'meal' || !camp.ate && !mealShortfall(this.trip, this.walkers.length)))
+        if (this.state !== 'Route blocked' && camp && canStartCampActivity(this.trip, command.activity, this.walkers.length))
           this.publish({ ...this.trip, camp: { ...camp, activity: command.activity } });
         break;
       case 'cancel-activity':

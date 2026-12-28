@@ -22,6 +22,19 @@ export interface ExpeditionParty {
   recruits: readonly Recruit[];
 }
 
+/** Only a formed party has members. The caller owns admission before formation. */
+export function partySize(party: ExpeditionParty): number {
+  return EXPEDITION_WALKERS.length + party.recruits.length;
+}
+
+export function partyMembers(party: ExpeditionParty) {
+  return [...EXPEDITION_WALKERS.map(id => ({ id, duty: party.duties[id] })), ...party.recruits];
+}
+
+export function memberDuty(party: ExpeditionParty | undefined, id: string) {
+  return id === 'varuna' || id === 'mithra' ? party?.duties[id] : party?.recruits.find(r => r.id === id)?.duty;
+}
+
 export type ExpeditionChange =
   | { type: 'form' }
   | { type: 'invite' | 'dismiss'; id: RecruitId }

@@ -1,7 +1,7 @@
 import { useSomaVigil } from './SomaVigilPanel';
 import { protectedSomaHabitat } from '../content/somaFieldwork';
 import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react';
-import type { ExpeditionParty } from '../content/expeditionParty';
+import { partySize, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import { regionalExpedition } from '../content/somaExpedition';
 import type { SomaFootView } from '../content/somaFoot';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
@@ -156,6 +156,6 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       : exploring && fieldSheet === 'fieldwork' && (atCamp || habitat) ? <SomaFieldwork soma={soma}
         atCamp={atCamp} habitat={habitat} onClose={() => setFieldSheet(undefined)} />
       : exploring && fieldSheet === 'camp' && canUseCamp ? <SomaCampActivities soma={soma} foot={foot}
-        total={2 + (party?.recruits.length ?? 0)} onClose={() => setFieldSheet(undefined)} /> : null}
+        total={party ? partySize(party) : EXPEDITION_WALKERS.length} onClose={() => setFieldSheet(undefined)} /> : null}
   </>;
 }

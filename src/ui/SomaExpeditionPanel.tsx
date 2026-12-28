@@ -1,10 +1,11 @@
+import { ExpeditionMembers } from './TravelParty';
 import { available } from '../content/provisions';
 import { duration } from "../game/worldTime";
 import { useEffect, useState } from 'react';
 import { somaOrders, type SomaFootView, type SomaOrder } from '../content/somaFoot';
 import { EventBus } from '../game/EventBus';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
-import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
+import { partySize, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import { requiredCargo } from '../content/expedition';
 import { somaPreparation, somaReady } from '../content/somaTransactions';
 import { rangePeople } from '../content/archeryPeople';
@@ -157,20 +158,15 @@ export function SomaExpeditionPanel(props: Props) {
   </Modal>;
   if (!trip || !soma.open) return null;
   const preparing = trip.phase === 'preparing';
-  const ready = Boolean(somaReady(trip, party ? 2 + party.recruits.length : 0));
-  const total = 2 + (party?.recruits.length ?? 0);
+  const total = party ? partySize(party) : EXPEDITION_WALKERS.length;
+  const ready = Boolean(somaReady(trip, party ? total : 0));
   const camp = trip.camp;
   const needs = requiredCargo(somaPreparation, total);
   const trainees = party?.recruits.length ? rangePeople(seed) : [];
   const details = <>
     <p>{SOMA_EXPEDITION.origin.name} to {SOMA_EXPEDITION.destination.name} · on foot · {duration(somaPreparation.transfer.hours * 60)} each way</p>
     <p>{preparing ? somaPreparation.objective.instruction : 'The party can follow, hold, regroup or withdraw to Base Camp.'}</p>
-    {party && <ul aria-label="Expedition members">
-      {EXPEDITION_WALKERS.map(id => <li key={id}>{characterFor(id).name} · {EXPEDITION_DUTIES[party.duties[id]]}</li>)}
-      {party.recruits.map(recruit => <li key={recruit.id}>
-        {trainees.find(({ profile }) => profile.key === recruit.id)?.actor.name ?? 'Harappa trainee'} · {EXPEDITION_DUTIES[recruit.duty]}
-      </li>)}
-    </ul>}
+    {party && <ExpeditionMembers party={party} trainees={trainees} missingName="Harappa trainee" />}
     <table className="expedition-cargo">
       <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Committed</th></tr></thead>
       <tbody>{somaPreparation.supplies.map(({ id, label }) => <tr key={id}>

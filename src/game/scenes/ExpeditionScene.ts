@@ -13,12 +13,11 @@ import { CartWheels, expeditionVehicleArt, type ExpeditionVehicleArt } from '../
 import { rangePeople } from '../../content/archeryPeople';
 import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
 import type { ActiveExpedition } from '../../content/expedition';
-import { stepCostOn } from '../../content/species';
 import type { BiomeId, World } from '../../world/types';
-import { ExpeditionClock } from '../expeditionClock';
+import { ExpeditionClock, expeditionStepMs } from '../expeditionClock';
 import { ExpeditionTravel, type TravelCommand, type TravelMember } from '../../world/expeditionTravel';
 import { EventBus } from '../EventBus';
-import { DAY_MS, phaseAt, skyAt, travelTimeMs } from '../dayNight';
+import { DAY_MS, phaseAt, skyAt } from '../dayNight';
 import { restUntilMorning } from '../fatigue';
 import { ExpeditionCampView, EXPEDITION_SKY_DEPTH } from '../expeditionCampView';
 import { fitCampFrame } from '../expeditionFraming';
@@ -121,7 +120,7 @@ export class ExpeditionScene extends Phaser.Scene {
     this.travel = new ExpeditionTravel(trip, world, members, (next, crossed, time) => {
       const dawn = () => restUntilMorning(this.travelled, this.phaseOrigin()).travelledMs - this.travelled || DAY_MS;
       const elapsed = time === 'overnight' ? dawn() : time !== undefined ? time * DAY_MS / 1440
-        : crossed ? travelTimeMs(stepCostOn(world.tiles[crossed.y]![crossed.x]!)) : 0;
+        : crossed ? expeditionStepMs(world, crossed) : 0;
       this.travelled += elapsed;
       const transition = road && crossSegment(next, road);
       if (transition && transition !== next) {

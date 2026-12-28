@@ -1,7 +1,7 @@
 import { fitCampFrame } from '../src/game/expeditionFraming';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  deliverCargo, issueExpeditionSupplies, prepareExpedition, provisioned, readActiveExpedition, settleExpedition,
+  deliverCargo, fillExpeditionCargo, issueExpeditionSupplies, prepareExpedition, provisioned, readActiveExpedition, settleExpedition,
   transferCargo, partyFitsTransport, expeditionLocksParty, type ActiveExpedition
 } from '../src/content/expedition';
 import { expeditionAt, expeditionDefinitions, HARAPPA_WORKSHOP as definition, resolveExpedition } from '../src/content/expeditionDefinitions';
@@ -147,6 +147,17 @@ describe('Harappa workshop expedition', () => {
       expect(expeditionRoute(definition, transport, map, world, places)).toEqual([]);
       expect(validExpeditionRoute(prepare(route), map, world, places)).toBe(false);
     }
+  });
+
+  it('fills only missing cargo and charges the same stock as manual transfers', () => {
+    const { route } = fixture();
+    const issued = issueExpeditionSupplies(prepare(route), { keep: 3 }, 3)!;
+    const partial = transferCargo(issued.trip, issued.satchel, DELIVERY, 1)!;
+    const filled = fillExpeditionCargo(partial.trip, partial.satchel, 3)!;
+    expect(filled.satchel).toEqual({ keep: 3 });
+    expect(filled.trip.cargo).toEqual(Object.fromEntries(definition.supplies.map(({ id }) => [id, issued.satchel[id]])));
+    expect(fillExpeditionCargo(filled.trip, issued.satchel, 3)).toEqual({ trip: filled.trip, satchel: issued.satchel });
+    expect(fillExpeditionCargo({ ...filled.trip, phase: 'outbound' }, issued.satchel, 3)).toBeUndefined();
   });
 
   it('issues supplies once and conserves quantities on loading, cancellation, delivery and refund', () => {

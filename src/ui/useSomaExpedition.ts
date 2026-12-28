@@ -13,7 +13,7 @@ import {
 import { changeSomaCamp, settleSomaCamp, type SomaCampAction } from '../content/somaCamp';
 import type { SomaFootView } from '../content/somaFoot';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
-import type { ExpeditionParty } from '../content/expeditionParty';
+import { partySize, type ExpeditionParty } from '../content/expeditionParty';
 import { npc } from '../content/places';
 import type { Satchel } from '../content/satchel';
 import { DAY_MS } from '../game/dayNight';
@@ -57,7 +57,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
   const fieldwork = somaFieldwork(latest.current.progress, flags.current);
   const at = (place: typeof origin | typeof destination) =>
     latest.current.fieldMapId === place.map && latest.current.poiId === place.poi;
-  const members = () => party.current ? 2 + party.current.recruits.length : 0;
+  const members = () => party.current ? partySize(party.current) : 0;
   const addFlag = (id: string) => {
     if (!flags.current.includes(id)) flags.current = [...flags.current, id];
   };
@@ -120,7 +120,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
     const campComplete = ({ revision, elapsed }: GameToUi['soma-camp-complete']) => {
       const current = record.current;
       if (!regionalExpedition(current) || !Number.isFinite(elapsed) || elapsed <= 0) return;
-      const result = settleSomaCamp(current, revision, party.current ? 2 + party.current.recruits.length : 0);
+      const result = settleSomaCamp(current, revision, members());
       if (!result) return;
       travelled.current += elapsed;
       record.current = result.trip;

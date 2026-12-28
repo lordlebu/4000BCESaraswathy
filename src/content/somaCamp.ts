@@ -1,4 +1,4 @@
-import { campActivities, CAMP_MINUTES, finishCampActivity, mealShortfall,
+import { campProgress, CAMP_MINUTES, finishCampActivity, canStartCampActivity,
   type CampActivity, type CampState } from './expeditionCamp';
 import type { RegionalExpedition } from './somaExpedition';
 
@@ -9,8 +9,7 @@ export function readSomaCamp(value: unknown): CampState | undefined {
   if (!value || typeof value !== 'object') return;
   const { siteId, stage, activity, ate } = value as CampState;
   if (!somaClearings.some(id => id === siteId) || !['establishing', 'established', 'packing'].includes(stage)) return;
-  return { siteId, stage, ate: ate === true,
-    activity: stage === 'established' && activity && campActivities.includes(activity) ? activity : undefined };
+  return { siteId, stage, ...campProgress({ stage, activity, ate }) };
 }
 
 export function changeSomaCamp(trip: RegionalExpedition, site: string | undefined, action: SomaCampAction, members: number) {
@@ -24,11 +23,9 @@ export function changeSomaCamp(trip: RegionalExpedition, site: string | undefine
   }
   if (!site || !somaClearings.some(id => id === site)) return;
   if (action === 'pitch' && !camp) return next({ siteId: site, stage: 'establishing' });
-  if (camp?.siteId !== site || camp.stage !== 'established' || camp.activity) return;
-  if (action === 'pack') return next({ ...camp, stage: 'packing' });
-  if (!campActivities.some(activity => activity === action) ||
-      action === 'meal' && (camp.ate || mealShortfall(trip, members))) return;
-  return next({ ...camp, activity: action as CampActivity });
+  if (camp?.siteId !== site) return;
+  if (action === 'pack' && camp.stage === 'established' && !camp.activity) return next({ ...camp, stage: 'packing' });
+  if (canStartCampActivity(trip, action, members)) return next({ ...camp, activity: action });
 }
 
 export function settleSomaCamp(trip: RegionalExpedition, revision: number, members: number) {

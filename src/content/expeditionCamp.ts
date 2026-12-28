@@ -26,6 +26,13 @@ export interface CampHistory {
   rested?: boolean;
 }
 
+export function campProgress({ stage, activity, ate }: Partial<CampState>) {
+  return {
+    activity: stage === 'established' && activity && campActivities.includes(activity) ? activity : undefined,
+    ate: ate === true
+  };
+}
+
 export function readExpeditionCamp(value: unknown): ExpeditionCamp | undefined {
   if (!value || typeof value !== 'object') return;
   const camp = value as Partial<ExpeditionCamp>;
@@ -33,8 +40,7 @@ export function readExpeditionCamp(value: unknown): ExpeditionCamp | undefined {
     !camp.stage || !stages.includes(camp.stage) || !camp.facing || !['up', 'down', 'left', 'right'].includes(camp.facing)) return;
   return {
     siteId: camp.siteId, checkpoint: camp.checkpoint!, facing: camp.facing, stage: camp.stage,
-    activity: camp.stage === 'established' && camp.activity && campActivities.includes(camp.activity) ? camp.activity : undefined,
-    ate: camp.ate === true
+    ...campProgress(camp)
   };
 }
 
@@ -43,6 +49,13 @@ export function mealShortfall(trip: Pick<ActiveExpedition, 'cargo'>, members: nu
 }
 
 export type CampTrip = Pick<ActiveExpedition, 'cargo' | 'campHistory' | 'revision'> & { camp?: CampState };
+
+// Site access and the lifetime of a camp belong to its journey.
+export function canStartCampActivity(trip: CampTrip, action: string, members: number): action is CampActivity {
+  const camp = trip.camp;
+  return camp?.stage === 'established' && !camp.activity && campActivities.some(a => a === action) &&
+    (action !== 'meal' || (!camp.ate && !mealShortfall(trip, members)));
+}
 
 export function finishCampActivity<T extends CampTrip>(trip: T, activity: CampActivity, members: number): T | undefined {
   const camp = trip.camp;

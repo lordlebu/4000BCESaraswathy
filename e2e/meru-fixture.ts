@@ -9,6 +9,12 @@ export const base = { characterId: 'guyuk', fieldMapId: map,
   expeditionParty: { duties: { varuna: 'leadership' as const, mithra: 'scouting' as const }, recruits: [recruit] } };
 export const trip = { id: 'meru-soma', kind: 'regional' as const, phase: 'arrived' as const, issued: true, revision: 5, cargo: prepared };
 
+export async function seedSomaInvitation(page: Page, seed: string) {
+  await seedJourney(page, seed, {
+    fieldMapId: 'field_map_aravali', flags: ['soma:invitation-accepted'], characterId: 'mithra'
+  });
+}
+
 export async function seedClearing(page: Page, seed: string) {
   await seedJourney(page, seed, { ...base, travelled: 500,
     expeditionParty: { ...base.expeditionParty, recruits: [recruit, secondRecruit] },
