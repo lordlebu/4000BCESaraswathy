@@ -1,28 +1,16 @@
+import { prepared, base, trip, recruit, seedClearing, seedBrokenFootParty } from './meru-fixture';
 import { expeditionScreenshot } from './expedition-screenshot';
 import { expect, test } from '@playwright/test';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
 import { step } from './walk';
 
-const map = 'field_map_meru_foothills';
-const prepared = { item_prepared_food: 3, item_water_skin: 1, item_reed_mat: 1 };
-const recruit = { id: 'field_map_twins:archery-trainee-1' as const, duty: 'supplies' as const };
-const secondRecruit = { id: 'field_map_twins:archery-trainee-2' as const, duty: 'archery' as const };
-const base = { characterId: 'guyuk', fieldMapId: map,
-  expeditionParty: { duties: { varuna: 'leadership' as const, mithra: 'scouting' as const }, recruits: [recruit] } };
-const trip = { id: 'meru-soma', kind: 'regional' as const, phase: 'arrived' as const, issued: true, revision: 5, cargo: prepared };
 const equipment = (page: import('@playwright/test').Page) => page.evaluate(() =>
   (window as Window & { __walker?: () => { somaCampEquipment: string[] } }).__walker?.().somaCampEquipment.sort() ?? []);
 const open = (seed: string) => `/?seed=${seed}&hour=10&door=open&title=skip&firsts=off&events=off`;
 
 test('four-member foot party resumes away from Base Camp and settles a clearing camp exactly once', async ({ page }, info) => {
   const seed = 's3b-foot-camp';
-  await seedJourney(page, seed, { ...base, travelled: 500,
-    expeditionParty: { ...base.expeditionParty, recruits: [recruit, secondRecruit] },
-    activeExpedition: { ...trip, cargo: { ...prepared, item_prepared_food: 4 }, foot: { controller: 'varuna', at: { x: 13, y: 24 }, companions: [
-      { id: 'mithra', at: { x: 13, y: 23 }, order: 'follow' },
-      { id: recruit.id, at: { x: 12, y: 24 }, order: 'follow' },
-      { id: secondRecruit.id, at: { x: 13, y: 25 }, order: 'follow' }
-    ] } } });
+  await seedClearing(page, seed);
   await page.goto(open(seed));
   await expect(page.locator('.place h2')).toHaveText('West Path Clearing', { timeout: 25_000 });
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -92,12 +80,7 @@ test('four-member foot party resumes away from Base Camp and settles a clearing 
 
 test('asks before replacing a corrupt checkpoint and preserves the expedition supplies', async ({ page }) => {
   const seed = 's3b-invalid-checkpoint';
-  await seedJourney(page, seed, { ...base, travelled: 713, activeExpedition: {
-    ...trip, foot: { controller: 'varuna', at: { x: 999, y: 999 }, companions: [
-      { id: 'mithra', at: { x: 13, y: 23 }, order: 'hold' },
-      { id: recruit.id, at: { x: 12, y: 24 }, order: 'hold' }
-    ] }
-  } });
+  await seedBrokenFootParty(page, seed);
   const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
   await page.goto(open(seed));
   const recovery = page.getByRole('dialog', { name: 'Recover the foot party' });

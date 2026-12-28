@@ -28,7 +28,7 @@ import { tileHash } from '../world/rng';
 import type { BiomeId, Creature, Point } from '../world/types';
 import type { ActivityModalProps } from './ActivityModal';
 import { gatheringSceneSubject } from './scenes';
-import { SHELTER_LABEL } from './JournalPanel';
+import { SHELTER_LABEL } from './shelterLabels';
 import type { Happens } from './useRoadTalk';
 import type { DayPage } from '../content/daybook';
 

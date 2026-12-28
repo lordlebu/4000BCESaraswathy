@@ -345,3 +345,29 @@ Use the [phase criteria](roadmap.md) and [persistence comparisons](persistence.m
 when implementing a slice. Reuse the nearest browser scenario and add focused rule
 coverage for a demonstrated gap. Keep a normal entry check alongside fixtures.
 Documentation edits alone do not require a local replay of the browser matrix.
+
+## Developer Test Lab
+
+Run `npm run lab -- --list` for the scenario names. For example, use
+`npm run lab -- dialogue --device=phone --time=sunset`. Close the tab to discard
+the session. Each launch uses a loopback Vite server and each scenario gets a
+fresh nonpersistent Chromium context. Reload within that context to inspect
+the real save reader. Never point the fixtures at a player's browser profile.
+The launcher and fixtures are outside the production entry graph.
+
+- `lothal` opens the new traveller door. `railway` starts at the passenger station.
+  `dialogue` boards public service and walks to a passenger in Coach A.
+- `caravan` opens travel at the Gorur Gari camp. `soma` starts after invitation
+  acceptance. Neither fixture issues supplies or departs for you.
+- `dwarka` starts at Tide Market and `twins` at Harappa Court. Use `territorial`
+  to approach a defending animal and `camp` to pitch at West Path Clearing.
+- `legacy` exercises the retired v21 reset, not a migration. `recovery` loads an
+  invalid foot checkpoint and leaves the regroup decision to the tester.
+
+Choose desktop (default), tablet or phone for viewport and touch emulation.
+Choose dawn, daylight (default), sunset or night for the starting hour.
+Schedules and elapsed time still apply. Field shortcuts suppress incidental
+events, firsts and chatter. Use the full journey specs for those behaviours.
+Append `--check` to stop headlessly at the entry condition or run
+`npm run lab -- all --check` for every entry in sequence. These are setup
+checks. Use the regression suite to verify outcomes.

@@ -13,7 +13,11 @@ import react from '@vitejs/plugin-react';
 const base = process.env.DEPLOY_BASE ?? '/';
 
 // `tools/` is CommonJS and outside the type checker's reach, so it is required and typed here.
-const { squeeze } = createRequire(import.meta.url)('./tools/squeeze-png.js') as {
+const requireTool = createRequire(import.meta.url);
+const { cachedEncoder } = requireTool('./tools/png-cache.js') as {
+  cachedEncoder: (directory: string) => (png: Buffer) => Buffer;
+};
+const { squeeze } = requireTool('./tools/squeeze-png.js') as {
   squeeze: (png: Buffer) => Buffer;
 };
 
@@ -30,12 +34,13 @@ function squeezePngs(): Plugin {
     name: 'south-of-tethys:squeeze-pngs',
     apply: 'build',
     generateBundle(_options, bundle) {
+      const encode = process.env.CI ? squeeze : cachedEncoder('node_modules/.cache/field-diary-png');
       let before = 0;
       let after = 0;
       for (const [name, file] of Object.entries(bundle)) {
         if (file.type !== 'asset' || !name.endsWith('.png') || typeof file.source === 'string') continue;
         const original = Buffer.from(file.source);
-        const squeezed = squeeze(original);
+        const squeezed = encode(original);
         before += original.length;
         after += squeezed.length;
         file.source = squeezed;

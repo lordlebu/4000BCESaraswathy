@@ -4,9 +4,10 @@
 // original rather than a wrong picture. That guard is what makes it safe; this is what says the
 // squeezing still happens at all, and that the guard is not quietly handing back every original.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -58,4 +59,30 @@ describe('squeezing a painting', () => {
     const notAPng = Buffer.from('this is not a picture');
     expect(squeeze(notAPng)).toBe(notAPng);
   });
+});
+
+it('reuses only intact encoder results for identical input bytes', () => {
+  const { cachedEncoder } = createRequire(import.meta.url)('../tools/png-cache.js') as {
+    cachedEncoder: (dir: string, encode: typeof squeeze) => typeof squeeze;
+  };
+  const dir = mkdtempSync(join(tmpdir(), 'paintings-'));
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const encode = vi.fn(squeeze);
+    const original = readFileSync(join(ROOT, SAMPLES[2]!));
+    const first = cachedEncoder(dir, encode)(original);
+    const next = cachedEncoder(dir, encode);
+    expect(next(Buffer.from(original)).equals(first)).toBe(true);
+    expect(encode).toHaveBeenCalledTimes(1);
+    writeFileSync(join(dir, readdirSync(dir)[0]!), 'damaged');
+    expect(next(original).equals(first)).toBe(true);
+    expect(warning).toHaveBeenCalledWith('Rebuilding damaged PNG cache entry', expect.any(String));
+    expect(encode).toHaveBeenCalledTimes(2);
+    const changed = readFileSync(join(ROOT, SAMPLES[1]!));
+    expect(next(changed).equals(squeeze(changed))).toBe(true);
+    expect(encode).toHaveBeenCalledTimes(3);
+  } finally {
+    warning.mockRestore();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -385,3 +385,19 @@ The rear wall overlays the original top trim below the window and furniture laye
 gear uses one front-rail contact point and a separate spoke cycle. The door leaders project the
 boarding steps and gangway into the current camera view. Labels enter the portrait crop as the
 player approaches the corresponding doorway.
+
+## Opening payload and local build cache
+
+The field controls, dock and travel portraits load with `fieldSession` after the
+front door, before Phaser reports the first tile. Keep the initial door usable
+without that chunk. A failed session import must reach the existing recovery
+screen. Compare both `npm run check:size` and `npm run measure:load`. The latter
+includes loading a playable field, so moving a module behind the door can reduce
+initial markup dependencies while adding requests to a direct map launch.
+
+Local Vite builds cache lossless PNG results in `node_modules/.cache/field-diary-png`.
+The key covers the original bytes, encoder source, Node and zlib versions.
+A damaged entry emits a warning and is recomputed from the original. The
+cache is disposable. CI and release workflows always run the encoder directly.
+For a cold comparison use a clean install and compare the hashes of all files
+in `dist` with a second build under the same base and environment.
