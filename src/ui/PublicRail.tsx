@@ -1,4 +1,4 @@
-import { acknowledge, landed, offers, passengerDiary } from '../content/interregional';
+import { acknowledge, passengerLanding, railPlatform } from '../content/interregional';
 import { LocationCard } from './LocationCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MERU_COACH_A, type RailAnchor, type RailInteriorPosition } from '../content/railJourneyState';
@@ -17,7 +17,7 @@ import { loadJourney, saveJourney, type Journey } from '../save';
 import { worldFor } from '../world/bake';
 import { RAIL_ARRIVAL_MS, railPreviewFrame, railPreviewTimeline, railPublicArrival,
   railPublicRide, type RailArrivalMotion } from '../world/railPreview';
-import { EXPEDITION_DUTIES } from '../content/expeditionParty';
+import { memberDuty, EXPEDITION_DUTIES } from '../content/expeditionParty';
 import { railAction } from './RailDock';
 import { railStationLanding } from '../world/railStation';
 import { somaGatheringSpots } from '../world/somaGathering';
@@ -38,7 +38,7 @@ function verified(anchor: RailAnchor, seed: string) {
   const map = station && fieldMap(station.map);
   if (!map) return false;
   const built = worldFor(map, seed);
-  const platform = offers(anchor.map).find(o => o.mode === 'rail')?.origin;
+  const platform = railPlatform(anchor.map);
   return !!railStationLanding(anchor, built) && built.placed.some(p => p.poi.id === platform);
 }
 
@@ -167,11 +167,10 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
       } : undefined;
       activeExpedition = { ...activeExpedition, foot, footNeedsRecovery: undefined };
     }
-    const platform = offers(map).find(o => o.mode === 'rail')?.origin;
-    const passage = recover ? undefined : landed(current.passage, map, platform ?? '');
-    if (passage?.phase === 'active') return;
-    const diaryEvents = passage ? passengerDiary(passage, current.diaryEvents ?? [], patch.travelled, DAY_MS) : current.diaryEvents;
-    return { ...current, passage, diaryEvents, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
+    const outcome = passengerLanding(recover ? undefined : current.passage, map, railPlatform(map) ?? '',
+      current.diaryEvents, patch.travelled, DAY_MS);
+    if (!outcome) return;
+    return { ...current, ...outcome, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
       activeExpedition, returnToArcheryEntrance: undefined, travelled: patch.travelled,
       railClockOrigin: current.railClockOrigin ?? (timeline ? railDepartureOrigin(timeline.firstMinute, run.departure) : 0),
       discovered: map === current.fieldMapId ? current.discovered : (hasRegionalFog(map) && fog?.[map]) || [] };
@@ -250,7 +249,7 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
         <details><summary>Coach assignments</summary><ul>{members.map(({ id, name }) => {
           const assignment = run.manifest.find(passenger => passenger.id === id);
           const party = journey.expeditionParty;
-          const duty = id === 'varuna' || id === 'mithra' ? party?.duties[id] : party?.recruits.find(recruit => recruit.id === id)?.duty;
+          const duty = memberDuty(party, id);
           return assignment && <li key={id}>{name} · {assignment.coachId === MERU_COACH_A ? 'Coach A' : 'Coach B'}{duty && ` · ${EXPEDITION_DUTIES[duty]}`}</li>;
         })}</ul></details>
         <details><summary>Walking controls</summary>

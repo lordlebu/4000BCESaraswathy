@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { ExpeditionClock } from '../src/game/expeditionClock';
+import { travelTimeMs } from '../src/game/dayNight';
+import { stepCostOn } from '../src/content/species';
+import { ExpeditionClock, expeditionLegMs } from '../src/game/expeditionClock';
 import { prepareExpedition } from '../src/content/expedition';
 import { offers } from '../src/content/interregional';
 import { journeyRoad } from '../src/content/expeditionDefinitions';
@@ -30,6 +32,11 @@ for (const [from, to] of [['lothal', 'narmada'], ['dwarka', 'lothal']]) {
       caravan: { version: 1 as const, segment: 0, seed, signatures: road.map(s => s.signature), visited: [], quivers: {} }
     } as typeof draft;
     for (const stretch of road) {
+      const { world, route } = stretch;
+      expect(expeditionLegMs(world, route.slice(0, 1))).toBe(0);
+      const elapsed = route.slice(1).reduce((sum, p) =>
+        sum + travelTimeMs(stepCostOn(world.tiles[p.y]![p.x]!)), 0);
+      expect(expeditionLegMs(world, route)).toBe(elapsed);
       function run(frame: number) {
         const clock = new ExpeditionClock();
         const marks: number[] = [];

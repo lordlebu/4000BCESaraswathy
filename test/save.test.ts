@@ -20,7 +20,7 @@ import { isPagesPreview, resetOnce, eraseRetiredStorage, journeyStorageKey, LAST
 import { caravanRoad } from '../src/world/caravan';
 import { prepareExpedition } from '../src/content/expedition';
 import { expeditionAt, HARAPPA_WORKSHOP } from '../src/content/expeditionDefinitions';
-import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
+import { changeExpeditionParty, partyMembers, partySize, memberDuty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
 import { rangePeople } from '../src/content/archeryPeople';
 import { ENKIDU_FOLLOWS, ENKIDU_JOINED } from '../src/content/enkidu';
 
@@ -65,6 +65,11 @@ describe('current journeys', () => {
     expect(restored).toMatchObject({ characterId: 'mithra', flags: [ENKIDU_JOINED, ENKIDU_FOLLOWS], expeditionParty: reassigned });
     bindNpcAppearances(SEED, restored.npcAppearances ?? {});
     expect(rangePeople(SEED).filter(({ profile }) => trainees.some(person => person.profile.key === profile.key))).toEqual(trainees);
+    const members = partyMembers(restored.expeditionParty!);
+    expect(partySize(restored.expeditionParty!)).toBe(4);
+    expect(members.map(m => m.id)).toEqual(['varuna', 'mithra', ...EXPEDITION_TRAINEES.map(t => t.id)]);
+    for (const member of members) expect(memberDuty(restored.expeditionParty, member.id)).toBe(member.duty);
+    expect(memberDuty(restored.expeditionParty, 'unknown')).toBeUndefined();
     const dismissed = changeExpeditionParty(restored.expeditionParty, { type: 'dismiss', id })!;
     expect(dismissed.recruits).toEqual([reassigned.recruits[1]]);
     expect(changeExpeditionParty(dismissed, { type: 'assign', id, duty: 'scouting' })).toBe(dismissed);

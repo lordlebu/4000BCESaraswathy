@@ -69,6 +69,23 @@ export function grantExpeditionSupplies<T extends { issued: boolean }>(trip: T, 
   return { trip: { ...trip, issued: true }, satchel };
 }
 
+/** Explicit caravan fill. Transfer only missing stock, in definition order, as one commit. */
+export function fillExpeditionCargo(current: ActiveExpedition, satchel: Satchel, members: number) {
+  if (current.phase !== 'preparing') return;
+  const plan = resolveExpedition(current);
+  if (!plan) return;
+  let trip = current;
+  for (const [id, need] of Object.entries(requiredCargo(plan.definition, members))) {
+    const amount = Math.min(available(satchel, id), need - available(trip.cargo, id));
+    if (amount <= 0) continue;
+    const moved = transferCargo(trip, satchel, id, amount);
+    if (!moved) return;
+    trip = moved.trip;
+    satchel = moved.satchel;
+  }
+  return { trip, satchel };
+}
+
 export function transferCargo(trip: ActiveExpedition, satchel: Satchel, id: string, amount: number) {
   if (trip.phase !== 'preparing' || !resolveExpedition(trip)?.definition.supplies.some(row => row.id === id)) return null;
   return moveExpeditionSupplies(trip, satchel, id, amount);

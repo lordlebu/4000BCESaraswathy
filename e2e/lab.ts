@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { seedJourney } from './journey-fixture';
-import { seedClearing, seedBrokenFootParty } from './meru-fixture';
+import { seedClearing, seedBrokenFootParty, seedSomaInvitation } from './meru-fixture';
 import { railHead, walkCoach, walkToDoor } from './railway-fixture';
 
 const starts = {
@@ -32,9 +32,7 @@ export async function openScenario(page: Page, name: keyof typeof starts, hour: 
   });
   if (name === 'camp') await seedClearing(page, seed);
   if (name === 'recovery') await seedBrokenFootParty(page, seed);
-  if (name === 'soma') await seedJourney(page, seed, {
-    fieldMapId: 'field_map_aravali', flags: ['soma:invitation-accepted'], characterId: 'mithra'
-  });
+  if (name === 'soma') await seedSomaInvitation(page, seed);
   if (name === 'territorial') await seedJourney(page, seed, {
     fieldMapId: 'field_map_narmada', satchel: { material_windfall_wood: 1, item_prepared_food: 1 }
   });

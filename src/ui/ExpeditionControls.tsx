@@ -1,3 +1,4 @@
+import { ExpeditionMembers } from './TravelParty';
 import { territory } from '../content/territory';
 import { Provisions } from './Provisions';
 import { fieldMap } from '../content/places';
@@ -7,7 +8,7 @@ import { rangePeople } from '../content/archeryPeople';
 import {
   partyFitsTransport, provisioned, requiredCargo, underway, type ActiveExpedition
 } from '../content/expedition';
-import { EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
+import { partySize, EXPEDITION_DUTIES, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
 import { mealShortfall } from '../content/expeditionCamp';
 import { plateBinding } from './plates';
 import { roadProfile, roadStory } from '../content/roadside';
@@ -38,7 +39,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
   expedition: ReturnType<typeof useExpedition>; satchel: Satchel; party?: ExpeditionParty; seed: string;
 }) {
   const trip = expedition.trip!;
-  const members = 2 + (party?.recruits.length ?? 0);
+  const members = party ? partySize(party) : EXPEDITION_WALKERS.length;
   const trainees = useMemo(() => rangePeople(seed), [seed]);
   const resolved = resolveExpedition(trip);
   if (!resolved) return null;
@@ -59,12 +60,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
             ` · ${((expedition.steps ?? trip.route.length - 1) * KM_PER_TILE).toFixed(1)} km · ${duration(expedition.hours * 60)}`}</p>
           <p>{definition.objective.instruction}</p>
           {!fits && <p role="status">This transport cannot serve the current party.</p>}
-          {party && <ul aria-label="Expedition members">
-            {EXPEDITION_WALKERS.map(id => <li key={id}>{characterFor(id).name} · {EXPEDITION_DUTIES[party.duties[id]]}</li>)}
-            {party.recruits.map(recruit => <li key={recruit.id}>
-              {trainees.find(({ profile }) => profile.key === recruit.id)?.actor.name} · {EXPEDITION_DUTIES[recruit.duty]}
-            </li>)}
-          </ul>}
+          {party && <ExpeditionMembers party={party} trainees={trainees} />}
           {expedition.routeUsable ? <>
             {trip.issued && <Provisions stock={satchel} act={expedition.prepareStock} flags={expedition.flags} />}
             <table className="expedition-cargo">

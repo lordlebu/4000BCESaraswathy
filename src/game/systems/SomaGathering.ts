@@ -4,7 +4,7 @@ import { rangePeople } from '../../content/archeryPeople';
 import type { CampTime, CampTrip } from '../../content/expeditionCamp';
 import { somaClearings } from '../../content/somaCamp';
 import { lookKey } from '../../content/looks';
-import { EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
+import { memberDuty, EXPEDITION_WALKERS, type ExpeditionParty } from '../../content/expeditionParty';
 import type { SomaController, SomaFootCommand, SomaFootState, SomaFootView, SomaOrder } from '../../content/somaFoot';
 import type { FieldMapWorld } from '../../world/fieldMap';
 import { pointKey } from '../../world/pathfind';
@@ -194,8 +194,7 @@ export class SomaGathering {
     if (!camp?.camp || !routine || this.completed === camp.revision) return;
     const actor = (id: string, at: Point, order: SomaOrder) => ({
       id, x: at.x + .5, d: at.y + .5, order: order === 'follow' ? null : order === 'withdraw' ? 'hold' as const : order,
-      duty: id === 'varuna' || id === 'mithra' ? this.party.duties[id] :
-        this.party.recruits.find(recruit => recruit.id === id)?.duty ?? 'scouting' as const
+      duty: memberDuty(this.party, id) ?? 'scouting' as const
     });
     const actors = [actor(this.controller, this.host.leader(), 'follow'),
       ...this.members.map(member => actor(member.id, member.at, member.order))];

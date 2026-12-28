@@ -46,9 +46,16 @@ export function offers(from: string): Offer[] {
   return result;
 }
 
+export function railPlatform(map: string) {
+  return offers(map).find(o => o.mode === 'rail')?.origin;
+}
+
+function sameService(a: Offer, b: Offer) {
+  return a.origin === b.origin && a.organizer === b.organizer && a.vehicle === b.vehicle;
+}
+
 export function authorized(o: Offer) {
-  return offers(o.from).some(r => r.to === o.to && r.origin === o.origin && r.landing === o.landing &&
-    r.organizer === o.organizer && r.vehicle === o.vehicle && r.mode === o.mode);
+  return offers(o.from).some(r => sameService(r, o) && r.to === o.to && r.landing === o.landing && r.mode === o.mode);
 }
 
 export function unavailable(o: Offer, at: string | null, present: readonly string[], transport: boolean, busy: boolean, preparing = false) {
@@ -78,8 +85,8 @@ export function acknowledge(p: Passage): Passage | undefined {
 export function landed(p: Passage | undefined, map: string, anchor: string): Passage | undefined {
   if (!p || p.phase !== 'active') return p;
   if (map === p.from && anchor === p.origin) return { ...p, phase: 'return' };
-  const actual = offers(p.from).find(o => o.to === map && o.origin === p.origin && o.landing === anchor &&
-    o.organizer === p.organizer && o.vehicle === p.vehicle && (p.mode === 'rail' || o.to === p.to));
+  const actual = offers(p.from).find(o => sameService(o, p) && o.to === map && o.landing === anchor &&
+    (p.mode === 'rail' || o.to === p.to));
   return actual ? { ...p, ...actual, phase: 'arrival' } : p;
 }
 
@@ -96,6 +103,15 @@ export function passengerDiary(p: Passage, entries: readonly DiaryEventEntry[], 
     choiceId: 'arrived', choiceLabel: 'Arrive', outcome: poi(p.landing)!.name + ' · ' + hours + ' hours',
     day: Math.floor(now / dayMs), fieldMapId: p.to, poiId: p.landing, art: null
   }];
+}
+
+// Reject a mismatched active landing before either the card or diary can advance.
+// Rail recovery and legacy trips without a card keep the existing diary untouched.
+export function passengerLanding(current: Passage | undefined, map: string, anchor: string,
+  entries: readonly DiaryEventEntry[] | undefined, now: number, dayMs: number) {
+  const passage = landed(current, map, anchor);
+  if (passage?.phase === 'active') return;
+  return { passage, diaryEvents: passage ? passengerDiary(passage, entries ?? [], now, dayMs) : entries?.slice() };
 }
 
 type Position = { x: number; y: number };

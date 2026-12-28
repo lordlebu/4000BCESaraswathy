@@ -3,7 +3,7 @@ import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
 import { hasRoadArt } from '../game/expeditionVehicleArt';
-import { acknowledge, depart, landed, passengerDiary, offers, servicePresent, unavailable, type Offer, type Passage } from '../content/interregional';
+import { acknowledge, depart, landed, passengerLanding, offers, servicePresent, unavailable, type Offer, type Passage } from '../content/interregional';
 import { npc, roadBetween } from '../content/places';
 import { vehicles } from '../content/making';
 import { NarrativeCorners, NarrativePaper } from './NarrativePaper';
@@ -23,7 +23,7 @@ import { matchingTile, unexpectedEncounter } from './encounterContext';
 import type { EncounterState } from '../content/encounterState';
 import { bindNpcAppearances, rememberNpcAppearance } from '../content/npcAppearance';
 import type { NpcLook } from '../content/looks';
-import { changeExpeditionParty, type ExpeditionChange } from '../content/expeditionParty';
+import { partySize, changeExpeditionParty, type ExpeditionChange } from '../content/expeditionParty';
 import { ENKIDU_ID, ENKIDU_STRANGER } from '../content/enkidu';
 import { useDiscoveryNotices } from './useDiscoveryNotices';
 // Layout and shared state. The map is a sibling, not a child — React never renders a tile.
@@ -1308,7 +1308,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     const ready = servicePresent(o, arrival?.at, fieldPlaced.current, scene.current?.transport ?? [], stationLanding.current);
     const transport = vehicles.find(v => v.id === o.vehicle);
     if (o.mode === 'overland' && !playableRoad(o)) return 'This road has no usable transport.';
-    const members = party ? 2 + party.recruits.length : o.mode === 'overland' ? 2 : 1;
+    const members = party ? partySize(party) : o.mode === 'overland' ? 2 : 1;
     const regional = activeExpedition.current;
     if (regionalExpedition(regional) && regional.phase !== 'returned' && o.mode !== 'rail')
       return 'Finish the Soma expedition before starting another journey.';
@@ -1419,10 +1419,10 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         !regionReady || crossing.current || journey || passage.current !== pending) return;
     if (fieldMapId === pending.from) travel(pending.to);
     else if (fieldMapId === pending.to && standingOn === pending.landing) {
-      const complete = landed(pending, fieldMapId, standingOn);
-      if (!complete || complete.phase !== 'arrival') return;
-      setDiaryEvents(passengerDiary(complete, latest.current.diaryEvents, travelledRef.current, DAY_MS));
-      changePassage(complete);
+      const outcome = passengerLanding(pending, fieldMapId, standingOn, latest.current.diaryEvents, travelledRef.current, DAY_MS);
+      if (outcome?.passage?.phase !== 'arrival' || !outcome.diaryEvents) return;
+      setDiaryEvents(outcome.diaryEvents);
+      changePassage(outcome.passage);
       flushJourney.current();
     }
   }, [pending, regionReady, journey, fieldMapId, standingOn, travel, changePassage, setDiaryEvents]);

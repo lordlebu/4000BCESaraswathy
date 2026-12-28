@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { acknowledge, authorized, depart, landed, passengerDiary, offers, readPassage, unavailable } from '../src/content/interregional';
+import { acknowledge, authorized, depart, landed, passengerLanding, passengerDiary, offers, readPassage, unavailable } from '../src/content/interregional';
 import { passengerRoads } from '../src/content/expeditionDefinitions';
 import { prepareExpedition } from '../src/content/expedition';
 import { caravanRoad } from '../src/world/caravan';
@@ -21,6 +21,14 @@ it('validates every directed permission and binds the actual keeper', () => {
     expect(readPassage(JSON.parse(JSON.stringify(start)))).toEqual(start);
     expect(landed(start,o.to,o.landing)).toBe(start);
     const active = acknowledge(start)!;
+    expect(passengerLanding(active, o.to, 'missing', [], 500, 1000)).toBeUndefined();
+    const outcome = passengerLanding(active, o.to, o.landing, [], 500, 1000)!;
+    expect(outcome.passage?.phase).toBe('arrival');
+    expect(outcome.diaryEvents).toHaveLength(1);
+    expect(passengerLanding(active, o.to, o.landing, outcome.diaryEvents, 700, 1000)).toEqual(outcome);
+    expect(passengerLanding(undefined, o.to, o.landing, undefined, 500, 1000)).toStrictEqual({
+      passage: undefined, diaryEvents: undefined
+    });
     expect(landed(active,o.to,o.origin)).toBe(active);
     expect(landed(active,o.from,o.origin)?.phase).toBe('return');
     const end = landed(active,o.to,o.landing)!;

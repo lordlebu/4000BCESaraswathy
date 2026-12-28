@@ -1,4 +1,4 @@
-import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from './expeditionParty';
+import { partyMembers, EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from './expeditionParty';
 import { isRailRider, RAIL_VENDOR, stationPassengers } from './railPassengers';
 import { vehicles } from './making';
 import { fieldMap, poi, railServiceRecord } from './places';
@@ -218,7 +218,7 @@ export function beginRailJourney(save: RailSave, service: RailService, request: 
   const terminal = departure + offset * dayMs / DAY_MINUTES;
   if (save.travelled < 0 || departure < save.travelled || !Number.isSafeInteger(terminal) ||
       !Number.isSafeInteger(dayMs) || dayMs <= 0) return;
-  const members = request.expedition ? [...EXPEDITION_WALKERS, ...request.expedition.party.recruits.map(recruit => recruit.id)] : [];
+  const members = request.expedition ? partyMembers(request.expedition.party).map(member => member.id) : [];
   if (members.length > 4 || (request.expedition && !request.expedition.id)) return;
   const party = members.map(id => ({ id, role: 'party' as const, boardAt: origin.id, destination: destination.id }));
   const riders = request.passengerSeed === undefined ? [] : publicBoarders(service, request.direction, origin, request.passengerSeed, request.runId);

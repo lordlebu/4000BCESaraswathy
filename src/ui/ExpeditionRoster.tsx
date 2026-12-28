@@ -4,7 +4,7 @@ import { NarrativePaper } from './NarrativePaper';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
 import {
-  EXPEDITION_DUTIES, EXPEDITION_TRAINEES, EXPEDITION_WALKERS,
+  memberDuty, EXPEDITION_DUTIES, EXPEDITION_TRAINEES, EXPEDITION_WALKERS,
   type ExpeditionChange, type ExpeditionDuty, type ExpeditionMemberId, type ExpeditionParty
 } from '../content/expeditionParty';
 import type { NpcLook } from '../content/looks';
@@ -56,12 +56,12 @@ export function ExpeditionRoster({ view, seed, party, updateParty, onClose, prep
   const actors = new Map(view.actors.map(actor => [actor.id, actor]));
   const walkers = EXPEDITION_WALKERS.flatMap(id => {
     const actor = actors.get(id);
-    return actor ? [{ id, actor, duty: party?.duties[id] }] : [];
+    return actor ? [{ id, actor, duty: memberDuty(party, id) }] : [];
   });
   const trainees = EXPEDITION_TRAINEES.flatMap(({ id, actorId }) => {
     const actor = actors.get(actorId);
     const person = people.find(({ profile }) => profile.key === id);
-    const duty = party?.recruits.find(recruit => recruit.id === id)?.duty;
+    const duty = memberDuty(party, id);
     return actor && person ? [{ id, actor, person, duty }] : [];
   });
   const members = [...walkers, ...trainees].flatMap(member =>
