@@ -346,7 +346,14 @@ button.ghost:where(:not(.folio-stone)):hover:not(:disabled) {
   .stage[data-trail] .controls { gap: 4px; }
   .stage[data-trail] .controls .control { padding-inline: 5px; gap: 3px; }
   .stage[data-trail] .controls .control > [aria-hidden="true"] { display: none; }
+  .stage[data-trail] .controls-stack { gap: 4px; }
   .stage[data-trail] .controls-stack > * { max-width: 100%; }
+  /* Counts remain in the buttons’ accessible names. Give five labels a
+     single row before taking more of the field away on narrow handsets. */
+  .stage[data-trail] .controls:has(> :nth-child(5)) .control-count { display: none; }
+  .stage[data-trail] .controls .control-label { display: inline; }
+  .stage[data-trail] .satchel-strip-empty span { display: none; }
+  .stage[data-trail] .satchel-strip :is(.satchel-strip-open, .satchel-strip-hide) { min-height: 44px; }
 }
 
 .zoom .control {

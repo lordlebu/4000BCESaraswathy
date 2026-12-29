@@ -479,3 +479,17 @@ against before anybody treats a missing painting as a bug:
 `test/art.test.ts` asserts the fallback rather than the art: a missing file and a missing folder
 both answer null, and a regression that made either throw would take the game down on a fresh clone
 rather than degrade.
+
+### Meru western approach
+
+The [transparent source](../assets/source/meru-sites.png) supplies four RGBA PNGs in
+`assets/meru/`. Crop rectangles use ImageMagick geometry. For the two lower sprites,
+append the crops vertically on transparent padding before resizing the width once.
+The staggered cut separates the ends of the brook and granite without repainting.
+
+| Sprite | Top crop | Lower crop and alignment | Width |
+| --- | --- | --- | --- |
+| station | 758x436+21+20 | | 208 |
+| camp | 667x425+850+28 | | 164 |
+| woodland | 743x308+18+492 | 620x189+18+800 west | 264 |
+| granite | 740x308+776+492 | 804x210+712+800 east | 300 |

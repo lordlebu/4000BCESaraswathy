@@ -183,5 +183,29 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
       place('verge', outer + .32, edge + .87, .7 + hash % 4 * .13);
     }
   }
-  return out;
+  // Dress the saved anchors only after the old clearance pass. The fields
+  // below are painted surfaces, never new obstructions or water crossings.
+  const bend = MERU_CLEARINGS[0];
+  const shelf = bases.poi_meru_west_habitat;
+  const hearth = out.find(p => p.name === 'meru:hearth' && p.x === base.x + 1 && p.y === base.y + 1);
+  if (hearth) {
+    hearth.sheet = 'meruKitchen';
+    hearth.spanTiles = 2.9;
+    hearth.offset = { x: 1.03, y: .36 };
+    hearth.depth = depthFor(base.y, ROW_SLOT.underfoot);
+  }
+  out.push({
+    sheet: 'meruBrook', frame: 0, name: 'meru:brook', x: bend.x + 3, y: bend.y,
+    offset: { x: -.36, y: 1.7 }, spanTiles: 5, depth: depthFor(bend.y - 2, ROW_SLOT.underfoot)
+  }, {
+    // Keep the shelf lip below the stalks and the face visible above the dock.
+    sheet: 'meruShelf', frame: 0, name: 'meru:granite', x: shelf.x, y: shelf.y + 1,
+    offset: { x: -.42, y: 1.52 }, spanTiles: 4.34, depth: depthFor(shelf.y, ROW_SLOT.underfoot)
+  });
+  // Retire the small ledges and loose fragments covered by these connected banks.
+  return out.filter(p => {
+    if (p.name !== 'meru:talus' && p.name !== 'meru:verge') return true;
+    return !(p.x >= bend.x + 1 && p.x <= bend.x + 5 && p.y >= bend.y && p.y <= bend.y + 2) &&
+      !(p.x >= shelf.x - 2 && p.x <= shelf.x + 1 && p.y > shelf.y && p.y <= shelf.y + 3);
+  });
 }

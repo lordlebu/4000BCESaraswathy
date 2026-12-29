@@ -82,6 +82,9 @@ describe('Meru foothills review', () => {
         .toEqual([['poi:poi_station_meru_foothills', 24, 30]]);
       const shelter = scenery.find(p => p.name === 'poi:poi_station_meru_foothills')!;
       expect(shelter.sheet).toBe('meruPlatform');
+      for (const sheet of ['meruBrook', 'meruKitchen', 'meruShelf']) {
+        expect(scenery.filter(item => item.sheet === sheet)).toHaveLength(1);
+      }
       expect(shelter.offset!.x + shelter.spanTiles! / 2).toBeLessThan(-.25);
       expect(scenery.map(p => p.name)).toEqual(expect.arrayContaining(['meru:headquarters', 'meru:store', 'meru:workbench', 'meru:hearth']));
       expect(tiles.some(tile => tile.track || tile.biome === 'sea')).toBe(false);

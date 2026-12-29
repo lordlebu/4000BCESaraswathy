@@ -17,7 +17,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_PLATFORM, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -159,7 +159,7 @@ const SHEET_KEY: Record<
   twinHousesDetail: TWIN_KEYS.housesDetail, twinDetails: TWIN_KEYS.details, twinRims: TWIN_KEYS.rims,
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
-  meruPlatform: MERU_PLATFORM,
+  ...MERU_SITES,
   meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
   twinSurfaces: 'twins-surfaces',
@@ -993,7 +993,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.fieldMapId === TWIN_MAP) for (const key of Object.values(TWIN_KEYS)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (this.fieldMapId === MERU_MAP) {
       this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
-      this.textures.get(MERU_PLATFORM).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      for (const key of Object.values(MERU_SITES)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
 
     // Canon names the ground. A seed still varies it, so a journey stays shareable in a link;
@@ -1352,8 +1352,10 @@ export class WorldScene extends Phaser.Scene {
       // into the one above; ground cover fills its cell.
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
+      const site = item.sheet in MERU_SITES;
+      const foothill = site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
       const anchored =
-        item.sheet === 'meruArt' || item.sheet === 'meruPlatform' || item.sheet === 'meruSoma' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
+        foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
         item.sheet === 'twinCaveProps' ||
         item.sheet === 'twinDryProps' ||
@@ -1379,7 +1381,7 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'lamp';
       const sprite = this.add
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
-          item.sheet === 'meruPlatform' ? 'bench' : item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
+          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill ? undefined : item.frame)
         .setDepth(item.depth);
       // The silhouette follows the same seeded band or corner. Keep it below
       // the entire face layer so joins never darken neighbouring stone.
@@ -1390,7 +1392,8 @@ export class WorldScene extends Phaser.Scene {
         sprite.setVertexRoundMode('full');
       }
       if (anchored) sprite.setOrigin(0.5, 1);
-      if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruPlatform' || item.sheet === 'meruSoma') {
+      if (item.sheet === 'stations' || foothill) {
+        if (item.sheet === 'meruBrook') sprite.setFlipX(true);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));

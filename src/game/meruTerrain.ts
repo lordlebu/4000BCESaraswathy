@@ -1,5 +1,8 @@
 import type Phaser from 'phaser';
-import platform from '../../assets/railway/foothills-foreground.webp?no-inline';
+import station from '../../assets/meru/station.png?no-inline';
+import kitchen from '../../assets/meru/camp.png?no-inline';
+import brook from '../../assets/meru/woodland.png?no-inline';
+import shelf from '../../assets/meru/granite.png?no-inline';
 import meadowBank from '../../assets/railway/foothills.webp?no-inline';
 import atlas from '../../assets/meru/foothills.png';
 import frames from '../../assets/meru/foothills.json?url';
@@ -13,7 +16,9 @@ import { pathMask } from './pathMask';
 
 export const MERU_ATLAS = 'meru:foothills-art';
 export const MERU_SOMA_PLANT = 'meru:soma-plant';
-export const MERU_PLATFORM = 'meru:platform';
+export const MERU_SITES = {
+  meruPlatform: 'meru:platform', meruKitchen: 'meru:kitchen', meruBrook: 'meru:brook', meruShelf: 'meru:shelf'
+} as const;
 const BANK = 'meru:station-meadow';
 const GROUND = 'meru-foothill-terrain';
 const CELL = 32;
@@ -36,7 +41,11 @@ export function loadFoothillAtlas(scene: Phaser.Scene): void {
 
 export function loadMeruArt(scene: Phaser.Scene): void {
   loadFoothillAtlas(scene);
-  if (!scene.textures.exists(MERU_PLATFORM)) scene.load.image(MERU_PLATFORM, platform);
+  const images = { meruPlatform: station, meruKitchen: kitchen, meruBrook: brook, meruShelf: shelf };
+  for (const key of Object.keys(images) as (keyof typeof images)[]) {
+    const texture = MERU_SITES[key];
+    if (!scene.textures.exists(texture)) scene.load.image(texture, images[key]);
+  }
   if (!scene.textures.exists(BANK)) scene.load.image(BANK, meadowBank);
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
@@ -71,10 +80,6 @@ export function noiseField(seed: string, width: number, height: number, step: nu
 
 /** Connects the authored material patches over the actual road and elevation grid at native pixel scale. */
 export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
-  // Reuse the terminal's transparent waiting shelter, without the composite
-  // station marker's second keeper. Its feet remain west of the boarding cell.
-  const shelter = scene.textures.get(MERU_PLATFORM);
-  if (!shelter.has('bench')) shelter.add('bench', 0, 43, 84, 94, 67);
   const width = world.width * CELL, height = world.height * CELL;
   const texture = scene.textures.createCanvas(GROUND, width, height)!;
   const ctx = texture.getContext();
@@ -90,6 +95,7 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
   const bank = ctx.getImageData(0, 0, 152, 48).data;
   const patches = sampleMaterials(scene);
   const broad = noiseField(world.seed, width, height, 64, 'meru-grass');
+  const curve = noiseField(world.seed, width, height, CELL * 2, 'western-tread');
   const grain = noiseField(world.seed, width, height, 7, 'meru-verge');
   const bands = world.tiles.map(row => row.map(tile => band(tile.elevation)));
   const at = (x: number, y: number) => bands[Math.min(world.height - 1, Math.max(0, y))]!
@@ -124,7 +130,10 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const apron = ease(2 * (1 - Math.hypot((wx - station.x + .6) / 3.05,
         (wy - station.y - .45) / 1.38) + detail * .12));
       const bend = MERU_CLEARINGS[0];
-      const spur = ease(1.6 - Math.abs(wy - bend.y - .5 + wave * .12) * 3.5)
+      // The stream bank joins the clearing to the bend on its south side.
+      // Fade the painted spur into the dirt already present on the woodland sprite.
+      const along = clamp((wx - bend.x - .5) / 3);
+      const spur = ease(1.6 - Math.abs(wy - bend.y - .5 - along * along * 1.45 + wave * .12) * 3.5)
         * clamp(wx - bend.x) * clamp(bend.x + 4 - wx);
       const lowland = ease((wy - 14) / 9) * ease((31 - wx) / 4);
       const windrow = ease(.63 + wave * .58 + detail * .36 - .45 * clearing);
@@ -132,15 +141,19 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const bx = (304 + x + Math.round(8 * wave)) % 304, by = (96 + y + Math.round(6 * wave)) % 96;
       const blade = (Math.min(by, 95 - by) * 152 + Math.min(bx, 303 - bx)) * 4;
       const pixel = (y * width + x) * 4;
-      // Drift by at most a sixth of a tile, inside the painted tread. A
-      // continuous offset keeps bends connected and leaves the path graph alone.
-      const sway = lowland * (4 * wave + detail);
+      // Bend the tread between fixed landings. Displace less than half
+      // a cell so the visible path stays on its original traversable tiles.
+      const westTrail = ease((base.x - wx) / 3) * ease((wy - west.y + 1) / 4);
+      const sway = lowland * (4 * wave + detail) + westTrail * 9 * curve(x, y);
       const sx = Math.min(width - 1, Math.max(0, Math.round(x + sway)));
       const sy = Math.min(height - 1, Math.max(0, Math.round(y - sway)));
-      const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255);
+      const bankJoin = ease(1 - Math.hypot((wx - bend.x - 3.5) / 1.1, (wy - bend.y - 1.75) / 1.35));
+      const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255 * (1 - bankJoin * .8));
       const trail = ease(line * (1.14 + detail * .27));
       const slope = lerp(at(tx, ty + 1) - at(tx, ty), at(tx + 1, ty + 1) - at(tx + 1, ty), u);
-      const tone = 1 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
+      // A cool shadow under the granite lip grades into a sunlit stone bench.
+      const lip = ease(1 - Math.abs(wy - west.y - 3.31 + (wx - west.x) * .14) / .94) * shale;
+      const tone = 1 - lip * .24 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
       for (let layer = 0; layer < patches.length; layer++) index[layer] = xs[layer]![x]! + ys[layer]![y]!;
       for (let channel = 0; channel < 3; channel++) {
         const turf = lerp(meadow![index[0]! + channel]!, bank[blade + channel]!, grass);
