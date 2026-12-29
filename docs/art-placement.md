@@ -1,5 +1,25 @@
 # Art placement
 
+## Passenger railway and crossings
+
+The three station grounds, depth-sorted props and day/night landscape strips in
+`assets/railway/` remain the production sources. The lamp anchors in
+[railStationArt](../src/game/railStationArt.ts) use native ground pixels. The platform
+shade is drawn in world coordinates. Window strata use distinct offsets, with the same
+route blend and travel direction as the cutaway. Crossing cards reuse the assigned
+departure view and route painting when there is no specific arrival edition.
+
+The owner authorized the [Rail-Head portico](../assets/source/railway-rail-head.webp)
+for the feature branch. The [plateau](../assets/source/railway-plateau.webp) pairs
+the tiled shelter with grass and weathered masonry. The [foothills](../assets/source/railway-foothills.webp)
+use a slate roof, meadow and granite. All three ImageGen editions derive from the
+corresponding station grounds. Rendered artwork awaits review.
+
+Run `python3 tools/build-railway-art.py` to extract 288 × 271 grounds, foreground
+masks and train-free animation backgrounds. Append `--check` to verify pixel parity.
+Only roof outlines changed in the layout. Door cells, entrances, prop bases and
+track clearances remain fixed. The exterior draws foregrounds above moving stock.
+
 The interface prefers the assigned subject and edition, followed by compatible contextual and approved generic artwork. Failed image loads advance through those same candidates. When none loads, the card uses its text layout. Diary entries keep the collection, key, and seeded take that displayed. Wandering sprites require their authored directional views. The older placement recipes below record delivery history.
 
 > **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).

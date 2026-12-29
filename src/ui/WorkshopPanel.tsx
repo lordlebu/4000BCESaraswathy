@@ -23,7 +23,7 @@ import type { Task } from '../content/provisions';
 // row and says `needs to be done at a settlement`, which is the whole of how anyone learns that
 // places have capabilities at all.
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { goalOf, wanting } from '../content/goals';
 import { type Recipe, item, nameOf, process, recipe as recipeById, recipes } from '../content/making';
 import { type Step, plan } from '../content/making-chain';
@@ -116,6 +116,7 @@ export function WorkshopPanel({
   open,
   onClose
 }: WorkshopPanelProps) {
+  const [recipesOpen, rememberRecipes] = useState(false);
   // Open at the pinned recipe when asked: unfold the list it is in, bring it into view, and put
   // focus on its button so Enter unpins it. After the modal's own focus, hence the frame's wait.
   useEffect(() => {
@@ -284,7 +285,10 @@ export function WorkshopPanel({
           </section>
         )}
 
-        <details className="diary-section" open={!!station || !!focus || !onPrepare}>
+        <details className="diary-section" open={!!station || !!focus || !onPrepare || recipesOpen}
+          onToggle={event => {
+            if (!station && !focus && onPrepare) rememberRecipes(event.currentTarget.open);
+          }}>
           <summary>Recipes and craft knowledge</summary>
         {food.length > 0 && (
           <section className="diary-section">

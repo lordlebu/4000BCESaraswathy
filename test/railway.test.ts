@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
 import { exchangeWithRailVendor } from '../src/content/railVendor';
 import { rangePeople } from '../src/content/archeryPeople';
@@ -10,17 +10,51 @@ import { advanceRailJourney, beginRailJourney, leaveRailJourney, MERU_RAIL_SERVI
 import { MERU_COACH_A, MERU_COACH_B, type RailAnchor, type RailPassenger } from '../src/content/railJourneyState';
 import { vehicles } from '../src/content/vehicles';
 import { restUntilMorning } from '../src/game/fatigue';
-import { railSceneryDistance, regionBlend } from '../src/game/railExteriorScenery';
+import { memberName } from '../src/ui/TravelParty';
+import { railSceneryDistance, regionBlend, startRailSurroundings } from '../src/game/railExteriorScenery';
 import { DAY_MS, hoursToPhase, phaseAt, railDepartureOrigin, stationClockMinutes } from '../src/game/dayNight';
 import { loadJourney, saveJourney } from '../src/save';
 import { journeyStorageKey, worldStorageKey } from '../src/storageKeys';
 import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { railStationLanding, railStationOn } from '../src/world/railStation';
-import { railPartyCells, stationPixel, stationGround, stationLayout } from '../src/world/railStationLayout';
+import { stationZoom, railPartyCells, stationPixel, stationGround, stationLayout } from '../src/world/railStationLayout';
 import { nearbyCoachPlaces, passengerExitPath, passengerWaypoint, canLeaveCoach, coachLayout, crossCoachGangway, restoreCoachPosition } from '../src/world/railCoachLayout';
 import { RAIL_ARRIVAL_MS, railPreviewFrame, railPreviewJumps, railPreviewTimeline, railPublicArrival, railPublicRide,
   readRailPreviewElapsed } from '../src/world/railPreview';
+
+it('does not animate a parked backdrop and releases the moving view on exit', () => {
+  const disconnect = vi.fn();
+  const request = vi.fn(() => 17);
+  const cancel = vi.fn();
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect = disconnect; });
+  vi.stubGlobal('requestAnimationFrame', request);
+  vi.stubGlobal('cancelAnimationFrame', cancel);
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  try {
+    // The atlas is deliberately still loading when the player leaves.
+    const canvas = document.createElement('canvas');
+    const frame = vi.fn();
+    const leave = startRailSurroundings(canvas, frame, true);
+    expect(request).not.toHaveBeenCalled();
+    leave();
+    const close = startRailSurroundings(canvas, frame);
+    expect(request).toHaveBeenCalledOnce();
+    close();
+    expect(cancel).toHaveBeenCalledWith(17);
+    expect(disconnect).toHaveBeenCalledTimes(2);
+  } finally {
+    context.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps the saved Harappa slot even when the other trainee is absent', () => {
+  const roster = rangePeople('party');
+  const id = EXPEDITION_TRAINEES[1].id;
+  expect(memberName(id, roster)).toBe(roster[2]!.actor.name);
+  expect(memberName(id, [])).toBe('Harappa trainee 2');
+});
 
 const service = railwayService(MERU_RAIL_SERVICE, 2)!; // Legacy saves and the isolated review.
 const [aravali, narmada, meru] = service.stations;
@@ -505,6 +539,13 @@ describe('regional passenger railway foundation', () => {
       expect(railStationOn(restored)).toEqual({ id: stop.id, at: landing });
       expect(bakeWorld(restored)).toEqual(initial);
     }
+  });
+
+  it('keeps the compact platform scale until both dimensions allow a closer view', () => {
+    expect(stationZoom(390, 780)).toBe(3);
+    expect(stationZoom(844, 390)).toBe(3);
+    expect(stationZoom(800, 512)).toBe(4);
+    expect(stationZoom(1152, 1084)).toBe(4);
   });
 
   it('leaves a walkable route from each station entrance to its coach door', () => {

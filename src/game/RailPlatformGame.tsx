@@ -6,7 +6,8 @@ import { stationArt } from './railStationArt';
 import { stationGround, stationLayout, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 import type { Point } from '../world/types';
 
-export function RailPlatformGame({ id, label, members, returnToPlatform, onBoarding, fullscreen, hidden, surroundings }: {
+export function RailPlatformGame({ minute, id, label, members, returnToPlatform, onBoarding, fullscreen, hidden, surroundings }: {
+  minute?: number;
   id: string;
   label: string;
   members: readonly StationMember[];
@@ -20,11 +21,11 @@ export function RailPlatformGame({ id, label, members, returnToPlatform, onBoard
     const layout = stationLayout(id)!;
     const ground = stationGround(layout);
     const space: RailWalkingSpace = {
-      width: STATION_WIDTH, height: STATION_HEIGHT, zoom: fullscreen ? 3 : undefined, ground, props: layout.props,
+      minute, width: STATION_WIDTH, height: STATION_HEIGHT, zoom: fullscreen ? 3 : undefined, ground, props: layout.props,
       art: stationArt[layout.asset as keyof typeof stationArt], markers: [{ id: 'board', at: ground.boarding }]
     };
     return { space, entrance: ground.entrance, boarding: ground.boarding };
-  }, [id, fullscreen]);
+  }, [id, fullscreen, minute]);
   const last = useRef<{ id: string; at: Point } | undefined>(undefined);
   const initial = useMemo(() => last.current?.id === id ? last.current.at :
     returnToPlatform ? station.boarding : station.entrance, [hidden, id, returnToPlatform, station]);

@@ -2,6 +2,11 @@
 
 ## Expedition party
 
+In preparation, **Load provisions** previews and packs only the missing required
+stock available in the satchel. After a party change, check any remaining shortage.
+Manual transfers and cancellation remain available. The Soma mat stays optional.
+Ordinary passenger service offers guidance. **Board for Soma** books the expedition leg.
+
 Open **Expedition party** at Harappa and form a party with Varuna and Mithra. Talk with either of the resident trainees to invite them. A member’s conversation offers Leadership, Scouting, Archery and Supply handling duties. The roster shows who is available, who is controlled and each companion’s current activity. Use the roster’s position order to Follow, Hold, Regroup or Withdraw with one companion or the whole party. Dismissing a trainee returns them to ordinary practice.
 
 The journey stores only stable recruit IDs and duties, and the existing appearance journal retains the trainees’ kits. The next visit uses the same generated profiles and starts a fresh practice session. Duties describe the assembly roster. The courtyard rehearses party movement while Enkidu’s overworld choices use their existing journey flags.
@@ -26,31 +31,23 @@ Use the ordinary Soma session for base camp, party duties and the Three Pressing
 The review scene is a separate entry point. Check the saved phase before offering a
 new departure.
 
-Public travel remains separate from expedition settlement. The narrated return still
-returns the provisions and records whether fieldwork is ready to share with Ila. A
-dawn, noon or recovery vigil resumes at the Quiet Atelier and prevents new boarding.
-After dusk, public boarding is available again.
+## Option C · Board for Soma
 
-See [stage evidence](archive/pinaka-and-gandiv-archery-poc.md) and [open decisions](decision-register.md).
+- Accept Ila’s invitation and pack the required food and water at The Rail-Head.
+  Close preparation, choose the foothills and walk to the coach door. Use **Board
+  for Soma**. The ordinary boarding button preserves the expedition as it stands.
+- Leave at Meru Foothills Station to begin fieldwork with the party at the real
+  landing. Visit both habitats, obtain permission and collect the single specimen.
+  Arriving by train confers no observations or reporting credit.
+- Pack camp and regroup with the specimen at the foothills station. Choose Soma
+  boarding back to The Rail-Head. The validated return restores remaining cargo
+  once and enables reporting to Ila. The Three Pressings remain a separate choice.
+  A dawn, noon or recovery vigil prevents boarding until completed.
+- Manual and express arrivals use the same verified transaction. The train charges
+  timetable time only. Reboarding at Narmada preserves the booking. Leaving early
+  or using recovery ends that booking without completing the leg. Resume from the
+  appropriate origin. Walking remains available, including an incomplete return
+  from Base Camp.
 
-## Planned convergence
-
-Soma was an early bridge between travel and regional play. Keep invitation, objectives,
-field observations, Three Pressings and the reporting outcome in the expedition.
-Use ordinary [travel](transport.md) for movement and existing party IDs for companions.
-
-1. At preparation, reuse the supply rules already imported by somaTransactions.
-   Offer the missing essentials for the actual party, keeping the optional mat and
-   uncommitted supplies distinct. Revalidate after a roster change or interruption.
-2. Keep narrated transfer as the reference path. An ordinary train landing proves
-   location only. Under a future D03 ruling, check an accepted objective, eligible
-   direction, roster, load, actual arrival and time before credit. An intermediate
-   stop, platform visit or wrong destination never implies completed fieldwork.
-3. Let regional exploration restore local fog and movement. Keep Base Camp distinct
-   from the two eligible clearing sites in somaCamp. Reuse meal and rest settlement
-   while preserving the camp stage, fieldwork order and saved vigil clock.
-4. On departure back, distinguish returning supplies from reporting to Ila. Reopen
-   the pending leg after interruption without granting a second arrival, a second
-   refund or an extra diary outcome. Test deferral, cancellation and resumed vigils.
-
-No timetable, narrated duration, canon account or narrative gate changes here.
+See [D03](decision-register.md#d03--railway-and-soma-settlement) and
+[the original handoff](archive/pinaka-and-gandiv-archery-poc.md).

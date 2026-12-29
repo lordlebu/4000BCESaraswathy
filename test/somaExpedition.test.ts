@@ -4,7 +4,8 @@ import { issueExpeditionSupplies, prepareExpedition } from '../src/content/exped
 import { fieldMap, npc, poi } from '../src/content/places';
 import { stationsAt } from '../src/content/stations';
 import { readExpeditionRecord, resolveRegionalExpedition, somaController, somaResumePlace } from '../src/content/somaExpedition';
-import { cancelSomaLeg, confirmSomaLeg, finishSomaLeg, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaReady,
+import { emptyProgress } from '../src/journey';
+import { fillSomaSupplies, somaStationObjective, cancelSomaLeg, confirmSomaLeg, finishSomaLeg, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaReady,
   transferSomaSupplies } from '../src/content/somaTransactions';
 import { DAY_MS } from '../src/game/dayNight';
 import { buildFieldMap } from '../src/world/fieldMap';
@@ -16,6 +17,28 @@ const { origin, destination } = SOMA_EXPEDITION;
 const elapsed = 5 * DAY_MS;
 
 describe('Soma expedition', () => {
+  it('packs missing essentials once, preserves optional stock and refunds original stacks', () => {
+    const stock = { item_dried_fish: 3, item_water_skin: 2, item_reed_mat: 1 };
+    const first = fillSomaSupplies(prepareSoma()!, stock, 2)!;
+    expect(first.trip.cargo).toEqual({ item_dried_fish: 2, item_water_skin: 1 });
+    expect(fillSomaSupplies(first.trip, first.satchel, 2)).toEqual(first);
+    const more = fillSomaSupplies(first.trip, first.satchel, 4)!;
+    expect(more.trip.cargo.item_dried_fish).toBe(3);
+    expect(somaReady(more.trip, 4)).toBe(false);
+    expect(settleSoma(more.trip, more.satchel)?.satchel).toEqual(stock);
+    expect(fillSomaSupplies({ ...first.trip, phase: 'arrived' }, stock, 2)).toBeNull();
+  });
+
+  it('only offers fieldwork at the actual foothill stop after an expedition arrival', () => {
+    const state = { activeExpedition: prepareSoma()!, progress: emptyProgress(), satchel: {} };
+    expect(somaStationObjective('station_meru_foothills', state)).toContain('Rail-Head');
+    state.activeExpedition.phase = 'arrived';
+    expect(somaStationObjective('station_meru_foothills', state)).toContain('both habitats');
+    expect(somaStationObjective('station_narmada_plateau', state)).toBeUndefined();
+    expect(somaStationObjective('station_aravali_rail_head', state)).toContain('on foot');
+    expect(state.activeExpedition.phase).toBe('arrived');
+  });
+
   it('resolves the narrated expedition without a vehicle or public route', () => {
     expect(resolveRegionalExpedition('meru-soma')).toBe(SOMA_EXPEDITION);
     expect(resolveRegionalExpedition('harappa-workshop')).toBeUndefined();

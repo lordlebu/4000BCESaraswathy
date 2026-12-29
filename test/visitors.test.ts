@@ -41,8 +41,9 @@ describe('somebody who comes over', () => {
   });
 });
 
-it.each(['sea', 'plains'])('acknowledges an isolated %s tile once, without inventing a walk', biome => {
-  const world = { width: 1, height: 1, tiles: [[{ biome }]] } as World;
+it.each([['sea', 1], ['plains', 1], ['plains', 2]] as const)(
+  'acknowledges a visitor once on %s of width %i, standing apart where possible', (biome, width) => {
+  const world = { width, height: 1, tiles: [Array.from({ length: width }, () => ({ biome }))] } as World;
   const at = { x: 0, y: 0 };
   const sprite = {
     setOrigin: vi.fn().mockReturnThis(), setDisplaySize: vi.fn().mockReturnThis(),
@@ -61,7 +62,7 @@ it.each(['sea', 'plains'])('acknowledges an isolated %s tile once, without inven
       expect(arrived).toHaveBeenCalledOnce();
     } else {
       expect(draw).toHaveBeenCalledOnce();
-      expect(view.list[0]?.walk?.route).toEqual([at]);
+      expect(view.list[0]?.walk?.route).toEqual([{ x: width - 1, y: 0 }]);
       expect(arrived).not.toHaveBeenCalled();
     }
     view.update();

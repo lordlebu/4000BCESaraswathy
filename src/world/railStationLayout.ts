@@ -5,6 +5,11 @@ import type { Point } from './types';
 export const STATION_WIDTH = 288;
 export const STATION_HEIGHT = 271;
 export const STATION_STEP = 8;
+// Keep at least 25 by 16 cells in view before stepping closer on large surfaces.
+export function stationZoom(width: number, height: number) {
+  return width >= 800 && height >= 512 ? 4 : 3;
+}
+
 const footClearance = 3;
 
 export type RailStationId = keyof typeof stationLayouts;

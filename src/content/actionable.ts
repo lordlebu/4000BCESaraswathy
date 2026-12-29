@@ -140,6 +140,16 @@ export function coachSuggestion(coach: CoachStep, f: GuidanceFacts): Suggestion 
   return { id: `coach:${coach.id}`, reason: 'coach', line: coach.line };
 }
 
+// Only the diary offers these optional detours. They never displace a discovery or a pin.
+export function departureSuggestions(f: LocationFacts, origins: readonly string[]): Suggestion[] {
+  return origins.flatMap(id => {
+    const target = placeDestination(id, f);
+    if (target?.knowledge !== 'known' || target.route === 'here') return [];
+    return [{ id: 'depart:' + id, reason: 'explore' as const, target,
+      line: 'Travel from ' + target.label + ' · ' + target.line }];
+  });
+}
+
 export function explorationSuggestions(f: GuidanceFacts): Suggestion[] {
   return f.places.filter((p) => !f.seen.has(`${p.at.x},${p.at.y}`)).map((p) => {
     const target = placeDestination(p.poiId, f)!;

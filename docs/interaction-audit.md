@@ -34,6 +34,14 @@ the consequence of going too far. Recommendations require owner review.
 
 ## Prepare, make and settle
 
+**Short paths in review.** The table retains the original traces. Counting the same
+start and end states from the controls, gathering takes 3 → 2 inputs with **Gather
+and return**. Cooking or crafting from a closed Workshop takes 5 → 4 with **Make
+and return**, then 3 with the recipes section remembered. Short rest at established
+cart camp takes 2 → 1. With three travellers and the required stock already available,
+Soma preparation takes 6 → 3 (prepare, load, confirm). These are code-path counts.
+The original result cards, manual loads and retreat remain available.
+
 | Intention and boundary | Inputs / surfaces / choices | Runtime and browser evidence | Friction and protected depth |
 |---|---|---|---|
 | Gather one available material | 3 / 3 / 1 | Take row → primary activity → finish, gathering and useActivity. | Repeated dismissal is a candidate for observation. Preserve the yield, preparation feedback and depletion. |
@@ -45,6 +53,11 @@ the consequence of going too far. Recommendations require owner review.
 | Secure Hasme’s support from the building panel | 6 / 2 / 3 | Ask → Listen → two evidence choices → Answer in Kia → Go and build, homestead. | Knowledge and language matter. Surface missing prerequisites without answering for the player. This segment excludes earning support elsewhere and construction. |
 
 ## Travel and specialist play
+
+For a qualified [Soma leg](expeditions.md), **Board for Soma** replaces the ordinary
+boarding press. The door, timetable, departure card and actual landing remain in
+the path. Leaving at an intermediate station requires another booking from the
+appropriate endpoint. The separate train and walking choices remain deliberate.
 
 | Intention and boundary | Inputs / surfaces / choices | Runtime and browser evidence | Friction and protected depth |
 |---|---|---|---|

@@ -358,7 +358,14 @@ describe('the activity card', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  /** Enter does it, then Enter closes it: one key for a card that only ever has one action. */
+  it('can gather and leave in one commitment', () => {
+    const { onFinish, onClose } = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Gather and return' }));
+    expect(onFinish).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onFinish.mock.invocationCallOrder[0]).toBeLessThan(onClose.mock.invocationCallOrder[0]!);
+  });
+
   it('commits and then closes on Enter', () => {
     const { onFinish, onClose } = open();
     fireEvent.keyDown(window, { code: 'Enter' });

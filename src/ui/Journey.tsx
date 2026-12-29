@@ -14,6 +14,7 @@
 // **Art never blocks.** The road's painting is `src/ui/events/journey-<a>-<b>.png`, one per road
 // whichever way it is travelled, and a drawn stand-in until it lands.
 
+import { placeCandidates } from './places';
 import { Ornament } from './Ornament';
 import { useEffect, useRef, useState } from 'react';
 import { type FieldMap, type Road, npc, poi } from '../content/places';
@@ -61,11 +62,13 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
   const onward = () => (last ? onDone() : setAt(at + 1));
 
   const keeper = npc(road.keeper.npc);
-  const yard = from.departsFrom.map((id) => poi(id)?.name).find(Boolean) ?? from.name;
+  const departure = from.departsFrom.map(id => poi(id)).find(Boolean);
+  const yard = departure?.name ?? from.name;
   const by = vehicles.find((v) => v.id === road.by)?.name.toLowerCase() ?? 'cart';
   const bySea = road.by.includes('dhow') || road.by.includes('boat');
   const pictures = bindingCandidates(roadBinding(road));
   const arrivalPictures = bindingCandidates(journeyEdgeBinding('arrive', to.id));
+  const departurePictures = departure ? placeCandidates(departure.id) : [];
 
   return (
     <Modal open label="The road" onClose={onDone} initialFocus={next}>
@@ -75,6 +78,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
             <p className="journey-where">
               <Ornament kind="elephant" />Leaving {from.name} for {to.name}, by {by}.
             </p>
+            <Artwork sources={departurePictures} className="opening-plate" />
             <blockquote className="journey-keeper">
               <p>“{road.keeper.line}”</p>
               <footer>
@@ -104,7 +108,7 @@ export function Journey({ from, to, road, first, roll, onDone }: JourneyProps) {
 
         {card === 'arrive' && (
           <>
-            <Artwork sources={arrivalPictures} className="opening-plate" />
+            <Artwork sources={arrivalPictures.length ? arrivalPictures : pictures} className="opening-plate" />
             <h2 className="journey-arrive"><Ornament kind="elephant" />{to.name}</h2>
             {to.arrival && <p className="journey-arrival">{to.arrival}</p>}
             <Saying occasion="arrival" map={to.id} roll={roll} />

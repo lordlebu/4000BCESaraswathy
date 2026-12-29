@@ -1,4 +1,5 @@
-import { ExpeditionMembers } from './TravelParty';
+import { CargoFill } from './CargoFill';
+import { ExpeditionMembers, memberName } from './TravelParty';
 import { available } from '../content/provisions';
 import { duration } from "../game/worldTime";
 import { useEffect, useState } from 'react';
@@ -89,7 +90,7 @@ export function SomaPartyOrders({ foot, party, seed, onClose }: {
   onClose: () => void;
 }) {
   const trainees = party?.recruits.length ? rangePeople(seed) : [];
-  const name = (id: string) => trainees.find(({ profile }) => profile.key === id)?.actor.name ?? characterFor(id).name;
+  const name = (id: string) => memberName(id, trainees);
   return <SheetPanel title="Party orders" label="Party orders" id="soma-party-orders"
     className="soma-live-orders" bodyClassName="soma-live-orders-body" onClose={onClose}>
     <FootOrders foot={foot} name={name} />
@@ -166,7 +167,7 @@ export function SomaExpeditionPanel(props: Props) {
   const details = <>
     <p>{SOMA_EXPEDITION.origin.name} to {SOMA_EXPEDITION.destination.name} · on foot · {duration(somaPreparation.transfer.hours * 60)} each way</p>
     <p>{preparing ? somaPreparation.objective.instruction : 'The party can follow, hold, regroup or withdraw to Base Camp.'}</p>
-    {party && <ExpeditionMembers party={party} trainees={trainees} missingName="Harappa trainee" />}
+    {party && <ExpeditionMembers party={party} trainees={trainees} />}
     <table className="expedition-cargo">
       <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Committed</th></tr></thead>
       <tbody>{somaPreparation.supplies.map(({ id, label }) => <tr key={id}>
@@ -183,6 +184,7 @@ export function SomaExpeditionPanel(props: Props) {
     </table>
   </>;
   if (trip.phase === 'arrived') return <MenuSheet compact seal="rhino" title="Soma expedition details" onClose={soma.postpone}>
+    <p>Return on foot from Base Camp, or pack camp and regroup at the station with the specimen for Soma boarding.</p>
     {details}
     {atCamp && <TileActions stone="lapis" label="Return journey" actions={[{
       id: 'soma-return', label: 'Confirm return to The Rail-Head', mark: null,
@@ -201,7 +203,8 @@ export function SomaExpeditionPanel(props: Props) {
       </> : <>
         {details}
         {!trip.issued && <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.issue}>Issue starter supplies</button>}
-        <p role="status">{ready ? 'The party is ready to depart.'
+        {party && !ready && <CargoFill definition={somaPreparation} members={total} cargo={trip.cargo} satchel={satchel} fill={soma.fill} />}
+        <p role="status">{ready ? 'The party is ready. Confirm to walk, or close this sheet and choose Soma boarding at the station.'
           : 'Commit food for everyone and a water skin. Check the Workshop or a hearth for ways to prepare supplies.'}</p>
         {character !== 'varuna' && character !== 'mithra' &&
           <p>You’ll guide Varuna in Meru. You’ll return to {characterFor(character).name} at The Rail-Head.</p>}

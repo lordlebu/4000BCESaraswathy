@@ -23,7 +23,7 @@ the following details. D01–D05 retain their original subjects.
 - **Position and evidence.** [Bow & Hearth](archery.md) includes drills and voluntary
   territorial defence. [The repeat journey](../e2e/repeat-journey.ts) checks that driving off
   the Frilled Shringasaurus spends an arrow and records the animal. The previous claim of
-  purely observational wildlife was false. Free and Teen remain [owner policy](store-kit/listing.md).
+  purely observational wildlife was false. Both approaches now offer the same record through peaceful observation. Free and Teen remain [owner policy](store-kit/listing.md).
 - **Challenge.** Collection credit may encourage confrontation. App also calls
   `metOnTile` on arrival when the seeded creature is out. [Canon](../data/canon/species.json)
   places the species in Narmada and Aravali. Neither fact proves an equally discoverable
@@ -40,7 +40,7 @@ the following details. D01–D05 retain their original subjects.
 **High · Owner decision required · Moderate gameplay usability improvements · Judgment**
 
 - **Position and evidence.** [Travel traces](interaction-audit.md#travel-and-specialist-play)
-  show player-requested minimum cargo filling on an eligible cart, but individual Soma food commits.
+  cover individual loading. Eligible carts and Soma now share a missing-stock preview and explicit fill.
   One issue per journey and partial reloads matter.
 - **Challenge.** Repeating the same food commitment scales with roster size without changing
   the destination. No player evidence yet establishes that loading is the main obstacle.
@@ -53,18 +53,17 @@ the following details. D01–D05 retain their original subjects.
 
 ### D03 — Railway and Soma settlement
 
-**High · Owner decision required · Significant architectural changes · Judgment**
+**Owner authorized · Option C · Qualified railway settlement**
 
-- **Position and evidence.** [Soma](expeditions.md) settles a narrated leg at its intended
-  arrival. [Public rail](transport.md) runs on a timetable. See the [S4L record](archive/pinaka-and-gandiv-archery-poc.md#s4l--public-railway-and-soma-expedition).
-- **Challenge.** Reaching the same geography suggests equivalent progress. Vigils, provisions,
-  return notes and saved clocks have different obligations.
-- **Alternatives.** Explain separation at booking, accept a qualified rail arrival as a leg,
-  or replace narrated travel.
-- **Recommendation and impact.** Converge on the ordinary travel lifecycle. Keep the narrated
-  option and existing eligibility until the owner defines qualifying rail legs. Explain
-  credit before boarding. Current separation can confuse travellers. Automatic credit
-  could skip a vigil or double-charge time. Test both directions and interrupted landings.
+Choose **Board for Soma** to book a prepared expedition leg. The [booking and
+landing checks](../src/content/somaRail.ts) bind consent to an accepted expedition,
+its phase, revision, party, passage and timetable. Check the actual terminal before
+settling. The ordinary passenger button and previous saves retain passenger behaviour.
+[Narrated transfers](expeditions.md) remain available.
+
+The train supplies the clock and one passenger diary entry. Keep the real foothill
+landing, observations, specimen, return refund, reporting to Ila and vigil separate.
+Recovery and early exits grant no expedition credit. See [regressions](../test/somaRail.test.ts).
 
 ### D04 — Preparation grades and fatigue
 
@@ -113,7 +112,8 @@ the following details. D01–D05 retain their original subjects.
 **High · Owner decision required · Significant architectural changes · Judgment**
 
 - **Position and evidence.** [Bow challenges](../src/game/bowChallenge.ts) already work
-  from regional and expedition scenes. A small playable focus is approved.
+  from regional and expedition scenes. A small playable focus is approved. The parent
+  camera now favours a fully visible legal encounter lane before the original fallback.
 - **Challenge and alternatives.** Compare temporary bounds on the parent camera with
   a dedicated local scene. Bounds reuse real terrain but can clip escape routes near
   edges. A separate scene can control composition but must reconstruct terrain, actors,
@@ -139,6 +139,12 @@ the following details. D01–D05 retain their original subjects.
 
 ### D06 — Diary arbitration
 
+The [delivery fixtures](../test/encounterDelivery.test.tsx) exercised a pending road,
+open card, late tile, duplicate visitor acknowledgement and reload. The visit stayed
+pending until eligible and dispatched once. [Diary projection](../test/diaryEvents.test.ts)
+kept intervening events separate. No ordering failure reproduced in these cases.
+The queue is unchanged. Browser focus after interruption remains a CI check.
+
 **Medium · Deferred · Significant architectural changes · Judgment**
 
 - **Position and evidence.** [Stage 4](archive/diary-event-overhaul-plan.md#implementation-progress)
@@ -154,7 +160,7 @@ the following details. D01–D05 retain their original subjects.
 **Medium · Deferred · Low-risk interaction improvements · Hypothesis**
 
 - **Position and evidence.** [Making and camp paths](interaction-audit.md#prepare-make-and-settle)
-  revisit menus. Discovery already offers direct reading. The [scene contract](ui-design.md)
+  now offer direct return, a remembered recipe section and a short-rest shortcut. Discovery already offers direct reading. The [scene contract](ui-design.md)
   protects keyboard and touch access.
 - **Challenge and alternatives.** Reopening can be administrative or a deliberate pause.
   Compare current navigation, restoring the last safe section and automatic repeat.
@@ -167,8 +173,8 @@ the following details. D01–D05 retain their original subjects.
 **High · Deferred · Moderate gameplay usability improvements · Verified paths, incidence unknown**
 
 - **Position and evidence.** [VisitorView](../src/game/systems/VisitorView.ts) can return
-  the player's tile. [Soma roster](../src/ui/SomaExpeditionPanel.tsx) can substitute a
-  generic trainee label. Both are recorded F1 paths.
+  the player's tile only on isolated land. [Roster](../src/ui/TravelParty.tsx) resolves
+  saved Harappa IDs and uses the saved slot when a profile is missing.
 - **Challenge and alternatives.** A passing acknowledgement can hide overlap. A generic
   name can obscure assignment. Compare current recovery with deterministic adjacent placement
   and saved profile resolution.

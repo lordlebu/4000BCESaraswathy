@@ -1,4 +1,5 @@
 import { depart, offers } from '../content/interregional';
+import { somaRailTicket } from '../content/somaRail';
 import { somaVigilResume } from '../content/somaVigilState';
 import { useMemo, useState } from 'react';
 import { rangePeople } from '../content/archeryPeople';
@@ -68,7 +69,9 @@ function TrainExterior() {
   </div>;
 }
 
-export function RailPlatform({ intended, service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
+export function RailPlatform({ somaBoard, objective, intended, service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
+  somaBoard?: (direction: RailDirection) => void;
+  objective?: string;
   intended?: string;
   service: Service;
   station: Station;
@@ -95,7 +98,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
     const route = service.stations.findIndex(stop => stop.id === station.id);
     const frame: RailPreviewFrame = { minute: minute ?? 360, route, direction: 1,
       phase: 'Parked', station: station.id, platformOffset: 0, reduced: true };
-    return <RailSurroundings frameAt={() => frame} />;
+    return <RailSurroundings still={station.id + frame.minute} frameAt={() => frame} />;
   };
   const exterior = () => showTrain(!trainOpen);
   const exteriorLabel = trainOpen ? 'Hide train exterior' : 'View train exterior';
@@ -104,6 +107,10 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
   const departures = <section className="rail-departures" aria-label="Departures">
     {minute !== undefined && !immersive && <p>Station clock · {railTime(minute)}</p>}
     <p>Party · {members.map(({ name }) => name).join(', ')}</p>
+    {publicBoarding && <p>Ordinary boarding leaves Soma unchanged. {somaBoard
+      ? 'Choose Soma boarding and leave at the booked endpoint to complete the leg. Getting off early ends the booking.'
+      : 'For Soma boarding, prepare supplies at The Rail-Head or finish the observations, pack camp and regroup with the specimen in Meru.'}</p>}
+    {objective && <p>Soma · {objective}</p>}
     {options.map(option => {
       const destination = service.stations.find(stop => stop.id === option.destination.id)!;
       const arrival = option.minute + option.duration;
@@ -122,7 +129,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
   </section>;
   return <>
     {immersive && minute !== undefined && <div className="road-clock"><JourneyDial minute={minute}/></div>}
-    <RailPlatformGame hidden={trainOpen} fullscreen={immersive} id={station.id} label={`${station.name} platform and approach`} members={members}
+    <RailPlatformGame minute={minute} hidden={trainOpen} fullscreen={immersive} id={station.id} label={`${station.name} platform and approach`} members={members}
       surroundings={immersive && backdrop()} returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
     {trainOpen && <div className="rail-stage">{immersive && backdrop()}<TrainExterior /></div>}
     {immersive ? <>
@@ -131,11 +138,14 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
         railAction('rail-departures', 'Departures', () => setMenuOpen(true)),
         railAction('rail-platform-exterior', exteriorLabel, exterior),
         ...(leaveRegion ? [railAction('rail-leave-region', `Leave for ${station.name}`, leaveRegion)] : []),
+        ...(somaBoard ? options.map(option => railAction('rail-board-soma-' + option.direction,
+          'Board for Soma · ' + service.stations.find(stop => stop.id === option.destination.id)!.name,
+          () => somaBoard(option.direction), waitingForDoor)) : []),
         ...(onReboard ? [railAction('rail-reboard', 'Reboard train', onReboard, waitingForDoor)] :
           onBoard ? options.map(option => railAction(`rail-board-${option.direction}`,
             `Wait and board next train to ${service.stations.find(stop => stop.id === option.destination.id)!.name}`,
             () => onBoard(option.direction), waitingForDoor)) : [])
-      ]}>{waitingForDoor}</RailDock>
+      ]}>{waitingForDoor ?? objective}</RailDock>
       {menuOpen && <MenuSheet seal="elephant" title="Station information" onClose={() => setMenuOpen(false)}>
         <p>{station.description}</p>
         {departures}
@@ -151,7 +161,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
   </>;
 }
 
-export default function RailStation({ intended, id, seed, character, party, journal, onClose, reviewHref, travelled, clockOrigin, beforeBoard, onBoarded }: {
+export default function RailStation({ somaState, regrouped, intended, id, seed, character, party, journal, onClose, reviewHref, travelled, clockOrigin, beforeBoard, onBoarded }: {
   id: string;
   seed: string;
   character: string;
@@ -162,6 +172,8 @@ export default function RailStation({ intended, id, seed, character, party, jour
   travelled: number;
   clockOrigin: number;
   intended?: string;
+  somaState?: Parameters<typeof somaRailTicket>[0];
+  regrouped?: boolean;
   beforeBoard: () => boolean;
   onBoarded: () => void;
 }) {
@@ -170,7 +182,8 @@ export default function RailStation({ intended, id, seed, character, party, jour
   const members = useMemo(() => publicRailMembers(seed, character, party, journal), [seed, character, party, journal]);
   const [error, setError] = useState('');
   const minute = stationClockMinutes(clockOrigin, travelled);
-  function board(direction: RailDirection) {
+  const ticket = somaState && station && intended && somaRailTicket(somaState, station.map, intended, !!regrouped);
+  function board(direction: RailDirection, forSoma = false) {
     if (!service || !station || !beforeBoard()) {
       setError('The current journey could not be saved.');
       return;
@@ -191,9 +204,14 @@ export default function RailStation({ intended, id, seed, character, party, jour
       setError('Choose a service that calls at your destination.');
       return;
     }
+    const booking = forSoma && somaRailTicket(current, station.map, destination.map, !!regrouped);
+    if (forSoma && (!booking || booking !== ticket)) {
+      setError('Soma preparation changed. Check the party, supplies and field notes before boarding.');
+      return;
+    }
     const party = current.expeditionParty;
     const patch = beginRailJourney(current, service, { passengerSeed: seed, runId: crypto.randomUUID(), direction, boarding: station, intendedStop: destination.id,
-      localMinute: minute, expedition: party ? { id: current.activeExpedition?.id ?? 'passenger-party', party } : undefined,
+      localMinute: minute, expedition: party ? { id: booking || current.activeExpedition?.id || 'passenger-party', party } : undefined,
       passengers: party ? [] : [{ role: 'passenger', id: character, boardAt: station.id, destination: destination.id }]
     }, DAY_MS);
     if (!patch) {
@@ -209,7 +227,8 @@ export default function RailStation({ intended, id, seed, character, party, jour
     <section className="diary rail-station rail-full">
       <header className="rail-hud folio-compact"><h2>{station?.name ?? 'Passenger station'}</h2>
         <button type="button" className="offer" data-stone="slate" onClick={onClose}>Leave station</button></header>
-      {station && service && <RailPlatform intended={intended} service={service} station={station} members={members} minute={minute} onBoard={board} publicBoarding />}
+      {station && service && <RailPlatform intended={intended} service={service} station={station} members={members} minute={minute} onBoard={board}
+        somaBoard={ticket ? direction => board(direction, true) : undefined} publicBoarding />}
       {error && <p role="status">{error}</p>}
       {reviewHref && <a href={reviewHref} className="offer">Open boarding review</a>}
     </section>

@@ -219,7 +219,7 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     </MenuSheet>}
     {children}
     {!outside && neighbour?.id === talkingTo && neighbour && <RailPassengerConversation passenger={neighbour}
-      destination={stationNames[neighbour.destination]!} day={Math.floor(getFrame().minute / 1440)} onClose={() => setTalkingTo(undefined)}>
+      origin={stationNames[neighbour.boardAt]!} destination={stationNames[neighbour.destination]!} day={Math.floor(getFrame().minute / 1440)} onClose={() => setTalkingTo(undefined)}>
       {neighbour.role === 'vendor' && trade && satchel && run.vendorSales !== null && railVendorOffers.map(offer => {
         const sold = run.vendorSales?.[offer.id] ?? 0;
         return <button key={offer.id} className="activity-choice folio-stone" data-stone="lapis"

@@ -15,6 +15,7 @@ import { useSomaExpedition, type SomaScope } from './useSomaExpedition';
 export type SomaView = {
   actions?: readonly TileAction[];
   compactRail?: boolean;
+  regrouped?: boolean;
   campStatus?: string;
   shareNotes?: () => void;
   vigilOpen?: boolean;
@@ -104,7 +105,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
     }
     report({
       actions: choices,
-      compactRail: exploring,
+      compactRail: exploring, regrouped,
       campStatus: exploring ? campStatus : undefined,
       vigilOpen: vigil.open,
       encounterBlocked: Boolean(vigil.open || soma.open || soma.leg || soma.trip?.card === 'arrival' || showOrders || fieldSheet || foot?.recovery),

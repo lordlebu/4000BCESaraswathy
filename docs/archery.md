@@ -46,7 +46,15 @@ For approved assets, drill configuration and delivery history see the
 [range record](archive/pinaka-and-gandiv-archery-poc.md). Party state is covered in
 [expeditions](expeditions.md).
 
-## Planned focused combat
+## Encounter focus
+
+Field and cart encounters first look for an unobstructed lane that fits the target
+inside the parent camera. At tight edges the existing legal lane remains available.
+The camera stays with the player. Observe the frill from a distance for the same
+collection entry without drawing a bow. Approach remains voluntary and risks injury.
+Leaving attempts to restore the previous control if it is still mounted.
+
+## Further focused combat work
 
 Reuse aiming, preparation, cancellation, stance, movement and companion commands where
 the actor and context support them. Range practice and drills remain explicit choices.

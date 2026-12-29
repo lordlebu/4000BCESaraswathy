@@ -4,7 +4,7 @@ import { fieldMaps } from '../src/content/places';
 import { emptyProgress } from '../src/journey';
 import { noNodes } from '../src/content/nodes';
 import { COACH } from '../src/content/coach';
-import { coachSuggestion, explorationSuggestions, recipeSuggestion, newsSuggestion, type GuidanceFacts } from '../src/content/actionable';
+import { departureSuggestions, coachSuggestion, explorationSuggestions, recipeSuggestion, newsSuggestion, type GuidanceFacts } from '../src/content/actionable';
 import { routeDistances, pointKey } from '../src/world/pathfind';
 import { isWalkable } from '../src/world/generate';
 import { stepCostOn } from '../src/content/species';
@@ -48,4 +48,14 @@ it('names a usable work site when ingredients are ready but the current bench ca
   const suggestion = recipeSuggestion('recipe_cooking_pot', f)!;
   expect(suggestion.line).toMatch(/^Make .* at /);
   expect(suggestion.target?.id).toMatch(/^place:/);
+});
+
+it('offers return directions only for discovered departure points', () => {
+  const f = facts();
+  const { poiId, at } = f.places[0]!;
+  expect(departureSuggestions(f, [poiId])).toEqual([]);
+  const seen = new Set([`${at.x},${at.y}`]);
+  const known = { ...f, seen, from: { x: at.x + 1, y: at.y } };
+  expect(departureSuggestions(known, [poiId])[0]?.target?.route).toBe('unknown');
+  expect(departureSuggestions({ ...known, from: at }, [poiId])).toEqual([]);
 });

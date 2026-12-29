@@ -58,7 +58,7 @@ export class VisitorView {
    * **A few tiles away, on ground that joins.** Rings of three to six tiles are searched in a fixed
    * order for a walkable tile with a path in, so the same arrival looks the same on every machine,
    * and nobody appears across a river they cannot cross. The walk stops one tile short: they stand
-   * beside you, not on you. If nothing joins -- an island of one tile -- they appear beside you.
+   * beside you, not on you. If nothing joins -- an island of one tile -- they share the only tile.
    */
   approach(npcId: string, sheet: string): void {
     const route = this.route();
@@ -161,6 +161,12 @@ export class VisitorView {
           return [from, ...walked.slice(0, -1)];
         }
       }
+    }
+    // A small island may have room to stand but no long approach.
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+      const at = { x: this.host.at.x + dx, y: this.host.at.y + dy };
+      const tile = tiles[at.y]?.[at.x];
+      if (tile && isWalkable(tile)) return [at];
     }
     return [this.host.at];
   }

@@ -4,8 +4,9 @@ import type { RailPassenger } from '../content/railJourneyState';
 import { EventCardBody } from './EventCard';
 import { ConversationWindow } from './ConversationWindow';
 
-export function RailPassengerConversation({ passenger, destination, day, onClose, children }: {
+export function RailPassengerConversation({ passenger, origin, destination, day, onClose, children }: {
   passenger: RailPassenger;
+  origin: string;
   destination: string;
   day: number;
   onClose: () => void;
@@ -15,7 +16,7 @@ export function RailPassengerConversation({ passenger, destination, day, onClose
   const topics = ambientTopics(passenger.id, {
     road: true, culture: null, biome: 'plains', standing: 'stranger', warm: false, familiar: false,
     allowedLines: ['first-road-greeting', 'exchange']
-  }, day, {}, { id: 'rail-destination', text: `Your fellow traveller is bound for ${destination}.` })
+  }, day, {}, { id: 'rail-destination', text: `Your fellow traveller is bound for ${destination}. They boarded at ${origin}.` })
     .map(topic => ({ ...topic, label: topic.id === 'news' ? 'Ask about their destination'
       : topic.id === 'work' ? 'Ask about travelling light' : topic.label }));
   return <ConversationWindow label={title} onClose={onClose}>

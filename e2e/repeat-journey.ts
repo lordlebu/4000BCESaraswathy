@@ -40,6 +40,9 @@ export async function repeatJourney(page:Page,info:TestInfo,plateau:boolean){
   if(plateau){
     const stop=await read();
     await b('Explore clearing').click();
+    await b('Observe Frilled Shringasaurus from a distance').click();
+    await expect.poll(async () => (await read()).collection['frilled-shringasaurus']).toMatchObject({kind:'creature'});
+    expect((await read()).activeExpedition).toEqual(stop.activeExpedition);
     await page.getByRole('button',{name:/Fill Varuna/}).click();
     const approach=page.getByRole('button',{name:/Frilled Shringasaurus holding ground/});
     await approach.click();

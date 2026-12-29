@@ -1,3 +1,4 @@
+import { CargoFill } from './CargoFill';
 import { ExpeditionMembers } from './TravelParty';
 import { territory } from '../content/territory';
 import { Provisions } from './Provisions';
@@ -82,7 +83,7 @@ export function ExpeditionPreparation({ expedition, satchel, party, seed, waitin
           </> : <p role="status">There is no clear road to {definition.destination.name} for this transport.</p>}
           <div className="archery-actions">
             <button type="button" className="folio-stone" data-stone="lapis" disabled={!ready || blocked} onClick={expedition.depart}>Depart</button>
-            {trip.issued && !ready && <button type="button" className="folio-stone" onClick={expedition.fill}>Load provisions</button>}
+            {party && fits && !ready && <CargoFill definition={definition} members={members} cargo={trip.cargo} satchel={satchel} fill={expedition.fill} />}
             {waiting}
             {trip.caravan && <button type="button" className="folio-stone" onClick={expedition.leaveDraft}>Gather supplies</button>}
             <button type="button" className="folio-stone" data-stone="carnelian" onClick={expedition.cancel}>Cancel preparation</button>
@@ -102,7 +103,7 @@ const walkKeys: Record<string, GroundPoint> = {
   KeyS: directions[2][2], ArrowDown: directions[2][2], KeyD: directions[3][2], ArrowRight: directions[3][2]
 };
 
-export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, onArrive, minute = 360 }: { minute?: number; onArrive?: () => void; trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
+export function ExpeditionTravelControls({ observed, observe, trip: openingTrip, view, onRecover, onArrive, minute = 360 }: { observed: boolean; observe: () => void; minute?: number; onArrive?: () => void; trip?: ActiveExpedition; view: TravelView | null; onRecover: () => void }) {
   const dock = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const held = useRef(new Map<string | number, GroundPoint>());
@@ -204,6 +205,11 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
     if (readyCamp) {
       if (mealAvailable) actions.push(choice('Communal meal', () => send({ type: 'camp-activity', activity: 'meal' }),
         shortfall > 0 ? 'The party needs more prepared food.' : null, 'lapis'));
+      actions.push(choice('Short rest', () => {
+        held.current.clear();
+        publishMovement();
+        send({ type: 'camp-activity', activity: 'short-rest' });
+      }));
       actions.push(choice('Camp', () => {
         held.current.clear();
         publishMovement();
@@ -319,10 +325,13 @@ export function ExpeditionTravelControls({ trip: openingTrip, view, onRecover, o
           disabled={!count(trip.cargo, 'item_practice_arrow') || caravan.quivers[actor] === 5}
           onClick={() => send({ type: 'roadside', action: { type: 'transfer', actor } })}>
           Fill {characterFor(actor).name}’s quiver · {caravan.quivers[actor] ?? 0} / 5</button>)}
-        {clearing && territory(clearing.map,clearing.biome) && !dark &&
+        {clearing && territory(clearing.map,clearing.biome) && !dark && <>
+          <button className="offer folio-stone" disabled={observed} onClick={observe}>
+            {observed ? 'Frilled Shringasaurus · In the collection' : 'Observe Frilled Shringasaurus from a distance'}
+          </button>
           <button className="offer folio-stone" onClick={()=>{setRoadMenu(false);send({type:'practice',territorial:true});}}>
-            Frilled Shringasaurus holding ground · Approach
-          </button>}
+            Frilled Shringasaurus holding ground · Approach · Injury risk
+          </button></>}
         {clearing?.activities.includes('practice') && dark && <p role="status">{closure}</p>}
         {clearing?.activities.includes('practice') && !dark && <button className="offer folio-stone" onClick={() => { setRoadMenu(false); send({type:'practice'}); }}>Target practice</button>}
       </MenuSheet>}

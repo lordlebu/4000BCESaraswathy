@@ -54,11 +54,17 @@ def rolling_stock(train, outline, bounds):
     return sprite
 
 
+def station_plate(name):
+    # The revised grounds share the original walk grid and railway gauge.
+    with Image.open(SOURCE.with_name(f"railway-{name}.webp")) as source:
+        return source.convert("RGB").resize((288, 271), Image.Resampling.LANCZOS)
+
+
 def artwork(sheet):
     layouts = json.loads(LAYOUTS.read_text())
     for layout in layouts.values():
         name = layout["asset"]
-        plate = native(sheet, CROPS[name])
+        plate = station_plate(name)
         yield name, plate
         yield f"{name}-foreground", masked(plate, [prop["outline"] for prop in layout["props"]])
     # Two adjacent four-sleeper tiles on ballast. Their joint stays on the approved gauge.
@@ -118,7 +124,7 @@ def preview_platforms(sheet):
     """Restore just the baked rolling-stock area using adjacent approved verge and track pixels."""
     track = native(sheet, CROPS["rail-head"]).crop((0, 36, 116, 76))
     for name, first in (("rail-head", 172), ("plateau", 184), ("foothills", 222)):
-        plate = native(sheet, CROPS[name])
+        plate = station_plate(name)
         width, height = plate.size
         verge = ImageOps.mirror(plate.crop((2 * first - width, 0, first, 36)))
         plate.paste(verge, (first, 0))

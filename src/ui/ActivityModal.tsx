@@ -186,6 +186,7 @@ export function ActivityModal({
    * An act that settles on an empty sentence is a real state, so the flag cannot be the sentence.
    */
   const [done, setDone] = useState<{ line: string; taken: Taking[] } | null>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   // A fresh card every time it opens, so reopening on the same tile is a new decision rather than
@@ -220,16 +221,17 @@ export function ActivityModal({
    * Enter does it, and then Enter closes it.
    *
    * The keyboard convention the rest of the interface already sets: `TileActions` shows the key
-   * that triggers every row, because "a thing not written on screen does not exist". The card has
-   * one action at a time, so one key is the whole of it — and unlike the space bar this replaces,
-   * it cannot be held down to re-fire into a timing window, because there is no longer a window.
+   * that triggers every row, because "a thing not written on screen does not exist". Focus starts on the act and moves to the result. Tab can choose another way out.
    *
    * Escape belongs to `Modal`, which closes on it. That is left alone.
    */
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Enter' || e.repeat) return;
+      if (e.code !== 'Enter' || e.defaultPrevented) return;
+      if (e.repeat) { e.preventDefault(); return; }
+      // A focused choice owns Enter, including cancellation and the short route.
+      if (e.target instanceof HTMLButtonElement && e.target.closest('.activity-choices')) return;
       e.preventDefault();
       if (done) onClose();
       else commit();
@@ -237,6 +239,10 @@ export function ActivityModal({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, done, commit, onClose]);
+
+  useEffect(() => {
+    if (done) closeRef.current?.focus();
+  }, [done]);
 
   if (!open) return null;
 
@@ -253,7 +259,7 @@ export function ActivityModal({
       label={GESTURE_VERB[gesture]}
       onClose={onClose}
       veilClassName="diary-veil activity-veil"
-      initialFocus={closeRef}
+      initialFocus={primaryRef}
     >
       {/* `data-told` once the day's page is showing, so a short screen can give it the room. */}
       <section className="activity-card" data-told={done && dayPage && gesture === 'rest' ? 'true' : undefined}>
@@ -336,13 +342,17 @@ export function ActivityModal({
             */}
           <div className="activity-choices">
             {!done && (
-              <button type="button" className="activity-choice primary folio-stone" data-stone="lapis" onClick={commit}>
+              <button ref={primaryRef} type="button" className="activity-choice primary folio-stone" data-stone="lapis" onClick={commit}>
                 {GESTURE_VERB[gesture]}
                 <kbd className="activity-key" aria-hidden="true">
                   ↵
                 </kbd>
               </button>
             )}
+            {!done && gesture !== 'rest' && <button type="button" className="activity-choice folio-stone"
+              data-stone="slate" onClick={() => { commit(); onClose(); }}>
+              {promised.length ? 'Gather and return' : 'Make and return'}
+            </button>}
             <button type="button" ref={closeRef} className="activity-choice folio-stone"
               data-stone={done || gesture === 'rest' ? 'lapis' : 'carnelian'} onClick={onClose}>
               {done

@@ -74,11 +74,25 @@ export function fillExpeditionCargo(current: ActiveExpedition, satchel: Satchel,
   if (current.phase !== 'preparing') return;
   const plan = resolveExpedition(current);
   if (!plan) return;
-  let trip = current;
-  for (const [id, need] of Object.entries(requiredCargo(plan.definition, members))) {
-    const amount = Math.min(available(satchel, id), need - available(trip.cargo, id));
-    if (amount <= 0) continue;
-    const moved = transferCargo(trip, satchel, id, amount);
+  return loadEssentials(current, satchel, plan.definition, members);
+}
+
+type PackingList = Pick<ExpeditionDefinition, 'supplies'>;
+
+export function missingEssentials(definition: PackingList, members: number, cargo: Satchel, satchel: Satchel) {
+  const required = requiredCargo(definition, members);
+  return definition.supplies.flatMap(({ id, label }) => {
+    const missing = required[id]! - available(cargo, id);
+    if (missing <= 0) return [];
+    const amount = Math.min(available(satchel, id), missing);
+    return [{ id, label, amount, shortfall: missing - amount }];
+  });
+}
+
+export function loadEssentials<T extends { cargo: Satchel }>(trip: T, satchel: Satchel, definition: PackingList, members: number) {
+  for (const { id, amount } of missingEssentials(definition, members, trip.cargo, satchel)) {
+    if (!amount) continue;
+    const moved = moveExpeditionSupplies(trip, satchel, id, amount);
     if (!moved) return;
     trip = moved.trip;
     satchel = moved.satchel;

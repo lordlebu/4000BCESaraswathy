@@ -150,7 +150,7 @@ export function attachRailCutaway(scene: Phaser.Scene, coach: MeruCoachId, frame
     if (!width || !height) return;
     const frame = frameAt();
     const distance = railSceneryDistance(frame);
-    const signature = `${left}:${top}:${width}:${height}:${distance}:${frame.minute}:${frame.route}:${frame.phase}:${frame.reduced}`;
+    const signature = `${left}:${top}:${width}:${height}:${distance}:${frame.minute}:${frame.route}:${frame.phase}:${frame.direction}:${frame.reduced}`;
     if (signature !== lastFrame) {
       lastFrame = signature;
       if (world.canvas.width !== width || world.canvas.height !== height) {
