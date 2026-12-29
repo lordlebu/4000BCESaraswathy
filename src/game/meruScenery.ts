@@ -106,6 +106,8 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
     if (['hall', 'store', 'bench', 'shelter'].includes(prop)) item.twinShadow = 'house';
     else if (prop === 'shade-tree' || prop === 'juniper') item.twinShadow = 'tree';
     else if (prop !== 'verge') item.twinShadow = 'contact';
+    // Size silhouettes after clearance so the footprint of every old bake stays put.
+    if (item.twinShadow === 'tree' && x < 27 && y >= 13) item.spanTiles = width * 1.37;
     out.push(item);
     occupied.add(`${item.x},${item.y}`);
     return true;
@@ -146,6 +148,15 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
   // Dress the edges last. Low atlas fragments have no collision footprint and must
   // never move a tree, crowd a companion slot or draw a false cliff across a trail.
   const skirts: Spec[] = [
+    // Approach, work yard and the near bank south of the clearing.
+    ['talus', 26.87, 32.44, 1.58], ['verge', 25.71, 32.74, 1.04],
+    ['verge', 26.75, 33.08, .87], ['moss-ledge', 27.67, 31.9, 1.38],
+    ['verge', 27.22, 28.84, .78], ['verge', 22.56, 27.65, .83],
+    ['moss-ledge', 11.78, 26.93, 1.58], ['verge', 12.75, 27.06, .87],
+    ['verge', 14.88, 26.8, .94], ['verge', 10.28, 23.88, .72],
+    // Broken rock runs down the slope below the pale shelf.
+    ['talus', 6.57, 14.56, 1.16], ['verge', 7.9, 16.15, .72],
+    ['talus', 12.69, 15.83, 1.21], ['verge', 12.34, 14.82, .65],
     ['verge', 25.55, 30.82, .83], ['talus', 26.55, 30.47, .84],
     ['verge', 26.1, 30.6, .5], ['verge', 22.3, 29.68, .74],
     ['talus', 20.48, 29.62, 1.05], ['verge', 20.95, 29.84, .66],
@@ -160,12 +171,17 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
     const { x, y } = tile;
     if (x >= base.x || y < bases.poi_meru_west_habitat.y || y > base.y || !tile.road) continue;
     const hash = tileHash(world.seed, x, y, 'path-shoulder');
-    if (hash % 3 === 0) continue;
+    if (hash % 5 === 0) continue;
     const side = hash % 2 ? 1 : -1;
-    const vertical = row[x - 1]?.road || row[x + 1]?.road;
-    const col = vertical ? x : x + side, bank = vertical ? y + side : y;
+    const horizontal = row[x - 1]?.road || row[x + 1]?.road;
+    const col = horizontal ? x : x + side, bank = horizontal ? y + side : y;
     if (occupied.has(`${col},${bank}`)) continue;
-    place(y < 21 && hash % 4 ? 'talus' : 'verge', col + .5, bank + .74, .44 + hash % 5 * .08);
+    place(y < 21 && hash % 4 ? 'talus' : 'verge', col + .32 + hash % 7 * .06, bank + .56 + hash % 6 * .07, .55 + hash % 5 * .1);
+    // A second, lower row follows the contour rather than the tile centre.
+    const outer = horizontal ? col : col + side, edge = horizontal ? bank + side : bank;
+    if (hash % 3 && y >= 20 && !occupied.has(`${outer},${edge}`)) {
+      place('verge', outer + .32, edge + .87, .7 + hash % 4 * .13);
+    }
   }
   return out;
 }

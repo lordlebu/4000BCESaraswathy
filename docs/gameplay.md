@@ -37,14 +37,13 @@ Map lists known paths on foot. Choose a marker or keep walking without one.
 
 **M0–M1 review.** Main at `b077e44` used a 16-tile fit and translucent unknown ground.
 The pilot fits 10 tiles across at 1024×720 and six at 390×780, with room for the dock.
-It follows the party like the cart and uses the station’s layered framing. The 768×430
-foothill atlas and 164×90 station frame remain unchanged. The keeper is painted into
-that frame. Review scale, the clearing turn and phone framing before extending the pass.
+Party figures use 80 of 128 world pixels per row. The waiting shelter and meadow
+come from the railway’s Foothills Station. Replacement art remains outside the game.
 
-Seed `s3b-foot-camp`, hour 10, ordinary v22 arrival saves. Separate views at station,
-camp, clearing and shelf retained 81, 103, 184 and 266 known tiles respectively.
-These are snapshots. The route test covers continuous terrain traversal and the
-return via the east. Hosted checks retain the interactive journey scenarios.
+A continuous keyboard walk from a v22 rail arrival (seed `s3b-foot-camp`, hour 10)
+revealed 81 tiles at the station, 105 at camp, 221 at the bend, 259 in the clearing
+and 416 at the western shelf. Returning by a detour and reloading at camp retained
+453 tiles and the located habitat. Review the composition before expanding scope.
 
 ## Current progression
 

@@ -43,9 +43,14 @@ export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: numbe
   const phase = (tileHash(world.seed, 0, 0, 'meru-shade') % 100) / 12;
   let lastAt: Point | undefined;
   const veil = conceal ? 255 : UNKNOWN;
-  const colour = conceal ? [49, 49, 61, veil] : [36, 26, 38, veil];
-  for (let i = 0; i < image.data.length; i += 4) image.data.set(colour, i);
-  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  // Opaque banks of mist vary independently of the hidden ground. Keep the
+  // coast palette and sampling unchanged. Only opacity changes while walking.
+  for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+    const i = (y * image.width + x) * 4;
+    const drift = conceal ? 11 * Math.sin(x / 19 + y / 8 + phase) + 8 * Math.cos(x / 10 - y / 14) : 0;
+    image.data.set(conceal ? [76 + drift, 83 + drift, 89 + drift, veil] : [36, 26, 38, veil], i);
+  }
+  texture.setFilter(conceal ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST);
   context.putImageData(image, 0, 0);
   texture.refresh();
   scene.add.image(0, 0, TEXTURE).setOrigin(0).setDisplaySize(width * tileSize, height * tileSize).setDepth(depth);
@@ -99,11 +104,14 @@ export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: numbe
           const radial = Math.hypot((wx - at.x - .5) * .91, (wy - at.y - .62) * 1.06);
           const contour = Math.sin(wx * 2.6 + wy * 1.9 + phase) * .10
             + Math.cos(wx * 1.2 - wy * 3.7 + phase) * .065;
-          const alpha = meruFogAlpha(own, fromUnknown, fromMemory, radial + rising * .065, contour);
+          if (!conceal) {
+            image.data[pixel * 4 + 3] = meruFogAlpha(own, fromUnknown, fromMemory, radial + rising * .065, contour);
+            continue;
+          }
           // Feather inside the discovered edge. Keep narrow stretches of remembered trail legible.
-          const fringe = world.tiles[y]![x]!.road ? .36 : 1.08 + contour;
-          image.data[pixel * 4 + 3] = conceal
-            ? veil - (veil - alpha) * smooth(fromUnknown / fringe) : alpha;
+          const fringe = world.tiles[y]![x]!.road ? .46 : 1.2 + contour;
+          const haze = own === REMEMBERED ? REMEMBERED : REMEMBERED * smooth((radial - 2.1) / 2);
+          image.data[pixel * 4 + 3] = veil - (veil - haze) * smooth(fromUnknown / fringe);
         }
         context.putImageData(image, 0, 0, x * PIXELS, y * PIXELS, PIXELS, PIXELS);
       }

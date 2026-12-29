@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import platform from '../../assets/railway/foothills-foreground.webp?no-inline';
+import meadowBank from '../../assets/railway/foothills.webp?no-inline';
 import atlas from '../../assets/meru/foothills.png';
 import frames from '../../assets/meru/foothills.json?url';
 import somaPlant from '../../assets/meru/soma-plant.png?url&no-inline';
@@ -11,6 +13,8 @@ import { pathMask } from './pathMask';
 
 export const MERU_ATLAS = 'meru:foothills-art';
 export const MERU_SOMA_PLANT = 'meru:soma-plant';
+export const MERU_PLATFORM = 'meru:platform';
+const BANK = 'meru:station-meadow';
 const GROUND = 'meru-foothill-terrain';
 const CELL = 32;
 const PATCH = CELL * 4;
@@ -32,6 +36,8 @@ export function loadFoothillAtlas(scene: Phaser.Scene): void {
 
 export function loadMeruArt(scene: Phaser.Scene): void {
   loadFoothillAtlas(scene);
+  if (!scene.textures.exists(MERU_PLATFORM)) scene.load.image(MERU_PLATFORM, platform);
+  if (!scene.textures.exists(BANK)) scene.load.image(BANK, meadowBank);
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
 
@@ -65,6 +71,10 @@ export function noiseField(seed: string, width: number, height: number, step: nu
 
 /** Connects the authored material patches over the actual road and elevation grid at native pixel scale. */
 export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
+  // Reuse the terminal's transparent waiting shelter, without the composite
+  // station marker's second keeper. Its feet remain west of the boarding cell.
+  const shelter = scene.textures.get(MERU_PLATFORM);
+  if (!shelter.has('bench')) shelter.add('bench', 0, 43, 84, 94, 67);
   const width = world.width * CELL, height = world.height * CELL;
   const texture = scene.textures.createCanvas(GROUND, width, height)!;
   const ctx = texture.getContext();
@@ -73,6 +83,11 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
   const station = MERU_PROFILE.anchors.poi_station_meru_foothills;
   const paths = pathMask(world, width, height, 1.32, tile => Boolean(tile.road) ||
     (tile.x === station.x && tile.y <= station.y && tile.y >= MERU_PROFILE.anchors[MERU_BASE_CAMP].y));
+  // Sample only grass and flowers below the railway path. Mirror the swath
+  // into the drier foothill meadow, leaving the trail and rock faces exposed.
+  const bankImage = scene.textures.get(BANK).getSourceImage() as CanvasImageSource;
+  ctx.drawImage(bankImage, 71, 210, 152, 48, 0, 0, 152, 48);
+  const bank = ctx.getImageData(0, 0, 152, 48).data;
   const patches = sampleMaterials(scene);
   const broad = noiseField(world.seed, width, height, 64, 'meru-grass');
   const grain = noiseField(world.seed, width, height, 7, 'meru-verge');
@@ -111,19 +126,30 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const bend = MERU_CLEARINGS[0];
       const spur = ease(1.6 - Math.abs(wy - bend.y - .5 + wave * .12) * 3.5)
         * clamp(wx - bend.x) * clamp(bend.x + 4 - wx);
+      const lowland = ease((wy - 14) / 9) * ease((31 - wx) / 4);
+      const windrow = ease(.63 + wave * .58 + detail * .36 - .45 * clearing);
+      const grass = lowland * windrow * (1 - strata);
+      const bx = (304 + x + Math.round(8 * wave)) % 304, by = (96 + y + Math.round(6 * wave)) % 96;
+      const blade = (Math.min(by, 95 - by) * 152 + Math.min(bx, 303 - bx)) * 4;
       const pixel = (y * width + x) * 4;
-      const line = Math.max(spur * .8, paths[pixel + 3]! / 255);
-      const trail = clamp(line * (.98 + detail * .2));
+      // Drift by at most a sixth of a tile, inside the painted tread. A
+      // continuous offset keeps bends connected and leaves the path graph alone.
+      const sway = lowland * (4 * wave + detail);
+      const sx = Math.min(width - 1, Math.max(0, Math.round(x + sway)));
+      const sy = Math.min(height - 1, Math.max(0, Math.round(y - sway)));
+      const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255);
+      const trail = ease(line * (1.14 + detail * .27));
       const slope = lerp(at(tx, ty + 1) - at(tx, ty), at(tx + 1, ty + 1) - at(tx + 1, ty), u);
       const tone = 1 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
       for (let layer = 0; layer < patches.length; layer++) index[layer] = xs[layer]![x]! + ys[layer]![y]!;
       for (let channel = 0; channel < 3; channel++) {
-        const ground = lerp(lerp(lerp(meadow![index[0]! + channel]!, darkGrass![index[1]! + channel]!, moss * .92),
+        const turf = lerp(meadow![index[0]! + channel]!, bank[blade + channel]!, grass);
+        const ground = lerp(lerp(lerp(turf, darkGrass![index[1]! + channel]!, moss * .92),
           stone![index[2]! + channel]!, shale * .88), rock![index[3]! + channel]!, strata * .94);
         const earth = soil![index[4]! + channel]!;
         const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * .76), earth, Math.max(court, clearing * .4, apron * .86));
         const track = lerp(earth, stone![index[2]! + channel]!, Math.min(.62, .1 + rise * .2));
-        image.data[pixel + channel] = lerp(yard * (1 - line * .24), track * 1.13, trail) * tone;
+        image.data[pixel + channel] = lerp(yard * (1 - line * .24), track * 1.18, trail) * tone;
       }
       image.data[pixel + 3] = 255;
     }

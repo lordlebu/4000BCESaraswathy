@@ -1,7 +1,7 @@
 import type { Point, World } from '../world/types';
 
 /** Framing and sight for a continuous walking scene. Panels only shift the follow offset. */
-export const trailView = { across: 10, portrait: 6, down: 7, tilePixels: 85, sight: 4 };
+export const trailView = { across: 10, portrait: 6, down: 7, tilePixels: 85, sight: 4, figureScale: 2 };
 
 export function fieldFit(width: number, height: number, tile: number, view?: typeof trailView) {
   if (!view) return width / (tile * 16);

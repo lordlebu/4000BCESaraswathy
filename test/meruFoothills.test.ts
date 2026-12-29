@@ -1,3 +1,4 @@
+import { SHARED_FRAME } from '../src/game/characters';
 import { fieldFit, revealGround, trailView } from '../src/game/fieldView';
 import { roadAhead } from '../src/game/roadLight';
 import { describe, expect, it, vi } from 'vitest';
@@ -79,6 +80,9 @@ describe('Meru foothills review', () => {
       const scenery = planScene(built);
       expect(scenery.filter(p => inMeruStationReserve(p) && p.sheet !== 'terrain').map(p => [p.name, p.x, p.y]))
         .toEqual([['poi:poi_station_meru_foothills', 24, 30]]);
+      const shelter = scenery.find(p => p.name === 'poi:poi_station_meru_foothills')!;
+      expect(shelter.sheet).toBe('meruPlatform');
+      expect(shelter.offset!.x + shelter.spanTiles! / 2).toBeLessThan(-.25);
       expect(scenery.map(p => p.name)).toEqual(expect.arrayContaining(['meru:headquarters', 'meru:store', 'meru:workbench', 'meru:hearth']));
       expect(tiles.some(tile => tile.track || tile.biome === 'sea')).toBe(false);
       expect(tiles.filter(tile => tile.biome === 'hills').length / tiles.length).toBeGreaterThan(.38);
@@ -159,6 +163,8 @@ function path(world: World, from: Point, to: Point) {
 }
 
 it('fits the walking party on narrow and wide displays without changing ordinary fields', () => {
+  // Adjacent rows leave clearance even when the leader sits at the hearth.
+  expect(SHARED_FRAME.height * trailView.figureScale).toBeLessThan(128 * (1 - 7 / 32));
   expect(fieldFit(1024, 720, 128)).toBe(.5);
   expect(fieldFit(1024, 720, 128, trailView)).toBeCloseTo(.8);
   expect(fieldFit(390, 780, 128, trailView) * 128).toBe(65);

@@ -17,7 +17,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_PLATFORM, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -159,6 +159,7 @@ const SHEET_KEY: Record<
   twinHousesDetail: TWIN_KEYS.housesDetail, twinDetails: TWIN_KEYS.details, twinRims: TWIN_KEYS.rims,
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
+  meruPlatform: MERU_PLATFORM,
   meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
   twinSurfaces: 'twins-surfaces',
@@ -990,7 +991,10 @@ export class WorldScene extends Phaser.Scene {
   private openField(data: WorldSceneData): void {
     createTileTextures(this);
     if (this.fieldMapId === TWIN_MAP) for (const key of Object.values(TWIN_KEYS)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    if (this.fieldMapId === MERU_MAP) this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (this.fieldMapId === MERU_MAP) {
+      this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.textures.get(MERU_PLATFORM).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
 
     // Canon names the ground. A seed still varies it, so a journey stays shareable in a link;
     // leave the seed alone and every player walks the same documented Lothal.
@@ -1349,7 +1353,7 @@ export class WorldScene extends Phaser.Scene {
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
       const anchored =
-        item.sheet === 'meruArt' || item.sheet === 'meruSoma' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
+        item.sheet === 'meruArt' || item.sheet === 'meruPlatform' || item.sheet === 'meruSoma' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
         item.sheet === 'twinCaveProps' ||
         item.sheet === 'twinDryProps' ||
@@ -1375,7 +1379,7 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'lamp';
       const sprite = this.add
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
-          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
+          item.sheet === 'meruPlatform' ? 'bench' : item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
         .setDepth(item.depth);
       // The silhouette follows the same seeded band or corner. Keep it below
       // the entire face layer so joins never darken neighbouring stone.
@@ -1386,7 +1390,7 @@ export class WorldScene extends Phaser.Scene {
         sprite.setVertexRoundMode('full');
       }
       if (anchored) sprite.setOrigin(0.5, 1);
-      if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
+      if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruPlatform' || item.sheet === 'meruSoma') {
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
@@ -1551,7 +1555,10 @@ export class WorldScene extends Phaser.Scene {
     // So he is scaled by the same whole number the grid grew by. Whole, not fitted: a fractional
     // scale is what makes pixel art shimmer as it moves, and that reason survives the direction
     // change even though the ground's version of it did not.
-    const scale = figureScale(TILE_SIZE);
+    // At walking fit the 40px figure occupies five eighths of a cell. Keep both
+    // ranks at the same scale, with air between heads and the next row of feet.
+    const trail = this.fieldMapId === MERU_MAP;
+    const scale = trail ? trailView.figureScale : figureScale(TILE_SIZE);
 
     // Created before the player so it is beneath him in the display list as well as in depth --
     // equal depths resolve by insertion order, and his own shadow drawn over his boots is worse
@@ -1562,7 +1569,7 @@ export class WorldScene extends Phaser.Scene {
     // makes it read as ground rather than as an object.
     this.shadow = this.add
       .image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * 0.62, TILE_SIZE * 0.2);
+      .setDisplaySize(TILE_SIZE * (trail ? .4 : .62), TILE_SIZE * (trail ? .13 : .2));
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)

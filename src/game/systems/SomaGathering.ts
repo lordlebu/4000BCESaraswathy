@@ -15,6 +15,7 @@ import { somaGatheringSpots } from '../../world/somaGathering';
 import { railStationOn } from '../../world/railStation';
 import { MERU_STATION_RESERVE } from '../../world/meruFoothills';
 import type { Point, Tile } from '../../world/types';
+import { trailView } from '../fieldView';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
@@ -99,7 +100,7 @@ export class SomaGathering {
   }
 
   private add({ id, art }: { id: string; art: string }, at: Point, order: SomaOrder) {
-    const sprite = this.scene.add.sprite(0, 0, art, 0).setOrigin(.5, 1).setScale(figureScale(TILE_SIZE))
+    const sprite = this.scene.add.sprite(0, 0, art, 0).setOrigin(.5, 1).setScale(this.walking ? trailView.figureScale : figureScale(TILE_SIZE))
       .setName(`soma-member:${id}`);
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setVertexRoundMode('full');

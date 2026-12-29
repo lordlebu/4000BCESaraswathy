@@ -336,6 +336,19 @@ button.ghost:where(:not(.folio-stone)):hover:not(:disabled) {
   z-index: var(--z-chrome);
 }
 
+/* Zoom is inside the inset stack. Anchor it to the viewport so it does not
+   cover Workshop, Map or the satchel strip on the second row. */
+.stage[data-trail] .zoom { position: fixed; }
+
+/* Leave the walking lane open when Workshop appears at the hearth. Keep
+   labels and full touch targets. Pointer phones retain a separate zoom column. */
+@media (max-width: 34rem) {
+  .stage[data-trail] .controls { gap: 4px; }
+  .stage[data-trail] .controls .control { padding-inline: 5px; gap: 3px; }
+  .stage[data-trail] .controls .control > [aria-hidden="true"] { display: none; }
+  .stage[data-trail] .controls-stack > * { max-width: 100%; }
+}
+
 .zoom .control {
   justify-content: center;
   /* Square, and at the same 44px floor as the rest — `min-width` on `.control` was already
