@@ -219,7 +219,7 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await stopped(10);
   await dialog.getByText('Prepare Shot').click();
   await info.attach('field-bow',{body:await page.screenshot(),contentType:'image/png'});
-  await dialog.getByText('Release').click();
+  await dialog.getByRole('button', { name: 'Release', exact: true }).click();
   // Flight advances on capped rendered ticks. Wait for the real outcome control,
   // then assert which outcome occurred. A hit or retreat must still fail.
   await dialog.getByText('Back to journey').waitFor({state:'visible'});
@@ -231,6 +231,6 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).satchel.item_practice_arrow,journeyStorageKey(seed))).toBe(1);
   await expect(page.locator('.journal h2')).toContainText('21, 10');
   await fight.click();
-  await dialog.getByText('Retreat').click();
+  await dialog.getByRole('button', { name: 'Retreat', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 });
