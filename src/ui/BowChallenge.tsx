@@ -31,6 +31,7 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close,record
     site.move(x,d);
   }
   useEffect(()=>{
+    const previous = document.activeElement;
     dock.current?.focus();
     const current=mounted.current=mountChallenge(site,wounded,setPhase,()=>remaining.current>0);
     const cancel=()=>{
@@ -52,6 +53,8 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close,record
       window.removeEventListener('blur',cancel);
       window.removeEventListener('pointercancel',cancel);
       stop();current?.dispose();
+      if (previous instanceof HTMLElement && previous.isConnected && document.activeElement === document.body)
+        previous.focus({ preventScroll: true });
     };
   },[site,wounded]);
   useEffect(()=>{

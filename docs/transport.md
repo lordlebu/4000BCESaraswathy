@@ -44,7 +44,7 @@ on day three. Travellers boarding at Plateau have 22 hours remaining toward Meru
 
 ## Coach and station
 
-Passenger service leaves expedition cargo and objectives intact. For an existing Soma
+Ordinary boarding leaves expedition cargo and objectives intact. [Board for Soma](expeditions.md) books a qualified end-to-end leg. For an existing Soma
 trip, consult the journey sheet at a stop. The Rail-Head and Meru foothills supply
 different next steps. Narmada remains a transfer stop.
 

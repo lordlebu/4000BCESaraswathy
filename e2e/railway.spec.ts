@@ -609,6 +609,34 @@ test('recovers a damaged public run only at its verified origin', async ({ page 
   expect(saved.railJourney).toBeUndefined();
 });
 
+test('books a prepared Soma party explicitly and lands once on the rail clock', async ({ page }) => {
+  const seed = 'rail-qualified-soma';
+  const cargo = { item_prepared_food: 2, item_water_skin: 1 };
+  await seedJourney(page, seed, {
+    flags: ['soma:invitation-accepted'], fieldMapId: 'field_map_aravali',
+    expeditionParty: { duties: { varuna: 'leadership', mithra: 'scouting' }, recruits: [] },
+    activeExpedition: { id: 'meru-soma', kind: 'regional', revision: 6, phase: 'preparing', issued: true, cargo }
+  });
+  const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto(aravali(seed));
+  await button('Enter passenger station').click();
+  await button('Walk to platform').click();
+  await button('Coach door').click();
+  await button('Board for Soma · Meru Foothills Station').click();
+  await button('Begin journey').click();
+  await expect(button('Journey')).toBeVisible();
+  const departure = (await saved()).railJourney.departure;
+  await page.reload();
+  await button('Journey').click();
+  await page.getByText('Express travel', { exact: true }).click();
+  await button('Skip remaining journey to Meru Foothills Station (two days)').click();
+  await button('Continue').click();
+  await expect(button('Party orders')).toBeVisible();
+  expect(await saved()).toMatchObject({ railArrival: foothills, travelled: departure + 48 * hour,
+    activeExpedition: { phase: 'arrived', revision: 7, cargo }, flags: expect.arrayContaining(['soma:invitation-accepted']) });
+});
+
 test('keeps the Soma expedition at a verified railway landing across reload and return', async ({ page }) => {
   const seed = 'rail-soma-handoff';
   const aravaliMap = 'field_map_aravali';

@@ -3,7 +3,7 @@ import steamUrl from '../../assets/railway/steam.webp?no-inline';
 import railHead from '../../assets/railway/rail-head-animation.webp?no-inline';
 import plateau from '../../assets/railway/plateau-animation.webp?no-inline';
 import foothills from '../../assets/railway/foothills-animation.webp?no-inline';
-import { passengerTrainArt } from './railStationArt';
+import { passengerTrainArt, stationArt } from './railStationArt';
 import { drawRailTrack, RAIL_CONTACT_ROW, railWheelPhase } from './railRollingStock';
 import { stationLayout, stationPixel, STATION_HEIGHT, STATION_WIDTH } from '../world/railStationLayout';
 import type { RailPreviewFrame } from '../world/railPreview';
@@ -62,7 +62,7 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     spokes[phase] = patch;
     return patch;
   }
-  const plates = new Map<string, { art: HTMLImageElement; door: number }>();
+  const plates = new Map<string, { art: HTMLImageElement; foreground: HTMLImageElement; door: number }>();
   let request: number;
   let previous: RailPreviewFrame | undefined;
   const ready = ({ complete, naturalWidth }: HTMLImageElement) => complete && naturalWidth > 0;
@@ -113,10 +113,11 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
       if (!layout) return;
       const art = platforms[layout.asset];
       if (!art) return;
-      plate = { art: image(art), door: stationPixel({ x: layout.boarding[0]!, y: layout.boarding[1]! }).x };
+      plate = { art: image(art), foreground: image(stationArt[layout.asset as keyof typeof stationArt].foreground),
+        door: stationPixel({ x: layout.boarding[0]!, y: layout.boarding[1]! }).x };
       plates.set(frame.station, plate);
     }
-    if (!(ready(plate.art) && ready(engine) && ready(coach))) return;
+    if (!(ready(plate.art) && ready(plate.foreground) && ready(engine) && ready(coach))) return;
     if (travelling && !(ready(landscapes) && ready(track))) return;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
@@ -139,6 +140,8 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
       context.drawImage(engine, -COACH_DOOR - engine.width + 2, -engine.height);
       context.drawImage(coach, -COACH_DOOR + COACH_STRIDE, -coach.height);
       context.restore();
+      // The portico roof overlaps the track in the Rail-Head projection.
+      context.drawImage(plate.foreground, 0, HEADROOM);
     }
     context.globalAlpha = Math.max(sky.alpha, dark * .32);
     context.fillStyle = colour;

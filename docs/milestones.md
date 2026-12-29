@@ -4,7 +4,7 @@ Release baseline for v22. [Continuous journey direction](product-design.md) is f
 programmes for intent, and the [register](decision-register.md) for unresolved choices.
 A merged implementation establishes neither player preference nor universal device support.
 
-**In review · continuous journey.** Shared provisioning, travel directions, peaceful
+**In review · continuous journey.** Qualified Soma rail settlement, three station editions, shared provisioning, travel directions, peaceful
 observation and station presentation are described in the [interaction audit](interaction-audit.md)
 and [transport guide](transport.md). Rendered acceptance, CI and owner review remain open.
 
@@ -18,7 +18,7 @@ and [transport guide](transport.md). Rendered acceptance, CI and owner review re
 | [Scene-first UI](archive/ui-streamline-plan.md) | Dock, action rail, conversation and map budgets shipped. The proposed stylesheet split and layers were declined in that programme. Current [integration rules](ui-design.md) apply per scene. Delivery of six stages does not certify every control or viewport. |
 | [Discoveries](archive/discovery-sprint.md) and [events](archive/diary-event-overhaul-plan.md) | Focused discovery notices, recorded choices, memory cards and compact paging shipped. Stage 4 remains partial (D06). |
 | [Regions](twin-cities-uplift.md) and [coast](salt-and-silt.md) | Approved Twin Cities and coastal generation profiles coexist with other regional rules. Six exported field maps and nine canon regions count different things. Survey variants and future expansion have no automatic release mandate. |
-| [Travel](transport.md) and [Soma](expeditions.md) | The December cart authorization covers the Lothal–North Dwarka route. Public trains, coach movement, the approved dynamic cutaway, party duties and narrated Meru fieldwork are implemented. Their clocks and completion paths remain distinct (D02, D03, D05). |
+| [Travel](transport.md) and [Soma](expeditions.md) | The December cart authorization covers the Lothal–North Dwarka route. Public trains, coach movement, the approved dynamic cutaway, party duties and narrated Meru fieldwork are implemented. D03 now authorizes optional qualified settlement on the train clock. Ordinary passenger service remains independent. |
 | [Regional encounters](archive/continuous-edges-plan.md#production-activation--pr-330) | Later production approval superseded the review-only sample status. Five regional cliff treatments and the Frilled Shringasaurus landed. Keep Meru ledges. Distinguish the canonical animal from the charging practice fixture (D01). |
 | [Fullscreen and persistence](https://github.com/lordlebu/4000BCESaraswathy/pull/331) | Playable web release. Main CI and [Pages deployment](https://github.com/lordlebu/4000BCESaraswathy/actions/runs/50994840391) succeeded at 83c6be0. V22 is online-only with a one-time reset. Device installation, returning worker retirement in the wild and other store releases are separate evidence questions (D09). |
 

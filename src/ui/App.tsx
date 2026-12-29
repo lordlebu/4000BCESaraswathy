@@ -2236,7 +2236,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
               {o.vehicle === 'vehicle_ox_cart' ? 'Private Gorur Gari' : 'Public Elephantbird'} {reason(o,true)}</label>)}</fieldset>}
           <p>To {poi(inquiry.landing)?.name} · {fieldMap(inquiry.to)?.name}</p>
           <p>{playableRoad(inquiry) ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
-            inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door. Public trains do not complete Soma expedition legs.' : 'Passenger service · no camping kit required.'}</p>
+            inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door. Choose Soma boarding for a prepared expedition. Ordinary travel earns no expedition credit.' : 'Passenger service · no camping kit required.'}</p>
           <TravelParty seed={seed} party={party} update={updateParty} capacity={vehicles.find(v => v.id === inquiry.vehicle)?.capacity ?? 0}
             caravan={!!playableRoad(inquiry)} satchel={satchel} locked={expeditionLocksParty(expeditionTravel.trip) ||
               (regionalExpedition(activeExpedition.current) && activeExpedition.current.phase !== 'returned')} />
@@ -2254,7 +2254,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       {stationOpen && <Suspense fallback={<Modal open label="Passenger station" onClose={() => setStationOpen(undefined)}>
         <p role="status">Opening the station…</p>
       </Modal>}>
-        <RailStation intended={intended} id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
+        <RailStation somaState={{ activeExpedition: activeExpedition.current, flags: journeyFlags.current, progress,
+          satchel, expeditionParty: party, somaVigil: somaVigil.current }} regrouped={!!soma?.regrouped} intended={intended} id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
           onClose={() => setStationOpen(undefined)}
           clockOrigin={railClockOrigin.current!} travelled={travelledRef.current} beforeBoard={() => stationLanding.current?.id === stationOpen &&
             routes.some(o => o.mode === 'rail' && o.to === intended && !reason(o)) && flushJourney.current()}

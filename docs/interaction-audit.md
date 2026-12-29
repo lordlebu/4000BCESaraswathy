@@ -54,6 +54,11 @@ The original result cards, manual loads and retreat remain available.
 
 ## Travel and specialist play
 
+For a qualified [Soma leg](expeditions.md), **Board for Soma** replaces the ordinary
+boarding press. The door, timetable, departure card and actual landing remain in
+the path. Leaving at an intermediate station requires another booking from the
+appropriate endpoint. The separate train and walking choices remain deliberate.
+
 | Intention and boundary | Inputs / surfaces / choices | Runtime and browser evidence | Friction and protected depth |
 |---|---|---|---|
 | Board the Harappa tram at its stop | 1 / 1 / 1 | B → riding state, twin-cities and WorldScene. | Preserve local boarding and the ride. A full ticket workflow would add overhead here. |

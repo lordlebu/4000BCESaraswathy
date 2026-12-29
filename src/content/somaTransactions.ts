@@ -15,16 +15,16 @@ export function somaStationObjective(station: string,
   if (!regionalExpedition(trip) || trip.id !== SOMA_EXPEDITION.id) return;
   const flags = journey.flags ?? [];
   if (station === 'station_aravali_rail_head') {
-    if (trip.phase === 'preparing') return 'Prepare the party at The Rail-Head. Confirm the journey on foot to reach Base Camp.';
+    if (trip.phase === 'preparing') return 'Prepare the party at The Rail-Head. Travel on foot or book Soma boarding for the foothills.';
     if (trip.phase === 'returned' && flags.includes(SOMA_FIELDWORK_RETURNED) &&
         !journey.diaryEvents?.some(entry => entry.eventId === SOMA_VIGIL_ENTRY)) return 'Take the field notes to Ila at The Quiet Atelier.';
-    if (trip.phase === 'arrived') return 'The party still needs to return from Meru Base Camp on foot.';
+    if (trip.phase === 'arrived') return 'Return from Meru by expedition train or on foot from Base Camp.';
   }
   if (station !== 'station_meru_foothills') return;
   if (trip.phase === 'preparing') return 'The expedition still begins at The Rail-Head. Passenger travel leaves its supplies packed.';
   if (trip.phase !== 'arrived') return;
   if (trip.camp) return 'Resume camp before continuing fieldwork.';
-  if (canReturnWithSoma(journey.progress, flags, journey.satchel)) return 'Return from Base Camp on foot to bring the specimen to Ila.';
+  if (canReturnWithSoma(journey.progress, flags, journey.satchel)) return 'Regroup for Soma boarding or return on foot from Base Camp to bring the specimen to Ila.';
   const work = somaFieldwork(journey.progress, flags);
   if (!work.west || !work.east) return 'Resume the foothill observations. Record both habitats before collecting a specimen.';
   return work.permitted ? 'Check your field notes before taking a single specimen.' : 'Seek permission before taking a specimen.';

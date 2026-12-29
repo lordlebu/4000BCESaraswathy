@@ -29,14 +29,23 @@ export function mountChallenge(site:BowSite, injured:boolean, report:(phase:stri
   const poseScale=site.road ? actor.scaleY : scale;
   const row = poseRow(actor.texture.key);
   // Pick an open ray in the current clearing. Keep the cart and party fixed.
-  const ray = [0,4,6,2,7,5,1,3].map(i => {
+  const view = scene.cameras.main.worldView;
+  const rays = [0,4,6,2,7,5,1,3].map(i => {
     const angle = i*Math.PI/4;
     return {angle,x:Math.cos(angle),d:Math.sin(angle)};
-  }).find(({x,d}) => Array.from({length:24},(_,i)=>(i+1)*2).every(n=>clear({x:x*n,d:d*n})) && !site.friends.some(f => {
+  }).filter(({x,d}) => Array.from({length:24},(_,i)=>(i+1)*2).every(n=>clear({x:x*n,d:d*n})) && !site.friends.some(f => {
     const dx=(f.x-actor.x)/scale, dd=(f.y-actor.y)/scale;
     const along=dx*x+dd*d;
     return along>0 && along<60 && Math.abs(dx*d-dd*x)<11;
   }));
+  // Prefer a clear lane whose whole target fits the current parent camera.
+  // At a narrow edge retain the original legal lane and the player's retreat.
+  const ray = rays.find(({ x, d }) => {
+    const cx = origin.x + 48 * x * scale;
+    const foot = origin.y + 48 * d * scale;
+    return cx - 20 * scale >= view.left && cx + 20 * scale <= view.right &&
+      foot - 32 * scale >= view.top && foot <= view.bottom;
+  }) ?? rays[0];
   if (!ray) { report('blocked'); return; }
   const covers = site.friends.map(f => box({x:(f.x-actor.x)/scale,d:(f.y-actor.y)/scale},7,7,0,40));
   const run = new BowEncounter(48,covers,injured,ray.angle,clear,site.territorial);

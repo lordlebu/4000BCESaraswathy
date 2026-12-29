@@ -9,11 +9,16 @@ shade is drawn in world coordinates. Window strata use distinct offsets, with th
 route blend and travel direction as the cutaway. Crossing cards reuse the assigned
 departure view and route painting when there is no specific arrival edition.
 
-[Rail-Head portico study](art-review/rail-head.webp) is an isolated ImageGen proposal
-from the approved Rail-Head ground. Review the timber shelter, step clearance and dry
-vegetation. Production use would require selection, alignment at 288 × 271, matching
-foreground and animation plates, then checking the walk and door anchors. No runtime
-binding or generator consumes this study.
+The owner authorized the [Rail-Head portico](../assets/source/railway-rail-head.webp)
+for the feature branch. The [plateau](../assets/source/railway-plateau.webp) pairs
+the tiled shelter with grass and weathered masonry. The [foothills](../assets/source/railway-foothills.webp)
+use a slate roof, meadow and granite. All three ImageGen editions derive from the
+corresponding station grounds. Rendered artwork awaits review.
+
+Run `python3 tools/build-railway-art.py` to extract 288 × 271 grounds, foreground
+masks and train-free animation backgrounds. Append `--check` to verify pixel parity.
+Only roof outlines changed in the layout. Door cells, entrances, prop bases and
+track clearances remain fixed. The exterior draws foregrounds above moving stock.
 
 The interface prefers the assigned subject and edition, followed by compatible contextual and approved generic artwork. Failed image loads advance through those same candidates. When none loads, the card uses its text layout. Diary entries keep the collection, key, and seeded take that displayed. Wandering sprites require their authored directional views. The older placement recipes below record delivery history.
 

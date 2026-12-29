@@ -7,6 +7,7 @@ import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
 import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor';
 import { passengerArt } from '../content/railPassengers';
+import { settleSomaRail } from '../content/somaRail';
 import { somaStationObjective } from '../content/somaTransactions';
 import { regionalExpedition, somaController } from '../content/somaExpedition';
 import { MERU_MAP } from '../content/meru';
@@ -86,7 +87,9 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
   const reachedTarget = !!target && progress?.current.event === 'arrival' && target.id === currentStation?.id;
   const intermediate = !!target && target.id !== progress?.terminal.station.id;
   const moving = progress?.current.event === 'departure';
-  const objective = !moving && progress && currentStation && somaStationObjective(currentStation.id, journey);
+  const objective = !moving && progress && currentStation && (run.expeditionId?.startsWith('meru-soma/')
+    ? reachedTarget ? 'Leave the platform here to complete the booked Soma leg.' : 'Stay aboard for Soma. Leaving early ends the booking.'
+    : somaStationObjective(currentStation.id, journey));
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
   const sceneryPosition = sceneryStop?.runId === run.runId ? sceneryStop.position : undefined;
   const visualRide = useCallback((reduced: boolean) => moving && timeline && leg
@@ -157,7 +160,10 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
     const fog = hasRegionalFog(from)
       ? { ...current.somaFog, [from]: [...new Set([...(current.somaFog?.[from] ?? []), ...current.discovered])] }
       : current.somaFog;
-    let activeExpedition = current.activeExpedition;
+    const settlement = recover ? undefined : settleSomaRail(current, patch.arrival, DAY_MS);
+    if (!recover && current.railJourney?.expeditionId?.startsWith('meru-soma/') &&
+        current.passage?.to === map && !settlement) return;
+    let activeExpedition = settlement?.activeExpedition ?? current.activeExpedition;
     if (map === MERU_MAP && from !== map && regionalExpedition(activeExpedition) && activeExpedition.phase === 'arrived') {
       const built = worldFor(fieldMap(map)!, seed);
       const at = railStationLanding(patch.arrival, built)!;
@@ -167,12 +173,13 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
       const foot = current.expeditionParty && spots.length === companions.length ? {
         controller, at, companions: companions.map(({ id }, i) => ({ id, at: spots[i]!, order: 'follow' as const }))
       } : undefined;
+      if (settlement && !foot) return;
       activeExpedition = { ...activeExpedition, foot, footNeedsRecovery: undefined };
     }
     const outcome = passengerLanding(recover ? undefined : current.passage, map, railPlatform(map) ?? '',
       current.diaryEvents, patch.travelled, DAY_MS);
     if (!outcome) return;
-    return { ...current, ...outcome, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
+    return { ...current, ...outcome, ...settlement, somaFog: fog, fieldMapId: map, railArrival: id, railWalkAt: undefined, railJourney: undefined, railInterior: undefined,
       activeExpedition, returnToArcheryEntrance: undefined, travelled: patch.travelled,
       railClockOrigin: current.railClockOrigin ?? (timeline ? railDepartureOrigin(timeline.firstMinute, run.departure) : 0),
       discovered: map === current.fieldMapId ? current.discovered : (hasRegionalFog(map) && fog?.[map]) || [] };

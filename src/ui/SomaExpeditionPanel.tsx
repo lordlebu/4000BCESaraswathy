@@ -184,6 +184,7 @@ export function SomaExpeditionPanel(props: Props) {
     </table>
   </>;
   if (trip.phase === 'arrived') return <MenuSheet compact seal="rhino" title="Soma expedition details" onClose={soma.postpone}>
+    <p>Return on foot from Base Camp, or pack camp and regroup at the station with the specimen for Soma boarding.</p>
     {details}
     {atCamp && <TileActions stone="lapis" label="Return journey" actions={[{
       id: 'soma-return', label: 'Confirm return to The Rail-Head', mark: null,
@@ -203,7 +204,7 @@ export function SomaExpeditionPanel(props: Props) {
         {details}
         {!trip.issued && <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.issue}>Issue starter supplies</button>}
         {party && !ready && <CargoFill definition={somaPreparation} members={total} cargo={trip.cargo} satchel={satchel} fill={soma.fill} />}
-        <p role="status">{ready ? 'The party is ready to depart.'
+        <p role="status">{ready ? 'The party is ready. Confirm to walk, or close this sheet and choose Soma boarding at the station.'
           : 'Commit food for everyone and a water skin. Check the Workshop or a hearth for ways to prepare supplies.'}</p>
         {character !== 'varuna' && character !== 'mithra' &&
           <p>You’ll guide Varuna in Meru. You’ll return to {characterFor(character).name} at The Rail-Head.</p>}

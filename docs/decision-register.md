@@ -53,18 +53,17 @@ the following details. D01–D05 retain their original subjects.
 
 ### D03 — Railway and Soma settlement
 
-**High · Owner decision required · Significant architectural changes · Judgment**
+**Owner authorized · Option C · Qualified railway settlement**
 
-- **Position and evidence.** [Soma](expeditions.md) settles a narrated leg at its intended
-  arrival. [Public rail](transport.md) runs on a timetable. See the [S4L record](archive/pinaka-and-gandiv-archery-poc.md#s4l--public-railway-and-soma-expedition).
-- **Challenge.** Reaching the same geography suggests equivalent progress. Vigils, provisions,
-  return notes and saved clocks have different obligations.
-- **Alternatives.** Explain separation at booking, accept a qualified rail arrival as a leg,
-  or replace narrated travel. Booking now explains the boundary and stopped trains offer guidance only.
-- **Recommendation and impact.** Converge on the ordinary travel lifecycle. Keep the narrated
-  option and existing eligibility until the owner defines qualifying rail legs. Explain
-  credit before boarding. Current separation can confuse travellers. Automatic credit
-  could skip a vigil or double-charge time. Test both directions and interrupted landings.
+Choose **Board for Soma** to book a prepared expedition leg. The [booking and
+landing checks](../src/content/somaRail.ts) bind consent to an accepted expedition,
+its phase, revision, party, passage and timetable. Check the actual terminal before
+settling. The ordinary passenger button and previous saves retain passenger behaviour.
+[Narrated transfers](expeditions.md) remain available.
+
+The train supplies the clock and one passenger diary entry. Keep the real foothill
+landing, observations, specimen, return refund, reporting to Ila and vigil separate.
+Recovery and early exits grant no expedition credit. See [regressions](../test/somaRail.test.ts).
 
 ### D04 — Preparation grades and fatigue
 
@@ -113,7 +112,8 @@ the following details. D01–D05 retain their original subjects.
 **High · Owner decision required · Significant architectural changes · Judgment**
 
 - **Position and evidence.** [Bow challenges](../src/game/bowChallenge.ts) already work
-  from regional and expedition scenes. A small playable focus is approved.
+  from regional and expedition scenes. A small playable focus is approved. The parent
+  camera now favours a fully visible legal encounter lane before the original fallback.
 - **Challenge and alternatives.** Compare temporary bounds on the parent camera with
   a dedicated local scene. Bounds reuse real terrain but can clip escape routes near
   edges. A separate scene can control composition but must reconstruct terrain, actors,
@@ -138,6 +138,12 @@ the following details. D01–D05 retain their original subjects.
 ## Review findings
 
 ### D06 — Diary arbitration
+
+The [delivery fixtures](../test/encounterDelivery.test.tsx) exercised a pending road,
+open card, late tile, duplicate visitor acknowledgement and reload. The visit stayed
+pending until eligible and dispatched once. [Diary projection](../test/diaryEvents.test.ts)
+kept intervening events separate. No ordering failure reproduced in these cases.
+The queue is unchanged. Browser focus after interruption remains a CI check.
 
 **Medium · Deferred · Significant architectural changes · Judgment**
 
