@@ -1,5 +1,20 @@
 # Art placement
 
+## Passenger railway and crossings
+
+The three station grounds, depth-sorted props and day/night landscape strips in
+`assets/railway/` remain the production sources. The lamp anchors in
+[railStationArt](../src/game/railStationArt.ts) use native ground pixels. The platform
+shade is drawn in world coordinates. Window strata use distinct offsets, with the same
+route blend and travel direction as the cutaway. Crossing cards reuse the assigned
+departure view and route painting when there is no specific arrival edition.
+
+[Rail-Head portico study](art-review/rail-head.webp) is an isolated ImageGen proposal
+from the approved Rail-Head ground. Review the timber shelter, step clearance and dry
+vegetation. Production use would require selection, alignment at 288 × 271, matching
+foreground and animation plates, then checking the walk and door anchors. No runtime
+binding or generator consumes this study.
+
 The interface prefers the assigned subject and edition, followed by compatible contextual and approved generic artwork. Failed image loads advance through those same candidates. When none loads, the card uses its text layout. Diary entries keep the collection, key, and seeded take that displayed. Wandering sprites require their authored directional views. The older placement recipes below record delivery history.
 
 > **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).

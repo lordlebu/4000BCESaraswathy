@@ -9,9 +9,9 @@ import locomotive from '../../assets/railway/locomotive.webp?no-inline';
 import coach from '../../assets/railway/coach.webp?no-inline';
 
 export const stationArt = {
-  'rail-head': { ground: railHead, foreground: railHeadForeground },
-  plateau: { ground: plateau, foreground: plateauForeground },
-  foothills: { ground: foothills, foreground: foothillsForeground }
+  'rail-head': { ground: railHead, foreground: railHeadForeground, lamp: { x: 199, y: 117 } },
+  plateau: { ground: plateau, foreground: plateauForeground, lamp: { x: 265, y: 131 } },
+  foothills: { ground: foothills, foreground: foothillsForeground, lamp: { x: 208, y: 157 } }
 } as const;
 
 export const passengerTrainArt = { groundTrack, locomotive, coach };

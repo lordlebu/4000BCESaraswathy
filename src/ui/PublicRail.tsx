@@ -7,6 +7,7 @@ import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
 import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor';
 import { passengerArt } from '../content/railPassengers';
+import { somaStationObjective } from '../content/somaTransactions';
 import { regionalExpedition, somaController } from '../content/somaExpedition';
 import { MERU_MAP } from '../content/meru';
 import { JourneyDial } from './SkyDial';
@@ -85,6 +86,7 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
   const reachedTarget = !!target && progress?.current.event === 'arrival' && target.id === currentStation?.id;
   const intermediate = !!target && target.id !== progress?.terminal.station.id;
   const moving = progress?.current.event === 'departure';
+  const objective = !moving && progress && currentStation && somaStationObjective(currentStation.id, journey);
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
   const sceneryPosition = sceneryStop?.runId === run.runId ? sceneryStop.position : undefined;
   const visualRide = useCallback((reduced: boolean) => moving && timeline && leg
@@ -232,7 +234,7 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
       <p>This journey needs a verified station to resume.</p>
       <button className="offer folio-stone" data-stone="lapis" onClick={() => land(true)}>Recover to station</button>
     </> : run.onPlatform ? <>
-      <RailPlatform service={service} station={currentStation} members={members} minute={Math.floor((timeline.firstMinute + progress.current.offset) % 1440)} boardedHere onReboard={() => platform(false)} leaveRegion={() => land()} />
+      <RailPlatform objective={objective || undefined} service={service} station={currentStation} members={members} minute={Math.floor((timeline.firstMinute + progress.current.offset) % 1440)} boardedHere onReboard={() => platform(false)} leaveRegion={() => land()} />
     </> : <>
       <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
@@ -244,6 +246,7 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
         <p>{names[run.origin.id]} → {names[target?.id ?? progress.terminal.station.id]} · arrival {scheduleTime(end?.offset ?? progress.terminal.offset)}</p>
         {reachedTarget && <p>Walk to the coach door and leave the platform to finish your journey.</p>}
         {!moving && <p>{currentStation.description}</p>}
+        {objective && <p>Soma · {objective}</p>}
         <progress aria-label="Journey progress" value={progress.current.offset} max={end?.offset ?? progress.terminal.offset} />
         {progress.next && !reachedTarget && <p>{progress.next.event === 'arrival' ? 'Arrive at' : 'Depart'} {names[progress.next.station.id]} · {scheduleTime(progress.next.offset)}</p>}
         <details><summary>Coach assignments</summary><ul>{members.map(({ id, name }) => {

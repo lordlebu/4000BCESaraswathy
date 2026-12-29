@@ -23,7 +23,7 @@ the following details. D01–D05 retain their original subjects.
 - **Position and evidence.** [Bow & Hearth](archery.md) includes drills and voluntary
   territorial defence. [The repeat journey](../e2e/repeat-journey.ts) checks that driving off
   the Frilled Shringasaurus spends an arrow and records the animal. The previous claim of
-  purely observational wildlife was false. Free and Teen remain [owner policy](store-kit/listing.md).
+  purely observational wildlife was false. Both approaches now offer the same record through peaceful observation. Free and Teen remain [owner policy](store-kit/listing.md).
 - **Challenge.** Collection credit may encourage confrontation. App also calls
   `metOnTile` on arrival when the seeded creature is out. [Canon](../data/canon/species.json)
   places the species in Narmada and Aravali. Neither fact proves an equally discoverable
@@ -40,7 +40,7 @@ the following details. D01–D05 retain their original subjects.
 **High · Owner decision required · Moderate gameplay usability improvements · Judgment**
 
 - **Position and evidence.** [Travel traces](interaction-audit.md#travel-and-specialist-play)
-  show player-requested minimum cargo filling on an eligible cart, but individual Soma food commits.
+  cover individual loading. Eligible carts and Soma now share a missing-stock preview and explicit fill.
   One issue per journey and partial reloads matter.
 - **Challenge.** Repeating the same food commitment scales with roster size without changing
   the destination. No player evidence yet establishes that loading is the main obstacle.
@@ -60,7 +60,7 @@ the following details. D01–D05 retain their original subjects.
 - **Challenge.** Reaching the same geography suggests equivalent progress. Vigils, provisions,
   return notes and saved clocks have different obligations.
 - **Alternatives.** Explain separation at booking, accept a qualified rail arrival as a leg,
-  or replace narrated travel.
+  or replace narrated travel. Booking now explains the boundary and stopped trains offer guidance only.
 - **Recommendation and impact.** Converge on the ordinary travel lifecycle. Keep the narrated
   option and existing eligibility until the owner defines qualifying rail legs. Explain
   credit before boarding. Current separation can confuse travellers. Automatic credit
@@ -154,7 +154,7 @@ the following details. D01–D05 retain their original subjects.
 **Medium · Deferred · Low-risk interaction improvements · Hypothesis**
 
 - **Position and evidence.** [Making and camp paths](interaction-audit.md#prepare-make-and-settle)
-  revisit menus. Discovery already offers direct reading. The [scene contract](ui-design.md)
+  now offer direct return, a remembered recipe section and a short-rest shortcut. Discovery already offers direct reading. The [scene contract](ui-design.md)
   protects keyboard and touch access.
 - **Challenge and alternatives.** Reopening can be administrative or a deliberate pause.
   Compare current navigation, restoring the last safe section and automatic repeat.
@@ -167,8 +167,8 @@ the following details. D01–D05 retain their original subjects.
 **High · Deferred · Moderate gameplay usability improvements · Verified paths, incidence unknown**
 
 - **Position and evidence.** [VisitorView](../src/game/systems/VisitorView.ts) can return
-  the player's tile. [Soma roster](../src/ui/SomaExpeditionPanel.tsx) can substitute a
-  generic trainee label. Both are recorded F1 paths.
+  the player's tile only on isolated land. [Roster](../src/ui/TravelParty.tsx) resolves
+  saved Harappa IDs and uses the saved slot when a profile is missing.
 - **Challenge and alternatives.** A passing acknowledgement can hide overlap. A generic
   name can obscure assignment. Compare current recovery with deterministic adjacent placement
   and saved profile resolution.

@@ -4,6 +4,10 @@ Release baseline for v22. [Continuous journey direction](product-design.md) is f
 programmes for intent, and the [register](decision-register.md) for unresolved choices.
 A merged implementation establishes neither player preference nor universal device support.
 
+**In review · continuous journey.** Shared provisioning, travel directions, peaceful
+observation and station presentation are described in the [interaction audit](interaction-audit.md)
+and [transport guide](transport.md). Rendered acceptance, CI and owner review remain open.
+
 | Programme | Delivered scope and limits |
 |---|---|
 | [Game plan](archive/game-plan.md) | Seeded walks, geography, sightings and a journal deliver the short-session naturalist loop. Relationships, questions and settlement expanded it. Landmark finding remains one activity. |

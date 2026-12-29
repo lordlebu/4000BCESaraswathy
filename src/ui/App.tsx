@@ -1513,6 +1513,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     speakFirst.current(bumpedNamed(presence.here.map(n => n.id), () => null));
   }, [greeting, world, standingOn, presence, canSpeak, bumpedNamed]);
 
+  const observeFrill = useCallback(() => {
+    setCollection(previous => recordSpecies(previous, frilled, 'creature'));
+  }, []);
   const tileActions = useMemo<TileAction[]>(() => {
     // What is left here and how much of it comes up, so the row can say both *before* the
     // player commits. The whole design rests on this being visible rather than rolled: a stand
@@ -1579,7 +1582,11 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       ...(soma?.actions ?? []),
       ...(!presentationBlocked && !happening && !standingOn && !dark && world && arrival &&
         frillSign(fieldMapId,world.seed,world.tiles[arrival.at.y]![arrival.at.x]!) ? [{
-        id:'frill',label:'Frilled Shringasaurus holding ground · Approach',mark:'⚠',blocked:null,
+        id:'observe-frill',label:'Observe Frilled Shringasaurus from a distance',mark:'◉',
+        blocked:collection[frilled.id] ? 'Already in the collection.' : null,
+        onDo:observeFrill
+      }, {
+        id:'frill',label:'Frilled Shringasaurus holding ground · Approach · Injury risk',mark:'⚠',blocked:null,
         onDo:()=>{if(!encountersBlocked.current)EventBus.emitEvent('field-challenge','territory');}
       }] : []),
       ...(regionReady && arrival && !standingOn && !riding && !dark && dockHeight!=='peek' && satchel[ARROWS] ? [{
@@ -1734,7 +1741,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     expeditionTravel.trip?.phase,
     expeditionTravel.trip?.id,
     expeditionTravel.prepare,
-    soma?.actions, satchel, challenge, dockHeight, presentationBlocked, happening
+    collection, observeFrill, soma?.actions, satchel, challenge, dockHeight, presentationBlocked, happening
   ]);
 
   /**
@@ -2159,7 +2166,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       )}
       {challenge && <Suspense fallback={<p role="status">Preparing the bow…</p>}>
         <BowChallenge site={challenge} recorded={!!collection[frilled.id]}
-          record={()=>setCollection(previous=>recordSpecies(previous,frilled,'creature'))} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
+          record={observeFrill} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
           spend={()=>{
             const before=latest.current.satchel;
             if(!before[ARROWS]) return false;
@@ -2191,7 +2198,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         </section>
       </Modal>}
       {expeditionTravel.open && !archeryOpen && <Suspense fallback={null}>
-        <ExpeditionTravelControls minute={minute} onArrive={expeditionTravel.arrive} trip={expeditionTravel.trip} view={expeditionTravel.view} onRecover={expeditionTravel.recover} />
+        <ExpeditionTravelControls observed={!!collection[frilled.id]} observe={observeFrill} minute={minute} onArrive={expeditionTravel.arrive} trip={expeditionTravel.trip} view={expeditionTravel.view} onRecover={expeditionTravel.recover} />
       </Suspense>}
       {wait && <Suspense fallback={null}><WaitCard place={wait.place} minute={minute} offer={wait.offer}
         returned={!!wait.returned} error={wait.error} confirm={advanceWait}
@@ -2229,8 +2236,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
               {o.vehicle === 'vehicle_ox_cart' ? 'Private Gorur Gari' : 'Public Elephantbird'} {reason(o,true)}</label>)}</fieldset>}
           <p>To {poi(inquiry.landing)?.name} · {fieldMap(inquiry.to)?.name}</p>
           <p>{playableRoad(inquiry) ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
-            inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door.' : 'Passenger service · no camping kit required.'}</p>
-          <TravelParty party={party} update={updateParty} capacity={vehicles.find(v => v.id === inquiry.vehicle)?.capacity ?? 0}
+            inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door. Public trains do not complete Soma expedition legs.' : 'Passenger service · no camping kit required.'}</p>
+          <TravelParty seed={seed} party={party} update={updateParty} capacity={vehicles.find(v => v.id === inquiry.vehicle)?.capacity ?? 0}
             caravan={!!playableRoad(inquiry)} satchel={satchel} locked={expeditionLocksParty(expeditionTravel.trip) ||
               (regionalExpedition(activeExpedition.current) && activeExpedition.current.phase !== 'returned')} />
           <p>{reason(inquiry)}</p>{!loadingRoad && waitButton(inquiry)}

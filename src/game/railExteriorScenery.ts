@@ -8,6 +8,16 @@ const HEIGHT = 150;
 export const railParallaxSpeeds = [.09, .34, .76] as const;
 export const railLandscapeArt = landscapeUrl;
 const repeat = [539, TILE, 487];
+
+// The same day/night atlas backs the station, open coach and exterior.
+let terrain: HTMLImageElement | undefined;
+export function railTerrain() {
+  if (!terrain || (terrain.complete && !terrain.naturalWidth)) {
+    terrain = new Image();
+    terrain.src = landscapeUrl;
+  }
+  return terrain;
+}
 const exteriorBands = [[0, HEIGHT], [0, HEIGHT], [40, HEIGHT]] as const;
 const walkingBands = [[0, HEIGHT], [0, 190], [40, HEIGHT]] as const;
 // Bring the ridge above the carriage and fill the ground beneath it in narrow stages.
@@ -74,20 +84,27 @@ export function drawExteriorScenery(ctx: CanvasRenderingContext2D, blend: Canvas
 }
 
 /** Decorations occupy their own canvas behind the orthogonal walking surface. */
-export function startRailSurroundings(canvas: HTMLCanvasElement, frameAt: () => RailPreviewFrame, coachOffset: number) {
+export function startRailSurroundings(canvas: HTMLCanvasElement, frameAt: () => RailPreviewFrame, still = false) {
   const target = canvas.getContext('2d')!;
   const blend = document.createElement('canvas').getContext('2d')!;
-  const atlas = new Image();
-  atlas.src = landscapeUrl;
+  const atlas = railTerrain();
+  let width = 0;
+  let portrait = false;
+  function measure() {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    width = Math.max(224, Math.min(960, Math.round(w / Math.max(1, h / 190))));
+    portrait = w < h;
+    if (still) draw();
+  }
+  const resize = new ResizeObserver(measure);
+  resize.observe(canvas);
   let request = 0;
   let previous = '';
   function draw() {
-    request = requestAnimationFrame(draw);
+    if (!still) request = requestAnimationFrame(draw);
     if (!atlas.naturalWidth) return;
     const frame = frameAt();
-    const distance = railSceneryDistance(frame, -frame.direction * coachOffset);
-    const width = Math.max(224, Math.min(960, Math.round(canvas.clientWidth / Math.max(1, canvas.clientHeight / 190))));
-    const portrait = canvas.clientWidth < canvas.clientHeight;
+    const distance = railSceneryDistance(frame);
     const signature = `${width}:${portrait}:${frame.route}:${frame.minute}:${distance}`;
     if (signature === previous) return;
     previous = signature;
@@ -102,6 +119,12 @@ export function startRailSurroundings(canvas: HTMLCanvasElement, frameAt: () => 
     target.fillRect(0, 0, canvas.width, canvas.height);
     target.globalAlpha = 1;
   }
-  draw();
-  return () => cancelAnimationFrame(request);
+  if (still) atlas.addEventListener('load', draw);
+  measure();
+  if (!still) draw();
+  return () => {
+    resize.disconnect();
+    atlas.removeEventListener('load', draw);
+    cancelAnimationFrame(request);
+  };
 }

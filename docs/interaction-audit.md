@@ -34,6 +34,14 @@ the consequence of going too far. Recommendations require owner review.
 
 ## Prepare, make and settle
 
+**Short paths in review.** The table retains the original traces. Counting the same
+start and end states from the controls, gathering takes 3 → 2 inputs with **Gather
+and return**. Cooking or crafting from a closed Workshop takes 5 → 4 with **Make
+and return**, then 3 with the recipes section remembered. Short rest at established
+cart camp takes 2 → 1. With three travellers and the required stock already available,
+Soma preparation takes 6 → 3 (prepare, load, confirm). These are code-path counts.
+The original result cards, manual loads and retreat remain available.
+
 | Intention and boundary | Inputs / surfaces / choices | Runtime and browser evidence | Friction and protected depth |
 |---|---|---|---|
 | Gather one available material | 3 / 3 / 1 | Take row → primary activity → finish, gathering and useActivity. | Repeated dismissal is a candidate for observation. Preserve the yield, preparation feedback and depletion. |

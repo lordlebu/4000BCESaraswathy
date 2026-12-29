@@ -4,7 +4,7 @@ import { canReturnWithSoma, collectSomaSample, protectedSomaHabitat, somaFieldwo
 import type { Progress } from '../journey';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  cancelSomaLeg, confirmSomaLeg, finishSomaLeg, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaPreparation, transferSomaSupplies
+  cancelSomaLeg, confirmSomaLeg, finishSomaLeg, fillSomaSupplies, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaPreparation, transferSomaSupplies
 } from '../content/somaTransactions';
 import {
   regionalExpedition, somaController, SOMA_ACCEPTED, SOMA_INCOMPLETE,
@@ -266,6 +266,12 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       if (!regionalExpedition(current) || (current.phase === 'preparing' ? !at(origin) : !at(destination)) || current.camp) return;
       const result = transferSomaSupplies(current, latest.current.satchel, id, amount);
       if (result) commit(result.trip, result.satchel);
+    },
+    fill() {
+      const current = record.current;
+      if (!regionalExpedition(current) || !at(origin)) return;
+      const result = fillSomaSupplies(current, latest.current.satchel, members());
+      if (result && result.trip !== current) commit(result.trip, result.satchel);
     },
     issue() {
       const current = record.current;

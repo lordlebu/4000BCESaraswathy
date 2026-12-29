@@ -44,6 +44,15 @@ on day three. Travellers boarding at Plateau have 22 hours remaining toward Meru
 
 ## Coach and station
 
+Passenger service leaves expedition cargo and objectives intact. For an existing Soma
+trip, consult the journey sheet at a stop. The Rail-Head and Meru foothills supply
+different next steps. Narmada remains a transfer stop.
+
+A platform surface of at least 800 × 512 CSS pixels follows the walker at 4×.
+Smaller surfaces use 3×. The door action still walks the ground path. Station
+backdrops repaint on load or resize. The moving exterior samples the same atlas,
+with the timetable controlling the region and the ride controlling the scroll.
+
 The coach and station use the shared dock and action rail. Timetables, help and coach assignments
 are in the journey or station sheet. The player still walks to the door, gangway, seat, table or
 rider before using the relevant action. Party duties and assignments can be inspected aboard.

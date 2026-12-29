@@ -2,6 +2,12 @@
 
 ## Expedition party
 
+In preparation, **Load provisions** previews and packs only the missing required
+stock available in the satchel. After a party change, check any remaining shortage.
+Manual transfers and cancellation remain available. The Soma mat stays optional.
+At a verified public rail stop the journey sheet can point back to preparation,
+fieldwork, the return from Base Camp or reporting. It cannot complete these actions.
+
 Open **Expedition party** at Harappa and form a party with Varuna and Mithra. Talk with either of the resident trainees to invite them. A member’s conversation offers Leadership, Scouting, Archery and Supply handling duties. The roster shows who is available, who is controlled and each companion’s current activity. Use the roster’s position order to Follow, Hold, Regroup or Withdraw with one companion or the whole party. Dismissing a trainee returns them to ordinary practice.
 
 The journey stores only stable recruit IDs and duties, and the existing appearance journal retains the trainees’ kits. The next visit uses the same generated profiles and starts a fresh practice session. Duties describe the assembly roster. The courtyard rehearses party movement while Enkidu’s overworld choices use their existing journey flags.

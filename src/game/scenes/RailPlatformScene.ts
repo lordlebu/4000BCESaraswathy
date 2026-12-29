@@ -4,11 +4,12 @@ import type { MeruCoachId } from '../../content/railJourneyState';
 import { passengerWaypoint, type RailSeat } from '../../world/railCoachLayout';
 import type { RailPreviewFrame } from '../../world/railPreview';
 import { pointKey } from '../../world/pathfind';
-import { atStationCell, railPartyCells, stationCell, stationPixel, type railWalkingGround,
+import { atStationCell, railPartyCells, stationZoom, stationCell, stationPixel, type railWalkingGround,
   type RailWalkProp } from '../../world/railStationLayout';
 import type { Point } from '../../world/types';
 import { everySheet, frameOf } from '../characters';
 import { EventBus } from '../EventBus';
+import { railPreviewLight } from '../railExteriorScenery';
 import { attachRailCutaway, loadRailCutaway } from '../railCutawayView';
 import { animFor, createCharacterAnimations, dyeSheet, facingFromStep, sitFrame, loadCharacterSheet, type Facing } from '../player';
 
@@ -25,7 +26,8 @@ export interface RailWalkingSpace {
   ground: ReturnType<typeof railWalkingGround>;
   props: readonly RailWalkProp[];
   markers: readonly { id: string; at: Point }[];
-  art: { ground: string; foreground: string; windowFrames?: string; windowMask?: string };
+  minute?: number;
+  art: { lamp?: Point; ground: string; foreground: string; windowFrames?: string; windowMask?: string };
   tableTops?: readonly number[];
   sittingAt?: () => RailSeat | undefined;
   passengerClearance?: readonly Point[];
@@ -117,6 +119,29 @@ export class RailPlatformScene extends Phaser.Scene {
       this.add.image(x, y, texture.key, index).setOrigin(0).setDepth(10 + base[1]! + base[3]!);
     });
 
+    if (space.art.lamp && space.minute !== undefined) {
+      // Paint once in world space so the pool of light follows its post during a pan.
+      const { dark, sky, colour } = railPreviewLight(space.minute);
+      const alpha = Math.max(sky.alpha, dark * .32);
+      if (alpha) {
+        const shade = this.textures.createCanvas('platform-dusk', space.width, space.height)!;
+        const ctx = shade.getContext();
+        ctx.fillStyle = colour;
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(0, 0, space.width, space.height);
+        const { x, y } = space.art.lamp;
+        const glow = ctx.createRadialGradient(x, y, 1, x, y, 32);
+        glow.addColorStop(0, '#ffdc8c');
+        glow.addColorStop(.22, '#ffc36966');
+        glow.addColorStop(1, '#ffbb5800');
+        ctx.globalAlpha = dark;
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - 32, y - 32, 64, 64);
+        shade.refresh();
+        this.add.image(0, 0, shade.key).setOrigin(0).setDepth(space.height + 15);
+      }
+    }
+
     if (space.tableTops) {
       // The tabletop hides inward-facing knees, while people walking in the aisle pass in front.
       for (const x of space.tableTops) {
@@ -176,7 +201,15 @@ export class RailPlatformScene extends Phaser.Scene {
       return figure;
     });
     if (space.zoom) {
-      this.cameras.main.setZoom(space.zoom).setBounds(0, 0, space.width, space.height);
+      const camera = this.cameras.main;
+      const fit = () => {
+        const zoom = space.windowView || space.cutaway ? space.zoom! : stationZoom(this.scale.width, this.scale.height);
+        camera.setZoom(zoom).setBounds(0, 0, space.width, space.height);
+        this.config.keyboardTarget.dataset.zoom = String(zoom);
+      };
+      fit();
+      this.scale.on(Phaser.Scale.Events.RESIZE, fit);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, fit));
       this.cameras.main.startFollow(this.figures[0]!.sprite, true);
     }
     const cutawayReady = !space.cutaway || attachRailCutaway(this, space.cutaway.coach, cutawayFrame!, this.config.keyboardTarget, space.markers);
@@ -340,7 +373,8 @@ export class RailPlatformScene extends Phaser.Scene {
   private report() {
     const at = this.figures[0]!.cell;
     const settled = !this.moves.length;
-    const { markers, width, zoom = 1 } = this.config.space;
+    const { markers, width } = this.config.space;
+    const zoom = this.cameras.main.zoom;
     const visibleHeight = this.cameras.main.height / zoom;
     const viewTop = Math.max(0, Math.min(this.config.space.height - visibleHeight, stationPixel(at).y - visibleHeight / 2));
     const visibleWidth = this.cameras.main.width / zoom;

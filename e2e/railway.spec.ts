@@ -103,7 +103,11 @@ test('the deployed game ignores the development carriage URL', { tag: '@producti
   const station = page.getByRole('dialog', { name: 'The Rail-Head' });
   const scene = station.getByRole('application', { name: 'The Rail-Head platform and approach' });
   await expect(scene).toHaveAttribute('data-at', '17,29', { timeout: 25_000 });
+  const surface = await scene.locator('.rail-surface').boundingBox();
+  await expect(scene).toHaveAttribute('data-zoom', surface!.width >= 800 && surface!.height >= 512 ? '4' : '3');
+  await page.setViewportSize({ width: 390, height: 740 });
   await expect(scene).toHaveAttribute('data-zoom', '3');
+  await expect(scene).toHaveAttribute('data-at', '17,29');
   await expect(station.getByRole('link', { name: 'Open boarding review' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Carriage review' })).toHaveCount(0);
 });

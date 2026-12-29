@@ -41,13 +41,16 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
   const lanterns = [60, 207].map(x => scene.add.image(x, 22, light.key).setOrigin(.5, 0).setDepth(2.1));
   scene.add.image(0, STRIP_TOP, texture.key).setOrigin(0).setDepth(1.5);
   const sample = canvasLayer(COACH_WIDTH, paneHeight);
+  const viewOffset = cutaway ? coachSceneryX(coach) : 0;
   let lastFrame: RailPreviewFrame | undefined;
+  // Distinct starting phases keep the verge from lining up with the same ridge at each stop.
+  const origins = [0, 103, 211];
 
   function drawRegion(region: number, night: number, distance: number, opacity: number) {
     if (!opacity) return;
     for (let depth = 0; depth < railParallaxSpeeds.length; depth++) {
       const row = ((region * 2 + night) * 3 + depth) * STRIP_HEIGHT;
-      const rounded = Math.round(distance * railParallaxSpeeds[depth]! + (cutaway ? coachSceneryX(coach) : 0));
+      const rounded = Math.round(distance * railParallaxSpeeds[depth]! + viewOffset + origins[depth]! + 83 * region);
       const offset = ((rounded % ATLAS_WIDTH) + ATLAS_WIDTH) % ATLAS_WIDTH;
       const first = Math.min(COACH_WIDTH, ATLAS_WIDTH - offset);
       sample.context.drawImage(atlas, offset, row, first, STRIP_HEIGHT, 0, 0, first, paneHeight);
@@ -60,7 +63,7 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
 
   function draw() {
     const frame = frameAt();
-    if (lastFrame?.route === frame.route && lastFrame.minute === frame.minute && lastFrame.sceneryPosition === frame.sceneryPosition) return;
+    if (lastFrame?.route === frame.route && lastFrame.direction === frame.direction && lastFrame.minute === frame.minute && lastFrame.sceneryPosition === frame.sceneryPosition) return;
     lastFrame = frame;
     const { from: region, to: nextRegion, mix: regionMix } = regionBlend(frame.route);
     const coachOffset = !cutaway && coach === MERU_COACH_B ? -frame.direction * COACH_WIDTH : 0;
@@ -68,8 +71,8 @@ export function attachRailWindowView(scene: Phaser.Scene, coach: MeruCoachId, fr
     const { dark, sky, colour } = railPreviewLight(frame.minute);
     output.clearRect(0, 0, COACH_WIDTH, paneHeight);
     // Each draw is opaque before mixing. The review assets keep the same shapes by day and night.
-    drawRegion(region, 0, distance, 1);
-    drawRegion(region, 1, distance, dark);
+    if (dark < 1 && regionMix < 1) drawRegion(region, 0, distance, 1);
+    if (regionMix < 1) drawRegion(region, 1, distance, dark);
     if (regionMix) {
       // Mix the second region's day and night in their proper proportions.
       const nightOpacity = regionMix * dark;

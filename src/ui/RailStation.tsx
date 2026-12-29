@@ -68,7 +68,8 @@ function TrainExterior() {
   </div>;
 }
 
-export function RailPlatform({ intended, service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
+export function RailPlatform({ objective, intended, service, station, members, minute, onBoard, onReboard, publicBoarding = false, boardedHere = false, leaveRegion }: {
+  objective?: string;
   intended?: string;
   service: Service;
   station: Station;
@@ -95,7 +96,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
     const route = service.stations.findIndex(stop => stop.id === station.id);
     const frame: RailPreviewFrame = { minute: minute ?? 360, route, direction: 1,
       phase: 'Parked', station: station.id, platformOffset: 0, reduced: true };
-    return <RailSurroundings frameAt={() => frame} />;
+    return <RailSurroundings still={station.id + frame.minute} frameAt={() => frame} />;
   };
   const exterior = () => showTrain(!trainOpen);
   const exteriorLabel = trainOpen ? 'Hide train exterior' : 'View train exterior';
@@ -104,6 +105,8 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
   const departures = <section className="rail-departures" aria-label="Departures">
     {minute !== undefined && !immersive && <p>Station clock · {railTime(minute)}</p>}
     <p>Party · {members.map(({ name }) => name).join(', ')}</p>
+    {publicBoarding && <p>Passenger travel leaves Soma supplies and fieldwork unchanged. Depart on foot for expedition credit.</p>}
+    {objective && <p>Soma · {objective}</p>}
     {options.map(option => {
       const destination = service.stations.find(stop => stop.id === option.destination.id)!;
       const arrival = option.minute + option.duration;
@@ -122,7 +125,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
   </section>;
   return <>
     {immersive && minute !== undefined && <div className="road-clock"><JourneyDial minute={minute}/></div>}
-    <RailPlatformGame hidden={trainOpen} fullscreen={immersive} id={station.id} label={`${station.name} platform and approach`} members={members}
+    <RailPlatformGame minute={minute} hidden={trainOpen} fullscreen={immersive} id={station.id} label={`${station.name} platform and approach`} members={members}
       surroundings={immersive && backdrop()} returnToPlatform={boardedHere} onBoarding={setAtBoarding} />
     {trainOpen && <div className="rail-stage">{immersive && backdrop()}<TrainExterior /></div>}
     {immersive ? <>
@@ -135,7 +138,7 @@ export function RailPlatform({ intended, service, station, members, minute, onBo
           onBoard ? options.map(option => railAction(`rail-board-${option.direction}`,
             `Wait and board next train to ${service.stations.find(stop => stop.id === option.destination.id)!.name}`,
             () => onBoard(option.direction), waitingForDoor)) : [])
-      ]}>{waitingForDoor}</RailDock>
+      ]}>{waitingForDoor ?? objective}</RailDock>
       {menuOpen && <MenuSheet seal="elephant" title="Station information" onClose={() => setMenuOpen(false)}>
         <p>{station.description}</p>
         {departures}

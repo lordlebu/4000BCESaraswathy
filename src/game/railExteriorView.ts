@@ -1,6 +1,5 @@
-import { drawExteriorScenery, railPreviewLight, railSceneryDistance } from './railExteriorScenery';
+import { drawExteriorScenery, railTerrain, railPreviewLight, railSceneryDistance } from './railExteriorScenery';
 import steamUrl from '../../assets/railway/steam.webp?no-inline';
-import landscapeUrl from '../../assets/railway/exterior-landscapes.webp?no-inline';
 import railHead from '../../assets/railway/rail-head-animation.webp?no-inline';
 import plateau from '../../assets/railway/plateau-animation.webp?no-inline';
 import foothills from '../../assets/railway/foothills-animation.webp?no-inline';
@@ -28,7 +27,16 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
   context.imageSmoothingEnabled = false;
   const engine = image(passengerTrainArt.locomotive);
   const coach = image(passengerTrainArt.coach);
-  const landscapes = image(landscapeUrl);
+  const landscapes = railTerrain();
+  const host = canvas.parentElement!;
+  let travelWidth = 0;
+  function measure() {
+    const zoom = Math.max(1, Math.round(host.clientHeight / 190));
+    travelWidth = Math.min(740, Math.max(224, Math.round(host.clientWidth / zoom)));
+  }
+  const resize = new ResizeObserver(measure);
+  resize.observe(host);
+  measure();
   const track = image(passengerTrainArt.groundTrack);
   const steam = image(steamUrl);
   const regionBuffer = document.createElement('canvas').getContext('2d')!;
@@ -92,12 +100,12 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
     request = requestAnimationFrame(draw);
     const frame = frameAt();
     const travelling = frame.phase === 'Travelling';
-    const host = canvas.parentElement!;
-    const zoom = Math.max(1, Math.round(host.clientHeight / 190));
-    const width = travelling ? Math.min(740, Math.max(224, Math.round(host.clientWidth / zoom))) : EXTERIOR_WIDTH;
+    const width = travelling ? travelWidth : EXTERIOR_WIDTH;
     const height = travelling ? 190 : EXTERIOR_HEIGHT;
     const distance = railSceneryDistance(frame);
-    if (canvas.width === width && previous?.route === frame.route && previous.minute === frame.minute &&
+    if (canvas.width === width && canvas.height === height && previous?.route === frame.route &&
+      previous.station === frame.station && previous.direction === frame.direction && previous.phase === frame.phase &&
+      previous.platformOffset === frame.platformOffset && previous.minute === frame.minute &&
       previous.reduced === frame.reduced && previous.sceneryPosition === frame.sceneryPosition) return;
     let plate = plates.get(frame.station);
     if (!plate) {
@@ -139,5 +147,5 @@ export function startRailExterior(canvas: HTMLCanvasElement, frameAt: () => Rail
   }
 
   draw();
-  return () => cancelAnimationFrame(request);
+  return () => { resize.disconnect(); cancelAnimationFrame(request); };
 }

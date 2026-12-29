@@ -5,6 +5,12 @@ small reviewable changes, each requiring separate authorization. Use the [decisi
 for open choices and [milestones](milestones.md) for shipped behaviour. Compare each
 slice with its previous working path before removing anything.
 
+The current implementation shares the manual cargo preview and roster projection,
+adds known-departure guidance and offers observation at both territorial encounters.
+[Railway guidance](expeditions.md) uses the actual stop. D03 still needs an eligibility
+ruling before transport can settle an expedition leg. Review [the station study](art-placement.md#passenger-railway-and-crossings)
+separately from the running camera and lighting changes.
+
 | Phase | Smallest useful boundary and dependency | Evidence to advance |
 |---|---|---|
 | 0 · Documentation | Reconcile the deployed baseline, [ownership audit](../src/README.md#journey-ownership-audit) and [player paths](interaction-audit.md). | Check links, data, versions and exact PR scope. Verify both CI events and owner merge before feature work. |
