@@ -33,7 +33,7 @@ function distanceFromShade(x: number, y: number, neighbours: readonly Point[]): 
 }
 
 /** One scene-sized mask. Only changed cells and their borders are repainted on arrival. */
-export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: number, depth: number) {
+export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: number, depth: number, conceal = false) {
   const { width, height } = world;
   const texture = scene.textures.createCanvas(TEXTURE, width * PIXELS, height * PIXELS)!;
   const context = texture.getContext();
@@ -42,7 +42,9 @@ export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: numbe
   const dirty = new Set<number>();
   const phase = (tileHash(world.seed, 0, 0, 'meru-shade') % 100) / 12;
   let lastAt: Point | undefined;
-  for (let i = 0; i < image.data.length; i += 4) image.data.set([36, 26, 38, UNKNOWN], i);
+  const veil = conceal ? 255 : UNKNOWN;
+  const colour = conceal ? [49, 49, 61, veil] : [36, 26, 38, veil];
+  for (let i = 0; i < image.data.length; i += 4) image.data.set(colour, i);
   texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
   context.putImageData(image, 0, 0);
   texture.refresh();
@@ -88,7 +90,7 @@ export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: numbe
         for (let py = 0; py < PIXELS; py++) for (let px = 0; px < PIXELS; px++) {
           const pixel = (y * PIXELS + py) * image.width + x * PIXELS + px;
           if (own === UNKNOWN) {
-            image.data[pixel * 4 + 3] = UNKNOWN;
+            image.data[pixel * 4 + 3] = veil;
             continue;
           }
           const wx = x + (px + .5) / PIXELS, wy = y + (py + .5) / PIXELS;
@@ -97,7 +99,11 @@ export function createMeruFog(scene: Phaser.Scene, world: World, tileSize: numbe
           const radial = Math.hypot((wx - at.x - .5) * .91, (wy - at.y - .62) * 1.06);
           const contour = Math.sin(wx * 2.6 + wy * 1.9 + phase) * .10
             + Math.cos(wx * 1.2 - wy * 3.7 + phase) * .065;
-          image.data[pixel * 4 + 3] = meruFogAlpha(own, fromUnknown, fromMemory, radial + rising * .065, contour);
+          const alpha = meruFogAlpha(own, fromUnknown, fromMemory, radial + rising * .065, contour);
+          // Feather inside the discovered edge. Keep narrow stretches of remembered trail legible.
+          const fringe = world.tiles[y]![x]!.road ? .36 : 1.08 + contour;
+          image.data[pixel * 4 + 3] = conceal
+            ? veil - (veil - alpha) * smooth(fromUnknown / fringe) : alpha;
         }
         context.putImageData(image, 0, 0, x * PIXELS, y * PIXELS, PIXELS, PIXELS);
       }

@@ -97,15 +97,18 @@ Recovery and early exits grant no expedition credit. See [regressions](../test/s
 
 ### D13 — Exploration freedom
 
-**High · Owner decision required · Moderate gameplay usability improvements · Hypothesis**
+**High · Approved · Guided sandbox**
 
-- **Position and evidence.** Regional walking and the [station and cart paths](interaction-audit.md)
-  offer different levels of direction. The owner approves richer local guidance.
-- **Challenge and alternatives.** A long search can obscure a destination. Compare open
-  walking with optional cues, destination-led routes with detours and discrete local scenes.
-- **Recommendation and impact.** Pilot optional cues at one existing destination. Compare
-  independent discovery, backtracking and return after a detour. Keeping current navigation
-  risks missed interactions. Removing free movement risks lost habitat and route choices.
+Keep continuous walking, detours and free return. A clue may suggest a direction.
+Only sight locates a place. Remember discoveries across visits, independently of
+reachability, permission and field observations. Pilot this in the
+[western foothills](gameplay.md#western-foothills) before extending it.
+
+Later direction, gated separately, includes a hybrid ascent with moderate challenges
+without grinding, a concealed valley whose nature remains ambiguous, Gandharvas
+related to Yakshas without settling biology, and Mariçi’s inherited guardianship.
+Conduct and ordeal both matter. Hidden Soma is a gift held in custody, never merchandise.
+These are design constraints, not new canon records or playable outcomes.
 
 ### D14 — Encounter presentation
 

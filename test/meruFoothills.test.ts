@@ -1,3 +1,5 @@
+import { fieldFit, revealGround, trailView } from '../src/game/fieldView';
+import { roadAhead } from '../src/game/roadLight';
 import { describe, expect, it, vi } from 'vitest';
 import { encampmentOn, campable } from '../src/content/encampments';
 import { MERU_BASE_CAMP, MERU_MAP, meruReviewSeed } from '../src/content/meru';
@@ -155,3 +157,40 @@ describe('Meru foothills review', () => {
 function path(world: World, from: Point, to: Point) {
   return findPath(world.tiles, world.width, world.height, from, to, isWalkable, undefined, meruEdgeAllowed);
 }
+
+it('fits the walking party on narrow and wide displays without changing ordinary fields', () => {
+  expect(fieldFit(1024, 720, 128)).toBe(.5);
+  expect(fieldFit(1024, 720, 128, trailView)).toBeCloseTo(.8);
+  expect(fieldFit(390, 780, 128, trailView) * 128).toBe(65);
+  expect(fieldFit(844, 390, 128, trailView) * 128).toBeCloseTo(390 / 7);
+});
+
+it('reveals the trail in stages, remembers the bend and allows an eastern detour and return', () => {
+  const { world } = buildFieldMap(map, { seed: 's3b-foot-camp' });
+  const { poi_station_meru_foothills: station, poi_meru_west_clearing: clearing,
+    poi_meru_west_habitat: shelf, poi_meru_east_clearing: east } = MERU_PROFILE.anchors;
+  const seen = new Set<string>();
+  const look = (at: Point) => {
+    revealGround(world, at, trailView.sight, (x, y) => seen.add(`${x},${y}`));
+    for (const key of roadAhead(world, at)) seen.add(key);
+  };
+  const walk = (from: Point, to: Point) => {
+    const steps = path(world, from, to);
+    expect(steps.length).toBeGreaterThan(0);
+    steps.forEach(look);
+  };
+  look(station);
+  expect(seen.has(pointKey(base))).toBe(true);
+  walk(station, base);
+  expect(seen.has('16,24')).toBe(false);
+  expect(seen.has(pointKey(clearing))).toBe(false);
+  walk(base, { x: 16, y: 24 });
+  expect(seen.has(pointKey(clearing))).toBe(true);
+  expect(seen.has(pointKey(shelf))).toBe(false);
+  walk({ x: 16, y: 24 }, clearing);
+  walk(clearing, shelf);
+  expect(seen.has(pointKey(east))).toBe(false);
+  walk(shelf, east);
+  walk(east, station);
+  for (const site of [base, clearing, shelf, east]) expect(seen.has(pointKey(site))).toBe(true);
+});

@@ -67,13 +67,13 @@ export function planMeruRelief(world: World): Placement[] {
   return out;
 }
 
-// Compact site compositions approved at the standard camera scale. Coordinates are art feet
+// Site compositions use the approved foothill atlas. Coordinates are art feet
 // within Meru's protected map. Every anchor is rechecked against the loaded bake's road.
 const sites: Spec[] = [
-  ['hall', 24.94, 27.82, 2.72], ['store', 27.06, 26.61, 1.34], ['bench', 27.83, 27.72, 1.34],
-  ['shelter', 21.55, 28.35, .91], ['hearth', 25.82, 29.46, .72], ['juniper', 20.85, 27.33, 1.53],
+  ['hall', 24.94, 27.82, 3.08], ['store', 27.06, 26.61, 1.34], ['bench', 27.83, 27.72, 1.34],
+  ['shelter', 21.55, 28.35, 1.32], ['hearth', 25.82, 29.46, 1.08], ['juniper', 20.85, 27.33, 1.53],
   ['shade-tree', 29.28, 26.77, 1.68], ['verge', 21.15, 26.23, .47], ['verge', 28.83, 29.01, .56],
-  ['pale-ledge', 7.58, 14.03, 1.84], ['boulders', 10.65, 13.5, .97], ['boulders', 7.1, 15.78, 1.22],
+  ['pale-ledge', 7.58, 14.03, 2.22], ['boulders', 10.65, 13.5, .97], ['boulders', 7.1, 15.78, 1.22],
   ['pale-ledge', 11.21, 15.93, 1.63], ['verge', 9.96, 15.81, .44], ['verge', 6.51, 13.38, .50],
   ['shade-tree', 40.07, 14.05, 1.59], ['juniper', 41.99, 16.21, 1.56], ['shade-tree', 38.63, 16.91, 1.56],
   ['boulders', 39.62, 15.15, 1.13], ['moss-ledge', 37.29, 14.07, 1.28], ['verge', 39.64, 16.32, .66],
@@ -84,7 +84,7 @@ const sites: Spec[] = [
 for (const { x, y } of MERU_CLEARINGS) {
   sites.push(['shade-tree', x + 1.02, y - 1.39, 1.50], ['juniper', x + 2.67, y + .92, 1.31],
     ['juniper', x - .82, y - 1.90, 1.28], ['boulders', x + 1.88, y + 2.22, 1.19],
-    ['shelter', x - .89, y - .34, .96], ['hearth', x + .99, y + 1.36, .56],
+    ['shelter', x - .89, y - .34, 1.22], ['hearth', x + .99, y + 1.36, .56],
     ['verge', x - 1.72, y + 2.19, .75], ['verge', x + 2.55, y - .92, .75]);
 }
 
@@ -142,6 +142,30 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
     } else if (hash % 12 === 0) {
       place(hash % 5 ? 'verge' : 'juniper', px, py, .39 + hash % 4 * .12);
     }
+  }
+  // Dress the edges last. Low atlas fragments have no collision footprint and must
+  // never move a tree, crowd a companion slot or draw a false cliff across a trail.
+  const skirts: Spec[] = [
+    ['verge', 25.55, 30.82, .83], ['talus', 26.55, 30.47, .84],
+    ['verge', 26.1, 30.6, .5], ['verge', 22.3, 29.68, .74],
+    ['talus', 20.48, 29.62, 1.05], ['verge', 20.95, 29.84, .66],
+    ['verge', 12.31, 26.08, .68], ['talus', 10.35, 25.49, 1.27],
+    ['talus', 7.45, 14.55, .98], ['verge', 8.17, 14.62, .55],
+    ['talus', 11.64, 16.48, 1.27], ['verge', 10.88, 16.35, .64]
+  ];
+  for (const [prop, x, y, width] of skirts) {
+    if (!occupied.has(`${Math.floor(x)},${Math.floor(y)}`)) place(prop, x, y, width);
+  }
+  for (const row of world.tiles) for (const tile of row) {
+    const { x, y } = tile;
+    if (x >= base.x || y < bases.poi_meru_west_habitat.y || y > base.y || !tile.road) continue;
+    const hash = tileHash(world.seed, x, y, 'path-shoulder');
+    if (hash % 3 === 0) continue;
+    const side = hash % 2 ? 1 : -1;
+    const vertical = row[x - 1]?.road || row[x + 1]?.road;
+    const col = vertical ? x : x + side, bank = vertical ? y + side : y;
+    if (occupied.has(`${col},${bank}`)) continue;
+    place(y < 21 && hash % 4 ? 'talus' : 'verge', col + .5, bank + .74, .44 + hash % 5 * .08);
   }
   return out;
 }

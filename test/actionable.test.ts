@@ -59,3 +59,21 @@ it('offers return directions only for discovered departure points', () => {
   expect(departureSuggestions(known, [poiId])[0]?.target?.route).toBe('unknown');
   expect(departureSuggestions({ ...known, from: at }, [poiId])).toEqual([]);
 });
+
+it('locates Meru sites only on sight and offers markers only along discovered routes', () => {
+  const mapId = 'field_map_meru_foothills';
+  const places = [
+    { poiId: 'poi_meru_base_camp', at: { x: 24, y: 28 } },
+    { poiId: 'poi_meru_west_clearing', at: { x: 13, y: 24 } },
+    { poiId: 'poi_meru_west_habitat', at: { x: 9, y: 14 } }
+  ];
+  const seen = new Set(['24,28']);
+  const routes: GuidanceFacts['routes'] = new Map();
+  const f = facts({ mapId, from: places[0]!.at, places, seen, routes });
+  expect(explorationSuggestions(f)).toEqual([]);
+  seen.add('13,24');
+  expect(explorationSuggestions(f)).toEqual([]);
+  const reachable = new Map([['13,24', { steps: 15, cost: 15, previous: null }]]);
+  expect(explorationSuggestions({ ...f, routes: reachable }).map(s => s.target?.at))
+    .toEqual([places[1]!.at]);
+});

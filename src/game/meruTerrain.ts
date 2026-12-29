@@ -69,7 +69,10 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
   const texture = scene.textures.createCanvas(GROUND, width, height)!;
   const ctx = texture.getContext();
   const image = ctx.createImageData(width, height);
-  const paths = pathMask(world, width, height);
+  // Worn ground, not a new road. The reserved station apron stays open to foot traffic.
+  const station = MERU_PROFILE.anchors.poi_station_meru_foothills;
+  const paths = pathMask(world, width, height, 1.32, tile => Boolean(tile.road) ||
+    (tile.x === station.x && tile.y <= station.y && tile.y >= MERU_PROFILE.anchors[MERU_BASE_CAMP].y));
   const patches = sampleMaterials(scene);
   const broad = noiseField(world.seed, width, height, 64, 'meru-grass');
   const grain = noiseField(world.seed, width, height, 7, 'meru-verge');
@@ -102,18 +105,25 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
         clearing = Math.max(clearing, ease(2.3 * (1 - Math.hypot(
           (wx - site.x - .5) / 2.55, (wy - site.y - .5) / 1.96) + detail * .14)));
       }
+      // Gravel fans out from the terminal. A worn spur joins the western bend to the fire.
+      const apron = ease(2 * (1 - Math.hypot((wx - station.x + .6) / 3.05,
+        (wy - station.y - .45) / 1.38) + detail * .12));
+      const bend = MERU_CLEARINGS[0];
+      const spur = ease(1.6 - Math.abs(wy - bend.y - .5 + wave * .12) * 3.5)
+        * clamp(wx - bend.x) * clamp(bend.x + 4 - wx);
       const pixel = (y * width + x) * 4;
-      const line = paths[pixel + 3]! / 255;
+      const line = Math.max(spur * .8, paths[pixel + 3]! / 255);
       const trail = clamp(line * (.98 + detail * .2));
-      const tone = 1 + .075 * wave - .1 * moss - .15 * strata * scar;
+      const slope = lerp(at(tx, ty + 1) - at(tx, ty), at(tx + 1, ty + 1) - at(tx + 1, ty), u);
+      const tone = 1 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
       for (let layer = 0; layer < patches.length; layer++) index[layer] = xs[layer]![x]! + ys[layer]![y]!;
       for (let channel = 0; channel < 3; channel++) {
         const ground = lerp(lerp(lerp(meadow![index[0]! + channel]!, darkGrass![index[1]! + channel]!, moss * .92),
           stone![index[2]! + channel]!, shale * .88), rock![index[3]! + channel]!, strata * .94);
         const earth = soil![index[4]! + channel]!;
-        const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * .76), earth, Math.max(court, clearing * .4));
+        const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * .76), earth, Math.max(court, clearing * .4, apron * .86));
         const track = lerp(earth, stone![index[2]! + channel]!, Math.min(.62, .1 + rise * .2));
-        image.data[pixel + channel] = lerp(yard * (1 - line * .06), track, trail) * tone;
+        image.data[pixel + channel] = lerp(yard * (1 - line * .24), track * 1.13, trail) * tone;
       }
       image.data[pixel + 3] = 255;
     }

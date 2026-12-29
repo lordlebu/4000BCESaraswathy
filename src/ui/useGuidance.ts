@@ -91,7 +91,8 @@ export function useGuidance({
     [world, x, y, seen, shallow, navigation.boat, navigation.afloat, fieldMapId]);
   const facts: GuidanceFacts | null = world && arrival ? {
     world, mapId: fieldMapId, from: arrival.at, day: arrival.day, seen, routes,
-    places: fieldPlaced.current, satchel, bench, nodes, flags: journeyFlags.current,
+    places: fieldMapId === MERU_MAP ? fieldPlaced.current.filter(p => seen.has(pointKey(p.at))) : fieldPlaced.current,
+    satchel, bench, nodes, flags: journeyFlags.current,
     progress, knows, reported, nearby, people: peopleOfMap, road
   } : null;
   // The expensive grid search above is shared; these only inspect candidate indexes and rules.
@@ -102,7 +103,7 @@ export function useGuidance({
   const origins = useMemo(() => [...new Set(offers(fieldMapId).map(offer => offer.origin))], [fieldMapId]);
   const departures = facts ? departureSuggestions(facts, origins) : [];
   const exploration = facts ? explorationSuggestions(facts) : [];
-  const automatic = settling ?? news[0] ?? exploration[0] ?? null;
+  const automatic = settling ?? news[0] ?? (fieldMapId === MERU_MAP ? null : exploration[0] ?? null);
   const visibleCoach = hints ? coaching : null;
   const active = nextStep({ coach: visibleCoach, pinned: pinnedSuggestion, automatic: hints ? automatic : null });
   const suggestions = [coaching, pinnedSuggestion, settling, ...news, ...exploration, ...departures].filter((s): s is Suggestion => s !== null);

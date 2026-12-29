@@ -25,8 +25,26 @@ Keep free walking and discovery available while testing clearer local destinatio
 Offer a route cue tied to a known clue, a visible resident or a nearby feature. Let the
 player ignore it, take a detour and return without losing the objective. Respect fog and
 time-dependent presence. A local encounter may focus attention, but preserve the entry
-point and return path. Test this in one existing region before deciding how much movement
-to constrain (D13). No removal of continuous maps is approved.
+point and return path. See [D13](decision-register.md#d13--exploration-freedom).
+
+### Western foothills
+
+Rail passengers start at Foothills Station. Walk north to Base Camp, where the foot
+journey arrives. Open Soma fieldwork for a clue. Follow the western bend, step off the
+trail into the clearing or try the eastern route first. Return whenever you like.
+Seeing a shelf does not record the field observation or grant collecting permission.
+Map lists known paths on foot. Choose a marker or keep walking without one.
+
+**M0–M1 review.** Main at `b077e44` used a 16-tile fit and translucent unknown ground.
+The pilot fits 10 tiles across at 1024×720 and six at 390×780, with room for the dock.
+It follows the party like the cart and uses the station’s layered framing. The 768×430
+foothill atlas and 164×90 station frame remain unchanged. The keeper is painted into
+that frame. Review scale, the clearing turn and phone framing before extending the pass.
+
+Seed `s3b-foot-camp`, hour 10, ordinary v22 arrival saves. Separate views at station,
+camp, clearing and shelf retained 81, 103, 184 and 266 known tiles respectively.
+These are snapshots. The route test covers continuous terrain traversal and the
+return via the east. Hosted checks retain the interactive journey scenarios.
 
 ## Current progression
 

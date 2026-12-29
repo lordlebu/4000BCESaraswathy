@@ -12,6 +12,7 @@ import { replacedLayer } from '../coastPlan';
 import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
+import { fieldFit, revealGround, trailView } from '../fieldView';
 import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
@@ -301,14 +302,6 @@ const DEPTH_SKY = 3000;
 const TRACE_FADE_MS = 6000;
 
 /**
- * Roughly how many tiles should be visible across the screen, whatever its size.
- *
- * Sixteen, rather than the forty a desktop showed at zoom 1: at that size the traveller is a
- * postage stamp in a sea of map, and the tile art has nothing to say.
- */
-const TILES_ACROSS = 16;
-
-/**
  * Zoom limits, as multiples of the automatic fit rather than absolute numbers.
  *
  * These used to be absolute — `MAX_ZOOM = 4`, `MIN_ZOOM = 1` — and that was correct while a tile
@@ -322,7 +315,7 @@ const TILES_ACROSS = 16;
  * zoom is fine, which is the whole reason the direction changed.
  *
  * So the limits are relative. The player may stand twice as close as the fit, or four times as far
- * back, whatever the fit happens to be — and the fit follows `TILES_ACROSS` at any tile size.
+ * back, whatever the fit happens to be — and the fit follows the field profile at any tile size.
  */
 const MAX_ZOOM_FACTOR = 2;
 const MIN_ZOOM_FACTOR = 0.25;
@@ -1077,7 +1070,7 @@ export class WorldScene extends Phaser.Scene {
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
-    if (this.fieldMapId === MERU_MAP || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG);
+    if (this.fieldMapId === MERU_MAP || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG, this.fieldMapId === MERU_MAP);
 
     for (let y = 0; y < height; y += 1) {
       const tileRow: Phaser.GameObjects.Image[] = [];
@@ -1442,7 +1435,10 @@ export class WorldScene extends Phaser.Scene {
       }
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
-      if (!item.name||/^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) this.tileOwned.push({ sprite, x: item.x, y: item.y });
+      const fieldPiece = this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma';
+      if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) {
+        this.tileOwned.push({ sprite, x: item.x, y: item.y });
+      }
     }
     // Quiet workplace figures use the same loaded character sheets and scale as walkers.
     // No additional animation loop, hit targets, conversation logic or shadow layers.
@@ -2258,16 +2254,17 @@ export class WorldScene extends Phaser.Scene {
     });
   };
 
+  private fieldZoom(): number {
+    const { width, height } = this.scale.gameSize;
+    return fieldFit(width, height, TILE_SIZE, this.fieldMapId === MERU_MAP ? trailView : undefined);
+  }
+
   /**
    * Fit the camera to whatever the viewport and the overlays currently leave visible.
    *
    * **Zoom.** At `TILE_SIZE` 32 and zoom 1 a desktop shows about forty tiles across — a postage
    * stamp of a traveller in a sea of map — while a narrow phone shows twelve. Zoom is therefore
-   * chosen from the width so that roughly `TILES_ACROSS` tiles are visible whatever the screen.
-   *
-   * It rounds to a **whole number**. Scaling pixel art by a fraction resamples it every frame and
-   * it crawls as the camera moves; this is the same reason the player sprite is drawn at an
-   * integer scale with `NEAREST` filtering.
+   * fitted to the field profile, retaining fractional zoom for high-resolution tiles.
    *
    * **Offset.** The camera centres on the player, so anything covering the right of the screen
    * covers the traveller. Working the follow maths through: with `followOffset.x = ox`, the player
@@ -2285,7 +2282,7 @@ export class WorldScene extends Phaser.Scene {
     // someone who only wanted to read something. The panels now cover the map rather than resize it.
     // The fit, unrounded: at 128px art this is fractional on almost every viewport, and rounding it
     // to an integer is what clamped the whole map to a quarter scale when the tiles grew.
-    const fit = width / (TILE_SIZE * TILES_ACROSS);
+    const fit = this.fieldZoom();
     const minZoom = fit * MIN_ZOOM_FACTOR;
     const maxZoom = fit * MAX_ZOOM_FACTOR;
     const zoom =
@@ -3128,7 +3125,8 @@ export class WorldScene extends Phaser.Scene {
 
     for (const owned of this.tileOwned) {
       owned.sprite.visible =
-        owned.x >= x0 && owned.x <= x1 && owned.y >= y0 && owned.y <= y1;
+        owned.x >= x0 && owned.x <= x1 && owned.y >= y0 && owned.y <= y1 &&
+        (this.fieldMapId !== MERU_MAP || this.discovered.has(`${owned.x},${owned.y}`));
     }
   }
 
@@ -3340,24 +3338,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private revealAround(at: Point): void {
+    const sight = this.fieldMapId === MERU_MAP ? trailView.sight : SIGHT_RADIUS;
     const nowVisible = new Set<string>();
-    for (let dy = -SIGHT_RADIUS - 1; dy <= SIGHT_RADIUS + 1; dy += 1) {
-      for (let dx = -SIGHT_RADIUS - 1; dx <= SIGHT_RADIUS + 1; dx += 1) {
-        const x = at.x + dx;
-        const y = at.y + dy;
-        if (x < 0 || y < 0 || x >= this.world.width || y >= this.world.height) continue;
-        const distance = Math.hypot(dx, dy);
-        if (distance > SIGHT_RADIUS + 1) continue;
-        const key = `${x},${y}`;
-        this.discovered.add(key);
-        if (distance <= SIGHT_RADIUS) {
-          nowVisible.add(key);
-          this.setFog(x, y, FOG_VISIBLE, true);
-        } else {
-          this.setFog(x, y, FOG_REMEMBERED, true);
-        }
-      }
-    }
+    revealGround(this.world, at, sight, (x, y, visible) => {
+      const key = `${x},${y}`;
+      this.discovered.add(key);
+      if (visible) nowVisible.add(key);
+      this.setFog(x, y, visible ? FOG_VISIBLE : FOG_REMEMBERED, true);
+    });
 
     // **The road ahead is seen from the road.** Standing on or beside it clears the fog along it for
     // `ROAD_SIGHT` tiles each way, to the remembered shade -- the owner's ruling: revealed as you walk
@@ -3384,6 +3372,7 @@ export class WorldScene extends Phaser.Scene {
       this.setFog(x!, y!, FOG_REMEMBERED, true);
     }
     this.visible = nowVisible;
+    if (this.fieldMapId === MERU_MAP) this.culled = null;
     this.softFog?.flush(at);
     this.precinct?.reveal(at.x, at.y);
     for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));
@@ -3411,7 +3400,7 @@ export class WorldScene extends Phaser.Scene {
       entry: describeTile(tile, this.world, this.momentNow()),
       surroundings: describeSurroundings(this.world, at),
       hint: landmarkHint(this.world, at),
-      whereNext: whereNextHint(this.built.placed, at, this.discovered),
+      whereNext: this.fieldMapId === MERU_MAP ? '' : whereNextHint(this.built.placed, at, this.discovered),
       fatigue: this.fatigueOn ? fatigueNote(this.fatigue()) : null,
       dusk: duskNote(lightLeft(this.travelled, this.startPhase, this.time.now)),
       shelter: this.shelterHere(),
@@ -3468,7 +3457,7 @@ export class WorldScene extends Phaser.Scene {
     // zoom rather than undoing it.
     // The ceiling is relative to the fit now, so it has to be computed rather than read from a
     // constant — see MAX_ZOOM_FACTOR. `settleZoom` still clamps against it exactly as before.
-    const fit = this.scale.gameSize.width / (TILE_SIZE * TILES_ACROSS);
+    const fit = this.fieldZoom();
     this.zoomChoice = settleZoom(this.cameras.main.zoom, beat, fit * MAX_ZOOM_FACTOR);
     this.cameras.main.zoomTo(this.zoomChoice, beat.settleMs, 'Sine.easeInOut');
     this.lastZoom = this.zoomChoice;

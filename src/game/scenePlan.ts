@@ -1287,7 +1287,9 @@ export function planMarkers(built: FieldMapWorld): Placement[] {
   for (const { poi, at } of built.placed) {
     const station = ['poi_station_aravali_rail_head', 'poi_station_narmada_plateau', 'poi_station_meru_foothills'].indexOf(poi.id);
     if (station >= 0) {
-      out.push({ sheet: 'stations', frame: station, ...at, spanTiles: 2.4, offset: { x: 0, y: 0 },
+      out.push({ sheet: 'stations', frame: station, ...at,
+        // Leave the north approach and the painted keeper clear of the arriving party.
+        spanTiles: station === 2 ? 4.4 : 2.4, offset: { x: station === 2 ? -1.65 : 0, y: 0 },
         depth: depthFor(at.y, ROW_SLOT.marker), name: `poi:${poi.id}` });
       continue;
     }

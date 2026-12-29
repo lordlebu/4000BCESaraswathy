@@ -1,3 +1,4 @@
+import { GoalsSection, type GoalRow } from './GoalsSection';
 import { offers } from '../content/interregional';
 // The travel layer: which country you are in, and what you can reach from it.
 //
@@ -26,6 +27,7 @@ export interface OverworldProps {
   met: readonly string[];
   /** The place the traveller stands in, or null. Travel is offered only at a cart point. */
   standingOn?: string | null;
+  localRoutes?: readonly GoalRow[];
   open: boolean;
   onTravel: (fieldMapId: string) => void;
   onClose: () => void;
@@ -104,7 +106,7 @@ function OverworldSketch({ current, reachable }: { current: string; reachable: s
   );
 }
 
-export function Overworld({ routes, current, progress, met, standingOn: at = null, open, onTravel, onClose }: OverworldProps) {
+export function Overworld({ routes, localRoutes, current, progress, met, standingOn: at = null, open, onTravel, onClose }: OverworldProps) {
   if (!open) return null;
 
   const here = fieldMap(current);
@@ -133,6 +135,7 @@ export function Overworld({ routes, current, progress, met, standingOn: at = nul
           </button>
         </header>
 
+        {localRoutes && <GoalsSection rows={localRoutes} heading="Known paths on foot" />}
         <OverworldSketch current={current} reachable={reachable.map((m) => m.id)} />
 
         <section className="diary-section">
@@ -145,7 +148,9 @@ export function Overworld({ routes, current, progress, met, standingOn: at = nul
               {leave.why} Walk there and open this again to set out.
             </p>
           )}
-          {reachable.length === 0 ? (
+          {localRoutes && reachable.length === 0 ? (
+            <p>Walk back to Base Camp for the expedition return, or ask at the station about trains.</p>
+          ) : reachable.length === 0 ? (
             <p className="muted">
               Nothing is authored beyond this place yet. The road exists; the country at the end
               of it has not been written.

@@ -2608,6 +2608,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         progress={progress}
         met={metStrangers.current}
         standingOn={standingOn}
+        localRoutes={fieldMapId === MERU_MAP ? goalRows.filter(row => row.id.startsWith('explore:')) : undefined}
         open={interrupts.overworld}
         routes={destination => routeButtons(routes.filter(o => o.to === destination))}
         onTravel={destination => {
