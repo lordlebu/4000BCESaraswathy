@@ -1,3 +1,4 @@
+import { custodialGround, overnightAllowed } from '../content/meru';
 import {CAVE_POI,CAVE_REST_LABEL} from '../content/twinStories';
 // Doing something, from React's side: taking from the ground, making at a bench, stopping for the
 // night, and using what is carried -- and the activity card that each of them opens.
@@ -136,7 +137,7 @@ export function useActivity({
    * journal describe a crane while the sketch recorded an otter.
    */
   const pickUp = useCallback(() => {
-    if (!underfoot) return;
+    if (!underfoot || custodialGround(bench.fieldMapId, underfoot.placeId)) return;
     // What is *left* here, not what grows here. `gather` still does the carrying; this decides
     // what there is to carry, which is the whole of what a resource node changes.
     const taking = takeableAt(nodes, underfoot.seed, underfoot.at, underfoot.biome, day);
@@ -147,10 +148,13 @@ export function useActivity({
     // player looking for the hunting could not find it because there was no gesture to see.
     // `finishTaking` now holds what this did, and runs when the activity settles.
     setActivity({ taking, day });
-  }, [underfoot, nodes, day]);
+  }, [underfoot, nodes, day, bench.fieldMapId]);
 
   /** Stop for the night, under whatever `shelterAt` has decided this is. */
-  const startRest = useCallback((shelter: string) => setActivity({ taking: [], day, resting: shelter }), [day]);
+  const startRest = useCallback((shelter: string) => {
+    if (!underfoot || !overnightAllowed(bench.fieldMapId ?? '', underfoot.placeId)) return;
+    setActivity({ taking: [], day, resting: shelter });
+  }, [underfoot, bench.fieldMapId, day]);
 
   /**
    * What the old single click did, run once the activity is over.

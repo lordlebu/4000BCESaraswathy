@@ -1,4 +1,4 @@
-import { MERU_MAP, meruVisit } from './meru';
+import { meruField, meruVisit } from './meru';
 // One structured answer for the dock, Goals and tomorrow's page. No UI state or scene imports.
 import { hasSomethingNew, isComplete, type Progress } from '../journey';
 import { type Bench, type Knows, shortfalls } from './crafting';
@@ -152,7 +152,7 @@ export function departureSuggestions(f: LocationFacts, origins: readonly string[
 }
 
 export function explorationSuggestions(f: GuidanceFacts): Suggestion[] {
-  if (f.mapId === MERU_MAP) {
+  if (meruField(f.mapId)) {
     return f.places.flatMap(({ poiId }) => {
       const target = placeDestination(poiId, f);
       if (target?.knowledge !== 'known' || target.route !== 'reachable') return [];

@@ -493,3 +493,11 @@ The staggered cut separates the ends of the brook and granite without repainting
 | camp | 667x425+850+28 | | 164 |
 | woodland | 743x308+18+492 | 620x189+18+800 west | 264 |
 | granite | 740x308+776+492 | 804x210+712+800 east | 300 |
+
+### Upper Meru
+
+`assets/meru/ascent.png` retains the approved environmental rows at source resolution
+(1254×794). Frame bounds live in `src/game/ascentArt.ts`. The owner also approved
+the three studies. Native transparent crops in `assets/meru/{sentinel,gardener,keeper}.png`
+represent the passage watch, the lake gardener and the current Mariçi respectively.
+The office passes between custodians. Appearance establishes no genealogy.

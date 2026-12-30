@@ -112,6 +112,28 @@ or unverified rules from that linked discussion. Add any supplied excerpt to fut
 
 ## Regional environment art standard
 
+Classify by the job the image does in this scene. Keep the approved source and alpha
+at native resolution. Choose a world width in cells and derive height from the
+frame aspect ratio. Never bake a display-sized substitute or sharpen it afterwards.
+
+| Class | Scale, placement and filtering | Ground and light |
+|---|---|---|
+| Landscape and terrain materials | Sample seamless ground patches at map scale. Blend continuous fields across cells, then use nearest sampling on the finished pixel terrain. | Paint drainage, wear and slope into the ground. No sprite shadow. |
+| Geological and natural formations | Fit cliffs to contours and tree groups to soil and shelter. Preserve pixel edges on atlas tiles. Use linear sampling for large painted slopes seen at reduced size. | Anchor at the foot. Cast onto the receiving bank, with shorter shadows for ledges. |
+| Architecture and structures | Size by doors and walker height. Use whole native frames, aligned foundations and crisp nearest edges for pixel buildings. | Blend soil under foundations. Project the silhouette from the sill. |
+| Cute NES JRPG characters and animals | Use the regional figure scale, foot origin and nearest filtering through zoom. | A soft elliptical contact follows each moving foot position. Hide it on water and in vehicles. |
+| Miscellaneous environmental props | Size racks, tools and baggage against hands and furniture. Use map sprites with their own filtering, never inventory icons. | Set objects where used. Give small objects contact and tall objects a short cast. |
+| Interactive POI compositions | Keep the logical anchor on the route. Place each visible component independently using its class. A staircase belongs on an actual grade. | Sort by each foot and reveal through discovery. Keep the approach open and taper density towards the biome. |
+| Off-map portraits and illustrations | Fit the whole painting to the reading surface with smooth scaling. Keep pixel portraits nearest. | Preserve painted light, without a map shadow. |
+
+A shadow mask may use a smaller independent canvas. Never overwrite the display
+texture. Separate textures when a shared atlas needs different sampler settings.
+Check the approach from both directions, including remembered fog, before sign-off.
+Check a custodian with the party approaching in single file. Keep the figure off
+the approach and inside the visible side of any discovery boundary. An inhabited
+building does not imply public tools, trade, lodging or permission to gather.
+
+
 Begin with the walk. A traveller should understand the slope, the water and the way
 through the trees before the first roof comes into view. Use the railway and Gorur Gari
 for depth and staging while keeping the regional map's simple NES silhouettes.

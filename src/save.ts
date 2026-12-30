@@ -1,5 +1,7 @@
+import { readCommission, register, type Commission } from './content/meruCommission';
+import { ASCENT_MAP, MERU_BASE_AT, MERU_MAP } from './content/meru';
 import { readPassage, type Passage } from './content/interregional';
-import { readSomaVigil, type SomaVigil } from './content/somaVigilState';
+import { SOMA_FIELDWORK_RETURNED, readSomaVigil, type SomaVigil } from './content/somaVigilState';
 import { readRailInteriorPosition, readRailJourney, type RailInteriorPosition, type RailJourney } from './content/railJourneyState';
 import { type Collection, readCollection } from './content/collection';
 import { type Satchel, emptySatchel } from './content/satchel';
@@ -40,6 +42,7 @@ export interface Journey {
   /** Absent until the player forms a party. Practice state stays in the range session. */
   expeditionParty?: ExpeditionParty;
   activeExpedition?: ExpeditionRecord;
+  commission?: Commission;
   somaFog?: SomaFog;
   somaVigil?: SomaVigil;
   passage?: Passage;
@@ -291,6 +294,12 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
     const flags = readIds(parsed.flags);
     const satchel = readSatchel(parsed.satchel);
     const diaryEvents = readDiaryEvents(parsed.diaryEvents);
+    const progress = readProgress(parsed.progress);
+    const party = readExpeditionParty(parsed.expeditionParty);
+    const upper = parsed.fieldMapId === ASCENT_MAP;
+    const commission = upper && party && flags.includes(SOMA_FIELDWORK_RETURNED) &&
+      !diaryEvents.some(e => e.eventId === register) ? readCommission(parsed.commission, progress.rungs) : undefined;
+    const evacuate = upper && !commission;
     const railJourney = readRailJourney(parsed.railJourney);
     const activeExpedition = readExpeditionRecord(parsed.activeExpedition);
     let passage = readPassage(parsed.passage);
@@ -321,9 +330,10 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
     return {
       version: SAVE_VERSION,
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : undefined,
-      fieldMapId: typeof parsed.fieldMapId === 'string' ? parsed.fieldMapId : undefined,
+      commission,
+      fieldMapId: evacuate ? MERU_MAP : typeof parsed.fieldMapId === 'string' ? parsed.fieldMapId : undefined,
       returnToArcheryEntrance: parsed.returnToArcheryEntrance === true ? true : undefined,
-      expeditionParty: readExpeditionParty(parsed.expeditionParty),
+      expeditionParty: party,
       activeExpedition,
       somaVigil: readSomaVigil(parsed.somaVigil, travelled, DAY_MS, flags, satchel, diaryEvents),
       passage,
@@ -333,10 +343,10 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       lastWait: typeof parsed.lastWait === 'string' && parsed.lastWait.length <= 64 ? parsed.lastWait : undefined,
       railClockOrigin: typeof parsed.railClockOrigin === 'number' && parsed.railClockOrigin >= 0 &&
         parsed.railClockOrigin < 1 ? parsed.railClockOrigin : undefined,
-      railWalkAt: typeof parsed.railArrival === 'string' && parsed.railWalkAt &&
+      railWalkAt: evacuate ? MERU_BASE_AT : typeof parsed.railArrival === 'string' && parsed.railWalkAt &&
         Number.isSafeInteger(parsed.railWalkAt.x) && Number.isSafeInteger(parsed.railWalkAt.y)
         ? { x: parsed.railWalkAt.x, y: parsed.railWalkAt.y } : undefined,
-      railArrival: typeof parsed.railArrival === 'string' ? parsed.railArrival : undefined,
+      railArrival: evacuate ? 'station_meru_foothills' : typeof parsed.railArrival === 'string' ? parsed.railArrival : undefined,
       railInterior: railJourney && (scope !== 'rail-review' || railJourney.checkpoint === 0)
         ? readRailInteriorPosition(parsed.railInterior, railJourney.runId) : undefined,
       somaFog: parsed.somaFog && {
@@ -344,10 +354,10 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
         field_map_aravali: readIds(parsed.somaFog.field_map_aravali),
         field_map_meru_foothills: readIds(parsed.somaFog.field_map_meru_foothills)
       },
-      discovered: readIds(parsed.discovered),
+      discovered: readIds(evacuate ? parsed.somaFog?.field_map_meru_foothills : parsed.discovered),
       reached: parsed.reached === true,
       collection: readCollection(parsed.collection),
-      progress: readProgress(parsed.progress),
+      progress,
       satchel,
       nodesByMap: readNodesByMap(parsed.nodesByMap),
       travelled,

@@ -1,4 +1,4 @@
-import { MERU_BASE_CAMP, MERU_MAP } from './meru';
+import { ASCENT_MAP, MERU_BASE_CAMP, MERU_MAP } from './meru';
 import { meruEdgeAllowed } from '../world/meruTraversal';
 import { ARCHERY_POI } from './archeryGround';
 // Who else is on the road, and where they have got to.
@@ -340,6 +340,7 @@ const CULTURE_OF_LANGUAGE: Record<string, StrangerCulture> = { kia: 'kia', maru:
  * placed by whom it travels with -- which is also what canon says of it.
  */
 function companyOn(fieldMapId: string): typeof COMPANY {
+  if (fieldMapId === ASCENT_MAP) return [];
   if (fieldMapId === MERU_MAP) return COMPANY.filter(member => member.id === 'company_pilgrim');
   const here = new Set(fieldMap(fieldMapId)?.pointsOfInterest ?? []);
   const counts: Partial<Record<StrangerCulture, number>> = {};

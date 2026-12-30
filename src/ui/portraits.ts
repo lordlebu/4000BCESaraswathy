@@ -29,7 +29,7 @@ const original = new Set([
   'twin-mason', 'twin-stationkeeper', 'twin-waterkeeper', 'uma',
   'ushi', 'vessa'
 ]);
-const dialoguePortraits = new Set(['cave-cook', 'cave-herder', 'guyuk-seed-gleaner', 'sudama']);
+const dialoguePortraits = new Set(['meru-gardener', 'meru-sentinel', 'meru-keeper', 'cave-cook', 'cave-herder', 'guyuk-seed-gleaner', 'sudama']);
 const dialogueOnly = textOnly('The speaker is presented by name and dialogue.');
 
 export function portraitBinding(npcId: string): VisualBinding | undefined {

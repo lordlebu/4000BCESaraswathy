@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.15.0",
+  "canon_version": "3.16.0",
   "discoveries": [
     {
       "id": "discovery_archive_baseline",
@@ -639,6 +639,24 @@
       ]
     },
     {
+      "id": "discovery_meru_charge",
+      "type": "discovery",
+      "name": "A Name Passed On",
+      "discipline": "linguistics",
+      "found_at": [
+        "poi_meru_terrace"
+      ],
+      "levels": [
+        {
+          "prompt": "I received this charge from another. The name belongs to the keeping.",
+          "entry": "Mariçi spoke of receiving the charge from another keeper."
+        },
+        {
+          "entry": "The name follows the office. It tells me nothing of a line of descent."
+        }
+      ]
+    },
+    {
       "id": "discovery_meru_eastern_stalks",
       "type": "discovery",
       "name": "Stalks in the Eastern Shade",
@@ -653,6 +671,42 @@
         },
         {
           "entry": "Shade changes where the stems can be seen. The useful comparison is how little ground both sides have left for them."
+        }
+      ]
+    },
+    {
+      "id": "discovery_meru_passage",
+      "type": "discovery",
+      "name": "The Boundary in the Mist",
+      "discipline": "geography",
+      "found_at": [
+        "poi_meru_threshold"
+      ],
+      "levels": [
+        {
+          "prompt": "A path to our door is not leave to cross it. Tell us what brings you from below.",
+          "entry": "The sentinel distinguished the way through the stone from permission to go further."
+        },
+        {
+          "entry": "From this side I can trace the way back to the cave. I cannot tell what hid it on the approach."
+        }
+      ]
+    },
+    {
+      "id": "discovery_meru_reeds",
+      "type": "discovery",
+      "name": "Reeds at the Outlet",
+      "discipline": "botany",
+      "found_at": [
+        "poi_meru_lake"
+      ],
+      "levels": [
+        {
+          "prompt": "See how the loose reeds bend. A foot in the margin would close the little channel.",
+          "entry": "The gardener showed me where the loose reeds bend with the current."
+        },
+        {
+          "entry": "The channel runs between the beds. We can see the flow from the dry bank without treading on the margin."
         }
       ]
     },

@@ -1,9 +1,10 @@
+import { npc } from '../content/places';
 // Gather live facts once; all gameplay decisions live in content/actionable.ts.
 import { useEffect, useMemo, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { EventBus } from '../game/EventBus';
 import { canStepOnto, routeCost, shallowsOf } from '../game/afloat';
 import { routeDistances, pointKey } from '../world/pathfind';
-import { MERU_MAP } from '../content/meru';
+import { ASCENT_MAP, meruField, MERU_MAP } from '../content/meru';
 import { meruEdgeAllowed } from '../world/meruTraversal';
 import { hasSomethingNew, type Progress } from '../journey';
 import type { Bench, Knows } from '../content/crafting';
@@ -94,19 +95,20 @@ export function useGuidance({
     [world, x, y, seen, shallow, navigation.boat, navigation.afloat, fieldMapId, footPassable, mapOpen]);
   const facts: GuidanceFacts | null = world && arrival ? {
     world, mapId: fieldMapId, from: arrival.at, day: arrival.day, seen, routes,
-    places: fieldMapId === MERU_MAP ? fieldPlaced.current.filter(p => seen.has(pointKey(p.at))) : fieldPlaced.current,
+    places: meruField(fieldMapId) ? fieldPlaced.current.filter(p => seen.has(pointKey(p.at))) : fieldPlaced.current,
     satchel, bench, nodes, flags: journeyFlags.current,
     progress, knows, reported, nearby, people: peopleOfMap, road
   } : null;
   // The expensive grid search above is shared; these only inspect candidate indexes and rules.
   const pinnedSuggestion = facts && pinned ? recipeSuggestion(pinned, facts) : null;
   const coaching = facts && coach ? coachSuggestion(coach, facts) : null;
-  const settling = facts ? settlementSuggestion(facts) : null;
-  const news = facts ? peopleOfMap.filter((id) => hasSomethingNew(progress, id)).map((id) => newsSuggestion(id, facts)) : [];
+  const settling = facts && fieldMapId !== ASCENT_MAP ? settlementSuggestion(facts) : null;
+  const news = facts ? peopleOfMap.filter((id) => hasSomethingNew(progress, id) &&
+    (fieldMapId !== ASCENT_MAP || facts.places.some(p => npc(id)?.foundAt.includes(p.poiId)))).map((id) => newsSuggestion(id, facts)) : [];
   const origins = useMemo(() => [...new Set(offers(fieldMapId).map(offer => offer.origin))], [fieldMapId]);
   const departures = facts ? departureSuggestions(facts, origins) : [];
   const exploration = facts ? explorationSuggestions(facts) : [];
-  const automatic = settling ?? news[0] ?? (fieldMapId === MERU_MAP ? null : exploration[0] ?? null);
+  const automatic = settling ?? news[0] ?? (meruField(fieldMapId) ? null : exploration[0] ?? null);
   const visibleCoach = hints ? coaching : null;
   const active = nextStep({ coach: visibleCoach, pinned: pinnedSuggestion, automatic: hints ? automatic : null });
   const suggestions = [coaching, pinnedSuggestion, settling, ...news, ...exploration, ...departures].filter((s): s is Suggestion => s !== null);
@@ -152,8 +154,8 @@ export function useGuidance({
   }));
   return {
     finding: pinnedSuggestion ? { at: pinnedSuggestion.target?.at ?? null, where: pinnedSuggestion.where ?? pinnedSuggestion.line } : null,
-    trail: mapOpen && facts?.mapId === MERU_MAP ? {
-      world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: facts.flags,
+    trail: mapOpen && facts && meruField(facts.mapId) ? {
+      ascent: facts.mapId === ASCENT_MAP, world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: facts.flags,
       selected: marker?.at
     } : undefined,
     guide, goalRows, coachGuide: present(visibleCoach), pinAction: pinnedSuggestion ? markerAction(pinnedSuggestion) : null,

@@ -1,5 +1,5 @@
 import { ARCHERY_POI } from '../src/content/archeryGround';
-import { MERU_MAP } from '../src/content/meru';
+import { ASCENT_MAP, MERU_MAP } from '../src/content/meru';
 import { discoveryEvent, subLocationEvent } from '../src/content/contextEvents';
 import { discoveries, offeredAt } from '../src/content/knowledge';
 import { emptyProgress } from '../src/journey';
@@ -220,15 +220,19 @@ export function artworkCoverage(): VisualRequest[] {
 
   const placeMaps = new Map(fieldMaps.flatMap(map => map.pointsOfInterest.map(id => [id, map.id] as const)));
   // The development review has written place descriptions and field notes while its plates await review.
-  for (const place of fieldMap(MERU_MAP)?.pointsOfInterest ?? []) {
-    placeMaps.set(place, MERU_MAP);
-    add(`place:${place}`, placeBinding(place), { map: MERU_MAP });
+  for (const map of [MERU_MAP, ASCENT_MAP]) for (const place of fieldMap(map)?.pointsOfInterest ?? []) {
+    placeMaps.set(place, map);
+    add(`place:${place}`, placeBinding(place), { map });
   }
   for (const row of diaryContentRequests()) {
     if (!row.event) continue;
     const subject = `${row.kind}:${row.place}:${row.id}${'rung' in row ? `:${row.rung}` : ''}`;
     const map = placeMaps.get(row.place);
-    addEvent(row.event, subject, map, map !== MERU_MAP);
+    // The upper commission uses the same written field-note treatment.
+    // Other ascent events still require their own plates.
+    const testimony = map === ASCENT_MAP && row.kind === 'discovery' &&
+      ['discovery_meru_reeds', 'discovery_meru_passage', 'discovery_meru_charge'].includes(row.id);
+    addEvent(row.event, subject, map, map !== MERU_MAP && !testimony);
   }
   for (const { id } of allNpcs()) {
     const name = portraitName(id);

@@ -27,7 +27,7 @@ import { Modal } from './Modal';
 /** A projection of the current journey. Only ink the parts of the bake
  * already seen. A pin follows the same predecessor chain as its step count. */
 export type TrailSurvey = LocationFacts & {
-  world: World; selected?: Point; flags: readonly string[];
+  ascent?: boolean; world: World; selected?: Point; flags: readonly string[];
 };
 
 export function TrailSketch({ trail }: { trail: TrailSurvey }) {
@@ -47,7 +47,7 @@ export function TrailSketch({ trail }: { trail: TrailSurvey }) {
   const known = places.filter(p => seen.has(pointKey(p.at)));
   const visited = (id: string) => flags.includes(meruVisit(id));
   return <section className="diary-section">
-    <h3>Foothill survey</h3>
+    <h3>{trail.ascent ? 'Ascent' : 'Foothill'} survey</h3>
     <svg role="img" aria-label="Remembered ground. North is up. Your position is red and a selected path is blue."
       viewBox={`0 0 ${world.width} ${world.height}`} style={{ width: '100%', height: 'min(32dvh, 270px)', background: '#efe1bf' }}>
       {ground.map((d, i) => d && <path key={i} d={d} fill={['#adb584','#a99674','#70685e','#fae5a6'][i]} />)}
@@ -59,11 +59,11 @@ export function TrailSketch({ trail }: { trail: TrailSurvey }) {
     <p>Red marks your position. Filled circles mark visits. Pale tracks show the trails you have seen.</p>
     {known.filter(p => !routes.has(pointKey(p.at)) || pointKey(p.at) === pointKey(from)).map(({poiId, at}) =>
       <p key={poiId}>{poi(poiId)?.name} · {pointKey(at) === pointKey(from) ? 'Here' : 'No known route yet'}</p>)}
-    <details><summary>Trail notes</summary>
+    {trail.ascent ? <p>The woodland path leads south. Keep the narrow passes in sight for the descent.</p> : <details><summary>Trail notes</summary>
       {!known.some(p => p.poiId === 'poi_meru_west_habitat') && <p>{WEST_TRAIL_CLUE}</p>}
       {!known.some(p => p.poiId === 'poi_meru_east_habitat') && <p>{EAST_TRAIL_CLUE}</p>}
       <p>{SCAR_CLUE}</p>
-    </details>
+    </details>}
   </section>;
 }
 

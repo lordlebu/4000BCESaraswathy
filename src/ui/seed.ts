@@ -1,4 +1,4 @@
-import { isMeruReview, meruReviewSeed } from '../content/meru';
+import { ASCENT_MAP, isMeruReview, meruReviewSeed } from '../content/meru';
 import { TWIN_MAP } from '../world/twinGeneration';
 import { journeyStorageKey, LAST_SEED_KEY, worldStorageKey } from '../storageKeys';
 
@@ -72,7 +72,7 @@ let chosen: string | null = null;
  */
 export function seedFromUrl(): string {
   const query = new URLSearchParams(window.location.search).get('seed');
-  if (meruReviewEnabled()) return meruReviewSeed(query?.trim() || 'foothills');
+  if (meruReviewEnabled()) return meruReviewSeed((new URLSearchParams(window.location.search).get('map') === ASCENT_MAP ? 'ascent:' : '') + (query?.trim() || 'foothills'));
   if (query?.trim()) return query.trim();
   if (chosen) return chosen;
   let last: string | null = null;

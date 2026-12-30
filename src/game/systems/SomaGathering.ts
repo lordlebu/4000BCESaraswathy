@@ -1,3 +1,4 @@
+import { ASCENT_MAP } from '../../content/meru';
 import { fieldFoot } from '../groundContact';
 import Phaser from 'phaser';
 import { rangePeople } from '../../content/archeryPeople';
@@ -19,10 +20,10 @@ import { trailView } from '../fieldView';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
-import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
+import { trailContact, TILE_SIZE } from '../tileTextures';
 
 const PACE_MS = 330;
-type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image; at: Point; order: SomaOrder; facing: Facing };
+type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; at: Point; order: SomaOrder; facing: Facing };
 type Host = {
   leader(): Point;
   moving(): boolean;
@@ -45,6 +46,8 @@ export class SomaGathering {
   private completed?: number;
   private readonly camps = new Map<string, NonNullable<ReturnType<typeof somaCampSite>>>();
   private readonly dyed = new Set<string>();
+  private lastLeader?: Point;
+  private get ascent() { return this.built.fieldMap.id === ASCENT_MAP; }
   private controller: SomaController;
   private requestedController?: SomaController;
   private readonly home: Point;
@@ -66,7 +69,7 @@ export class SomaGathering {
       return [{ id: recruit.id, art }];
     })];
     this.controller = character === 'mithra' ? 'mithra' : 'varuna';
-    if (walking) for (const id of somaClearings) {
+    if (walking && !this.ascent) for (const id of somaClearings) {
       const site = somaCampSite(built, blocked, id);
       if (site) this.camps.set(id, site);
     }
@@ -90,7 +93,7 @@ export class SomaGathering {
     }
     if (!this.members.length) this.assemble();
     this.arrive();
-    if (this.walking) this.scene.events.on('update', this.tick);
+    if (this.walking && !this.ascent) this.scene.events.on('update', this.tick);
   }
 
   private assemble() {
@@ -104,8 +107,7 @@ export class SomaGathering {
       .setName(`soma-member:${id}`);
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setVertexRoundMode('full');
-    const shadow = this.scene.add.image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * .4, TILE_SIZE * .13).setAlpha(.33);
+    const shadow = trailContact(this.scene);
     const member: Member = { id, art, at, order, sprite, shadow, facing: 'down' };
     this.members.push(member);
     this.place(member);
@@ -126,6 +128,22 @@ export class SomaGathering {
   }
 
   arrive() {
+    // Single file through the pinches. Backtracking swaps places with the
+    // first walker instead of sealing the pass with a companion.
+    if (this.ascent) {
+      const leader = this.host.leader();
+      let next = this.lastLeader;
+      this.lastLeader = { ...leader };
+      if (next && pointKey(next) !== pointKey(leader)) {
+        const moves = [];
+        for (const member of this.members) {
+          moves.push({ member, next });
+          if (pointKey(member.at) === pointKey(leader)) break;
+          next = member.at;
+        }
+        this.walk(moves);
+      }
+    }
     for (const member of this.members) {
       member.sprite.setVisible(this.host.seen().has(pointKey(member.at)));
       member.shadow.setVisible(member.sprite.visible);
@@ -155,12 +173,12 @@ export class SomaGathering {
   }
 
   passable(tile: Tile) {
-    return !this.walking || (this.stationAccess.some(at => at.x === tile.x && at.y === tile.y) || clearSomaFoot(tile, this.blocked)) &&
+    return this.ascent || !this.walking || (this.stationAccess.some(at => at.x === tile.x && at.y === tile.y) || clearSomaFoot(tile, this.blocked)) &&
       !this.campBlocked.has(pointKey(tile));
   }
 
   blocks(at: Point) {
-    return this.walking && (this.recovery || this.members.some(member => pointKey(member.at) === pointKey(at)));
+    return !this.ascent && this.walking && (this.recovery || this.members.some(member => pointKey(member.at) === pointKey(at)));
   }
 
   command(command: SomaFootCommand) {
@@ -237,9 +255,14 @@ export class SomaGathering {
       return [{ member, next }];
     });
     if (!moves.length) { this.drawCamp(); this.report(); return; }
+    this.walk(moves);
+  };
+
+  private walk(moves: { member: Member; next: Point }[]) {
     this.busy = true;
     let remaining = moves.length;
     for (const { member, next } of moves) {
+      if (this.ascent) this.scene.tweens.killTweensOf(member.sprite);
       member.facing = facingFromStep(next.x - member.at.x, next.y - member.at.y, member.facing);
       member.at = next;
       this.animate(member, true);
@@ -261,7 +284,7 @@ export class SomaGathering {
   };
 
   private report() {
-    if (!this.walking || this.host.moving()) return;
+    if (this.ascent || !this.walking || this.host.moving()) return;
     const at = this.host.leader();
     const campSite = [...this.camps.values()].find(site => Math.abs(site.area.x - at.x - .5) +
       Math.abs(site.area.d - at.y - .5) <= 1);

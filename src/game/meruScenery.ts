@@ -17,14 +17,14 @@ type Spec = [prop: Prop, x: number, y: number, width: number];
 const bases = MERU_PROFILE.anchors;
 const base = bases[MERU_BASE_CAMP];
 
-function piece(prop: Prop, x: number, y: number, width: number, height?: number): Placement {
+function piece(prop: Prop, x: number, y: number, width: number): Placement {
   const col = Math.floor(x);
   const row = Math.floor(y);
   return {
     sheet: 'meruArt', frame: MERU_PROP_FRAMES.indexOf(prop),
     x: col, y: row, offset: { x: x - col - .5, y: y - row - 1 },
     depth: depthFor(y - 1, ROW_SLOT.undergrowth),
-    spanTiles: width, ...(height === undefined ? {} : { heightTiles: height }),
+    spanTiles: width,
     name: `meru:${prop === 'hall' ? 'headquarters' : prop === 'bench' ? 'workbench' : prop}`
   };
 }
@@ -108,7 +108,7 @@ export function planMeruRelief(world: World): Placement[] {
       }
       const lower = world.tiles[y + 1]?.[x];
       if (!lower || meruGrade(tile, lower) !== 'ascent' || band(tile.elevation) <= band(lower.elevation)) continue;
-      const step = piece('steps', x + .5, y + 1.24, .74, 1.08);
+      const step = piece('steps', x + .5, y + 1.14, .82);
       // Leave the tread underneath the player during the crossing.
       out.push({ ...step, depth: depthFor(y, ROW_SLOT.underfoot) });
     }
@@ -275,6 +275,14 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
   cluster(wood.x - 1.62, wood.y + 2.4, false, 1.08, -1);
   cluster(shade.x + 2.75, shade.y - .48, false, 1.35, 1);
   cluster(shade.x - 1.43, shade.y + 1.77, true, .96, -1);
+  // Loose spoil follows the lip, with a gap for the sightline. Add no
+  // new solid keys to the saved gathering footprint.
+  for (const [dx, dy, span] of [[-1.6, -.62, 1.35], [.24, -.77, 1.75], [1.6, -.33, .86]] as const) {
+    const lip = piece('scar-ledge', scar.x + dx, scar.y + dy, span);
+    if (clearance(world.tiles[lip.y]?.[lip.x]) && !occupied.has(pointKey(lip))) {
+      out.push({ ...lip, twinShadow: 'outcrop' });
+    }
+  }
   cluster(scar.x - 2.42, scar.y + .75, true, 1.44, -1);
   cluster(scar.x + 2.8, scar.y + 1.34, true, 1.27, 1);
   // Fans collect along the lower side of the ridge, tapering away

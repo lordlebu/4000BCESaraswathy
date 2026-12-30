@@ -1,3 +1,8 @@
+import sentinel from '../../../assets/meru/sentinel.png?no-inline';
+import gardener from '../../../assets/meru/gardener.png?no-inline';
+import keeper from '../../../assets/meru/keeper.png?no-inline';
+import { assessment } from '../../content/meruCommission';
+import { fieldFoot } from '../groundContact';
 import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
 import scarpUrl from '../../../assets/escarpments.png?no-inline';
@@ -13,7 +18,10 @@ import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } fro
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
 import { fieldFit, revealGround, trailView } from '../fieldView';
-import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
+import ascentAtlas from '../../../assets/meru/ascent.png?no-inline';
+import { ASCENT_ART, ascentCustodians, ascentTerrain } from '../ascentArt';
+import { onSlope } from '../../world/meruAscent';
+import { MERU_BASE_CAMP, ASCENT_MAP, meruField, overnightAllowed, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
@@ -93,7 +101,7 @@ import {
   DECOR_SHEET,
   TRACK_SHEET,
   CARRIAGE_IMAGE,
-  SHADOW_TEXTURE,
+  SHADOW_TEXTURE, trailContact,
   cloudTextureKey,
   skyWaterTileKey,
   waterfallTextureKey,
@@ -163,7 +171,7 @@ const SHEET_KEY: Record<
   meruTent: campKey('adventurers', 1),
   meruCargo: campKey('adventurers', 2),
   meruRack: campKey('adventurers', 3),
-  meruArt: MERU_ATLAS,
+  ascentArt: ASCENT_ART, meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
   twinSurfaces: 'twins-surfaces',
   twinEnvironment: 'twins-environment',
@@ -498,6 +506,8 @@ export class WorldScene extends Phaser.Scene {
   /** The depth the crop was last set to, so a step's sixty updates set it once. */
   private cutDepth = 0;
   private fogSprites: Phaser.GameObjects.Image[][] = [];
+  private limits = { north: 2, south: 67 };
+  private setLimits = (limits: UiToGame['ascent-bounds']) => { this.limits = limits; };
   private somaGathering?: SomaGathering;
   private somaGatheringRequest = 0;
   private somaCamp?: UiToGame['soma-foot-camp'];
@@ -525,7 +535,7 @@ export class WorldScene extends Phaser.Scene {
   private challenge = false;
   private player!: Phaser.GameObjects.Sprite;
   /** The soft ellipse under the traveller, moved with him so he never floats. */
-  private shadow!: Phaser.GameObjects.Image;
+  private shadow!: Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse;
   private at: Point = { x: 0, y: 0 };
   private discovered = new Set<string>();
   private visible = new Set<string>();
@@ -570,6 +580,7 @@ export class WorldScene extends Phaser.Scene {
   private shallows = new Set<Tile>();
   /** Whether he may step onto a tile, by `canStepOnto`. The step and every route he walks ask this. */
   private passable = (tile: Tile): boolean => canStepOnto(tile, this.boat, this.shallows.has(tile)) &&
+    (this.fieldMapId !== ASCENT_MAP || (onSlope(tile) && tile.y >= this.limits.north && tile.y <= this.limits.south)) &&
     (this.somaGathering?.passable(tile) ?? true);
   /** What a route prices a tile at, by `routeCost`, knowing where the shallows are. */
   private get walkEdge() {
@@ -859,6 +870,13 @@ export class WorldScene extends Phaser.Scene {
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
+    if (this.fieldMapId === ASCENT_MAP) {
+      loadFoothillAtlas(this);
+      for (const [key, url] of Object.entries({ sentinel, gardener, keeper })) {
+        if (!this.textures.exists('meru:' + key)) this.load.image('meru:' + key, url);
+      }
+      if (!this.textures.exists(ASCENT_ART)) this.load.image(ASCENT_ART, ascentAtlas);
+    }
     if ([DELTA, BASIN].includes(this.fieldMapId)) {
       loadFoothillAtlas(this);
       loadDistricts(this);
@@ -943,7 +961,9 @@ export class WorldScene extends Phaser.Scene {
       this.reviewEntryMs = performance.now() - this.reviewStart;
     } catch (error) {
       console.error('[world] could not open the map', error);
-      if (data.regional) {
+      // A commission crossing already owns a durable destination. Retrying
+      // the saved scene must not revive the spent ration or withdraw a report.
+      if (data.regional && data.regional.revision !== -1) {
         EventBus.emitEvent('regional-arrival', { revision: data.regional.revision, failed: true });
         this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from, clockOrigin: data.clockOrigin });
         return;
@@ -1020,11 +1040,15 @@ export class WorldScene extends Phaser.Scene {
       }
       this.enkidu = new EnkiduView(this, this.world, landing.at, this.built.placed.map(({ at }) => at));
     }
+    if (this.fieldMapId === ASCENT_MAP) {
+      this.textures.get(ASCENT_ART).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
     const gate = rangeGateForMap(this.built.fieldMap.id);
     const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
-    const { railArrival: savedStation, railWalkAt, railClockOrigin, worldClockOrigin } = loadJourney(data.seed);
+    const { commission, expeditionParty, railArrival: savedStation, railWalkAt, railClockOrigin, worldClockOrigin } = loadJourney(data.seed);
     if (data.clockOrigin !== undefined) {
       this.startPhase = data.clockOrigin - this.game.loop.now / DAY_MS;
     } else if (railStation && railClockOrigin !== undefined && !data.regional &&
@@ -1044,7 +1068,8 @@ export class WorldScene extends Phaser.Scene {
     const railAt = railStation && railStation.id === savedStation ? railStation.at : undefined;
     const walkedTile = railAt && railWalkAt && this.world.tiles[railWalkAt.y]?.[railWalkAt.x];
     const resumedAt = walkedTile && isWalkable(walkedTile) ? railWalkAt : railAt;
-    this.at = arrival?.at ?? resumedAt ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
+    this.limits = commission ? assessment(commission.log) : { north: 2, south: 67 };
+    this.at = arrival?.at ?? commission?.at ?? resumedAt ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.
@@ -1058,7 +1083,8 @@ export class WorldScene extends Phaser.Scene {
     const requestedTurf=import.meta.env.DEV?new URLSearchParams(window.location.search).get('turf'):null;
     const turf:TwinTurf=requestedTurf&&Object.hasOwn(TWIN_TURF,requestedTurf)?requestedTurf as TwinTurf:'sage';
     const twinTerrain=this.world.twinRegion?bakeTwinTerrain(this,this.world,turf,this.twinScenery.relief):null;
-    const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) : null;
+    const meruTerrain = this.fieldMapId === MERU_MAP ? bakeMeruTerrain(this, this.world) :
+      this.fieldMapId === ASCENT_MAP ? ascentTerrain(this, this.world) : null;
     if ([DELTA, BASIN].includes(this.fieldMapId)) {
       const coast = this.coast = bakeCoast(this, this.built);
       const plant = () => {
@@ -1077,7 +1103,7 @@ export class WorldScene extends Phaser.Scene {
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
-    if (this.fieldMapId === MERU_MAP || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG, this.fieldMapId === MERU_MAP);
+    if (meruField(this.fieldMapId) || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG, meruField(this.fieldMapId));
 
     for (let y = 0; y < height; y += 1) {
       const tileRow: Phaser.GameObjects.Image[] = [];
@@ -1159,7 +1185,7 @@ export class WorldScene extends Phaser.Scene {
     EventBus.emitEvent('world-ready', {
       seed: data.seed, fieldMapId: this.built.fieldMap.id,
       world: this.world,
-      ...(this.fieldMapId === MERU_MAP ? { footPassable: this.passable } : {}),
+      ...(meruField(this.fieldMapId) ? { footPassable: this.passable } : {}),
       places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at })),
       // Only vehicles actually based at an accessible site on this bake can board.
       transport: this.built.placed.flatMap(({ poi, at }) => {
@@ -1169,6 +1195,18 @@ export class WorldScene extends Phaser.Scene {
       }),
       railStation
     });
+    if (this.fieldMapId === ASCENT_MAP) {
+      for (const [key, x, y] of ascentCustodians) {
+        const foot = fieldFoot(y, TILE_SIZE), centre = (x + .5) * TILE_SIZE;
+        const shade = trailContact(this).setPosition(centre, foot).setDepth(depthFor(y, ROW_SLOT.underfoot));
+        const sprite = this.add.image(centre, foot, 'meru:' + key).setOrigin(.5, 1).setDepth(depthFor(y, ROW_SLOT.walker));
+        sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        sprite.setScale(.68 * TILE_SIZE / sprite.height);
+        this.tileOwned.push({ sprite, x, y }, { sprite: shade, x, y });
+        this.solidSomaScenery.add(x + ',' + y);
+      }
+      if (commission && expeditionParty) this.onSomaGathering({ poi: 'poi_meru_woodland', party: expeditionParty });
+    }
     this.arriveAt(this.at);
     if (data.regional && arrival) EventBus.emitEvent('regional-arrival', {
       revision: data.regional.revision, map: this.fieldMapId, poi: arrival.poi.id,
@@ -1356,7 +1394,7 @@ export class WorldScene extends Phaser.Scene {
       // into the one above; ground cover fills its cell.
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
-      const site = item.sheet === 'meruTent' || item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
+      const site = item.sheet === 'ascentArt' || item.sheet === 'meruTent' || item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
       const foothill = site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
       const anchored =
         foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
@@ -1385,7 +1423,7 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'lamp';
       const sprite = this.add
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
-          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill ? undefined : item.frame)
+          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill && item.sheet !== 'ascentArt' ? undefined : item.frame)
         .setDepth(item.depth);
       // The silhouette follows the same seeded band or corner. Keep it below
       // the entire face layer so joins never darken neighbouring stone.
@@ -1399,7 +1437,7 @@ export class WorldScene extends Phaser.Scene {
       if (item.sheet === 'stations' || foothill) {
         // Keep the native frame through camera zoom. Only the projected
         // shadow needs a terrain-resolution mask.
-        if (site) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        if (site && item.sheet !== 'ascentArt') sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
@@ -1407,8 +1445,10 @@ export class WorldScene extends Phaser.Scene {
           : item.heightTiles * TILE_SIZE).setVertexRoundMode('full');
         if (item.sheet === 'meruSoma') {
           sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-          sprite.setVisible(false);
-          this.somaPlants.push({ key: `${item.x},${item.y}`, sprite });
+          // Sanctuary beds are scenery under fog. Never register them as
+          // specimen targets in the first fieldwork transaction.
+          if (this.fieldMapId === MERU_MAP) sprite.setVisible(false);
+          if (this.fieldMapId === MERU_MAP) this.somaPlants.push({ key: `${item.x},${item.y}`, sprite });
         }
       }
       if (item.sheet === 'twinRelief' || item.sheet === 'twinSite') {
@@ -1437,7 +1477,7 @@ export class WorldScene extends Phaser.Scene {
         if (shadow) this.tileOwned.push({ sprite: shadow, x: item.x, y: item.y });
       }
       if (item.twinShadow) {
-        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, this.fieldMapId === MERU_MAP);
+        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, meruField(this.fieldMapId));
         if (shadow) this.tileOwned.push({sprite:shadow,x:item.x,y:item.y});
       }
       if (item.sway) this.overdraw.push({ sprite, ...item.sway });
@@ -1448,7 +1488,7 @@ export class WorldScene extends Phaser.Scene {
       }
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
-      const fieldPiece = this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma';
+      const fieldPiece = this.fieldMapId === ASCENT_MAP || (this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma');
       if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) {
         this.tileOwned.push({ sprite, x: item.x, y: item.y });
       }
@@ -1566,7 +1606,7 @@ export class WorldScene extends Phaser.Scene {
     // change even though the ground's version of it did not.
     // At walking fit the 40px figure occupies five eighths of a cell. Keep both
     // ranks at the same scale, with air between heads and the next row of feet.
-    const trail = this.fieldMapId === MERU_MAP;
+    const trail = meruField(this.fieldMapId);
     const scale = trail ? trailView.figureScale : figureScale(TILE_SIZE);
 
     // Created before the player so it is beneath him in the display list as well as in depth --
@@ -1576,10 +1616,8 @@ export class WorldScene extends Phaser.Scene {
     // Wider than it is tall, and wider than the figure: a shadow the width of the sprite reads as
     // a dark stripe under a plank. Two thirds of a tile across and a fifth of one deep is what
     // makes it read as ground rather than as an object.
-    this.shadow = this.add
-      .image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * (trail ? .4 : .62), TILE_SIZE * (trail ? .13 : .2))
-      .setAlpha(trail ? .33 : 1);
+    this.shadow = trail ? trailContact(this) : this.add.image(0, 0, SHADOW_TEXTURE)
+      .setDisplaySize(TILE_SIZE * .62, TILE_SIZE * .2);
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)
@@ -2002,6 +2040,7 @@ export class WorldScene extends Phaser.Scene {
     });
     EventBus.onEvent('new-journey', this.onNewJourney);
     EventBus.onEvent('resume-journey', this.onNewJourney);
+    EventBus.onEvent('ascent-bounds', this.setLimits);
     EventBus.onEvent('travel-to', this.onTravelTo);
     EventBus.onEvent('soma-gathering', this.onSomaGathering);
     EventBus.onEvent('soma-foot-command', this.onSomaFootCommand);
@@ -2048,6 +2087,7 @@ export class WorldScene extends Phaser.Scene {
       }
       EventBus.offEvent('new-journey', this.onNewJourney);
       EventBus.offEvent('resume-journey', this.onNewJourney);
+      EventBus.offEvent('ascent-bounds', this.setLimits);
       EventBus.offEvent('travel-to', this.onTravelTo);
       EventBus.offEvent('soma-gathering', this.onSomaGathering);
       EventBus.offEvent('soma-foot-command', this.onSomaFootCommand);
@@ -2209,11 +2249,13 @@ export class WorldScene extends Phaser.Scene {
   };
 
   private onSomaGathering = (gathering: UiToGame['soma-gathering']): void => {
+    // A late cleanup from the foothill session must not dismiss the ascent party.
+    if (!gathering && this.fieldMapId === ASCENT_MAP) return;
     const request = ++this.somaGatheringRequest;
     this.somaGathering?.destroy();
     this.somaGathering = undefined;
     if (!gathering) return;
-    const walking = this.fieldMapId === MERU_MAP;
+    const walking = meruField(this.fieldMapId);
     const site = this.built.placed.find(({ poi }) => poi.id === gathering.poi);
     if (!site) return;
     void import('../systems/SomaGathering').then(({ SomaGathering }) => {
@@ -2250,6 +2292,7 @@ export class WorldScene extends Phaser.Scene {
         EventBus.emitEvent('regional-arrival', { revision: regional.revision, failed: true });
         return;
       }
+      if (payload.beforeCrossing && !payload.beforeCrossing()) return;
       this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional, clockOrigin: this.expeditionPhaseOrigin() });
       return;
     }
@@ -2273,7 +2316,7 @@ export class WorldScene extends Phaser.Scene {
 
   private fieldZoom(): number {
     const { width, height } = this.scale.gameSize;
-    return fieldFit(width, height, TILE_SIZE, this.fieldMapId === MERU_MAP ? trailView : undefined);
+    return fieldFit(width, height, TILE_SIZE, meruField(this.fieldMapId) ? trailView : undefined);
   }
 
   /**
@@ -2634,6 +2677,10 @@ export class WorldScene extends Phaser.Scene {
    */
   private shelterHere(): Shelter {
     const here = poiAt(this.built, this.at);
+    if (this.fieldMapId === ASCENT_MAP) {
+      return shelterAt({ underRoof: here?.poi.id === 'poi_meru_high_cave',
+        atCamp: here?.poi.id === 'poi_meru_halt' || here?.poi.id === 'poi_meru_alpine' });
+    }
     return shelterAt({
       // A settlement has people in it and one of them will share a roof. A travel node has a fire
       // ring and nobody, which is why `isCamp` is not enough on its own any more: it covers both
@@ -2668,6 +2715,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Whether stopping for the night would do anything. Only after dark; before it, keep walking. */
   private canStopHere(): boolean {
+    if (meruField(this.fieldMapId) && !overnightAllowed(this.fieldMapId, poiAt(this.built, this.at)?.poi.id)) return false;
     if (this.somaVigilHour !== undefined) return false;
     return isDark(this.travelled, this.startPhase, this.time.now);
   }
@@ -3148,7 +3196,7 @@ export class WorldScene extends Phaser.Scene {
     for (const owned of this.tileOwned) {
       owned.sprite.visible =
         owned.x >= x0 && owned.x <= x1 && owned.y >= y0 && owned.y <= y1 &&
-        (this.fieldMapId !== MERU_MAP || this.discovered.has(`${owned.x},${owned.y}`));
+        (!meruField(this.fieldMapId) || this.discovered.has(`${owned.x},${owned.y}`));
     }
   }
 
@@ -3360,9 +3408,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private revealAround(at: Point): void {
-    const sight = this.fieldMapId === MERU_MAP ? trailView.sight : SIGHT_RADIUS;
+    const sight = meruField(this.fieldMapId) ? trailView.sight : SIGHT_RADIUS;
     const nowVisible = new Set<string>();
     revealGround(this.world, at, sight, (x, y, visible) => {
+      if (this.fieldMapId === ASCENT_MAP && y < this.limits.north) return;
       const key = `${x},${y}`;
       this.discovered.add(key);
       if (visible) nowVisible.add(key);
@@ -3372,7 +3421,7 @@ export class WorldScene extends Phaser.Scene {
     // **The road ahead is seen from the road.** Standing on or beside it clears the fog along it for
     // `ROAD_SIGHT` tiles each way, to the remembered shade -- the owner's ruling: revealed as you walk
     // it, never the whole network at once. See `game/roadLight.ts`.
-    for (const key of roadAhead(this.world, at)) {
+    for (const key of this.fieldMapId === ASCENT_MAP ? [] : roadAhead(this.world, at)) {
       this.discovered.add(key);
       if (nowVisible.has(key)) continue;
       const [x, y] = key.split(',').map(Number);
@@ -3394,7 +3443,7 @@ export class WorldScene extends Phaser.Scene {
       this.setFog(x!, y!, FOG_REMEMBERED, true);
     }
     this.visible = nowVisible;
-    if (this.fieldMapId === MERU_MAP) this.culled = null;
+    if (meruField(this.fieldMapId)) this.culled = null;
     this.softFog?.flush(at);
     this.precinct?.reveal(at.x, at.y);
     for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));
@@ -3413,7 +3462,7 @@ export class WorldScene extends Phaser.Scene {
     this.somaGathering?.arrive();
 
     const tile: Tile = this.world.tiles[at.y]![at.x]!;
-    const atLandmark = at.x === this.world.landmark.x && at.y === this.world.landmark.y;
+    const atLandmark = this.fieldMapId !== ASCENT_MAP && at.x === this.world.landmark.x && at.y === this.world.landmark.y;
 
     EventBus.emitEvent('navigation-changed', { boat: this.boat, afloat: this.afloat });
     EventBus.emitEvent('tile-entered', {
@@ -3422,7 +3471,7 @@ export class WorldScene extends Phaser.Scene {
       entry: describeTile(tile, this.world, this.momentNow()),
       surroundings: describeSurroundings(this.world, at),
       hint: landmarkHint(this.world, at),
-      whereNext: this.fieldMapId === MERU_MAP ? '' : whereNextHint(this.built.placed, at, this.discovered),
+      whereNext: meruField(this.fieldMapId) ? '' : whereNextHint(this.built.placed, at, this.discovered),
       fatigue: this.fatigueOn ? fatigueNote(this.fatigue()) : null,
       dusk: duskNote(lightLeft(this.travelled, this.startPhase, this.time.now)),
       shelter: this.shelterHere(),
