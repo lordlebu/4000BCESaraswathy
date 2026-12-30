@@ -34,14 +34,16 @@ The [original journey and second commission](gameplay.md#western-foothills) shar
 | M5 | Verified | Woodland, stream, alpine rest, wind exposure, snow ridge, cave, mist and retreat. Survival uses issued meals, a water skin and decisions about exposure. No new injury simulation or defensive battle. |
 | M6 | Verified | Three named custodians, passage terms, channel stewardship, riddles, negotiated refusal and sealed custody in #340. The valley’s nature remains open. |
 | M7 | Verified | Walked the accord route from a saved station arrival to Base Camp and back to the railway. Reloaded at the cave and after filing. Tests cover knowledge alone, withdrawal, breach and failed extraction. The report goes from camp. No separate University delivery quest. |
-| M8 | Implemented | Narmada and Aravali gain planted approaches, Lothal and Dwarka retain their coastal precincts, and the Twin Cities retain their courtyards and relief. All five share walking scale, fog, remembered surveys and optional route marks. |
-| M9 | Implemented | One field camera fit and dirty fog surface replace the split walking views and per-cell veil. Keep regional terrain, travel adapters and save readers. Full device and save parity remain open. |
+| M8 | Implemented | Narmada and Aravali gain planted approaches, Lothal and Dwarka retain their coastal precincts, and the Twin Cities retain their courtyards and relief. All five share walking scale, fog, remembered surveys and optional route marks. Locally verified development startup, coastal reloads and wildlife, Twin Cities terrain and Aravali–Narmada rail arrival. |
+| M9 | Implemented | One field camera fit and dirty fog surface replace the split walking views and per-cell veil. Keep regional terrain, travel adapters and save readers. Locally verified automatic zoom recovery, save migration and survey marks kept separate from story flags. Full transfer parity remains open. |
 
-**Acceptance.** Both hosted checks passed for game #338 (`c9fa381`), #339 (`31b3fc2`), #340 (`f23ed5d`) and canon #211 (`f9716f6`). Game main passed at `7146fed`. Package D needs its own hosted results.
+**Acceptance.** Both hosted checks passed for game #338 (`c9fa381`), #339 (`31b3fc2`), #340 (`f23ed5d`) and canon #211 (`f9716f6`). Game main passed at `7146fed`. Package D requires green push and pull-request runs on the same revision. The failed #341 build at `c9a32be` is not acceptance evidence.
+
+**Remaining review.** Check trail and bank transitions, contact shadows and short landscape screens in motion. The save fixtures cover older journeys and migration of the first regional survey flags. They do not cover every historical save or interrupted transfer. Real-device frame pacing, memory use and load times remain unmeasured.
 
 **Deferred gameplay.** Survival stays at the level of provisions, exposure and retreat. Deeper survival, injury simulation and defensive combat remain outside this release.
 
-**Startup transfer.** Package A measured 183.76 KiB gzipped, the #340 build at `a3898a8` measured 189.68 KiB, and Package D measured 189.97 KiB (+0.29 KiB). This exceeds the 180 KiB target but stays under the 200 KiB warning and 220 KiB ceiling. Frame time and mobile load parity remain unverified.
+**Startup transfer.** Package A measured 183.76 KiB gzipped, the #340 build at `a3898a8` measured 189.68 KiB, and the initial Package D build measured 189.97 KiB (+0.29 KiB). This exceeds the 180 KiB target but stays under the 200 KiB warning and 220 KiB ceiling. Frame time and mobile load parity remain unverified.
 
 ## Release obligations and deferrals
 

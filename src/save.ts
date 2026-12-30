@@ -135,6 +135,8 @@ export interface Journey {
   eventDays?: Record<string, number>;
   /** Flags earlier choices left behind, for a later event to find -- `sheltered:<stranger>`. */
   flags?: string[];
+  /** Local atlas marks have no story or transaction effects. */
+  surveyVisits?: string[];
   /**
    * The recipe pinned in the workshop, whose needs the dock keeps on screen. Optional on `flags`'
    * precedent: absent is "nothing pinned", which is true of every older save.
@@ -291,7 +293,11 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       return;
     }
     const travelled = parsed.travelled!;
-    const flags = readIds(parsed.flags);
+    // The first regional build stored these marks alongside story flags.
+    const stored = readIds(parsed.flags);
+    const mark = (id: string) => id.startsWith('survey:visited:poi_');
+    const flags = stored.filter(id => !mark(id));
+    const surveyVisits = [...new Set([...readIds(parsed.surveyVisits), ...stored].filter(mark))];
     const satchel = readSatchel(parsed.satchel);
     const diaryEvents = readDiaryEvents(parsed.diaryEvents);
     const progress = readProgress(parsed.progress);
@@ -366,6 +372,7 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       met: readIds(parsed.met),
       eventDays: readDays(parsed.eventDays),
       flags,
+      ...(surveyVisits.length ? { surveyVisits } : {}),
       pinned: typeof parsed.pinned === 'string' ? parsed.pinned : undefined,
       npcAppearances: readNpcAppearances(parsed.npcAppearances),
       encounters: readEncounters(parsed.encounters)

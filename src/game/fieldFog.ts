@@ -5,7 +5,7 @@ import type { Point, World } from '../world/types';
 const PIXELS = 8;
 const UNKNOWN = Math.round(.6 * 255);
 const REMEMBERED = Math.round(.2 * 255);
-const TEXTURE = 'field:fog';
+export const FIELD_FOG_TEXTURE = 'field:fog';
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (value: number) => {
   const t = clamp(value);
@@ -25,7 +25,7 @@ function distanceFromShade(x: number, y: number, neighbours: readonly Point[]): 
 /** One scene-sized mask. Only changed cells and their borders are repainted on arrival. */
 export function createFieldFog(scene: Phaser.Scene, world: World, tileSize: number, depth: number) {
   const { width, height } = world;
-  const texture = scene.textures.createCanvas(TEXTURE, width * PIXELS, height * PIXELS)!;
+  const texture = scene.textures.createCanvas(FIELD_FOG_TEXTURE, width * PIXELS, height * PIXELS)!;
   const context = texture.getContext();
   const image = context.createImageData(width * PIXELS, height * PIXELS);
   const shades = new Uint8Array(width * height).fill(UNKNOWN);
@@ -42,8 +42,8 @@ export function createFieldFog(scene: Phaser.Scene, world: World, tileSize: numb
   texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   context.putImageData(image, 0, 0);
   texture.refresh();
-  const sprite = scene.add.image(0, 0, TEXTURE).setOrigin(0).setDisplaySize(width * tileSize, height * tileSize).setDepth(depth).setVertexRoundMode('full');
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.remove(TEXTURE));
+  const sprite = scene.add.image(0, 0, FIELD_FOG_TEXTURE).setOrigin(0).setDisplaySize(width * tileSize, height * tileSize).setDepth(depth).setVertexRoundMode('full');
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.remove(FIELD_FOG_TEXTURE));
 
   function invalidate(x: number, y: number, radius: number) {
     for (let ny = Math.max(0, y - radius); ny <= Math.min(height - 1, y + radius); ny++) {

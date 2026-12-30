@@ -23,7 +23,7 @@ import { ASCENT_ART, ascentCustodians, ascentTerrain } from '../ascentArt';
 import { onSlope } from '../../world/meruAscent';
 import { MERU_BASE_CAMP, ASCENT_MAP, meruField, overnightAllowed, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
-import { createFieldFog } from '../fieldFog';
+import { createFieldFog, FIELD_FOG_TEXTURE } from '../fieldFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
 import { bakeMeruTerrain, loadGroundProps, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
@@ -2875,13 +2875,13 @@ export class WorldScene extends Phaser.Scene {
         sites: this.precinct?.replaced.size,
         sluice: (this.children.getByName('poi:poi_eastern_field') as Phaser.GameObjects.Image | null)?.frame.name,
         seed: this.world.seed, entryMs: Math.round(this.reviewEntryMs), discovered: this.discovered.size,
-        textures: [this.coast.key, 'meru:fog', COAST_ATLAS].map(key => {
+        textures: [this.coast.key, FIELD_FOG_TEXTURE, COAST_ATLAS].map(key => {
           const { width, height } = this.textures.get(key).source[0]!;
           return { key, width, height, bytes: width * height * 4 };
         })
       } : null,
       coast: this.coast ? {
-        fog: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
+        fog: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === FIELD_FOG_TEXTURE).length,
         atlas: this.children.list.some(s => s.name.startsWith('coast:') &&
           (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS),
         sown: this.coast.sown, key: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
@@ -2907,7 +2907,7 @@ export class WorldScene extends Phaser.Scene {
       meru: this.fieldMapId === MERU_MAP && this.softFog ? {
         terrain: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
         cameraSettled: !this.cameras.main.fadeEffect.isRunning,
-        fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
+        fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === FIELD_FOG_TEXTURE).length,
         headquarters: this.children.list.find(sprite => sprite.name === 'meru:headquarters')?.name ?? null,
         art: this.children.list.some(sprite => sprite.name === 'meru:headquarters' &&
           (sprite as Phaser.GameObjects.Image).texture?.key === MERU_ATLAS) ? MERU_ATLAS : null,

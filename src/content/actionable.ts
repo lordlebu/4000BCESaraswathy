@@ -151,11 +151,11 @@ export function departureSuggestions(f: LocationFacts, origins: readonly string[
   });
 }
 
-export function knownPaths(f: GuidanceFacts): Suggestion[] {
+export function knownPaths(f: GuidanceFacts, marks = f.flags): Suggestion[] {
   return f.places.flatMap(({ poiId }) => {
     const target = placeDestination(poiId, f);
     if (target?.knowledge !== 'known' || target.route !== 'reachable') return [];
-    const status = f.flags.includes(surveyVisit(poiId)) ? 'Visited' : 'Located';
+    const status = marks.includes(surveyVisit(poiId)) ? 'Visited' : 'Located';
     return [{ id: `explore:${poiId}`, reason: 'explore' as const, line: `${target.label} · ${status} · ${target.line}`, target }];
   });
 }

@@ -32,7 +32,7 @@ export function useGuidance({
   bench,
   nodes,
   homeTick,
-  journeyFlags,
+  journeyFlags, surveyVisits,
   discovered,
   fieldPlaced,
   latest,
@@ -63,6 +63,7 @@ export function useGuidance({
   /** Bumped whenever the homestead's flags move. */
   homeTick: number;
   journeyFlags: MutableRefObject<string[]>;
+  surveyVisits?: MutableRefObject<string[]>;
   /** The tiles the scene has revealed, as "x,y". */
   discovered: MutableRefObject<string[]>;
   fieldPlaced: MutableRefObject<{ poiId: string; at: { x: number; y: number } }[]>;
@@ -109,7 +110,8 @@ export function useGuidance({
   const departures = facts ? departureSuggestions(facts, origins) : [];
   const exploration = facts ? explorationSuggestions(facts) : [];
   // Keep distant bearings in the notebook. The survey only draws reached ground.
-  const paths = facts && (mapOpen || (selection?.world === world && selection.id)) ? (meruField(fieldMapId) ? exploration : knownPaths(facts)) : [];
+  const marks = meruField(fieldMapId) ? journeyFlags.current : surveyVisits?.current ?? [];
+  const paths = facts && (mapOpen || (selection?.world === world && selection.id)) ? (meruField(fieldMapId) ? exploration : knownPaths(facts, marks)) : [];
   const automatic = settling ?? news[0] ?? (meruField(fieldMapId) ? null : exploration[0] ?? null);
   const visibleCoach = hints ? coaching : null;
   const active = nextStep({ coach: visibleCoach, pinned: pinnedSuggestion, automatic: hints ? automatic : null });
@@ -159,7 +161,7 @@ export function useGuidance({
     localRoutes: goalRows.filter(row => paths.some(path => path.id === row.id)),
     trail: mapOpen && facts ? {
       region: meruField(fieldMapId) ? undefined : fieldMapId,
-      ascent: facts.mapId === ASCENT_MAP, world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: facts.flags,
+      ascent: facts.mapId === ASCENT_MAP, world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: marks,
       selected: marker?.at
     } : undefined,
     guide, goalRows, coachGuide: present(visibleCoach), pinAction: pinnedSuggestion ? markerAction(pinnedSuggestion) : null,
