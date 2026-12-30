@@ -112,6 +112,12 @@ or unverified rules from that linked discussion. Add any supplied excerpt to fut
 
 ## Regional environment art standard
 
+Use the same walking scale and discovery veil across the five regions. On a plateau
+or ridge, choose a dry shoulder on the entrance's own terrace and leave the lane
+clear. Vary reeds along a delta bank without breaking a quay's line. Keep the
+Twin Cities' authored courtyards. The door on the survey stays at the interaction
+tile even where the building stands back from it.
+
 Classify by the job the image does in this scene. Keep the approved source and alpha
 at native resolution. Choose a world width in cells and derive height from the
 frame aspect ratio. Never bake a display-sized substitute or sharpen it afterwards.

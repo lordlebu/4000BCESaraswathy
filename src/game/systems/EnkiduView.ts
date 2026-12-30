@@ -1,10 +1,11 @@
+import { trailView } from '../fieldView';
 import Phaser from 'phaser';
 import { ENKIDU_ID, enkiduDry, enkiduHome } from '../../content/enkidu';
 import { orthogonalNeighbours } from '../../world/rivers';
 import type { Point, World } from '../../world/types';
 import { EventBus } from '../EventBus';
 import { depthFor, ROW_SLOT } from '../frames';
-import { animFor, facingFromStep, figureScale, type Facing } from '../player';
+import { animFor, facingFromStep, type Facing } from '../player';
 import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
 
 export class EnkiduView {
@@ -23,7 +24,7 @@ export class EnkiduView {
     landing: Point, occupied: readonly Point[]) {
     this.home = enkiduHome(world, landing, occupied);
     this.sprite = scene.add.sprite(0, 0, 'enkidu').setName('companion:enkidu')
-      .setOrigin(0.5, 1).setScale(figureScale(TILE_SIZE)).setVisible(false);
+      .setOrigin(0.5, 1).setScale(trailView.figureScale).setVisible(false);
     for (const key of ['enkidu', 'caravan-enkidu-gestures']) {
       scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     }

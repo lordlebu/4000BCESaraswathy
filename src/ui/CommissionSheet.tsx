@@ -8,7 +8,7 @@ export default function CommissionSheet({ trip, party, pack, rungs, onClose, for
   trip?: Commission; party?: ExpeditionParty; pack: Satchel; rungs: Record<string,number>;
   onClose: () => void; form: () => void; choose: (id: string) => void;
 }) {
-  if (!trip) return <MenuSheet title="Narmada University · Second commission" onClose={onClose}>
+  if (!trip) return <MenuSheet className="commission-sheet" title="Narmada University · Second commission" onClose={onClose}>
     <p>Has true Soma survived above the foothills? Record the rock, the water and the terms of the watch.
       Leave the Scar alone. Follow the woodland passage here and bring the whole party back to report.</p>
     {party ? <>
@@ -23,7 +23,7 @@ export default function CommissionSheet({ trip, party, pack, rungs, onClose, for
   const here = step.at.x === x && step.at.y === y;
   const direction = [step.at.y < y ? 'north' : step.at.y > y ? 'south' : '',
     step.at.x < x ? 'west' : step.at.x > x ? 'east' : ''].join(' ');
-  return <MenuSheet title={step.title} onClose={onClose}>
+  return <MenuSheet className="commission-sheet" title={step.title} onClose={onClose}>
     <p>{a.failed ? 'Retreat under escort' : a.returning ? 'Descent' : 'Ascent'} · Cold exposure {a.exposure} / 2
       {a.gift && ' · Sealed gift in custody'}</p>
     {here ? <>

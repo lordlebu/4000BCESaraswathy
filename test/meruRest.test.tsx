@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { sceneKey } from '../src/ui/scenes';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ASCENT_MAP } from '../src/content/meru';
@@ -27,4 +28,10 @@ it('opens the alpine rest card in place, without allowing gathering or carrying 
   act(() => result.current.startRest('bedroll'));
   expect(result.current.activity).toBeNull();
   expect(result.current.card).toBeNull();
+});
+
+it('matches the rest illustration to the shelter and hour', () => {
+  expect(sceneKey('rest', 'camp', 'midnight', 'snow', 'poi_meru_high_cave')).toBe('rest-windward-cave-midnight');
+  expect(sceneKey('rest', 'camp', 'dawn', 'hills', 'poi_meru_alpine')).toBe('rest-bedroll-high-dawn');
+  expect(sceneKey('rest', 'camp', 'midnight', 'plains', 'poi_meru_base_camp')).toBe('rest-tent');
 });

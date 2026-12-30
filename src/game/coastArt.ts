@@ -53,10 +53,11 @@ export function showDistricts(scene: Phaser.Scene, plan: CoastCell[][],
     const [frame, width] = entry;
     const tree = district === 'ghost' || district === 'orchard' || district === 'saltTree';
     const span = GRID * (width + (tree ? variant % 12 - 4 : 0)) / 32;
-    const height = span * (site === 'poi_kavik_tower' ? 1.26 : district === 'wall' || district === 'quay' ? .74 :
-      district === 'buttress' || district === 'arcade' ? 1.12 : 1);
-    const cx = (x + .5) * GRID;
-    const foot = Math.round((y + (site ? .72 : tree ? 1 : .86)) * GRID);
+    // Keep the square native frames. Only living edges drift off the district grid.
+    const height = span;
+    const fringe = tree || district === 'reed';
+    const cx = Math.round((x + .5 + (fringe ? ((variant >> 3) % 9 - 4) * .035 : 0)) * GRID);
+    const foot = Math.round((y + (site ? .72 : fringe ? .98 - (variant % 7) * .027 : .86)) * GRID);
     const depth = depthFor(y, site ? ROW_SLOT.marker : ROW_SLOT.undergrowth);
     const sprite = scene.add.image(cx, foot, COAST_ATLAS, frame).setOrigin(.5, .94)
       .setDepth(depth).setDisplaySize(span, height).setVertexRoundMode('full');
@@ -67,8 +68,6 @@ export function showDistricts(scene: Phaser.Scene, plan: CoastCell[][],
       replaced.add(sprite.name);
     } else {
       sprite.setName('coast:' + district);
-      if (tree || district === 'gallery' || district === 'brokenGate' ||
-        district === 'leanTo' || district === 'windbreak' || district === 'reed') sprite.setFlipX(Boolean(variant % 2));
       own(sprite, x, y);
     }
     const shade = scene.add.image(cx + 3, foot - 5, SHADOW_TEXTURE)

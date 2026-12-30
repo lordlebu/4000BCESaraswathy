@@ -17,7 +17,7 @@ import type { NearbyTraveller, Reported } from '../content/presence';
 import { nextStep } from '../content/guide';
 import { markerFor } from '../content/directions';
 import { offers } from '../content/interregional';
-import { departureSuggestions, recipeSuggestion, coachSuggestion, newsSuggestion, settlementSuggestion, explorationSuggestions, type Suggestion, type GuidanceFacts } from '../content/actionable';
+import { departureSuggestions, recipeSuggestion, coachSuggestion, newsSuggestion, settlementSuggestion, knownPaths, explorationSuggestions, type Suggestion, type GuidanceFacts } from '../content/actionable';
 import type { World } from '../world/types';
 import type { GoalRow } from './GoalsSection';
 import type { Latest } from './useHappenings';
@@ -108,10 +108,12 @@ export function useGuidance({
   const origins = useMemo(() => [...new Set(offers(fieldMapId).map(offer => offer.origin))], [fieldMapId]);
   const departures = facts ? departureSuggestions(facts, origins) : [];
   const exploration = facts ? explorationSuggestions(facts) : [];
+  // Keep distant bearings in the notebook. The survey only draws reached ground.
+  const paths = facts && (mapOpen || (selection?.world === world && selection.id)) ? (meruField(fieldMapId) ? exploration : knownPaths(facts)) : [];
   const automatic = settling ?? news[0] ?? (meruField(fieldMapId) ? null : exploration[0] ?? null);
   const visibleCoach = hints ? coaching : null;
   const active = nextStep({ coach: visibleCoach, pinned: pinnedSuggestion, automatic: hints ? automatic : null });
-  const suggestions = [coaching, pinnedSuggestion, settling, ...news, ...exploration, ...departures].filter((s): s is Suggestion => s !== null);
+  const suggestions = [coaching, pinnedSuggestion, settling, ...news, ...exploration, ...departures, ...(meruField(fieldMapId) ? [] : paths)].filter((s): s is Suggestion => s !== null);
   const selected = selection?.world === world && selection.pin === pinned ? selection.id : null;
   const automaticMarker = !visibleCoach && pinnedSuggestion?.target?.id.startsWith('source:') ? pinnedSuggestion.target : null;
   const marker = markerFor(selected, suggestions, automaticMarker);
@@ -154,7 +156,9 @@ export function useGuidance({
   }));
   return {
     finding: pinnedSuggestion ? { at: pinnedSuggestion.target?.at ?? null, where: pinnedSuggestion.where ?? pinnedSuggestion.line } : null,
-    trail: mapOpen && facts && meruField(facts.mapId) ? {
+    localRoutes: goalRows.filter(row => paths.some(path => path.id === row.id)),
+    trail: mapOpen && facts ? {
+      region: meruField(fieldMapId) ? undefined : fieldMapId,
       ascent: facts.mapId === ASCENT_MAP, world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: facts.flags,
       selected: marker?.at
     } : undefined,

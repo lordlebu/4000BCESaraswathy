@@ -37,6 +37,11 @@ A map can disclose a path before the watch grants passage. A camp can permit res
 while gathering remains closed. A settlement gives visitors only the facilities
 its hosts offer. Preserve these distinctions in guidance and in the action itself.
 
+On regional walks, draw only remembered terrain and offer routes over known,
+passable ground. Keep local bearings separate from permission to travel.
+Let a long commission scroll as one page, with each choice reading in full.
+See the [regional standard](art-direction.md#regional-environment-art-standard).
+
 ## Review a player intention
 
 - **Start easily.** Test a first visit and a return. A player using touch or keyboard
