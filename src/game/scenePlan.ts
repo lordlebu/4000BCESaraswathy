@@ -83,7 +83,7 @@ import type { CliffTurn, Edge } from './frames';
 /** Which sheet a placement draws from. `marker` is the fallback glyph, which has no sheet. */
 export type PlacementSheet =
   | 'twinObjects' | 'twinRoutes'
-  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
+  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruTent' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
   | 'terrain'
   | 'huts'
   | 'twinHouses'
@@ -1848,15 +1848,25 @@ export function planLamps(built: FieldMapWorld): Placement[] {
     ...built.placed.map((p) => `${p.at.x},${p.at.y}`),
     `${built.world.landmark.x},${built.world.landmark.y}`
   ]);
+  const trail = built.fieldMap.id === MERU_MAP;
+  const rows = built.world.tiles;
   return lampSites(built.world)
-    .filter((p) => !taken.has(`${p.x},${p.y}`))
+    .filter(({ x, y }) => {
+      if (taken.has(`${x},${y}`)) return false;
+      if (!trail || y >= built.world.start.y) return true;
+      // Beyond the camp, mark decisions and landings. Road discovery is
+      // independent of these props and still follows every traversable step.
+      const across = rows[y]?.[x - 1]?.road || rows[y]?.[x + 1]?.road;
+      const along = rows[y - 1]?.[x]?.road || rows[y + 1]?.[x]?.road;
+      return (across && along) || tileHash(built.world.seed, x, y, 'trail-light') % 3 === 0;
+    })
     .map((p) => ({
       sheet: 'lamp' as const,
       frame: 0,
       x: p.x,
       y: p.y,
       depth: depthFor(p.y, ROW_SLOT.marker),
-      offset: { x: 0.34, y: 0 }
+      offset: { x: trail && rows[p.y - 1]?.[p.x]?.road ? -.38 : .34, y: 0 }
     }));
 }
 

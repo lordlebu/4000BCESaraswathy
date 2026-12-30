@@ -17,7 +17,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, fitGroundProp, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -160,6 +160,7 @@ const SHEET_KEY: Record<
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
   ...MERU_SITES,
+  meruTent: campKey('adventurers', 1),
   meruCargo: campKey('adventurers', 2),
   meruRack: campKey('adventurers', 3),
   meruArt: MERU_ATLAS,
@@ -1354,7 +1355,7 @@ export class WorldScene extends Phaser.Scene {
       // into the one above; ground cover fills its cell.
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
-      const site = item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
+      const site = item.sheet === 'meruTent' || item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
       const foothill = site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
       const anchored =
         foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
@@ -1395,6 +1396,10 @@ export class WorldScene extends Phaser.Scene {
       }
       if (anchored) sprite.setOrigin(0.5, 1);
       if (item.sheet === 'stations' || foothill) {
+        if (site) {
+          fitGroundProp(this, sprite, item.spanTiles ?? 1);
+          sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        }
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
@@ -1432,7 +1437,7 @@ export class WorldScene extends Phaser.Scene {
         if (shadow) this.tileOwned.push({ sprite: shadow, x: item.x, y: item.y });
       }
       if (item.twinShadow) {
-        const shadow = addTwinStaticShadow(this,sprite,item.twinShadow);
+        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, foothill);
         if (shadow) this.tileOwned.push({sprite:shadow,x:item.x,y:item.y});
       }
       if (item.sway) this.overdraw.push({ sprite, ...item.sway });
@@ -2756,7 +2761,12 @@ export class WorldScene extends Phaser.Scene {
     const glow = Math.round(glowStrength(sky.alpha) * 100) / 100;
     if (glow !== this.glowAt) {
       this.glowAt = glow;
-      for (const g of this.glows) g.sprite.setAlpha(glow);
+      for (const g of this.glows) g.sprite.setAlpha(this.fieldMapId === MERU_MAP ? glow * .54 : glow);
+      if (this.fieldMapId === MERU_MAP) {
+        for (const { sprite } of this.tileOwned) {
+          if (sprite.name === 'terrain-shadow' && sprite instanceof Phaser.GameObjects.Image) sprite.setAlpha(.34 - glow * .13);
+        }
+      }
     }
 
     // Announce the moment only when it actually turns, and only bother asking twice a second.

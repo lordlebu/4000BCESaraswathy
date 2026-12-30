@@ -19,10 +19,10 @@ import { trailView } from '../fieldView';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
-import { TILE_SIZE } from '../tileTextures';
+import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
 
 const PACE_MS = 330;
-type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; at: Point; order: SomaOrder; facing: Facing };
+type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image; at: Point; order: SomaOrder; facing: Facing };
 type Host = {
   leader(): Point;
   moving(): boolean;
@@ -104,7 +104,9 @@ export class SomaGathering {
       .setName(`soma-member:${id}`);
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setVertexRoundMode('full');
-    const member: Member = { id, art, at, order, sprite, facing: 'down' };
+    const shadow = this.scene.add.image(0, 0, SHADOW_TEXTURE)
+      .setDisplaySize(TILE_SIZE * .4, TILE_SIZE * .13).setAlpha(.33);
+    const member: Member = { id, art, at, order, sprite, shadow, facing: 'down' };
     this.members.push(member);
     this.place(member);
     this.animate(member);
@@ -112,6 +114,7 @@ export class SomaGathering {
 
   private place(member: Member) {
     const { x, y } = member.at;
+    member.shadow.setPosition((x + .5) * TILE_SIZE, fieldFoot(y, TILE_SIZE)).setDepth(depthFor(y, ROW_SLOT.underfoot));
     member.sprite.setPosition((x + .5) * TILE_SIZE, fieldFoot(y, TILE_SIZE)).setDepth(depthFor(y, ROW_SLOT.walker));
   }
 
@@ -123,7 +126,10 @@ export class SomaGathering {
   }
 
   arrive() {
-    for (const member of this.members) member.sprite.setVisible(this.host.seen().has(pointKey(member.at)));
+    for (const member of this.members) {
+      member.sprite.setVisible(this.host.seen().has(pointKey(member.at)));
+      member.shadow.setVisible(member.sprite.visible);
+    }
     this.drawCamp();
     if (!this.busy) this.report();
   }
@@ -174,6 +180,7 @@ export class SomaGathering {
       if (!next) return;
       const old = this.roster.find(member => member.id === this.controller)!;
       const at = this.host.leader();
+      next.shadow.destroy();
       next.sprite.destroy();
       this.members = this.members.filter(member => member !== next);
       this.controller = command.actor;
@@ -238,7 +245,11 @@ export class SomaGathering {
       this.animate(member, true);
       this.scene.tweens.add({
         targets: member.sprite, x: (next.x + .5) * TILE_SIZE, y: fieldFoot(next.y, TILE_SIZE), duration: PACE_MS,
-        onUpdate: () => member.sprite.setDepth(depthFor(rowAtFoot(member.sprite.y), ROW_SLOT.walker)),
+        onUpdate: () => {
+          const row = rowAtFoot(member.sprite.y);
+          member.sprite.setDepth(depthFor(row, ROW_SLOT.walker));
+          member.shadow.setPosition(member.sprite.x, member.sprite.y).setDepth(depthFor(row, ROW_SLOT.underfoot));
+        },
         onComplete: () => {
           this.animate(member);
           if (--remaining > 0) return;
@@ -280,7 +291,8 @@ export class SomaGathering {
   destroy() {
     this.scene.events.off('update', this.tick);
     this.campView?.destroy();
-    for (const { sprite } of this.members) {
+    for (const { sprite, shadow } of this.members) {
+      shadow.destroy();
       this.scene.tweens.killTweensOf(sprite);
       sprite.destroy();
     }

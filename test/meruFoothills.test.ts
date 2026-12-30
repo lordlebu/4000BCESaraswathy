@@ -94,10 +94,15 @@ describe('Meru foothills review', () => {
         expect(meruEdgeAllowed(prev, tile)).toBe(true);
       }
       expect(scenery.filter(p => p.name === 'meru:ford').map(pointKey)).toEqual(brook.filter(t => t.road).map(pointKey));
-      for (const face of scenery.filter(p => p.sheet === 'meruShelf')) {
+      const crowns = scenery.filter(p => p.sheet === 'meruShelf');
+      expect(crowns.length).toBeLessThanOrEqual(1);
+      for (const face of crowns) {
+        expect(face.twinShadow).toBe('outcrop');
+        expect(face.heightTiles).toBeUndefined();
         const high = world.tiles[face.y - 1]![face.x]!, low = world.tiles[face.y]![face.x]!;
         expect(meruGrade(high, low)).toBe('cliff');
         expect(high.elevation).toBeGreaterThan(low.elevation);
+        expect(meruGrade(world.tiles[face.y - 1]![face.x - 1]!, world.tiles[face.y]![face.x - 1]!)).toBe('cliff');
       }
       expect(shelter.offset!.x + shelter.spanTiles! / 2).toBeLessThan(-.25);
       expect(scenery.map(p => p.name)).toEqual(expect.arrayContaining(['meru:headquarters', 'meru:store', 'meru:workbench', 'meru:hearth']));
@@ -128,6 +133,8 @@ describe('Meru foothills review', () => {
     const restored = restoreWorld(bakeWorld(built), map)!;
     const relief = planMeruRelief(restored.world);
     expect(relief).toEqual(planMeruRelief(built.world));
+    expect(relief.filter(p => p.sheet === 'meruArt' && p.name?.endsWith('-ledge'))
+      .every(p => p.heightTiles === undefined)).toBe(true);
     expect(relief.map(item => item.name)).toEqual(expect.arrayContaining(['meru:scar-ledge', 'meru:moss-ledge', 'meru:steps']));
     expect(relief).toContainEqual(expect.objectContaining({ name: 'meru:steps', x: 22, y: 26, sheet: 'meruArt' }));
     const from = restored.world.tiles[26]![22]!;

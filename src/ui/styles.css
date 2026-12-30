@@ -4076,3 +4076,13 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .field-dock-compact.dock[data-height="peek"] .tile-action:has(.tile-action-mark:empty) .tile-action-words {
   min-width:min-content;width:min-content;
 }
+/* The clock needs more room than the guide below it. Let the fifth action
+   use that difference while the guide retains its own touch target. */
+@media (max-width: 460px) {
+  .field-dock-compact.dock[data-height="peek"]:has(button.guide-line):has(.tile-action:nth-child(5)) {
+    .tile-actions-rail { grid-column: 1 / -1; margin-inline-end: 71px; width: auto; min-width: 0; }
+    button.guide-line { width: 68px; justify-content: center; line-height: 1.1; }
+    button.guide-line::before { content: none; }
+    .guidance-verb { white-space: normal; }
+  }
+}
