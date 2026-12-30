@@ -39,6 +39,13 @@ a marker. Choose a reachable place to trace the path in blue. Trail
 notes describe the eastern shade, western shelf and North Scar without revealing
 unknown coordinates. Both paths return to the hearth. The Scar remains a viewpoint.
 
+**Second commission.** After returning the foothill fieldwork, take the train back
+and open University commission at Base Camp. Bring a water skin and one prepared
+meal per walker. Reopen the commission along the trail for bearings and decisions.
+Speak to each custodian before answering. The lower woodland entrance remains
+the way home. Bring the company back together and report at Base Camp.
+A sealed gift travels under custody and never enters the trade inventory.
+
 **M0–M1 review.** Main at `b077e44` used a 16-tile fit and translucent unknown ground.
 The pilot fits 10 tiles across at 1024×720 and six at 390×780, with room for the dock.
 Party figures use 80 of 128 world pixels per row. The station, camp kitchen, woodland brook and granite shelf share a

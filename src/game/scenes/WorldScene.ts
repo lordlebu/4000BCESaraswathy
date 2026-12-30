@@ -1,3 +1,8 @@
+import sentinel from '../../../assets/meru/sentinel.png?no-inline';
+import gardener from '../../../assets/meru/gardener.png?no-inline';
+import keeper from '../../../assets/meru/keeper.png?no-inline';
+import { assessment } from '../../content/meruCommission';
+import { fieldFoot } from '../groundContact';
 import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
 import scarpUrl from '../../../assets/escarpments.png?no-inline';
@@ -501,6 +506,8 @@ export class WorldScene extends Phaser.Scene {
   /** The depth the crop was last set to, so a step's sixty updates set it once. */
   private cutDepth = 0;
   private fogSprites: Phaser.GameObjects.Image[][] = [];
+  private limits = { north: 2, south: 67 };
+  private setLimits = (limits: UiToGame['ascent-bounds']) => { this.limits = limits; };
   private somaGathering?: SomaGathering;
   private somaGatheringRequest = 0;
   private somaCamp?: UiToGame['soma-foot-camp'];
@@ -573,7 +580,7 @@ export class WorldScene extends Phaser.Scene {
   private shallows = new Set<Tile>();
   /** Whether he may step onto a tile, by `canStepOnto`. The step and every route he walks ask this. */
   private passable = (tile: Tile): boolean => canStepOnto(tile, this.boat, this.shallows.has(tile)) &&
-    (this.fieldMapId !== ASCENT_MAP || onSlope(tile)) &&
+    (this.fieldMapId !== ASCENT_MAP || (onSlope(tile) && tile.y >= this.limits.north && tile.y <= this.limits.south)) &&
     (this.somaGathering?.passable(tile) ?? true);
   /** What a route prices a tile at, by `routeCost`, knowing where the shallows are. */
   private get walkEdge() {
@@ -865,6 +872,9 @@ export class WorldScene extends Phaser.Scene {
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
     if (this.fieldMapId === ASCENT_MAP) {
       loadFoothillAtlas(this);
+      for (const [key, url] of Object.entries({ sentinel, gardener, keeper })) {
+        if (!this.textures.exists('meru:' + key)) this.load.image('meru:' + key, url);
+      }
       if (!this.textures.exists(ASCENT_ART)) this.load.image(ASCENT_ART, ascentAtlas);
     }
     if ([DELTA, BASIN].includes(this.fieldMapId)) {
@@ -951,7 +961,9 @@ export class WorldScene extends Phaser.Scene {
       this.reviewEntryMs = performance.now() - this.reviewStart;
     } catch (error) {
       console.error('[world] could not open the map', error);
-      if (data.regional) {
+      // A commission crossing already owns a durable destination. Retrying
+      // the saved scene must not revive the spent ration or withdraw a report.
+      if (data.regional && data.regional.revision !== -1) {
         EventBus.emitEvent('regional-arrival', { revision: data.regional.revision, failed: true });
         this.scene.restart({ seed: data.seed, lent: data.lent, ...data.regional.from, clockOrigin: data.clockOrigin });
         return;
@@ -1036,7 +1048,7 @@ export class WorldScene extends Phaser.Scene {
     const arrival = data.arrivalPoi ? this.built.placed.find(place => place.poi.id === data.arrivalPoi) : undefined;
     if (data.arrivalPoi && !arrival) throw new Error('The expedition arrival point is missing from the map');
     const railStation = railStationOn(this.built);
-    const { railArrival: savedStation, railWalkAt, railClockOrigin, worldClockOrigin } = loadJourney(data.seed);
+    const { commission, expeditionParty, railArrival: savedStation, railWalkAt, railClockOrigin, worldClockOrigin } = loadJourney(data.seed);
     if (data.clockOrigin !== undefined) {
       this.startPhase = data.clockOrigin - this.game.loop.now / DAY_MS;
     } else if (railStation && railClockOrigin !== undefined && !data.regional &&
@@ -1056,7 +1068,8 @@ export class WorldScene extends Phaser.Scene {
     const railAt = railStation && railStation.id === savedStation ? railStation.at : undefined;
     const walkedTile = railAt && railWalkAt && this.world.tiles[railWalkAt.y]?.[railWalkAt.x];
     const resumedAt = walkedTile && isWalkable(walkedTile) ? railWalkAt : railAt;
-    this.at = arrival?.at ?? resumedAt ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
+    this.limits = commission ? assessment(commission.log) : { north: 2, south: 67 };
+    this.at = arrival?.at ?? commission?.at ?? resumedAt ?? startTileFor(this.built, gate && loadJourney(data.seed).returnToArcheryEntrance ? `?at=${gate}` : window.location.search);
     this.boat = boatOn(this.built.fieldMap.id, this.lent) !== null;
     this.shallows = this.boat ? shallowsOf(this.world) : new Set();
     // Starting on the river with a boat in the kit is starting in it.
@@ -1182,6 +1195,18 @@ export class WorldScene extends Phaser.Scene {
       }),
       railStation
     });
+    if (this.fieldMapId === ASCENT_MAP) {
+      for (const [key, x, y] of [['sentinel',19,15], ['gardener',16,9], ['keeper',25,6]] as const) {
+        const foot = fieldFoot(y, TILE_SIZE), centre = (x + .5) * TILE_SIZE;
+        const shade = trailContact(this).setPosition(centre, foot).setDepth(depthFor(y, ROW_SLOT.underfoot));
+        const sprite = this.add.image(centre, foot, 'meru:' + key).setOrigin(.5, 1).setDepth(depthFor(y, ROW_SLOT.walker));
+        sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        sprite.setScale(.68 * TILE_SIZE / sprite.height);
+        this.tileOwned.push({ sprite, x, y }, { sprite: shade, x, y });
+        this.solidSomaScenery.add(x + ',' + y);
+      }
+      if (commission && expeditionParty) this.onSomaGathering({ poi: 'poi_meru_woodland', party: expeditionParty });
+    }
     this.arriveAt(this.at);
     if (data.regional && arrival) EventBus.emitEvent('regional-arrival', {
       revision: data.regional.revision, map: this.fieldMapId, poi: arrival.poi.id,
@@ -2015,6 +2040,7 @@ export class WorldScene extends Phaser.Scene {
     });
     EventBus.onEvent('new-journey', this.onNewJourney);
     EventBus.onEvent('resume-journey', this.onNewJourney);
+    EventBus.onEvent('ascent-bounds', this.setLimits);
     EventBus.onEvent('travel-to', this.onTravelTo);
     EventBus.onEvent('soma-gathering', this.onSomaGathering);
     EventBus.onEvent('soma-foot-command', this.onSomaFootCommand);
@@ -2061,6 +2087,7 @@ export class WorldScene extends Phaser.Scene {
       }
       EventBus.offEvent('new-journey', this.onNewJourney);
       EventBus.offEvent('resume-journey', this.onNewJourney);
+      EventBus.offEvent('ascent-bounds', this.setLimits);
       EventBus.offEvent('travel-to', this.onTravelTo);
       EventBus.offEvent('soma-gathering', this.onSomaGathering);
       EventBus.offEvent('soma-foot-command', this.onSomaFootCommand);
@@ -2222,11 +2249,13 @@ export class WorldScene extends Phaser.Scene {
   };
 
   private onSomaGathering = (gathering: UiToGame['soma-gathering']): void => {
+    // A late cleanup from the foothill session must not dismiss the ascent party.
+    if (!gathering && this.fieldMapId === ASCENT_MAP) return;
     const request = ++this.somaGatheringRequest;
     this.somaGathering?.destroy();
     this.somaGathering = undefined;
     if (!gathering) return;
-    const walking = this.fieldMapId === MERU_MAP;
+    const walking = meruField(this.fieldMapId);
     const site = this.built.placed.find(({ poi }) => poi.id === gathering.poi);
     if (!site) return;
     void import('../systems/SomaGathering').then(({ SomaGathering }) => {
@@ -2263,6 +2292,7 @@ export class WorldScene extends Phaser.Scene {
         EventBus.emitEvent('regional-arrival', { revision: regional.revision, failed: true });
         return;
       }
+      if (payload.beforeCrossing && !payload.beforeCrossing()) return;
       this.scene.restart({ seed: payload.seed, lent: this.lent, ...regional, regional, clockOrigin: this.expeditionPhaseOrigin() });
       return;
     }
@@ -3381,6 +3411,7 @@ export class WorldScene extends Phaser.Scene {
     const sight = meruField(this.fieldMapId) ? trailView.sight : SIGHT_RADIUS;
     const nowVisible = new Set<string>();
     revealGround(this.world, at, sight, (x, y, visible) => {
+      if (this.fieldMapId === ASCENT_MAP && y < this.limits.north) return;
       const key = `${x},${y}`;
       this.discovered.add(key);
       if (visible) nowVisible.add(key);

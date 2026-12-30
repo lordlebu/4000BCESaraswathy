@@ -369,6 +369,7 @@ export function withinReach(
  * where they are standing.
  */
 export function sitedHere(recipeId: string, bench: Bench): boolean {
+  if (bench.fieldMapId === ASCENT_MAP) return false;
   const p = process(recipe(recipeId)?.process ?? '');
   if (!p || p.performedAt.length === 0) return false;
   return bench.kind !== null && p.performedAt.includes(bench.kind);

@@ -1,3 +1,5 @@
+import { answer as commissionAnswer, account, assessment, prepareAscent, register } from '../content/meruCommission';
+import { SOMA_FIELDWORK_RETURNED } from '../content/somaVigilState';
 import { ARROWS, recover, prepare as prepareStock } from '../content/provisions';
 import { closure, practiceOpen } from '../game/worldTime';
 
@@ -12,7 +14,7 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
-import { ASCENT_MAP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
+import { ASCENT_MAP, MERU_BASE_AT, MERU_BASE_CAMP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -35,6 +37,7 @@ import { SHELTER_LABEL } from './shelterLabels';
 import type { TileAction } from './TileActions';
 import type { Step } from '../content/making-chain';
 import { diaryCount } from '../content/discoveryChanges';
+const CommissionSheet = lazy(() => import('./CommissionSheet'));
 const BowChallenge = lazy(()=>import('./BowChallenge'));
 const WOUND = 'bow-injury';
 const WaitCard = lazy(() => import('./WaitCard').then(m => ({default:m.WaitCard})));
@@ -238,6 +241,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     return () => { EventBus.emitEvent('rail-station-overlay', { open: false }); };
   }, [stationOpen]);
   const [archeryView, setArcheryView] = useState<RangeView | null>(null);
+  const commission = useRef(initialJourney.current.commission);
+  const [briefing, setBriefing] = useState(false);
   const expedition = useRef(initialJourney.current.expeditionParty);
   const activeExpedition = useRef<ExpeditionRecord | undefined>(initialJourney.current.activeExpedition);
   const [party, setParty] = useState(expedition.current);
@@ -270,6 +275,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const npcAppearances = useRef(initialJourney.current.npcAppearances ?? {});
   bindNpcAppearances(seed, npcAppearances.current);
   const updateParty = useCallback((change: ExpeditionChange, look?: NpcLook) => {
+    if (commission.current) return false;
     const trip = activeExpedition.current;
     if (regionalExpedition(trip) ? trip.phase !== 'returned' : expeditionLocksParty(trip)) return false;
     const next = changeExpeditionParty(expedition.current, change);
@@ -507,7 +513,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     ? resolveExpedition(bootExpedition)?.definition.origin : undefined);
   const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     (railArrival.current ? undefined : somaResumePlace(bootExpedition)));
-  const bootFieldMap = useRef(caravanOrigin.current?.map || (passage.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const bootFieldMap = useRef((commission.current && ASCENT_MAP) || caravanOrigin.current?.map || (passage.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const bootSomaParty = bootSoma.current?.map === MERU_MAP || (bootFieldMap.current === MERU_MAP &&
     regionalExpedition(bootExpedition) && bootExpedition.phase === 'arrived');
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
@@ -594,7 +600,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const regionReady = Boolean(fieldSession && scene.current?.seed === seed && scene.current.fieldMapId === fieldMapId &&
     matchingTile(scene.current, arrival) && scene.current.world === world && encounters.current?.map === fieldMapId);
   const encountersBlocked = useRef(false);
-  const presentationBlocked = Boolean(inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
+  const presentationBlocked = Boolean(briefing || inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
     expeditionTravel.open || expeditionTravel.preparing || atTheDoor || titleUp || opening || arrivalPage || firstCard ||
     talkingTo || (surface !== null && surface !== 'here') || Object.values(interrupts).some(Boolean));
   encountersBlocked.current = presentationBlocked || placeOpen || !!challenge;
@@ -670,6 +676,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     };
     const onTileEntered = (payload: Arrival) => {
       if (!matchingTile(scene.current, payload)) return;
+      if (payload.fieldMapId === ASCENT_MAP && commission.current) commission.current.at = payload.at;
       setArrival(payload);
       setMemory('');
       if (!somaInFlight.current) travelledRef.current = payload.travelled;
@@ -796,6 +803,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         satchel: latest.current.satchel,
         nodesByMap,
         fieldMapId: committedMap.current,
+        commission: commission.current,
         somaFog: somaFog.current,
         somaVigil: somaVigil.current,
         passage: passage.current,
@@ -928,7 +936,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   }, [world, arrival]);
 
   const generate = useCallback((requested: string) => {
-    if (committedMap.current === MERU_MAP && !meruReviewEnabled()) {
+    if (meruField(committedMap.current) && !meruReviewEnabled()) {
       setMemory('Return to The Rail-Head before changing journeys.');
       return;
     }
@@ -978,6 +986,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     bindNpcAppearances(next, npcAppearances.current);
     eventDays.current = loaded.eventDays ?? {};
     journeyFlags.current = loaded.flags ?? [];
+    commission.current = loaded.commission;
     somaFog.current = loaded.somaFog;
     somaVigil.current = loaded.somaVigil;
     clockOrigin.current = loaded.worldClockOrigin;
@@ -1021,7 +1030,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
    * exactly as changing the seed does.
    */
   const chooseCharacter = useCallback((next: string) => {
-    if (committedMap.current === MERU_MAP && !meruReviewEnabled()) return;
+    if (meruField(committedMap.current) && !meruReviewEnabled()) return;
     setCharacterId(next);
     const url = new URL(window.location.href);
     url.searchParams.set('as', next);
@@ -1527,6 +1536,78 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const observeFrill = useCallback(() => {
     setCollection(previous => recordSpecies(previous, frilled, 'creature'));
   }, []);
+  const invited = journeyFlags.current.includes(SOMA_FIELDWORK_RETURNED) && !diaryEvents.some(e => e.eventId === register);
+  const commissionNotice = regionReady && invited && atPassengerEntrance && !meruReviewEnabled() &&
+    (stationLanding.current?.id === 'station_narmada_plateau' || fieldMapId === MERU_MAP);
+  const canCommission = regionReady && !meruReviewEnabled() && (fieldMapId === ASCENT_MAP ? !!commission.current :
+    fieldMapId === MERU_MAP && standingOn === MERU_BASE_CAMP && invited && !pending && !railJourney.current && !somaVigil.current
+    && (!activeExpedition.current || activeExpedition.current.phase === 'returned'));
+  const takeCommission = (id: string) => {
+    if (!canCommission || scene.current?.fieldMapId !== fieldMapId || somaInFlight.current) return;
+    const old = commission.current;
+    const before = latest.current;
+    const pack = before.satchel, entries = before.diaryEvents;
+    if (old && id !== 'return') {
+      const next = commissionAnswer(old, id, before.progress.rungs);
+      if (!next) return;
+      commission.current = next;
+      if (!flushJourney.current()) {
+        commission.current = old;
+        setMemory('Make room in the diary and try again.');
+      } else {
+        EventBus.emitEvent('ascent-bounds', assessment(next.log));
+      }
+      setBriefing(false);
+      return;
+    }
+    const ready = old ? undefined : prepareAscent(expedition.current, pack);
+    const report = old && account(old, entries, arrival?.day ?? 0);
+    if (old ? !report : !ready || id !== 'depart') return;
+    const field = old ? MERU_MAP : ASCENT_MAP;
+    const station = railArrival.current, walked = railWalkAt.current;
+    const seen = discovered.current, fog = somaFog.current;
+    const restore = old ? fog?.field_map_meru_foothills ?? [] : [];
+    const woodland = 'poi_meru_woodland';
+    const shared = { characterId, travelled: travelledRef.current };
+    EventBus.emitEvent('travel-to', { seed, fieldMapId: field,
+      regional: { ...shared, fieldMapId: field, arrivalPoi: old ? MERU_BASE_CAMP : woodland,
+        discovered: restore, revision: -1, from: { ...shared, fieldMapId, discovered: seen,
+          arrivalPoi: old ? woodland : MERU_BASE_CAMP } },
+      beforeCrossing: () => {
+        // Commit the ration, location and custody together before retiring this scene.
+        commission.current = ready?.trip;
+        if (ready) {
+          before.satchel = ready.pack;
+          somaFog.current = { field_map_narmada: [], field_map_aravali: [], ...fog, field_map_meru_foothills: seen };
+        }
+        if (report) before.diaryEvents = [...entries, report];
+        committedMap.current = field;
+        discovered.current = restore;
+        railArrival.current = old ? 'station_meru_foothills' : undefined;
+        railWalkAt.current = old ? MERU_BASE_AT : undefined;
+        if (!flushJourney.current()) {
+          before.satchel = pack;
+          before.diaryEvents = entries;
+          commission.current = old;
+          committedMap.current = fieldMapId;
+          discovered.current = seen;
+          somaFog.current = fog;
+          railArrival.current = station;
+          railWalkAt.current = walked;
+          setMemory('Make room in the diary and try again.');
+          setBriefing(false);
+          return false;
+        }
+        setSatchel(before.satchel);
+        if (report) {
+          setDiaryEvents([...before.diaryEvents]);
+          setArrivalPage({ title: report.title, body: report.prose, closing: report.outcome });
+        }
+        setBriefing(false);
+        setFieldMapId(field);
+        return true;
+      } });
+  };
   const tileActions = useMemo<TileAction[]>(() => {
     // What is left here and how much of it comes up, so the row can say both *before* the
     // player commits. The whole design rests on this being visible rather than rolled: a stand
@@ -1590,7 +1671,13 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
+      ...(canCommission ? [{ id: 'commission', label: 'University commission', mark: '✦',
+        blocked: null, onDo: () => setBriefing(true) }] : []),
       ...(soma?.actions ?? []),
+      ...(commissionNotice ? [{ id: 'commission-notice', label: 'University dispatch', mark: '✦', blocked: null,
+        onDo: () => setArrivalPage({ title: 'A second commission',
+          body: 'Does true Soma still grow above the foothills? Take the Meru train and walk north from the station to Base Camp. Open the University commission there.',
+          closing: 'Bring a water skin and one prepared meal for each walker. Leave the Scar alone.' }) }] : []),
       ...(!presentationBlocked && !happening && !standingOn && !dark && world && arrival &&
         frillSign(fieldMapId,world.seed,world.tiles[arrival.at.y]![arrival.at.x]!) ? [{
         id:'observe-frill',label:'Observe Frilled Shringasaurus from a distance',mark:'◉',
@@ -1731,7 +1818,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         : [])
     ];
   }, [
-    protectedSite, underfoot,
+    commissionNotice, canCommission, protectedSite, underfoot,
     standingOn,
     seed,
     arrival,
@@ -2339,7 +2426,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           // **A new walk is a new world** (the owner, 4 October 2026): starting over rolls a fresh
           // seed rather than wiping this one. Setting out for the first time keeps the seed the visit
           // arrived on -- a random one, or the one a shared link carried.
-          if (committedMap.current === MERU_MAP && !meruReviewEnabled()) {
+          if (meruField(committedMap.current) && !meruReviewEnabled()) {
             setAtTheDoor(false);
             setMemory('Return to The Rail-Head before starting another journey.');
             return;
@@ -2428,6 +2515,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           />
         )}
       </>}
+      {briefing && canCommission && <Suspense fallback={null}><CommissionSheet trip={commission.current}
+        party={party} pack={satchel} rungs={progress.rungs} onClose={() => setBriefing(false)}
+        form={() => updateParty({ type: 'form' })} choose={takeCommission} /></Suspense>}
       {fieldSession && !meruReviewEnabled() && (fieldMapId === MERU_MAP || fieldMapId === SOMA_EXPEDITION.origin.map) &&
         <Suspense fallback={null}><SomaSession key={journeyEpoch} actions={somaActions} report={setSoma}
           ready={!atTheDoor && !titleUp && Boolean(arrival)} satchel={satchel} party={party}

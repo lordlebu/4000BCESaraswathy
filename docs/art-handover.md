@@ -497,6 +497,7 @@ The staggered cut separates the ends of the brook and granite without repainting
 ### Upper Meru
 
 `assets/meru/ascent.png` retains the approved environmental rows at source resolution
-(1254×794). Frame bounds live in `src/game/ascentArt.ts`. Only the cedar, windbreak,
-ridge, cave, lake terrace and meeting house are cleared. The three figure studies
-remain outside the bundle. Use named dialogue pending separate character review.
+(1254×794). Frame bounds live in `src/game/ascentArt.ts`. The owner also approved
+the three studies. Native transparent crops in `assets/meru/{sentinel,gardener,keeper}.png`
+represent the passage watch, the lake gardener and the current Mariçi respectively.
+The office passes between custodians. Appearance establishes no genealogy.

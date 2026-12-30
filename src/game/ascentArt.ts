@@ -94,7 +94,7 @@ export function ascentScenery(world: World) {
   place('boulders', 22, 34, .63, 'contact');
   place(3, 13, 21, 3.4, 'outcrop');
   place('talus', 11, 22, 1.45, 'contact');
-  place('scar-corner', 15, 21, 1.74, 'outcrop');
+  place('pale-ledge', 15, 21, 1.74, 'outcrop');
   place('boulders', 17, 15, .66, 'contact');
   place('verge', 19, 14, .83, 'contact');
 
@@ -131,8 +131,8 @@ export function ascentScenery(world: World) {
       place(hash % 3 ? 'shade-tree' : 0, x + side, y, size, 'tree');
       place('verge', x, y, .8, 'contact');
     } else {
-      place(hash % 3 ? 'scar-ledge' : 'pale-ledge', x + side, y, size, 'outcrop');
-      place('talus', x, y, .95, 'contact');
+      place(y >= 39 && hash % 3 ? 'scar-ledge' : 'pale-ledge', x + side, y, size, 'outcrop');
+      place(y < 39 ? 'boulders' : 'talus', x, y, .95, 'contact');
     }
   }
   return result;

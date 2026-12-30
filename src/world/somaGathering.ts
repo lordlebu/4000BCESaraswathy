@@ -1,4 +1,4 @@
-import { MERU_MAP } from '../content/meru';
+import { ASCENT_MAP, MERU_MAP } from '../content/meru';
 import type { FieldMapWorld } from './fieldMap';
 import { isWalkable } from './generate';
 import { inMeruStationReserve } from './meruFoothills';
@@ -9,7 +9,7 @@ import type { Point } from './types';
 /** Place the waiting party on open ground connected to the assembly point. */
 export function somaGatheringSpots(built: FieldMapWorld, poi: string, player: Point,
   scenery: ReadonlySet<string>, members: number) {
-  const centre = built.placed.find(place => place.poi.id === poi)?.at;
+  const centre = built.fieldMap.id === ASCENT_MAP ? player : built.placed.find(place => place.poi.id === poi)?.at;
   if (!centre) return [];
   const { world } = built;
   const meru = built.fieldMap.id === MERU_MAP;

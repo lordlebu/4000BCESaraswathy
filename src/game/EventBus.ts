@@ -309,8 +309,9 @@ export interface UiToGame {
   /** Bed down for the night. Ignored unless standing at a camp after dark. */
   'camp': { hospitality?: string };
   /** Lay down a different field map. The overworld sends this. */
+  'ascent-bounds': { north: number; south: number };
   'travel-to': { fieldMapId: string; seed: string } & (
-    { regional: RegionalCrossing } |
+    { regional: RegionalCrossing; beforeCrossing?: () => boolean } |
     { regional?: never; from: string; ride: number; onDeparture: () => void }
   );
   'soma-gathering': { poi: string; party: ExpeditionParty; foot?: SomaFootState; footNeedsRecovery?: true } | null;

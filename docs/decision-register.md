@@ -108,6 +108,8 @@ without grinding, a concealed valley whose nature remains ambiguous, Gandharvas
 related to Yakshas without settling biology, and Mariçi’s inherited guardianship.
 Conduct and ordeal both matter. The valley shelters true Soma. Only custodians can offer a gift. No harvesting or trade.
 The original expedition and its two field records remain independently complete.
+The [three approved figures](art-handover.md) depict the sentinel, gardener and current Mariçi.
+The [commission](../src/content/meruCommission.ts) records any sealed gift in the University account, outside the satchel.
 
 ### D14 — Encounter presentation
 

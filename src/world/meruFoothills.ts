@@ -1,4 +1,4 @@
-import { MERU_BASE_CAMP, MERU_MAP } from '../content/meru';
+import { MERU_BASE_AT as base, MERU_BASE_CAMP, MERU_MAP } from '../content/meru';
 import type { FieldMap, PointOfInterest } from '../content/places';
 import { campable } from '../content/encampments';
 import { band, THRESHOLDS } from './classify';
@@ -11,7 +11,6 @@ import { stampCamp } from './tableland';
 import { meruEdgeAllowed } from './meruTraversal';
 import type { BiomeId, Point, World } from './types';
 
-const base = { x: 24, y: 28 };
 const lookout = { x: 24, y: 10 };
 const westHabitat = { x: 9, y: 14 };
 const eastHabitat = { x: 38, y: 15 };

@@ -35,7 +35,7 @@
 // Pure and free of React and Phaser, like the rest of `content/`.
 
 import { type Affordance, type Process, process as processById, processes } from './making';
-import { MERU_BASE_CAMP, meruField } from './meru';
+import { ASCENT_MAP, MERU_BASE_CAMP, meruField } from './meru';
 import { type PointOfInterest, npcsAt } from './places';
 
 /**
@@ -241,7 +241,7 @@ export function stationsAt(poi: PointOfInterest): Station[] {
   if (meruField(poi.fieldMap)) {
     const camp = poi.id === MERU_BASE_CAMP;
     const clearing = poi.id === 'poi_meru_west_clearing' || poi.id === 'poi_meru_east_clearing';
-    return STATIONS.filter(s => (camp && s.id === 'bench') || ((camp || clearing) && s.id === 'hearth'));
+    return STATIONS.filter(s => (camp || clearing) && (s.id === 'bench' || s.id === 'hearth'));
   }
   const here = new Set<StationId>(KIND_HAS[poi.kind] ?? ['bench', 'hearth']);
   for (const npc of npcsAt(poi.id)) {
@@ -288,7 +288,7 @@ export function benchAt(
   fieldMapId: string | null = null
 ): { kind: string | null; stations: StationId[]; fieldMapId: string | null } {
   if (!poi) return { kind: null, stations: [], fieldMapId };
-  return { kind: meruField(poi.fieldMap) ? null : poi.kind, stations: stationsAt(poi).map((s) => s.id),
+  return { kind: poi.fieldMap === ASCENT_MAP ? null : poi.kind, stations: stationsAt(poi).map((s) => s.id),
     fieldMapId: fieldMapId ?? poi.fieldMap };
 }
 
@@ -309,7 +309,7 @@ export function benchAt(
  * at the Quiet Atelier -- and it is incapable of closing one.
  */
 export function worksProcess(poi: PointOfInterest, processId: string): boolean {
-  if (allowedByCanon(poi.kind, processId)) return true;
+  if (allowedByCanon(poi.fieldMap === ASCENT_MAP ? '' : poi.kind, processId)) return true;
   return stationsAt(poi).some((s) => s.processes.includes(processId));
 }
 
