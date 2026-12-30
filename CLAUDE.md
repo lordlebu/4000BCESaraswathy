@@ -32,7 +32,7 @@ can reach the mechanic.
 ## Code and data boundaries
 
 Read the [source guide](src/README.md) for the upstream export and adapter process.
-The 3.15.0 canon lock records 620 entities. Check the actual lock after every export.
+The 3.16.0 canon lock records 633 entities. Check the actual lock after every export.
 Authored identities and relationships belong upstream. Game rules, recipe costs and
 layout decisions belong here. Cross-check exported IDs against actual consumers.
 

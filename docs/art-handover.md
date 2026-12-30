@@ -493,3 +493,10 @@ The staggered cut separates the ends of the brook and granite without repainting
 | camp | 667x425+850+28 | | 164 |
 | woodland | 743x308+18+492 | 620x189+18+800 west | 264 |
 | granite | 740x308+776+492 | 804x210+712+800 east | 300 |
+
+### Upper Meru
+
+`assets/meru/ascent.png` retains the approved environmental rows at source resolution
+(1254×794). Frame bounds live in `src/game/ascentArt.ts`. Only the cedar, windbreak,
+ridge, cave, lake terrace and meeting house are cleared. The three figure studies
+remain outside the bundle. Use named dialogue pending separate character review.

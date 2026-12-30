@@ -2,7 +2,8 @@ import { applyHabitat } from './habitat';
 import { BASIN, DELTA, approvedSizes, buildSaltMap, type ReviewSize } from './saltAndSilt';
 import { MERU_RAIL_SERVICE } from '../content/railJourneyState';
 import { railServiceRecord } from '../content/places';
-import { MERU_MAP } from '../content/meru';
+import { ASCENT_MAP, MERU_MAP } from '../content/meru';
+import { buildAscent } from './meruAscent';
 import { buildMeruFoothills } from './meruFoothills';
 import { ARCHERY_ENTRANCE, ARCHERY_POI } from '../content/archeryGround';
 import { TWIN_MAP } from './twinCities';
@@ -626,6 +627,7 @@ export interface BuildOptions {
  * sees has to pass the seed a player has.**
  */
 export function buildFieldMap(fieldMap: FieldMap, options: BuildOptions = {}): FieldMapWorld {
+  if (fieldMap.id === ASCENT_MAP) return buildAscent(fieldMap, options.seed ?? fieldMap.id, poisOn(fieldMap.id));
   if (fieldMap.id === MERU_MAP) return buildMeruFoothills(fieldMap, options.seed ?? fieldMap.id, poisOn(fieldMap.id));
   const places = poisOn(fieldMap.id);
   const platform = places.find(p => p.id.startsWith('poi_station_'));

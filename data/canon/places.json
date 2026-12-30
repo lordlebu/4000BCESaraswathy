@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.15.0",
+  "canon_version": "3.16.0",
   "regions": [
     {
       "id": "region_aravali",
@@ -130,6 +130,18 @@
           0,
           19
         ]
+      ]
+    },
+    {
+      "id": "region_meru_ascent",
+      "type": "region",
+      "name": "Upper Meru",
+      "continent": "jambhudweepa",
+      "bestiary_region": "narmada-vindhya",
+      "biomes": [
+        "forest",
+        "hills",
+        "mountains"
       ]
     },
     {
@@ -775,6 +787,31 @@
           "not_yet": "A boat? Not yet. You have not seen the channels move. Walk the delta a few days, wet to the knee, and then ask me again."
         }
       ]
+    },
+    {
+      "id": "field_map_meru_ascent",
+      "type": "field_map",
+      "name": "Meru Ascent",
+      "region": "region_meru_ascent",
+      "seed_biomes": [
+        "forest",
+        "hills",
+        "mountains"
+      ],
+      "scale": "large",
+      "points_of_interest": [
+        "poi_meru_woodland",
+        "poi_meru_halt",
+        "poi_meru_alpine",
+        "poi_meru_ridge",
+        "poi_meru_high_cave",
+        "poi_meru_threshold",
+        "poi_meru_lake",
+        "poi_meru_terrace"
+      ],
+      "neighbours": [],
+      "arrives_at": "poi_meru_woodland",
+      "arrival": "The trees close behind the camp. The sound of the water stays with you."
     },
     {
       "id": "field_map_meru_foothills",
@@ -1681,6 +1718,19 @@
       ]
     },
     {
+      "id": "poi_meru_alpine",
+      "type": "point_of_interest",
+      "name": "Alpine Camps",
+      "field_map": "field_map_meru_ascent",
+      "kind": "wilderness",
+      "stands": "either",
+      "terrain": [
+        "hills"
+      ],
+      "description": "Low windbreaks stand between grass and bare stone.",
+      "arrival": "At the last of the grass, two lines of stones show where the canvas can be held down."
+    },
+    {
       "id": "poi_meru_base_camp",
       "type": "point_of_interest",
       "name": "Mount Meru Base Camp",
@@ -1724,6 +1774,48 @@
       ]
     },
     {
+      "id": "poi_meru_halt",
+      "type": "point_of_interest",
+      "name": "Sheltered Halt",
+      "field_map": "field_map_meru_ascent",
+      "kind": "wilderness",
+      "stands": "either",
+      "terrain": [
+        "forest"
+      ],
+      "description": "A fold in the wooded slope screens a resting place.",
+      "arrival": "The wind passes over the branches. Here the stones beside the stream are dry."
+    },
+    {
+      "id": "poi_meru_high_cave",
+      "type": "point_of_interest",
+      "name": "High Cave",
+      "field_map": "field_map_meru_ascent",
+      "kind": "archaeological_site",
+      "stands": "either",
+      "terrain": [
+        "mountains"
+      ],
+      "description": "A refuge above the snow, with traces of earlier visitors.",
+      "arrival": "A row of vessels stands beneath a dry lip of rock. Mist moves across the wall beyond them."
+    },
+    {
+      "id": "poi_meru_lake",
+      "type": "point_of_interest",
+      "name": "Valley Lake",
+      "field_map": "field_map_meru_ascent",
+      "kind": "eco_site",
+      "stands": "either",
+      "terrain": [
+        "hills"
+      ],
+      "description": "The Gandharvas tend the margins of a sheltered lake.",
+      "arrival": "A narrow spillway draws water away from the beds. Someone has set loose reeds against it.",
+      "npcs": [
+        "npc_meru_gardener"
+      ]
+    },
+    {
       "id": "poi_meru_north_lookout",
       "type": "point_of_interest",
       "name": "North Scar Lookout",
@@ -1736,6 +1828,51 @@
       ],
       "description": "A foothill shelf overlooks the breaks in Meru’s upper north face.",
       "arrival": "Both foothill paths reach this shelf. Beyond it the rock breaks away. From here you can see where the old slope ended."
+    },
+    {
+      "id": "poi_meru_ridge",
+      "type": "point_of_interest",
+      "name": "Snow Ridges",
+      "field_map": "field_map_meru_ascent",
+      "kind": "wilderness",
+      "stands": "either",
+      "terrain": [
+        "mountains"
+      ],
+      "description": "Narrow traverses lead across the snow.",
+      "arrival": "The wind has combed loose snow from one side of the ridge and heaped it on the other."
+    },
+    {
+      "id": "poi_meru_terrace",
+      "type": "point_of_interest",
+      "name": "Guardians’ Terrace",
+      "field_map": "field_map_meru_ascent",
+      "kind": "settlement",
+      "stands": "either",
+      "terrain": [
+        "hills"
+      ],
+      "description": "The custodians receive visitors above the lake.",
+      "arrival": "The watchkeeper leaves a space at the edge of the gathering. Beyond it the cultivators are at work.",
+      "npcs": [
+        "npc_meru_keeper"
+      ]
+    },
+    {
+      "id": "poi_meru_threshold",
+      "type": "point_of_interest",
+      "name": "Mist Passage",
+      "field_map": "field_map_meru_ascent",
+      "kind": "travel_node",
+      "stands": "either",
+      "terrain": [
+        "mountains"
+      ],
+      "description": "The cave approach and the boundary of hospitality are distinct.",
+      "arrival": "Light catches the damp edge of the stone. A voice asks you to wait.",
+      "npcs": [
+        "npc_meru_sentinel"
+      ]
     },
     {
       "id": "poi_meru_west_clearing",
@@ -1766,6 +1903,19 @@
       "discoveries": [
         "discovery_meru_western_stalks"
       ]
+    },
+    {
+      "id": "poi_meru_woodland",
+      "type": "point_of_interest",
+      "name": "Woodland Passage",
+      "field_map": "field_map_meru_ascent",
+      "kind": "travel_node",
+      "stands": "either",
+      "terrain": [
+        "forest"
+      ],
+      "description": "A path beside Base Camp leaves the scar well to one side.",
+      "arrival": "The stream divides around the roots of a tree. A track on either bank leads towards the alpine grass. The same passage takes you home."
     },
     {
       "id": "poi_narmada_university",
@@ -2984,6 +3134,63 @@
         }
       ],
       "sex": "male"
+    },
+    {
+      "id": "npc_meru_gardener",
+      "type": "npc",
+      "name": "Gandharva Gardener",
+      "role": "cultivator and lake keeper",
+      "found_at": [
+        "poi_meru_lake"
+      ],
+      "would_settle": false,
+      "knows": [],
+      "lines": [
+        {
+          "text": "See how the loose reeds bend. A foot in the margin would close the little channel."
+        },
+        {
+          "text": "We know the green joints and the red cones. However much you have learned, leave the stalks to us."
+        }
+      ]
+    },
+    {
+      "id": "npc_meru_keeper",
+      "type": "npc",
+      "name": "Mariçi",
+      "role": "holder of the guardianship",
+      "found_at": [
+        "poi_meru_terrace"
+      ],
+      "would_settle": false,
+      "knows": [],
+      "lines": [
+        {
+          "text": "I received this charge from another. The name belongs to the keeping."
+        },
+        {
+          "text": "A promise may be mine to offer. The beds are in the cultivators’ care, and their refusal stands."
+        }
+      ]
+    },
+    {
+      "id": "npc_meru_sentinel",
+      "type": "npc",
+      "name": "Gandharva Sentinel",
+      "role": "watchkeeper",
+      "found_at": [
+        "poi_meru_threshold"
+      ],
+      "would_settle": false,
+      "knows": [],
+      "lines": [
+        {
+          "text": "A path to our door is not leave to cross it. Tell us what brings you from below."
+        },
+        {
+          "text": "You are free to go back to the cave. We keep that way open."
+        }
+      ]
     },
     {
       "id": "npc_mirlepa",

@@ -12,7 +12,7 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
-import { MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
+import { ASCENT_MAP, meruField, MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -150,12 +150,13 @@ import { Modal } from './Modal';
 const OPENING_PROLOGUE = fieldMaps.find((m) => m.prologue)?.prologue ?? null;
 
 function fieldMapFromUrl(saved?: string): string {
+  if (meruReviewEnabled() && new URLSearchParams(window.location.search).get('map') === ASCENT_MAP) return ASCENT_MAP;
   if (meruReviewEnabled() && fieldMap(MERU_MAP)) return MERU_MAP;
   const asked = new URLSearchParams(window.location.search).get('map')?.trim();
-  if (asked && asked !== MERU_MAP && fieldMap(asked)) return asked;
+  if (asked && !meruField(asked) && fieldMap(asked)) return asked;
   // **Then the map the save was on**, so a reload without `?map=` no longer puts a traveller who
   // crossed to the Narmada back on Lothal. The address still wins: a link is a deliberate ask.
-  return saved && saved !== MERU_MAP && fieldMap(saved) ? saved : DEFAULT_FIELD_MAP;
+  return saved && !meruField(saved) && fieldMap(saved) ? saved : DEFAULT_FIELD_MAP;
 }
 
 /**
@@ -700,7 +701,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
-      if (id && map === MERU_MAP && !somaInFlight.current && !meruReviewEnabled()) {
+      if (id && !somaInFlight.current && (map === ASCENT_MAP || (map === MERU_MAP && !meruReviewEnabled()))) {
         const flag = meruVisit(id);
         if (!journeyFlags.current.includes(flag)) journeyFlags.current = [...journeyFlags.current, flag];
       }
@@ -2154,7 +2155,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-trail={fieldMapId === MERU_MAP || undefined} data-reading-size={readingSize} data-traveller={drawn} data-bow={challenge ? true : undefined} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
+    <div className="stage notebook-settings" data-trail={meruField(fieldMapId) || undefined} data-reading-size={readingSize} data-traveller={drawn} data-bow={challenge ? true : undefined} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}

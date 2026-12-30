@@ -21,3 +21,6 @@ export const EAST_TRAIL_CLUE =
 
 export const SCAR_CLUE =
   'The northern trail leads to a view of the broken slope. The old workings tell us where people dug. They cannot tell us what broke the mountain.';
+
+export const ASCENT_MAP = 'field_map_meru_ascent';
+export const meruField = (map: string) => map === MERU_MAP || map === ASCENT_MAP;

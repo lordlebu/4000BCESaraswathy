@@ -1,5 +1,5 @@
 {
-  "canon_version": "3.15.0",
+  "canon_version": "3.16.0",
   "fauna": [
     {
       "id": "fauna_river_otter",
@@ -6908,8 +6908,8 @@
         "ritual",
         "physic"
       ],
-      "notes": "A leafless, jointed shrub of the high stony slopes, all green stalk and no leaf, which is pressed rather than eaten. **It grew on Mount Meru first.** The oldest accounts put it on the upper slopes of the world's axis and nowhere else, and they are particular about where: the north face, above the line the rail ran on.\n\nIt is not found on Meru now. The Republic dug into the mountain's north slope in the Age of Machinery, and whether the digging killed it or the Shattering did, the slopes it grew on are gone. What survives grows in the foothills around the mountain -- the western and eastern foothills, in the stony ground below the old dig -- and less of it every generation. Whoever presses it now presses what Meru let fall.\n\nWhat it does is not in doubt and is the reason it is guarded: a cup of the fresh juice takes away hunger, cold and tiredness for a day and a night, and brings a clear, wide-awake gladness that the old hymns call immortality and the people who drink it call a loan. The bill comes the day after.\n\nThe glass-herbalists of the Aravali keep the pressing: three times in a day, for a need, and never for sale.",
-      "placement_note": "Encountered only at the protected western shelf and eastern shade habitats in the Mount Meru foothills. It is scarce and never traded.",
+      "notes": "A leafless, jointed shrub of the high stony slopes, all green stalk and no leaf, which is pressed rather than eaten. **It grew on Mount Meru first.** The oldest accounts put it on the upper slopes of the world's axis and nowhere else, and they are particular about where: the north face, above the line the rail ran on.\n\nThe old north-face beds were lost. Whether the dig or the Shattering destroyed them remains uncertain. The western shelf and eastern shade below Meru are the two protected fieldwork sites. Higher up, true Soma survives under Gandharva care in the concealed valley. No one has traced its descent from the vanished beds. Visitors may receive a gift in custody, but may neither cut the plant there nor trade it.\n\nWhat it does is not in doubt and is the reason it is guarded: a cup of the fresh juice takes away hunger, cold and tiredness for a day and a night, and brings a clear, wide-awake gladness that the old hymns call immortality and the people who drink it call a loan. The bill comes the day after.\n\nThe glass-herbalists of the Aravali keep the pressing: three times in a day, for a need, and never for sale.",
+      "placement_note": "Field observation and the single authorized collection remain confined to the two foothill sites. The valley population is under custodial care, outside the gathering and trade pools.",
       "region": "narmada-vindhya",
       "biomes": [
         "mountains",

@@ -32,6 +32,8 @@ const prosePlaces = new Set([
   'poi_fang_bed', 'poi_far_landing', 'poi_first_pier', 'poi_gate_court',
   'poi_glass_scar', 'poi_grit_mill', 'poi_herders_terraces', 'poi_high_camp',
   'poi_kavik_tower', 'poi_lodestone_face', 'poi_long_archive', 'poi_marsh_shrine',
+  'poi_meru_woodland', 'poi_meru_halt', 'poi_meru_alpine', 'poi_meru_ridge',
+  'poi_meru_high_cave', 'poi_meru_threshold', 'poi_meru_lake', 'poi_meru_terrace',
   'poi_meru_base_camp', 'poi_meru_east_clearing', 'poi_meru_east_habitat',
   'poi_meru_north_lookout', 'poi_meru_west_clearing', 'poi_meru_west_habitat',
   'poi_narmada_university', 'poi_nomad_ground', 'poi_quiet_atelier', 'poi_rail_head',

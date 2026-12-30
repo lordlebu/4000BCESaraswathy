@@ -5,7 +5,8 @@ import {planTwinLamps} from './twinWalkway';
 import {planTwinScenery} from './twinPlaceScenes';
 import type {TwinSceneryReview} from './twinSceneryReview';
 import { planRiverBridges } from './riverBridges';
-import { MERU_BASE_CAMP, MERU_MAP } from '../content/meru';
+import { ascentScenery } from './ascentArt';
+import { MERU_BASE_CAMP, ASCENT_MAP, MERU_MAP } from '../content/meru';
 import { inMeruStationReserve } from '../world/meruFoothills';
 import { planMeruRelief, planMeruScenery } from './meruScenery';
 export { planRiverBridges } from './riverBridges';
@@ -83,7 +84,7 @@ import type { CliffTurn, Edge } from './frames';
 /** Which sheet a placement draws from. `marker` is the fallback glyph, which has no sheet. */
 export type PlacementSheet =
   | 'twinObjects' | 'twinRoutes'
-  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruTent' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
+  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruTent' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'ascentArt' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
   | 'terrain'
   | 'huts'
   | 'twinHouses'
@@ -1359,6 +1360,7 @@ export function somaSceneryFootprint(scenery: readonly Placement[]) {
  * world return the same plan, which is what makes it worth asserting against.
  */
 export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, regional = false, connected = false): Placement[] {
+  if (built.fieldMap.id === ASCENT_MAP) return ascentScenery(built.world);
   if (built.world.twinRegion) {
     const original=planTwinScene(built);
     const base=planTwinScenery(built,original,review),clear=twinLandscapeClear(built,base);
