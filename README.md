@@ -65,7 +65,7 @@ Select a framed screenshot below for a closer look.
 
 Part of **The Ark of South Tethys: A Solarpunk Odyssey**. The
 [canon project](https://github.com/lordlebu/SouthOfTethys) supplies **235 creatures and 114 plants**
-(235 fauna and 114 flora) among 633 entities in export 3.16.0. That's 349 species across ten
+(235 fauna and 114 flora) among 636 entities in export 3.16.0. That's 349 species across ten
 canon regions. Seven field maps are exported, including both Meru commissions. The game defines
 **Eighteen kinds of ground** and **Seven kinds of landmark**. These are data totals,
 not a checklist for a single journey.

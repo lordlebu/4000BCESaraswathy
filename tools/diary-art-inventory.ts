@@ -228,7 +228,11 @@ export function artworkCoverage(): VisualRequest[] {
     if (!row.event) continue;
     const subject = `${row.kind}:${row.place}:${row.id}${'rung' in row ? `:${row.rung}` : ''}`;
     const map = placeMaps.get(row.place);
-    addEvent(row.event, subject, map, map !== MERU_MAP);
+    // The upper commission uses the same written field-note treatment.
+    // Other ascent events still require their own plates.
+    const testimony = map === ASCENT_MAP && row.kind === 'discovery' &&
+      ['discovery_meru_reeds', 'discovery_meru_passage', 'discovery_meru_charge'].includes(row.id);
+    addEvent(row.event, subject, map, map !== MERU_MAP && !testimony);
   }
   for (const { id } of allNpcs()) {
     const name = portraitName(id);

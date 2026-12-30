@@ -161,11 +161,12 @@ describe('what a place has', () => {
    * about the code.
    */
   it('gives open country a seat and a fire, plus whatever its people bring', () => {
-    const empty = pointsOfInterest.find(
-      (p) => p.kind === 'wilderness' && npcsAt(p.id).length === 0
-    );
-    if (empty) {
-      expect(stationsAt(empty).map((s) => s.id).sort()).toEqual(['bench', 'hearth']);
+    const empty = at('poi_watch_stair');
+    expect(empty.kind).toBe('wilderness');
+    expect(npcsAt(empty.id)).toHaveLength(0);
+    expect(stationsAt(empty).map(s => s.id).sort()).toEqual(['bench', 'hearth']);
+    for (const id of ['poi_meru_ridge', 'poi_meru_north_lookout', 'poi_meru_terrace']) {
+      expect(stationsAt(at(id)), id).toEqual([]);
     }
     const ford = pointsOfInterest.find((p) => p.id === 'poi_vedda_ford');
     if (ford) {

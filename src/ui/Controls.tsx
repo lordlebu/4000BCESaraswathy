@@ -40,7 +40,7 @@ export interface ControlsProps {
   /** True when the tile under foot has something on it, so the button can lead the player to it. */
   /** How many things this place can make that open ground cannot. Zero out in the field. */
   offeredHere: number;
-  onOpenWorkshop: () => void;
+  onOpenWorkshop?: () => void;
   onOpenOverworld: () => void;
   /** The field notes along the bottom. Closable like everything else now. */
   notesOpen: boolean;
@@ -166,7 +166,7 @@ export function Controls({
             `reachable.spec.ts` refuses on the grounds that a bar that tall is a wall rather than
             a bar. Nothing is lost by hiding it: with an empty satchel out in the open there is
             genuinely nothing behind it, and the moment either becomes true it appears. */}
-        {(offeredHere > 0 || carryCount > 0) && (
+        {onOpenWorkshop && (offeredHere > 0 || carryCount > 0) && (
           <button
             type="button"
             className={offeredHere > 0 ? 'control control-on' : 'control'}

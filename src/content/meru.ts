@@ -24,3 +24,14 @@ export const SCAR_CLUE =
 
 export const ASCENT_MAP = 'field_map_meru_ascent';
 export const meruField = (map: string) => map === MERU_MAP || map === ASCENT_MAP;
+
+// A place kind describes the site, not the visitor’s rights there.
+export function custodialGround(map: string | null | undefined, site?: string | null) {
+  return map === ASCENT_MAP || (map === MERU_MAP &&
+    (site === 'poi_meru_west_habitat' || site === 'poi_meru_east_habitat'));
+}
+
+export function overnightAllowed(map: string, site?: string | null) {
+  if (map !== ASCENT_MAP) return !custodialGround(map, site);
+  return site === 'poi_meru_halt' || site === 'poi_meru_alpine' || site === 'poi_meru_high_cave';
+}

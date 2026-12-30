@@ -1,3 +1,4 @@
+import { ASCENT_MAP } from './meru';
 import { canAdvance, canEnter, entryFor, rungOf, type Progress } from '../journey';
 import { discovery } from './knowledge';
 import { poi, type SubLocation } from './places';
@@ -12,6 +13,8 @@ export function discoveryEvent(progress: Progress, id: string, poiId: string): G
   const d = discovery(id);
   const place = poi(poiId);
   if (!d || !canAdvance(progress, id)) return null;
+  // The custodian speaks first. Examining the site can deepen that note, never invent a meeting.
+  if (place?.fieldMap === ASCENT_MAP && rungOf(progress, id) < 0) return null;
   const next = d.rungs[rungOf(progress, id) + 1];
   if (!next) return null;
   return {

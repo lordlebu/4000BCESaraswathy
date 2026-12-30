@@ -127,8 +127,9 @@ const discoveryPlates = new Set([
   'what_a_hunter_leaves', 'what_grows_on_nothing', 'what_will_still_grow', 'winter_line', 'wrong_anatomy'
 ]);
 
-const foothillNotes = new Set(['discovery_meru_eastern_stalks', 'discovery_meru_western_stalks']);
-const observationProse = textOnly('The foothills review presents the written field notes.');
+const meruNotes = new Set(['discovery_meru_eastern_stalks', 'discovery_meru_western_stalks',
+  'discovery_meru_passage', 'discovery_meru_reeds', 'discovery_meru_charge']);
+const observationProse = textOnly('The Meru journey presents the written field notes.');
 
 const roomPlates: Readonly<Record<string, readonly string[]>> = {
   poi_cloud_stair: ['lower_flights', 'the_turn'],
@@ -144,7 +145,7 @@ function contextualEventBinding(event: GameEvent): VisualBinding | undefined {
   if (!place || !subject) return undefined;
   const placeView = bindingRefs(placeBinding(place));
   const discovery = event.origin === 'discovery' && subject.startsWith('discovery_');
-  if (discovery && foothillNotes.has(subject)) return observationProse;
+  if (discovery && meruNotes.has(subject)) return observationProse;
   if (discovery && discoveryPlates.has(subject.slice('discovery_'.length))) {
     return dedicated(eventRef(subject), ...placeView);
   }

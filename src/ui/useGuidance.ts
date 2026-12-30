@@ -1,3 +1,4 @@
+import { npc } from '../content/places';
 // Gather live facts once; all gameplay decisions live in content/actionable.ts.
 import { useEffect, useMemo, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { EventBus } from '../game/EventBus';
@@ -101,8 +102,9 @@ export function useGuidance({
   // The expensive grid search above is shared; these only inspect candidate indexes and rules.
   const pinnedSuggestion = facts && pinned ? recipeSuggestion(pinned, facts) : null;
   const coaching = facts && coach ? coachSuggestion(coach, facts) : null;
-  const settling = facts ? settlementSuggestion(facts) : null;
-  const news = facts ? peopleOfMap.filter((id) => hasSomethingNew(progress, id)).map((id) => newsSuggestion(id, facts)) : [];
+  const settling = facts && fieldMapId !== ASCENT_MAP ? settlementSuggestion(facts) : null;
+  const news = facts ? peopleOfMap.filter((id) => hasSomethingNew(progress, id) &&
+    (fieldMapId !== ASCENT_MAP || facts.places.some(p => npc(id)?.foundAt.includes(p.poiId)))).map((id) => newsSuggestion(id, facts)) : [];
   const origins = useMemo(() => [...new Set(offers(fieldMapId).map(offer => offer.origin))], [fieldMapId]);
   const departures = facts ? departureSuggestions(facts, origins) : [];
   const exploration = facts ? explorationSuggestions(facts) : [];

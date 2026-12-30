@@ -1,3 +1,4 @@
+import { ASCENT_MAP } from './meru';
 // Whether a recipe can be made right now, and what happens when it is.
 //
 // Shaped after `src/journey.ts` on purpose, field for field: `canMake` / `blockedBy` / `make`
@@ -113,6 +114,7 @@ export function placeAllows(recipeId: string, bench: Bench): boolean {
  * are in is a different question, and folding it in would make the board wrong on every map but one.
  */
 export function mapAllows(recipeId: string, bench: Bench): boolean {
+  if (bench.fieldMapId === ASCENT_MAP) return false;
   const r = recipe(recipeId);
   if (!r || r.madeOn.length === 0) return true;
   return Boolean(bench.fieldMapId && r.madeOn.includes(bench.fieldMapId));

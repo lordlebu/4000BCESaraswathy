@@ -78,6 +78,7 @@ describe('Meru foothills review', () => {
       const approach = routeDistances(world.tiles, world.width, world.height, base, tile => inMeruStationReserve(tile));
       expect(reserve.every(tile => approach.has(pointKey(tile)))).toBe(true);
       const scenery = planScene(built);
+      expect(scenery.some(p => p.sheet === 'places' || p.name?.includes('poi_meru_north_lookout') || p.name?.endsWith('_clearing'))).toBe(false);
       expect(scenery.filter(p => inMeruStationReserve(p) && p.sheet !== 'terrain').map(p => [p.name, p.x, p.y]))
         .toEqual([['poi:poi_station_meru_foothills', 24, 30]]);
       const shelter = scenery.find(p => p.name === 'poi:poi_station_meru_foothills')!;

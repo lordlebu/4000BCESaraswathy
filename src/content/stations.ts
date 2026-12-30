@@ -35,6 +35,7 @@
 // Pure and free of React and Phaser, like the rest of `content/`.
 
 import { type Affordance, type Process, process as processById, processes } from './making';
+import { MERU_BASE_CAMP, meruField } from './meru';
 import { type PointOfInterest, npcsAt } from './places';
 
 /**
@@ -237,6 +238,11 @@ const KIND_HAS: Record<string, StationId[]> = {
  * reshuffle when canon moves somebody.
  */
 export function stationsAt(poi: PointOfInterest): Station[] {
+  if (meruField(poi.fieldMap)) {
+    const camp = poi.id === MERU_BASE_CAMP;
+    const clearing = poi.id === 'poi_meru_west_clearing' || poi.id === 'poi_meru_east_clearing';
+    return STATIONS.filter(s => (camp && s.id === 'bench') || ((camp || clearing) && s.id === 'hearth'));
+  }
   const here = new Set<StationId>(KIND_HAS[poi.kind] ?? ['bench', 'hearth']);
   for (const npc of npcsAt(poi.id)) {
     const role = npc.role.toLowerCase();
@@ -244,8 +250,6 @@ export function stationsAt(poi: PointOfInterest): Station[] {
       if (role.includes(word)) here.add(id);
     }
   }
-  // Meru’s dry camps have no place to launch a boat.
-  if (poi.id === 'poi_meru_base_camp' || poi.id === 'poi_meru_east_clearing' || poi.id === 'poi_meru_west_clearing') here.delete('slip');
   return STATIONS.filter((s) => here.has(s.id));
 }
 
@@ -284,7 +288,8 @@ export function benchAt(
   fieldMapId: string | null = null
 ): { kind: string | null; stations: StationId[]; fieldMapId: string | null } {
   if (!poi) return { kind: null, stations: [], fieldMapId };
-  return { kind: poi.kind, stations: stationsAt(poi).map((s) => s.id), fieldMapId };
+  return { kind: meruField(poi.fieldMap) ? null : poi.kind, stations: stationsAt(poi).map((s) => s.id),
+    fieldMapId: fieldMapId ?? poi.fieldMap };
 }
 
 /**

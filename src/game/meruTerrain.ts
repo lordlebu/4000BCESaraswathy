@@ -38,6 +38,7 @@ export const mirror = (n: number) => {
 };
 
 export function loadFoothillAtlas(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
   if (!scene.textures.exists(MERU_ATLAS)) scene.load.atlas(MERU_ATLAS, atlas, frames);
 }
 
@@ -50,7 +51,6 @@ export function loadMeruArt(scene: Phaser.Scene): void {
   }
   if (!scene.textures.exists(BROOK)) scene.load.image(BROOK, brook);
   if (!scene.textures.exists(BANK)) scene.load.image(BANK, meadowBank);
-  if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
 
 export function sampleMaterials(scene: Phaser.Scene) {

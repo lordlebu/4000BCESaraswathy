@@ -1,3 +1,4 @@
+import { meruField } from '../content/meru';
 // Standing in an authored place.
 //
 // This is where the diary gets written. Everything the player can actually *do* to advance —
@@ -123,6 +124,7 @@ export function PlacePanel({
 
   // Asked of canon's two lists together -- see `offeredAt` for the eighteen the place's own missed.
   const offered = offeredAt(place.id, place.discoveries);
+  const facilities = stationsAt(place);
   const people = presence?.here ?? [];
   const away = presence ? awayLine(presence) : null;
   const sub = openSub ? place.subLocations.find((s) => s.id === openSub) : null;
@@ -277,11 +279,11 @@ export function PlacePanel({
           </section>
         )}
 
-        <StationBoard
-          here={stationsAt(place)}
-          missing={stationsMissing(place)}
+        {facilities.length > 0 && <StationBoard
+          here={facilities}
+          missing={meruField(place.fieldMap) ? [] : stationsMissing(place)}
           onOpen={onOpenStation}
-        />
+        />}
 
         {/* Arrival prose is the writing the place exists for, so it gets room — but only the
             first time. Afterwards the shorter line is the honest thing to show. */}

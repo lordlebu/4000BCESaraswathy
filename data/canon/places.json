@@ -1813,6 +1813,9 @@
       "arrival": "A narrow spillway draws water away from the beds. Someone has set loose reeds against it.",
       "npcs": [
         "npc_meru_gardener"
+      ],
+      "discoveries": [
+        "discovery_meru_reeds"
       ]
     },
     {
@@ -1856,6 +1859,9 @@
       "arrival": "The watchkeeper leaves a space at the edge of the gathering. Beyond it the cultivators are at work.",
       "npcs": [
         "npc_meru_keeper"
+      ],
+      "discoveries": [
+        "discovery_meru_charge"
       ]
     },
     {
@@ -1872,6 +1878,9 @@
       "arrival": "Light catches the damp edge of the stone. A voice asks you to wait.",
       "npcs": [
         "npc_meru_sentinel"
+      ],
+      "discoveries": [
+        "discovery_meru_passage"
       ]
     },
     {
@@ -3144,10 +3153,15 @@
         "poi_meru_lake"
       ],
       "would_settle": false,
-      "knows": [],
+      "knows": [
+        "discovery_meru_reeds"
+      ],
       "lines": [
         {
-          "text": "See how the loose reeds bend. A foot in the margin would close the little channel."
+          "text": "See how the loose reeds bend. A foot in the margin would close the little channel.",
+          "gives": [
+            "discovery_meru_reeds"
+          ]
         },
         {
           "text": "We know the green joints and the red cones. However much you have learned, leave the stalks to us."
@@ -3163,10 +3177,15 @@
         "poi_meru_terrace"
       ],
       "would_settle": false,
-      "knows": [],
+      "knows": [
+        "discovery_meru_charge"
+      ],
       "lines": [
         {
-          "text": "I received this charge from another. The name belongs to the keeping."
+          "text": "I received this charge from another. The name belongs to the keeping.",
+          "gives": [
+            "discovery_meru_charge"
+          ]
         },
         {
           "text": "A promise may be mine to offer. The beds are in the cultivators’ care, and their refusal stands."
@@ -3182,10 +3201,15 @@
         "poi_meru_threshold"
       ],
       "would_settle": false,
-      "knows": [],
+      "knows": [
+        "discovery_meru_passage"
+      ],
       "lines": [
         {
-          "text": "A path to our door is not leave to cross it. Tell us what brings you from below."
+          "text": "A path to our door is not leave to cross it. Tell us what brings you from below.",
+          "gives": [
+            "discovery_meru_passage"
+          ]
         },
         {
           "text": "You are free to go back to the cave. We keep that way open."

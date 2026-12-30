@@ -10,13 +10,13 @@
     "happenings": 36,
     "sayings": 33,
     "storylines": 3,
-    "discoveries": 57,
+    "discoveries": 60,
     "field_questions": 10,
     "vocabulary": 10
   },
   "sha256": {
     "species.json": "078ae3b589661e9013590cadb87bb99a89c60431cbd80d627ee4fb13a85065d6",
-    "places.json": "16433c7f993970dc4cff64853638b8220d5c1c963c3e74771c3df73b798f14ba",
-    "knowledge.json": "01907d7119f66cd65ab3dde8550c57daaed0dab6f8dff8446e9cedbbc5fcc99d"
+    "places.json": "d29a6b8ed963330d8b4e69a4d0e472efd78291ec49fc145aa791458260d491e7",
+    "knowledge.json": "6b34198a35086af85ba7b41af9baa7fbda386794226be4afe8b172fb307c317e"
   }
 }

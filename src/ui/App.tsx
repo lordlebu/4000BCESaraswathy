@@ -12,7 +12,7 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
-import { ASCENT_MAP, meruField, MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
+import { ASCENT_MAP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -697,14 +697,19 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     // Arriving opens the place once; leaving closes it. Both rules now live in the reducer,
     // where they are tested — including the one this handler could not express before: leaving
     // must not close the album or the diary, which are not about the tile being left.
+    const recordVisit = (flag: string) => {
+      if (!journeyFlags.current.includes(flag)) journeyFlags.current = [...journeyFlags.current, flag];
+    };
     const onStandingOn = ({ poiId: id, fieldMapId: map, world }: GameToUi['standing-on']) => {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
-      if (id && !somaInFlight.current && (map === ASCENT_MAP || (map === MERU_MAP && !meruReviewEnabled()))) {
+      if (id && id !== 'poi_station_meru_foothills' && map === MERU_MAP && !somaInFlight.current && !meruReviewEnabled()) {
+        // Station entry and re-entry belong to the rail transaction. Keep its flags intact.
         const flag = meruVisit(id);
-        if (!journeyFlags.current.includes(flag)) journeyFlags.current = [...journeyFlags.current, flag];
+        recordVisit(flag);
       }
+      if (id && map === ASCENT_MAP && !somaInFlight.current) recordVisit(meruVisit(id));
       dispatch({ type: 'standing-on', poiId: id, revisit: !!id && visited.current.has(id) });
     };
     const onMoment = (next: GameToUi['moment-changed']) => {
@@ -1105,6 +1110,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
    * kind on the point of interest. Off an authored place this is null, which `crafting.ts`
    * reads as open ground.
    */
+  const protectedSite = custodialGround(fieldMapId, standingOn);
   const bench = useMemo(() => {
     const here = standingOn ? poi(standingOn) : null;
     // And the benches standing there, so a loom stands in for a loom frame (`benchStandsIn`).
@@ -1114,10 +1120,10 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
   /** The tile under foot, for gathering. Null before the world has been built. */
   const underfoot = useMemo(() => {
-    if (!world || !arrival) return null;
+    if (!world || !arrival || protectedSite) return null;
     const tile = world.tiles[arrival.at.y]?.[arrival.at.x];
     return tile ? { at: tile, biome: tile.biome, seed: world.seed, placeId: standingOn } : null;
-  }, [world, arrival,standingOn]);
+  }, [world, arrival, standingOn, protectedSite]);
 
   /**
    * What this ground still has to give, in the present tense.
@@ -1636,7 +1642,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           else EventBus.emitEvent('enter-archery', { seed, party: expedition.current });
         }
       }] : []),
-      {
+      ...(!protectedSite && (!meruField(fieldMapId) || takeable) ? [{
         id: 'take',
         label: gesture ? GESTURE_VERB[gesture] : 'Take what is here',
         detail: takeable ?? undefined,
@@ -1644,12 +1650,12 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         blocked: takeable ? cannotStalk : 'Nothing on this ground to take.',
         key: 'E',
         onDo: pickUp
-      },
+      } satisfies TileAction] : []),
       // **The talk row stands in the rest row's place while resting is refused for the daylight.**
       // People walk only by day, and by day this row can only ever say "there is daylight left" --
       // both rows are about what the hour is for. Measured on a 360-pixel phone with a busy tile,
       // the rail has room for two chips, and a fourth row ran off the bottom of the screen.
-      ...(talk && !arrival?.canCamp
+      ...(!overnightAllowed(fieldMapId, standingOn) || talk && !arrival?.canCamp
         ? []
         : [
       {
@@ -1725,7 +1731,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         : [])
     ];
   }, [
-    underfoot,
+    protectedSite, underfoot,
     standingOn,
     seed,
     arrival,
@@ -1970,7 +1976,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     mapOpen: interrupts.overworld,
     world,
     arrival,
-    pinned,
+    pinned: protectedSite ? null : pinned,
     setPinned,
     satchel,
     bench,
@@ -1992,6 +1998,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     nearby: nearbyTravellers,
     knows: knowsRecipeHere,
     onWorkshop: (recipeId) => {
+      if (protectedSite) return;
       setWorkshopAt(recipeId);
       dispatch({ type: 'open-interrupt', which: 'workshop' });
     },
@@ -2269,7 +2276,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           onBoarded={() => { leavingForTrain.current = true; window.location.reload(); }}
           reviewHref={import.meta.env.DEV ? `?${new URLSearchParams({ rail: 'review', seed, station: stationOpen })}` : undefined} />
       </Suspense>}
-      {!atTheDoor && !underfoot && <p role="status">Opening the map…</p>}
+      {!atTheDoor && (!world || !arrival) && <p role="status">Opening the map…</p>}
 
       {journey && fieldMap(journey.from) && fieldMap(journey.to) && (
         <Suspense fallback={<Modal open label="The road" onClose={stepDown}><p role="status">Taking the road…</p></Modal>}>
@@ -2371,7 +2378,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       {/* The canvas is attached before Phaser reports the first tile. Controls that can open
           activities must wait for that tile so a click has a place to act on. */}
       <div className="controls-stack">
-      {!atTheDoor && underfoot && Controls && SatchelStrip && <>
+      {!atTheDoor && world && arrival && Controls && SatchelStrip && <>
       <Controls
         fieldMapId={fieldMapId}
         seed={seed}
@@ -2393,7 +2400,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         }}
         carryCount={distinct(satchel)}
         offeredHere={offeredHere(bench, knowsRecipeHere).length}
-        onOpenWorkshop={() => dispatch({ type: 'open-interrupt', which: 'workshop' })}
+        onOpenWorkshop={protectedSite ? undefined : () => dispatch({ type: 'open-interrupt', which: 'workshop' })}
         onOpenOverworld={() =>
           dispatch({
             type: interrupts.overworld ? 'close-interrupt' : 'open-interrupt',
@@ -2413,7 +2420,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           expeditionTravel.trip?.phase === 'recovery' ? expeditionTravel.recover : undefined)}
         onTogglePlace={() => dispatch({ type: 'toggle-place' })}
       />
-        {satchelRibbon && (
+        {satchelRibbon && (!protectedSite || distinct(satchel) > 0) && (
           <SatchelStrip
             satchel={satchel}
             onOpen={() => dispatch({ type: 'open-interrupt', which: 'satchel' })}
@@ -2562,7 +2569,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         onPin={setPinned}
         focus={workshopAt}
         flags={journeyFlags.current}
-        open={interrupts.workshop}
+        open={!protectedSite && interrupts.workshop}
         onClose={() => {
           setAtStation(null);
           setWorkshopAt(null);
@@ -2664,7 +2671,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         coachAction={coachGuide?.action ?? null}
         guide={guide}
         pinned={{
-          recipeId: pinned,
+          recipeId: protectedSite ? null : pinned,
           satchel,
           bench,
           flags: journeyFlags.current,

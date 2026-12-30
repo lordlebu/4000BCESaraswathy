@@ -6,7 +6,7 @@ import {planTwinScenery} from './twinPlaceScenes';
 import type {TwinSceneryReview} from './twinSceneryReview';
 import { planRiverBridges } from './riverBridges';
 import { ascentScenery } from './ascentArt';
-import { MERU_BASE_CAMP, ASCENT_MAP, MERU_MAP } from '../content/meru';
+import { ASCENT_MAP, MERU_MAP } from '../content/meru';
 import { inMeruStationReserve } from '../world/meruFoothills';
 import { planMeruRelief, planMeruScenery } from './meruScenery';
 export { planRiverBridges } from './riverBridges';
@@ -1415,7 +1415,10 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, 
     ...structures,
     ...(meru ? [] : planOverdraw(built.world, builtOn)),
     ...planLamps(built),
-    ...planMarkers(built).filter(item => !meru || item.name !== `poi:${MERU_BASE_CAMP}`)
+    // The map retains its interaction anchors. Clearings and the lookout
+    // are already composed in planMeruScenery, never a second road sprite.
+    ...planMarkers(built).filter(item => !meru || !item.name?.startsWith('poi:') ||
+      item.sheet === 'meruPlatform' || item.sheet === 'meruSoma')
   ];
 }
 

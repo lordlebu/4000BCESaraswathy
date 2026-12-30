@@ -15,14 +15,15 @@ const sections = [
   [22, 13, 7], [26, 15, 2], [32, 21, 9], [38, 16, 1], [45, 12, 10],
   [51, 16, 2], [58, 22, 11], [63, 18, 12], [67, 16, 5]
 ] as const;
-function section(y: number) {
+export function section(y: number) {
   const i = sections.findIndex(row => row[0] >= y);
   const [a, x, w] = sections[Math.max(0, i - 1)]!;
   const [b, end, width] = sections[Math.max(0, i)]!;
   const t = b === a ? 0 : (y - a) / (b - a);
   return { centre: Math.round(x + (end - x) * t), radius: w + (width - w) * t };
 }
-export const lake = ({ x, y }: Point) => ((x - 12) / 3.5) ** 2 + ((y - 7) / 2.5) ** 2 < 1;
+export const lakeRadius = (x: number, y: number) => ((x - 12) / 3.5) ** 2 + ((y - 7) / 2.5) ** 2;
+export const lake = ({ x, y }: Point) => lakeRadius(x, y) < 1;
 
 export function onSlope({ x, y }: Point) {
   if (y < 2 || y > 67) return false;

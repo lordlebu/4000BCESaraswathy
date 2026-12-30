@@ -19,10 +19,10 @@ import { trailView } from '../fieldView';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
-import { SHADOW_TEXTURE, TILE_SIZE } from '../tileTextures';
+import { trailContact, TILE_SIZE } from '../tileTextures';
 
 const PACE_MS = 330;
-type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image; at: Point; order: SomaOrder; facing: Facing };
+type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; at: Point; order: SomaOrder; facing: Facing };
 type Host = {
   leader(): Point;
   moving(): boolean;
@@ -104,8 +104,7 @@ export class SomaGathering {
       .setName(`soma-member:${id}`);
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setVertexRoundMode('full');
-    const shadow = this.scene.add.image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * .4, TILE_SIZE * .13).setAlpha(.33);
+    const shadow = trailContact(this.scene);
     const member: Member = { id, art, at, order, sprite, shadow, facing: 'down' };
     this.members.push(member);
     this.place(member);
