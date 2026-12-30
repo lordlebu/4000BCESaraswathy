@@ -700,7 +700,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
-      if (id && map === MERU_MAP && !somaInFlight.current && !meruReviewEnabled()) {
+      if (id && id !== 'poi_station_meru_foothills' && map === MERU_MAP && !somaInFlight.current && !meruReviewEnabled()) {
+        // Station entry and re-entry belong to the rail transaction. Keep its flags intact.
         const flag = meruVisit(id);
         if (!journeyFlags.current.includes(flag)) journeyFlags.current = [...journeyFlags.current, flag];
       }
