@@ -8,6 +8,12 @@ import { frameTerrain, mirror, noiseField, sampleMaterials } from './meruTerrain
 import { pathMask } from './pathMask';
 import type { Placement } from './scenePlan';
 
+// Keep the watch on the visible side of the mist and leave the approach
+// free for the last walker in the party. Interactions stay on the POI tiles.
+export const ascentCustodians = [
+  ['sentinel', 19, 16], ['gardener', 16, 10], ['keeper', 25, 6]
+] as const;
+
 export const ASCENT_ART = 'meru:ascent';
 const frames = [
   [1, 0, 408, 391], [414, 47, 409, 328], [827, 38, 427, 324],

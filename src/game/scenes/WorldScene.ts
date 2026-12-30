@@ -19,7 +19,7 @@ import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
 import { fieldFit, revealGround, trailView } from '../fieldView';
 import ascentAtlas from '../../../assets/meru/ascent.png?no-inline';
-import { ASCENT_ART, ascentTerrain } from '../ascentArt';
+import { ASCENT_ART, ascentCustodians, ascentTerrain } from '../ascentArt';
 import { onSlope } from '../../world/meruAscent';
 import { MERU_BASE_CAMP, ASCENT_MAP, meruField, overnightAllowed, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
@@ -1196,7 +1196,7 @@ export class WorldScene extends Phaser.Scene {
       railStation
     });
     if (this.fieldMapId === ASCENT_MAP) {
-      for (const [key, x, y] of [['sentinel',19,15], ['gardener',16,9], ['keeper',25,6]] as const) {
+      for (const [key, x, y] of ascentCustodians) {
         const foot = fieldFoot(y, TILE_SIZE), centre = (x + .5) * TILE_SIZE;
         const shade = trailContact(this).setPosition(centre, foot).setDepth(depthFor(y, ROW_SLOT.underfoot));
         const sprite = this.add.image(centre, foot, 'meru:' + key).setOrigin(.5, 1).setDepth(depthFor(y, ROW_SLOT.walker));

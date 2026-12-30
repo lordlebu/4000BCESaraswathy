@@ -129,7 +129,9 @@ frame aspect ratio. Never bake a display-sized substitute or sharpen it afterwar
 A shadow mask may use a smaller independent canvas. Never overwrite the display
 texture. Separate textures when a shared atlas needs different sampler settings.
 Check the approach from both directions, including remembered fog, before sign-off.
-An inhabited building does not imply public tools, trade, lodging or permission to gather.
+Check a custodian with the party approaching in single file. Keep the figure off
+the approach and inside the visible side of any discovery boundary. An inhabited
+building does not imply public tools, trade, lodging or permission to gather.
 
 
 Begin with the walk. A traveller should understand the slope, the water and the way

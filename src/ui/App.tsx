@@ -1127,12 +1127,13 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     return benchAt(here, fieldMapId);
   }, [standingOn, fieldMapId]);
 
-  /** The tile under foot, for gathering. Null before the world has been built. */
-  const underfoot = useMemo(() => {
-    if (!world || !arrival || protectedSite) return null;
+  // A camp still needs the local ground for its rest card when gathering is closed.
+  const activityGround = useMemo(() => {
+    if (!world || !arrival) return null;
     const tile = world.tiles[arrival.at.y]?.[arrival.at.x];
     return tile ? { at: tile, biome: tile.biome, seed: world.seed, placeId: standingOn } : null;
-  }, [world, arrival, standingOn, protectedSite]);
+  }, [world, arrival, standingOn]);
+  const underfoot = protectedSite ? null : activityGround;
 
   /**
    * What this ground still has to give, in the present tense.
@@ -1171,7 +1172,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
   // Taking, making, a night and using what is carried, and the card each opens: `useActivity.ts`.
   const { activity, card: activityCard, pickUp, startRest, makeHere, useCarried } = useActivity({
-    underfoot,
+    underfoot: activityGround,
     day: arrival?.day ?? 0,
     fatigued: Boolean(arrival?.fatigue),
     nodes,
@@ -2074,7 +2075,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     fieldPlaced,
     latest,
     fieldMapId,
-    hints,
+    // Keep optional contacts on the map without prompting an uphill detour during extraction.
+    hints: hints && !(commission.current && assessment(commission.current.log).returning),
     coach,
     peopleOfMap,
     progress,

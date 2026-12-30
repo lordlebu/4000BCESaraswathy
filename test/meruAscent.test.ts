@@ -9,7 +9,7 @@ import { bakeWorld, restoreWorld } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { ascentSites, onSlope } from '../src/world/meruAscent';
 import { pointKey, routeDistances } from '../src/world/pathfind';
-import { ascentScenery } from '../src/game/ascentArt';
+import { ascentCustodians, ascentScenery } from '../src/game/ascentArt';
 
 const map = fieldMap(ASCENT_MAP)!;
 
@@ -63,5 +63,17 @@ it('keeps the trail clear of architecture and the lake beds separate from specim
     expect(prop.name).not.toMatch(/^poi:/);
     expect(world.tiles[prop.y]![prop.x]!.road, prop.name).not.toBe(true);
     expect(prop.twinShadow).toBeDefined();
+  }
+});
+
+it('keeps the custodians in sight beside the approach, clear of the party on the trail', () => {
+  const { world } = buildFieldMap(map, { seed: 'meru-acceptance' });
+  const sites = { sentinel: ascentSites.threshold, gardener: ascentSites.lake, keeper: ascentSites.terrace };
+  for (const [role, x, y] of ascentCustodians) {
+    const site = sites[role];
+    expect(onSlope({ x, y }), role).toBe(true);
+    expect(world.tiles[y]![x]!.road, role).not.toBe(true);
+    expect(Math.max(Math.abs(x - site.x), Math.abs(y - site.y)), role).toBe(1);
+    if (role === 'sentinel') expect(y).toBeGreaterThan(site.y);
   }
 });

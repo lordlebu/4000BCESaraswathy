@@ -29,6 +29,14 @@ activities must stay independent. It preserves existing art approvals and canon.
 [Delivery history](milestones.md) describes shipped scope. [Open decisions](decision-register.md)
 include exploration freedom, encounter presentation, reward rules and technical ownership.
 
+## Expedition continuity
+
+Use [Meru](roadmap.md#curated-journey) as the acceptance route. Walk from a normal
+station arrival to the commission and back. Check a reload on each side of custody.
+A map can disclose a path before the watch grants passage. A camp can permit rest
+while gathering remains closed. A settlement gives visitors only the facilities
+its hosts offer. Preserve these distinctions in guidance and in the action itself.
+
 ## Review a player intention
 
 - **Start easily.** Test a first visit and a return. A player using touch or keyboard

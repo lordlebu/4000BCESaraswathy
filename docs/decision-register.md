@@ -111,6 +111,11 @@ The original expedition and its two field records remain independently complete.
 The [three approved figures](art-handover.md) depict the sentinel, gardener and current Mariçi.
 The [commission](../src/content/meruCommission.ts) records any sealed gift in the University account, outside the satchel.
 
+The [acceptance matrix](roadmap.md#curated-journey) tracks D13. The second commission
+closes at Base Camp on return. Breach and failed extraction are failure paths,
+and a truthful knowledge-only report is a valid conclusion. Wider migration
+awaits owner acceptance, the game #340 merge and verified main.
+
 ### D14 — Encounter presentation
 
 **High · Owner decision required · Significant architectural changes · Judgment**
