@@ -17,7 +17,7 @@ import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, fitGroundProp, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -1396,10 +1396,9 @@ export class WorldScene extends Phaser.Scene {
       }
       if (anchored) sprite.setOrigin(0.5, 1);
       if (item.sheet === 'stations' || foothill) {
-        if (site) {
-          fitGroundProp(this, sprite, item.spanTiles ?? 1);
-          sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-        }
+        // Keep the native frame through camera zoom. Only the projected
+        // shadow needs a terrain-resolution mask.
+        if (site) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));

@@ -53,24 +53,6 @@ export function loadMeruArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
 
-/** Match high-resolution cutouts to the 32-pixel material grid once, before
- * projecting shadows. Preserve the source aspect and original texture. */
-export function fitGroundProp(scene: Phaser.Scene, sprite: Phaser.GameObjects.Image, span: number) {
-  const key = `meru:ground:${sprite.texture.key}:${span}`;
-  if (!scene.textures.exists(key)) {
-    const { width, height } = sprite.frame;
-    const w = Math.round(span * CELL);
-    const texture = scene.textures.createCanvas(key, w, Math.round(w * height / width));
-    if (!texture) return;
-    const ctx = texture.getContext();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(sprite.texture.getSourceImage() as CanvasImageSource, 0, 0, texture.width, texture.height);
-    texture.refresh();
-  }
-  sprite.setTexture(key);
-}
-
 export function sampleMaterials(scene: Phaser.Scene) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PATCH;
