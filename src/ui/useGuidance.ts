@@ -23,6 +23,7 @@ import type { Latest } from './useHappenings';
 
 export function useGuidance({
   world,
+  footPassable, mapOpen,
   arrival,
   pinned,
   setPinned,
@@ -50,6 +51,8 @@ export function useGuidance({
   onReveal
 }: {
   world: World | null;
+  footPassable?: (tile: import('../world/types').Tile) => boolean;
+  mapOpen?: boolean;
   arrival: { at: { x: number; y: number }; day: number } | null;
   pinned: string | null;
   setPinned: Dispatch<SetStateAction<string | null>>;
@@ -85,10 +88,10 @@ export function useGuidance({
   const x = arrival?.at.x, y = arrival?.at.y;
   const routes = useMemo(() => world && x !== undefined && y !== undefined
     ? routeDistances(world.tiles, world.width, world.height, { x, y },
-      (tile) => seen.has(pointKey(tile)) && canStepOnto(tile, navigation.boat, shallow.has(tile)),
+      (tile) => seen.has(pointKey(tile)) && (footPassable?.(tile) ?? canStepOnto(tile, navigation.boat, shallow.has(tile))),
       (tile) => routeCost(tile, navigation.boat, navigation.afloat, shallow.has(tile)),
       fieldMapId === MERU_MAP ? meruEdgeAllowed : undefined) : new Map(),
-    [world, x, y, seen, shallow, navigation.boat, navigation.afloat, fieldMapId]);
+    [world, x, y, seen, shallow, navigation.boat, navigation.afloat, fieldMapId, footPassable, mapOpen]);
   const facts: GuidanceFacts | null = world && arrival ? {
     world, mapId: fieldMapId, from: arrival.at, day: arrival.day, seen, routes,
     places: fieldMapId === MERU_MAP ? fieldPlaced.current.filter(p => seen.has(pointKey(p.at))) : fieldPlaced.current,
@@ -149,6 +152,10 @@ export function useGuidance({
   }));
   return {
     finding: pinnedSuggestion ? { at: pinnedSuggestion.target?.at ?? null, where: pinnedSuggestion.where ?? pinnedSuggestion.line } : null,
+    trail: mapOpen && facts?.mapId === MERU_MAP ? {
+      world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: facts.flags,
+      selected: marker?.at
+    } : undefined,
     guide, goalRows, coachGuide: present(visibleCoach), pinAction: pinnedSuggestion ? markerAction(pinnedSuggestion) : null,
     nextLine: active?.line ?? null
   };

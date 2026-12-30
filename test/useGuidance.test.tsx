@@ -5,7 +5,7 @@ vi.mock('../src/game/EventBus', () => ({ EventBus: { emitEvent: vi.fn() } }));
 import { EventBus } from '../src/game/EventBus';
 import { useGuidance } from '../src/ui/useGuidance';
 import { buildFieldMap } from '../src/world/fieldMap';
-import { fieldMaps } from '../src/content/places';
+import { fieldMap, fieldMaps } from '../src/content/places';
 import { emptyProgress } from '../src/journey';
 import { noNodes } from '../src/content/nodes';
 import { COACH } from '../src/content/coach';
@@ -48,4 +48,30 @@ it('switches a selected marker off on map replacement and does not reveal unknow
   rerender({ ...initial, world: { ...built.world }, discovered: { current: [] }, seenRevision: 1 });
   expect(lastMark()).toMatchObject({ at: null });
   expect(result.current.coachGuide?.action?.label).toBe('Open workshop');
+});
+
+it('keeps located foothill sites on the survey when the route closes and only marks known passable paths', () => {
+  const map = fieldMap('field_map_meru_foothills')!;
+  const { world, placed } = buildFieldMap(map, { seed: 'foot-survey' });
+  const east = placed.find(p => p.poi.id === 'poi_meru_east_habitat')!;
+  const initial: Props = {
+    ...props(), world, fieldMapId: map.id, mapOpen: true, coach: null,
+    arrival: { at: world.start, day: 0 }, fieldPlaced: { current: placed.map(p => ({ poiId: p.poi.id, at: p.at })) },
+    discovered: { current: [pointKey(world.start)] }
+  };
+  const { result, rerender } = renderHook(useGuidance, { initialProps: initial });
+  const step = () => result.current.goalRows.find(row => row.id === 'explore:' + east.poi.id);
+  expect(result.current.trail?.places.map(p => p.poiId)).toEqual(['poi_meru_base_camp']);
+  expect(step()).toBeUndefined();
+  const seen = { ...initial, discovered: { current: world.tiles.flat().map(pointKey) }, seenRevision: 1 };
+  rerender(seen);
+  expect(step()?.line).toContain('Located');
+  act(() => step()?.action?.onDo());
+  expect(result.current.trail?.selected).toEqual(east.at);
+  rerender({ ...seen, footPassable: tile => pointKey(tile) !== pointKey(east.at) });
+  expect(result.current.trail?.places.some(p => p.poiId === east.poi.id)).toBe(true);
+  expect(result.current.trail?.selected).toBeUndefined();
+  expect(step()).toBeUndefined();
+  rerender({ ...seen, journeyFlags: { current: ['meru:visited:' + east.poi.id] } });
+  expect(step()?.line).toContain('Visited');
 });

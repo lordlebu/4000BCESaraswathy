@@ -1159,6 +1159,7 @@ export class WorldScene extends Phaser.Scene {
     EventBus.emitEvent('world-ready', {
       seed: data.seed, fieldMapId: this.built.fieldMap.id,
       world: this.world,
+      ...(this.fieldMapId === MERU_MAP ? { footPassable: this.passable } : {}),
       places: this.built.placed.map((p) => ({ poiId: p.poi.id, at: p.at })),
       // Only vehicles actually based at an accessible site on this bake can board.
       transport: this.built.placed.flatMap(({ poi, at }) => {
@@ -1436,7 +1437,7 @@ export class WorldScene extends Phaser.Scene {
         if (shadow) this.tileOwned.push({ sprite: shadow, x: item.x, y: item.y });
       }
       if (item.twinShadow) {
-        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, foothill);
+        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, this.fieldMapId === MERU_MAP);
         if (shadow) this.tileOwned.push({sprite:shadow,x:item.x,y:item.y});
       }
       if (item.sway) this.overdraw.push({ sprite, ...item.sway });

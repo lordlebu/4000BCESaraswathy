@@ -101,14 +101,13 @@ Recovery and early exits grant no expedition credit. See [regressions](../test/s
 
 Keep continuous walking, detours and free return. A clue may suggest a direction.
 Only sight locates a place. Remember discoveries across visits, independently of
-reachability, permission and field observations. Pilot this in the
-[western foothills](gameplay.md#western-foothills) before extending it.
+reachability, permission and field observations. The [foothill survey](gameplay.md#western-foothills) covers both branches and the lookout.
 
-Later direction, gated separately, includes a hybrid ascent with moderate challenges
+The separate University commission starts beside Base Camp. Its route through woodland, alpine camps, snow and cave leaves the northern scar closed. The approved design includes a hybrid ascent with moderate challenges
 without grinding, a concealed valley whose nature remains ambiguous, Gandharvas
 related to Yakshas without settling biology, and Mariçi’s inherited guardianship.
-Conduct and ordeal both matter. Hidden Soma is a gift held in custody, never merchandise.
-These are design constraints, not new canon records or playable outcomes.
+Conduct and ordeal both matter. The valley shelters true Soma. Only custodians can offer a gift. No harvesting or trade.
+The original expedition and its two field records remain independently complete.
 
 ### D14 — Encounter presentation
 

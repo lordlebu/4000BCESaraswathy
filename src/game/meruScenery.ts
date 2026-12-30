@@ -266,6 +266,17 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
   cluster(clearing.x - 2.6, clearing.y + 1.02, false, 1.5, -1);
   cluster(shelf.x - 2.65, shelf.y + 1.86, false, .88, 1);
   cluster(shelf.x + 2.92, shelf.y + 2.39, true, 1.55, 1);
+  // Moss follows the sheltered flank. Keep the middle of the eastern
+  // clearing available for the expedition's own shelters and companions.
+  const wood = MERU_CLEARINGS[1];
+  const shade = bases.poi_meru_east_habitat;
+  const scar = bases.poi_meru_north_lookout;
+  cluster(wood.x + 2.48, wood.y - .83, false, 1.7, 1);
+  cluster(wood.x - 1.62, wood.y + 2.4, false, 1.08, -1);
+  cluster(shade.x + 2.75, shade.y - .48, false, 1.35, 1);
+  cluster(shade.x - 1.43, shade.y + 1.77, true, .96, -1);
+  cluster(scar.x - 2.42, scar.y + .75, true, 1.44, -1);
+  cluster(scar.x + 2.8, scar.y + 1.34, true, 1.27, 1);
   // Fans collect along the lower side of the ridge, tapering away
   // from the cliff. Let the shelf in front of the plant stay bare.
   for (const row of world.tiles.slice(shelf.y - 4, shelf.y + 3)) {
