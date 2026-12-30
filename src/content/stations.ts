@@ -24,18 +24,14 @@
 // later without the game waiting. The exceptions collected here are exactly what a future
 // `poi.stations` should enumerate.
 //
-// **Additive, never subtractive, and that is a safety property rather than a phase.** A station can
-// *open* a process somewhere `performed_at` would refuse; it never closes one. Canon's
-// `check_playability.py` decides a recipe is performable from `performed_at` alone, so a narrowing
-// made game-side would be invisible to it and the two repositories would disagree about what is
-// makeable while every check on both sides stayed green. That is the cross-repo blind spot
-// `session-craft` names, and it has bitten this project before. Strictly-more-permissive cannot
-// strand anything, so this direction is safe without canon having to know.
+// Ordinary regions preserve every canonical performed_at permission and add local benches.
+// On the Meru expedition, visitors have only the equipment explicitly provided at camp.
 //
 // Pure and free of React and Phaser, like the rest of `content/`.
 
+import type { Bench } from './crafting';
 import { type Affordance, type Process, process as processById, processes } from './making';
-import { ASCENT_MAP, MERU_BASE_CAMP, meruField } from './meru';
+import { ASCENT_MAP, MERU_BASE_CAMP, MERU_MAP, meruField } from './meru';
 import { type PointOfInterest, npcsAt } from './places';
 
 /**
@@ -292,39 +288,18 @@ export function benchAt(
     fieldMapId: fieldMapId ?? poi.fieldMap };
 }
 
-/**
- * Whether this place works that process.
- *
- * **Canon's answer first, this file's second, and the `||` is the safety property.** An earlier
- * version of this returned the station-derived answer alone and left the caller to compose it with
- * `crafting.placeAllows`. That is exactly the kind of rule somebody forgets, and the test caught it
- * the first time it ran: eleven of canon's seventeen processes name **no** site at all -- retting,
- * spinning, weaving, carving, cooking, pressing, drying, purifying, knapping and gathering are
- * allowed *anywhere* -- and several of them sit on benches only some places have. So a bare
- * station check refused `process_retting` at the Alms Step, which canon says is fine, and that is a
- * narrowing invisible to canon's `check_playability.py`.
- *
- * Putting the composition **inside** the function means no caller can get it wrong. The station
- * layer can now only ever add: it opens a sited process somewhere canon would refuse -- Ila's bench
- * at the Quiet Atelier -- and it is incapable of closing one.
- */
-export function worksProcess(poi: PointOfInterest, processId: string): boolean {
-  if (allowedByCanon(poi.fieldMap === ASCENT_MAP ? '' : poi.kind, processId)) return true;
-  return stationsAt(poi).some((s) => s.processes.includes(processId));
+/** Site permission for both the workshop and process searches. A settlement
+ * label grants no visitor rights. Even portable work is closed on the ascent. */
+export function processAllowedAt(p: Process, bench: Bench): boolean {
+  if (bench.fieldMapId === ASCENT_MAP) return false;
+  if (bench.fieldMapId !== MERU_MAP &&
+      (!p.performedAt.length || (bench.kind !== null && p.performedAt.includes(bench.kind)))) return true;
+  return benchOpens(bench.stations, p.id);
 }
 
-/**
- * What canon's own `performed_at` says about this kind of place.
- *
- * Duplicated in shape from `crafting.placeAllows`, which asks the same question of a *recipe* and
- * a bench. Asked here of a process and a `poi.kind` because this module reasons about places
- * rather than about what the traveller is standing on -- and an empty `performed_at` means
- * anywhere, which is the honest default for hand work and the case that was missed.
- */
-function allowedByCanon(kind: string, processId: string): boolean {
+export function worksProcess(poi: PointOfInterest, processId: string): boolean {
   const p = processById(processId);
-  if (!p) return false;
-  return p.performedAt.length === 0 || p.performedAt.includes(kind);
+  return !!p && processAllowedAt(p, benchAt(poi));
 }
 
 /**

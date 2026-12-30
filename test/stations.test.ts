@@ -1,17 +1,10 @@
-// Which bench a place has, and the one property that must never break.
-//
-// **The safety property is that this layer only ever opens things.** Canon's
-// `check_playability.py` decides a recipe is performable from `performed_at` alone, so a narrowing
-// made game-side is invisible to it -- the two repositories would disagree about what is makeable
-// while every check on both sides stayed green. That is the cross-repo blind spot `session-craft`
-// names, and it has bitten this project before.
-//
-// So the first describe block is not a nicety. It is the thing that lets this ship without canon
-// having to know about it, and it is asserted against the real bundle rather than a fixture.
+// Ordinary regions must retain the crafting coverage checked by canon.
+// Expedition sites have a separate, explicit visitor equipment contract.
 
 import { describe, expect, it } from 'vitest';
 import {
   STATIONS,
+  benchAt,
   type StationId,
   processesAt,
   station,
@@ -20,27 +13,27 @@ import {
   stationsMissing,
   worksProcess
 } from '../src/content/stations';
-import { npcsAt, pointsOfInterest } from '../src/content/places';
-import { processes } from '../src/content/making';
-import { placeAllows } from '../src/content/crafting';
-import { recipes } from '../src/content/making';
+import { fieldMaps, npcsAt, pointsOfInterest } from '../src/content/places';
+import { process, processes, recipes } from '../src/content/making';
+import { ASCENT_MAP, MERU_BASE_CAMP, MERU_MAP } from '../src/content/meru';
+import { canMake, mapAllows, offeredHere, placeAllows, withinReach } from '../src/content/crafting';
 
-describe('the layer only ever opens things', () => {
+describe('ordinary regional crafting stays additive', () => {
+  const maps = fieldMaps.map(map => map.id);
   /**
-   * **The guard that makes this safe to ship without a canon release.**
+   * Compare against the recipe data directly so a broken permission rule cannot hide its own refusal.
    *
    * For every recipe at every place: if canon's `performed_at` allows it, the station layer must
    * also allow it. The reverse is fine and is the whole point -- Ila's bench at the Quiet Atelier
    * opens a process `performed_at: [settlement]` would refuse.
    *
-   * If this ever fails, some recipe has become unmakeable somewhere canon believes it is makeable,
-   * and canon's own gate cannot see it.
    */
   it('never refuses a process canon already allows there', () => {
     let checked = 0;
-    for (const poi of pointsOfInterest) {
+    for (const poi of pointsOfInterest.filter(p => maps.includes(p.fieldMap))) {
       for (const r of recipes) {
-        if (!placeAllows(r.id, { kind: poi.kind })) continue;
+        const sites = process(r.process)!.performedAt;
+        if (sites.length && !sites.includes(poi.kind)) continue;
         const p = r.process;
         // A process with no bench is not a narrowing: `process_gathering` has none on purpose and
         // no recipe uses it. What would be a narrowing is a bench existing and excluding this place.
@@ -67,8 +60,7 @@ describe('the layer only ever opens things', () => {
    *
    * The distinction is the whole reason this test exists rather than the tidier one.
    */
-  it('leaves every process performable somewhere on every field map', () => {
-    const maps = [...new Set(pointsOfInterest.map((p) => p.fieldMap))];
+  it('leaves every process performable somewhere on every ordinary region', () => {
     expect(maps.length, 'no field maps to check').toBeGreaterThan(2);
 
     for (const map of maps) {
@@ -80,6 +72,46 @@ describe('the layer only ever opens things', () => {
           `${p.id} can be performed nowhere on ${map}, so every recipe needing it is dead there`
         ).toBe(true);
       }
+    }
+  });
+});
+
+describe('Meru visitor permissions', () => {
+  it('keeps the entire ascent closed, including hand work and the settlement at the terrace', () => {
+    const sites = pointsOfInterest.filter(p => p.fieldMap === ASCENT_MAP);
+    const terrace = sites.find(p => p.id === 'poi_meru_terrace')!;
+    expect(terrace.kind).toBe('settlement');
+    const supplies = { item_storage_jar: 1, item_grinding_quern: 1 };
+    const ordinary = benchAt(pointsOfInterest.find(p => fieldMaps.some(map => map.id === p.fieldMap) && p.kind === terrace.kind)!);
+    expect(canMake(supplies, 'recipe_potters_grog', ordinary)).toBe(true);
+    expect(canMake(supplies, 'recipe_potters_grog', benchAt(terrace))).toBe(false);
+    expect(placeAllows('recipe_potters_grog', { kind: terrace.kind, fieldMapId: ASCENT_MAP })).toBe(false);
+    expect(worksProcess(terrace, 'process_grinding')).toBe(false);
+    for (const site of sites) {
+      const bench = benchAt(site);
+      expect(bench.stations).toEqual([]);
+      expect(offeredHere(bench)).toEqual([]);
+      expect(withinReach({ item_storage_jar: 1 }, bench)).toEqual([]);
+      for (const p of processes) expect(worksProcess(site, p.id), site.id + p.id).toBe(false);
+      for (const r of recipes) {
+        expect(placeAllows(r.id, bench)).toBe(false);
+        expect(mapAllows(r.id, bench)).toBe(false);
+      }
+    }
+  });
+
+  it('limits foothill work to the explicit camp bench and hearth', () => {
+    const camps = [MERU_BASE_CAMP, 'poi_meru_west_clearing', 'poi_meru_east_clearing'];
+    const sites = pointsOfInterest.filter(p => p.fieldMap === MERU_MAP);
+    for (const id of camps) expect(sites.some(p => p.id === id)).toBe(true);
+    for (const site of sites) {
+      const allowed = camps.includes(site.id) ? ['bench', 'hearth'] : [];
+      expect(benchAt(site).stations.sort()).toEqual(allowed);
+      for (const p of processes) {
+        const station = stationForProcess(p.id);
+        expect(worksProcess(site, p.id), site.id + p.id).toBe(!!station && allowed.includes(station.id));
+      }
+      expect(worksProcess(site, 'process_tanning')).toBe(false);
     }
   });
 });

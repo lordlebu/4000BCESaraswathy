@@ -1,4 +1,4 @@
-import { ASCENT_MAP } from './meru';
+import { ASCENT_MAP, meruField } from './meru';
 // Whether a recipe can be made right now, and what happens when it is.
 //
 // Shaped after `src/journey.ts` on purpose, field for field: `canMake` / `blockedBy` / `make`
@@ -28,7 +28,7 @@ import {
 } from './making';
 import { type Satchel, add, affording, count, remove } from './satchel';
 import { fieldMap } from './places';
-import { benchOpens, benchSupplies } from './stations';
+import { processAllowedAt, benchSupplies } from './stations';
 
 /** Where the traveller is standing, as far as making is concerned. */
 export interface Bench {
@@ -91,19 +91,10 @@ function haveIngredient(satchel: Satchel, need: Ingredient, bench: Bench = openG
   return id ? count(satchel, id) >= need.count : false;
 }
 
-/**
- * Whether the place allows the process.
- *
- * An empty `performedAt` means anywhere, including standing in a field, which is the honest
- * default for hand work -- somebody splitting reeds needs a river bank, not a building.
- */
+/** Use the same visitor permissions as the station board. */
 export function placeAllows(recipeId: string, bench: Bench): boolean {
   const p = process(recipe(recipeId)?.process ?? '');
-  if (!p || p.performedAt.length === 0) return true;
-  if (bench.kind !== null && p.performedAt.includes(bench.kind)) return true;
-  // A bench on this place's board opens its processes here (`stations.benchOpens`). The board
-  // showed a kiln at the Sunk Cutting for as long as this said "settlements only" and refused it.
-  return benchOpens(bench.stations, p.id);
+  return !!p && processAllowedAt(p, bench);
 }
 
 /**
@@ -350,6 +341,7 @@ export function withinReach(
   return recipes.filter(
     (r) =>
       known(r.id) &&
+      (!meruField(bench.fieldMapId ?? '') || placeAllows(r.id, bench)) &&
       !canMake(satchel, r.id, bench) &&
       (sitedHere(r.id, bench) ||
         r.ingredients.some((need) => {
@@ -369,7 +361,7 @@ export function withinReach(
  * where they are standing.
  */
 export function sitedHere(recipeId: string, bench: Bench): boolean {
-  if (bench.fieldMapId === ASCENT_MAP) return false;
+  if (meruField(bench.fieldMapId ?? '')) return false;
   const p = process(recipe(recipeId)?.process ?? '');
   if (!p || p.performedAt.length === 0) return false;
   return bench.kind !== null && p.performedAt.includes(bench.kind);
