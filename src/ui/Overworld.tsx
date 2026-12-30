@@ -12,12 +12,60 @@ import { offers } from '../content/interregional';
 // control to be a 40px target at six viewport sizes, and an SVG node is not that. The drawing
 // sits above it as orientation, and every place remains reachable by a real button underneath.
 
-import { fieldMap, fieldMaps, mayLeaveFrom, neighboursOf, poisOn } from '../content/places';
+import type { LocationFacts } from '../content/directions';
+import type { Point, World } from '../world/types';
+import { band } from '../world/classify';
+import { pointKey } from '../world/pathfind';
+import { meruVisit, EAST_TRAIL_CLUE, SCAR_CLUE, WEST_TRAIL_CLUE } from '../content/meru';
+import { poi, fieldMap, fieldMaps, mayLeaveFrom, neighboursOf, poisOn } from '../content/places';
 import { labelAnchor, nodeFor, overworldShape, viewBoxFor } from '../content/overworldMap';
 import { discoveriesAt } from '../content/knowledge';
 import { isComplete, rungOf, type Progress } from '../journey';
 import { STANDING_WORDS, standingOn } from '../content/standing';
 import { Modal } from './Modal';
+
+/** A projection of the current journey. Only ink the parts of the bake
+ * already seen. A pin follows the same predecessor chain as its step count. */
+export type TrailSurvey = LocationFacts & {
+  world: World; selected?: Point; flags: readonly string[];
+};
+
+export function TrailSketch({ trail }: { trail: TrailSurvey }) {
+  const { world, seen, places, routes, flags, from } = trail;
+  const ground = ['', '', '', ''];
+  for (const row of world.tiles) for (const tile of row) {
+    if (!seen.has(pointKey(tile))) continue;
+    const layer = tile.road ? 3 : band(tile.elevation);
+    ground[layer] += `M${tile.x} ${tile.y}h1v1h-1Z`;
+  }
+  const line: string[] = [];
+  let cursor: Point | null | undefined = trail.selected;
+  while (cursor && seen.has(pointKey(cursor)) && routes.has(pointKey(cursor)) && line.length <= routes.size) {
+    line.push(`${cursor.x + .5},${cursor.y + .5}`);
+    cursor = routes.get(pointKey(cursor))?.previous;
+  }
+  const known = places.filter(p => seen.has(pointKey(p.at)));
+  const visited = (id: string) => flags.includes(meruVisit(id));
+  return <section className="diary-section">
+    <h3>Foothill survey</h3>
+    <svg role="img" aria-label="Remembered ground. North is up. Your position is red and a selected path is blue."
+      viewBox={`0 0 ${world.width} ${world.height}`} style={{ width: '100%', height: 'min(32dvh, 270px)', background: '#efe1bf' }}>
+      {ground.map((d, i) => d && <path key={i} d={d} fill={['#adb584','#a99674','#70685e','#fae5a6'][i]} />)}
+      {line.length > 1 && <polyline points={line.join(' ')} fill="none" stroke="#175773" strokeWidth=".45" />}
+      {known.map(({ poiId, at }) => <circle key={poiId} cx={at.x + .5} cy={at.y + .5} r=".57" stroke="#463620"
+        strokeWidth=".23" fill={visited(poiId) ? '#463620' : '#fff3ce'}><title>{poi(poiId)?.name}</title></circle>)}
+      <circle cx={from.x + .5} cy={from.y + .5} r=".41" fill="#b02716" stroke="white" strokeWidth=".12"/>
+    </svg>
+    <p>Red marks your position. Filled circles mark visits. Pale tracks show the trails you have seen.</p>
+    {known.filter(p => !routes.has(pointKey(p.at)) || pointKey(p.at) === pointKey(from)).map(({poiId, at}) =>
+      <p key={poiId}>{poi(poiId)?.name} · {pointKey(at) === pointKey(from) ? 'Here' : 'No known route yet'}</p>)}
+    <details><summary>Trail notes</summary>
+      {!known.some(p => p.poiId === 'poi_meru_west_habitat') && <p>{WEST_TRAIL_CLUE}</p>}
+      {!known.some(p => p.poiId === 'poi_meru_east_habitat') && <p>{EAST_TRAIL_CLUE}</p>}
+      <p>{SCAR_CLUE}</p>
+    </details>
+  </section>;
+}
 
 export interface OverworldProps {
   routes?: (destination: string) => React.ReactNode;
@@ -27,6 +75,7 @@ export interface OverworldProps {
   met: readonly string[];
   /** The place the traveller stands in, or null. Travel is offered only at a cart point. */
   standingOn?: string | null;
+  trail?: TrailSurvey;
   localRoutes?: readonly GoalRow[];
   open: boolean;
   onTravel: (fieldMapId: string) => void;
@@ -106,7 +155,7 @@ function OverworldSketch({ current, reachable }: { current: string; reachable: s
   );
 }
 
-export function Overworld({ routes, localRoutes, current, progress, met, standingOn: at = null, open, onTravel, onClose }: OverworldProps) {
+export function Overworld({ routes, trail, localRoutes, current, progress, met, standingOn: at = null, open, onTravel, onClose }: OverworldProps) {
   if (!open) return null;
 
   const here = fieldMap(current);
@@ -135,6 +184,7 @@ export function Overworld({ routes, localRoutes, current, progress, met, standin
           </button>
         </header>
 
+        {trail && <TrailSketch trail={trail} />}
         {localRoutes && <GoalsSection rows={localRoutes} heading="Known paths on foot" />}
         <OverworldSketch current={current} reachable={reachable.map((m) => m.id)} />
 

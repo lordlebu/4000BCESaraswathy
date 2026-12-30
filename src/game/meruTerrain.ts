@@ -149,7 +149,7 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
     [Math.min(world.width - 1, Math.max(0, x))]!;
   const xs = patches.map((_, layer) => Uint16Array.from({ length: width }, (_, x) => mirror(x + layer * 13) * 4));
   const ys = patches.map((_, layer) => Uint32Array.from({ length: height }, (_, y) => mirror(y + layer * 21) * PATCH * 4));
-  const { [MERU_BASE_CAMP]: base, poi_meru_west_habitat: west, poi_meru_east_habitat: east } = MERU_PROFILE.anchors;
+  const { poi_meru_north_lookout: lookout, [MERU_BASE_CAMP]: base, poi_meru_west_habitat: west, poi_meru_east_habitat: east } = MERU_PROFILE.anchors;
   const [meadow, darkGrass, stone, rock, soil, wornGrass] = patches;
   const index = new Uint32Array(patches.length);
   for (let y = 0; y < height; y++) {
@@ -163,9 +163,12 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const rise = lerp(lerp(at(tx, ty), at(tx + 1, ty), u), lerp(at(tx, ty + 1), at(tx + 1, ty + 1), u), v);
       const wave = broad(x, y), detail = grain(x, y);
       const shale = ease(1.15 - ((wx - west.x) / 8.2) ** 2 - ((wy - west.y) / 6.4) ** 2 + wave * .24);
-      const moss = ease(1.1 - ((wx - east.x) / 9.4) ** 2 - ((wy - east.y) / 8.1) ** 2 + wave * .22);
+      // The sheltered catchment follows the east trail down to its clearing.
+      const hollow = ease(1.18 - ((wx - east.x + 2.1) / 6.4) ** 2 - ((wy - east.y - 7) / 7.5) ** 2 + wave * .3);
+      const moss = Math.max(hollow * .88, ease(1.1 - ((wx - east.x) / 9.4) ** 2 - ((wy - east.y) / 8.1) ** 2 + wave * .22));
       const strata = ease((rise - 1.14) * 1.65 + wave * .19 + detail * .1);
-      const scar = ease(1 - ((wx - 25.2) / 7) ** 2 - ((wy - 9) / 3.5) ** 2);
+      const scar = ease(1 - ((wx - lookout.x - 1.2) / 7) ** 2 - ((wy - lookout.y + 1) / 3.5) ** 2);
+      const rubble = scar * ease(.8 + wave * .42 + detail * .28);
       const court = ease(1.85 * (1 - Math.hypot((wx - base.x - 1.7) / 3.5, (wy - base.y) / 1.75)
         + wave * .18 + detail * .11)) * Math.max(ease((wx - base.x - .75) / .65), ease((base.y + 1.88 - wy) / .8));
       let clearing = 0;
@@ -173,18 +176,18 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
         clearing = Math.max(clearing, ease(1.65 * (1 - Math.hypot(
           (wx - site.x - .5) / 3.28, (wy - site.y - .5) / 2.21) + wave * .26 + detail * .11)));
       }
-      // Gravel fans out from the terminal. A worn spur joins the western bend to the fire.
+      // Gravel fans out from the terminal.
       const apron = ease(1.65 * (1 - Math.hypot((wx - station.x + .62) / 3.9,
         (wy - station.y - .58) / 1.47) + wave * .21 + detail * .09));
       // The service yard links the baggage, kitchen and workbench around the main approach.
       const service = ease(1.9 * (1 - Math.hypot((wx - base.x - 2.32) / 2.42,
         (wy - base.y - 1.3) / 2.02) + wave * .17 + detail * .08));
-      const bend = MERU_CLEARINGS[0];
-      // The stream bank joins the clearing to the bend on its south side.
-      // Fade the painted spur into the dirt already present on the woodland sprite.
-      const along = clamp((wx - bend.x - .5) / 3);
-      const spur = ease(1.6 - Math.abs(wy - bend.y - .5 - along * along * 1.45 + wave * .12) * 3.5)
-        * clamp(wx - bend.x) * clamp(bend.x + 4 - wx);
+      // A foot-worn spur reaches each campsite without granting road sight.
+      const bend = MERU_CLEARINGS[wx < base.x ? 0 : 1];
+      const across = (wx - bend.x - .5) * (bend.x < base.x ? 1 : -1);
+      const along = clamp(across / 3);
+      const spur = ease(1.45 - Math.abs(wy - bend.y - .5 - along * along * 1.45 + wave * .19) * 3.25)
+        * clamp(across + .5) * clamp(3.5 - across);
       const lowland = ease((wy - 14) / 9) * ease((31 - wx) / 4);
       const windrow = ease(.63 + wave * .58 + detail * .36 - .45 * clearing);
       const grass = lowland * windrow * (1 - strata);
@@ -193,35 +196,37 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const pixel = (y * width + x) * 4;
       // Bend the tread between fixed landings. Displace less than half
       // a cell so the visible path stays on its original traversable tiles.
-      const westTrail = ease((base.x - wx) / 3) * ease((wy - west.y + 1) / 4);
-      const sway = lowland * (4 * wave + detail) + westTrail * 9 * curve(x, y);
+      const winding = curve(x, y);
+      const verge = (1 - Math.max(court, apron, service)) * (1 - rim[y * width + x]! / 255);
+      const sway = verge * (8 * winding + 5 * wave + 1.5 * detail);
       const sx = Math.min(width - 1, Math.max(0, Math.round(x + sway)));
       const sy = Math.min(height - 1, Math.max(0, Math.round(y - sway)));
       const crossing = paths[pixel + 3]! / 255;
-      const drift = (6 * wave + 3 * curve(x, y) + detail) * (1 - crossing);
+      const drift = (7 * wave + 4 * winding + detail) * (1 - crossing);
       const ridge = rim[y * width + x]! / 255;
       const scree = ridge * ease(ridge + .38 + detail * .48) * (1 - crossing);
       const wetX = Math.min(width - 1, Math.max(0, Math.round(x + drift)));
       const wetY = Math.min(height - 1, Math.max(0, Math.round(y - drift)));
       const wet = stream[wetY * width + wetX]! / 255;
       const margin = wet ? ease(wet * 1.65 + detail * .18) : 0;
-      const water = wet ? ease((wet - .715 + .05 * wave + .035 * detail - crossing * .05) * 7) : 0;
+      const depth = wet ? ease((wet - .59 + wave * .09) * 2.5) * (1 - crossing * .78) : 0;
+      const water = wet ? ease((wet - .675 + .07 * wave + .043 * detail - crossing * .04) * 7) : 0;
       const ripple = wet ? grain(x * .78, mirror(Math.floor(y * 2.4))) : 0;
       const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255);
-      const trail = ease(line * (1.14 + detail * .27));
+      const trail = ease(line * (1.1 + detail * .36 + wave * .14));
       const slope = lerp(at(tx, ty + 1) - at(tx, ty), at(tx + 1, ty + 1) - at(tx + 1, ty), u);
       // A cool shadow under the granite lip grades into a sunlit stone bench.
-      const lip = ease(-slope) * v * (1 - v) * 4 * shale;
+      const lip = ease(-slope) * v * (1 - v) * 4 * Math.max(shale, moss, scar, scree);
       const tone = 1 - scree * (.23 - detail * .13) - lip * .24 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
       for (let layer = 0; layer < patches.length; layer++) index[layer] = xs[layer]![x]! + ys[layer]![y]!;
       for (let channel = 0; channel < 3; channel++) {
         const turf = lerp(meadow![index[0]! + channel]!, bank[blade + channel]!, grass);
         const ground = lerp(lerp(lerp(turf, darkGrass![index[1]! + channel]!, moss * .92),
-          stone![index[2]! + channel]!, shale * .88), rock![index[3]! + channel]!, Math.max(strata * .94, scree * .93));
+          stone![index[2]! + channel]!, shale * .88), rock![index[3]! + channel]!, Math.max(strata * .94, scree * .93, rubble));
         const earth = soil![index[4]! + channel]!;
-        const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * .76), earth, Math.max(court, clearing * .4, apron * .86, service * .72));
-        const track = lerp(earth, stone![index[2]! + channel]!, Math.min(.62, .1 + rise * .2));
-        const dry = lerp(yard * (1 - line * .24), track * 1.18, trail);
+        const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * (.76 - hollow * .36)), earth, Math.max(court, clearing * (.4 - hollow * .2), apron * .86, service * .72));
+        const track = lerp(earth, stone![index[2]! + channel]!, clamp(.09 + rise * .21 + rubble * .38 + wave * .14 + detail * .12));
+        const dry = lerp(yard * (1 - line * .24), track * (1.18 - moss * .18 + .08 * detail), trail);
         if (!wet) {
           image.data[pixel + channel] = dry * tone;
           continue;
@@ -229,7 +234,7 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
         const bankStone = stone![index[2]! + channel]! * (.81 + detail * .28);
         const damp = lerp(darkGrass![index[1]! + channel]!, earth, crossing);
         const shore = lerp(lerp(dry, damp * .83, margin), bankStone, ease((wet - .33 + .13 * detail) * 2.3));
-        const flow = lerp(deep[channel]!, riffle[channel]!, ease((1 - wet) * 2.5 + detail * .42 + ripple * .55 + crossing * .34));
+        const flow = lerp(deep[channel]!, riffle[channel]!, ease(1 - depth + detail * .23 + ripple * .33));
         const shallow = lerp(flow, foam[channel]!, ease((ripple - .43) * 2.3 + trail * .25));
         image.data[pixel + channel] = lerp(shore, shallow, water) * tone;
       }

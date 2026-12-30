@@ -1866,6 +1866,7 @@ export function planLamps(built: FieldMapWorld): Placement[] {
       x: p.x,
       y: p.y,
       depth: depthFor(p.y, ROW_SLOT.marker),
+      ...(trail ? { twinShadow: 'contact' as const } : {}),
       offset: { x: trail && rows[p.y - 1]?.[p.x]?.road ? -.38 : .34, y: 0 }
     }));
 }

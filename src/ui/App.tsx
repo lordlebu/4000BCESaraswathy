@@ -12,7 +12,7 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
-import { MERU_MAP, meruReviewSeed } from '../content/meru';
+import { MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -700,6 +700,11 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
+      if (id && id !== 'poi_station_meru_foothills' && map === MERU_MAP && !somaInFlight.current && !meruReviewEnabled()) {
+        // Station entry and re-entry belong to the rail transaction. Keep its flags intact.
+        const flag = meruVisit(id);
+        if (!journeyFlags.current.includes(flag)) journeyFlags.current = [...journeyFlags.current, flag];
+      }
       dispatch({ type: 'standing-on', poiId: id, revisit: !!id && visited.current.has(id) });
     };
     const onMoment = (next: GameToUi['moment-changed']) => {
@@ -1960,7 +1965,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
   // What to do next, and where: the pointer, the events' lean, the next step and the Goals --
   // `useGuidance.ts`.
-  const { finding, guide, goalRows, coachGuide, pinAction, nextLine } = useGuidance({
+  const { finding, guide, goalRows, coachGuide, pinAction, nextLine, trail } = useGuidance({
+    footPassable: scene.current?.footPassable,
+    mapOpen: interrupts.overworld,
     world,
     arrival,
     pinned,
@@ -2608,6 +2615,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         progress={progress}
         met={metStrangers.current}
         standingOn={standingOn}
+        trail={trail}
         localRoutes={fieldMapId === MERU_MAP ? goalRows.filter(row => row.id.startsWith('explore:')) : undefined}
         open={interrupts.overworld}
         routes={destination => routeButtons(routes.filter(o => o.to === destination))}

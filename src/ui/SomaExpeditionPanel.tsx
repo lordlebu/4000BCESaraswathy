@@ -1,4 +1,4 @@
-import { WEST_TRAIL_CLUE } from '../content/meru';
+import { EAST_TRAIL_CLUE, SCAR_CLUE, WEST_TRAIL_CLUE } from '../content/meru';
 import { CargoFill } from './CargoFill';
 import { ExpeditionMembers, memberName } from './TravelParty';
 import { available } from '../content/provisions';
@@ -115,7 +115,13 @@ export function SomaFieldwork({ soma, atCamp, habitat, onClose }: Pick<Props, 's
     {habitat && <Artwork sources={[plateFor('soma')]} className="soma-botanical-plate" alt="Botanical study of Soma’s jointed stems and red cone" />}
     <ul><li>Western shelf · {west ? 'Recorded' : 'To observe'}</li>
       <li>Eastern shade · {east ? 'Recorded' : 'To observe'}</li></ul>
-    {atCamp && !west && <p>{WEST_TRAIL_CLUE}</p>}
+    {atCamp && <details>
+      <summary>Ask about the trails</summary>
+      {!west && <p>{WEST_TRAIL_CLUE}</p>}
+      {!east && <p>{EAST_TRAIL_CLUE}</p>}
+      <p>{SCAR_CLUE}</p>
+    </details>}
+    {collected && <p>Keep the stalk sealed. Pack camp and regroup before returning to Ila.</p>}
     {atCamp && soma.text?.permission && !permitted && <>
       <p>{soma.text.permission}</p>
       <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.acknowledgePermission}>Acknowledge permission</button>
