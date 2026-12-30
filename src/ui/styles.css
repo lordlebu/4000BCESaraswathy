@@ -336,6 +336,26 @@ button.ghost:where(:not(.folio-stone)):hover:not(:disabled) {
   z-index: var(--z-chrome);
 }
 
+/* Zoom is inside the inset stack. Anchor it to the viewport so it does not
+   cover Workshop, Map or the satchel strip on the second row. */
+.stage[data-trail] .zoom { position: fixed; }
+
+/* Leave the walking lane open when Workshop appears at the hearth. Keep
+   labels and full touch targets. Pointer phones retain a separate zoom column. */
+@media (max-width: 34rem) {
+  .stage[data-trail] .controls { gap: 4px; }
+  .stage[data-trail] .controls .control { padding-inline: 5px; gap: 3px; }
+  .stage[data-trail] .controls .control > [aria-hidden="true"] { display: none; }
+  .stage[data-trail] .controls-stack { gap: 4px; }
+  .stage[data-trail] .controls-stack > * { max-width: 100%; }
+  /* Counts remain in the buttons’ accessible names. Give five labels a
+     single row before taking more of the field away on narrow handsets. */
+  .stage[data-trail] .controls:has(> :nth-child(5)) .control-count { display: none; }
+  .stage[data-trail] .controls .control-label { display: inline; }
+  .stage[data-trail] .satchel-strip-empty span { display: none; }
+  .stage[data-trail] .satchel-strip :is(.satchel-strip-open, .satchel-strip-hide) { min-height: 44px; }
+}
+
 .zoom .control {
   justify-content: center;
   /* Square, and at the same 44px floor as the rest — `min-width` on `.control` was already
@@ -4055,4 +4075,14 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 }
 .field-dock-compact.dock[data-height="peek"] .tile-action:has(.tile-action-mark:empty) .tile-action-words {
   min-width:min-content;width:min-content;
+}
+/* The clock needs more room than the guide below it. Let the fifth action
+   use that difference while the guide retains its own touch target. */
+@media (max-width: 460px) {
+  .field-dock-compact.dock[data-height="peek"]:has(button.guide-line):has(.tile-action:nth-child(5)) {
+    .tile-actions-rail { grid-column: 1 / -1; margin-inline-end: 71px; width: auto; min-width: 0; }
+    button.guide-line { width: 68px; justify-content: center; line-height: 1.1; }
+    button.guide-line::before { content: none; }
+    .guidance-verb { white-space: normal; }
+  }
 }

@@ -262,3 +262,12 @@ it('isolates shared-origin previews even when built in production mode', () => {
   expect(isPagesPreview(live, false)).toBe(true);
   expect(isPagesPreview(new URL('pr/123/', live), true)).toBe(true);
 });
+
+it('keeps western discoveries separate from the current map across a v22 reload', () => {
+  const remembered = ['24,30', '24,28', '16,24', '13,24', '9,14'];
+  saveJourney(SEED, { ...loadJourney(SEED), fieldMapId: 'field_map_aravali',
+    discovered: ['1,1'], somaFog: { field_map_meru_foothills: remembered } });
+  expect(loadJourney(SEED)).toMatchObject({
+    discovered: ['1,1'], somaFog: { field_map_meru_foothills: remembered }
+  });
+});

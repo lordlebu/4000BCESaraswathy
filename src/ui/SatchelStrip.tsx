@@ -65,7 +65,7 @@ export function SatchelStrip({ satchel, onOpen, onHide }: SatchelStripProps) {
           // up" is the next move, and an empty satchel is the one moment a player most needs to be
           // told that gathering exists.
           <span className="satchel-strip-empty">
-            Nothing carried yet — take what the ground offers
+            Nothing carried yet<span> — take what the ground offers</span>
           </span>
         ) : (
           <ul className="satchel-strip-list">

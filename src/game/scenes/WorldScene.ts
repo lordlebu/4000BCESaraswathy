@@ -12,11 +12,12 @@ import { replacedLayer } from '../coastPlan';
 import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
+import { fieldFit, revealGround, trailView } from '../fieldView';
 import { MERU_BASE_CAMP, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createMeruFog } from '../meruFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -125,7 +126,7 @@ import { BeeduView } from '../systems/BeeduView';
 import { DUGOUT_VIEWS, ROW_SLOT, depthFor, dugoutFor, rowAtFoot, type DugoutView, type Edge } from '../frames';
 import { atCamp, campCanHost, campIsOpen, caravanStageAt, effectiveCampKind, encampmentOn, setCaravanClock, wayIn } from '../../content/encampments';
 import { campVisitors, runnerErrand } from '../../content/campLife';
-import { campPieces } from '../campArt';
+import { campKey, campPieces } from '../campArt';
 import { beatFor, beatKey, settleZoom, type ArrivalPlace } from '../arrival';
 import { CampView } from '../systems/CampView';
 import { TravellerView } from '../systems/TravellerView';
@@ -158,6 +159,10 @@ const SHEET_KEY: Record<
   twinHousesDetail: TWIN_KEYS.housesDetail, twinDetails: TWIN_KEYS.details, twinRims: TWIN_KEYS.rims,
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
+  ...MERU_SITES,
+  meruTent: campKey('adventurers', 1),
+  meruCargo: campKey('adventurers', 2),
+  meruRack: campKey('adventurers', 3),
   meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
   twinSurfaces: 'twins-surfaces',
@@ -301,14 +306,6 @@ const DEPTH_SKY = 3000;
 const TRACE_FADE_MS = 6000;
 
 /**
- * Roughly how many tiles should be visible across the screen, whatever its size.
- *
- * Sixteen, rather than the forty a desktop showed at zoom 1: at that size the traveller is a
- * postage stamp in a sea of map, and the tile art has nothing to say.
- */
-const TILES_ACROSS = 16;
-
-/**
  * Zoom limits, as multiples of the automatic fit rather than absolute numbers.
  *
  * These used to be absolute — `MAX_ZOOM = 4`, `MIN_ZOOM = 1` — and that was correct while a tile
@@ -322,7 +319,7 @@ const TILES_ACROSS = 16;
  * zoom is fine, which is the whole reason the direction changed.
  *
  * So the limits are relative. The player may stand twice as close as the fit, or four times as far
- * back, whatever the fit happens to be — and the fit follows `TILES_ACROSS` at any tile size.
+ * back, whatever the fit happens to be — and the fit follows the field profile at any tile size.
  */
 const MAX_ZOOM_FACTOR = 2;
 const MIN_ZOOM_FACTOR = 0.25;
@@ -997,7 +994,10 @@ export class WorldScene extends Phaser.Scene {
   private openField(data: WorldSceneData): void {
     createTileTextures(this);
     if (this.fieldMapId === TWIN_MAP) for (const key of Object.values(TWIN_KEYS)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    if (this.fieldMapId === MERU_MAP) this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (this.fieldMapId === MERU_MAP) {
+      this.textures.get(MERU_ATLAS).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      for (const key of Object.values(MERU_SITES)) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
 
     // Canon names the ground. A seed still varies it, so a journey stays shareable in a link;
     // leave the seed alone and every player walks the same documented Lothal.
@@ -1077,7 +1077,7 @@ export class WorldScene extends Phaser.Scene {
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
-    if (this.fieldMapId === MERU_MAP || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG);
+    if (this.fieldMapId === MERU_MAP || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG, this.fieldMapId === MERU_MAP);
 
     for (let y = 0; y < height; y += 1) {
       const tileRow: Phaser.GameObjects.Image[] = [];
@@ -1355,8 +1355,10 @@ export class WorldScene extends Phaser.Scene {
       // into the one above; ground cover fills its cell.
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
+      const site = item.sheet === 'meruTent' || item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
+      const foothill = site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
       const anchored =
-        item.sheet === 'meruArt' || item.sheet === 'meruSoma' || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
+        foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
         item.sheet === 'twinCaveProps' ||
         item.sheet === 'twinDryProps' ||
@@ -1382,7 +1384,7 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'lamp';
       const sprite = this.add
         .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
-          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : item.sheet === 'meruSoma' ? undefined : item.frame)
+          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill ? undefined : item.frame)
         .setDepth(item.depth);
       // The silhouette follows the same seeded band or corner. Keep it below
       // the entire face layer so joins never darken neighbouring stone.
@@ -1393,7 +1395,10 @@ export class WorldScene extends Phaser.Scene {
         sprite.setVertexRoundMode('full');
       }
       if (anchored) sprite.setOrigin(0.5, 1);
-      if (item.sheet === 'stations' || item.sheet === 'meruArt' || item.sheet === 'meruSoma') {
+      if (item.sheet === 'stations' || foothill) {
+        // Keep the native frame through camera zoom. Only the projected
+        // shadow needs a terrain-resolution mask.
+        if (site) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
@@ -1431,7 +1436,7 @@ export class WorldScene extends Phaser.Scene {
         if (shadow) this.tileOwned.push({ sprite: shadow, x: item.x, y: item.y });
       }
       if (item.twinShadow) {
-        const shadow = addTwinStaticShadow(this,sprite,item.twinShadow);
+        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, foothill);
         if (shadow) this.tileOwned.push({sprite:shadow,x:item.x,y:item.y});
       }
       if (item.sway) this.overdraw.push({ sprite, ...item.sway });
@@ -1442,7 +1447,10 @@ export class WorldScene extends Phaser.Scene {
       }
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
-      if (!item.name||/^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) this.tileOwned.push({ sprite, x: item.x, y: item.y });
+      const fieldPiece = this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma';
+      if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) {
+        this.tileOwned.push({ sprite, x: item.x, y: item.y });
+      }
     }
     // Quiet workplace figures use the same loaded character sheets and scale as walkers.
     // No additional animation loop, hit targets, conversation logic or shadow layers.
@@ -1555,7 +1563,10 @@ export class WorldScene extends Phaser.Scene {
     // So he is scaled by the same whole number the grid grew by. Whole, not fitted: a fractional
     // scale is what makes pixel art shimmer as it moves, and that reason survives the direction
     // change even though the ground's version of it did not.
-    const scale = figureScale(TILE_SIZE);
+    // At walking fit the 40px figure occupies five eighths of a cell. Keep both
+    // ranks at the same scale, with air between heads and the next row of feet.
+    const trail = this.fieldMapId === MERU_MAP;
+    const scale = trail ? trailView.figureScale : figureScale(TILE_SIZE);
 
     // Created before the player so it is beneath him in the display list as well as in depth --
     // equal depths resolve by insertion order, and his own shadow drawn over his boots is worse
@@ -1566,7 +1577,8 @@ export class WorldScene extends Phaser.Scene {
     // makes it read as ground rather than as an object.
     this.shadow = this.add
       .image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * 0.62, TILE_SIZE * 0.2);
+      .setDisplaySize(TILE_SIZE * (trail ? .4 : .62), TILE_SIZE * (trail ? .13 : .2))
+      .setAlpha(trail ? .33 : 1);
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)
@@ -2258,16 +2270,17 @@ export class WorldScene extends Phaser.Scene {
     });
   };
 
+  private fieldZoom(): number {
+    const { width, height } = this.scale.gameSize;
+    return fieldFit(width, height, TILE_SIZE, this.fieldMapId === MERU_MAP ? trailView : undefined);
+  }
+
   /**
    * Fit the camera to whatever the viewport and the overlays currently leave visible.
    *
    * **Zoom.** At `TILE_SIZE` 32 and zoom 1 a desktop shows about forty tiles across — a postage
    * stamp of a traveller in a sea of map — while a narrow phone shows twelve. Zoom is therefore
-   * chosen from the width so that roughly `TILES_ACROSS` tiles are visible whatever the screen.
-   *
-   * It rounds to a **whole number**. Scaling pixel art by a fraction resamples it every frame and
-   * it crawls as the camera moves; this is the same reason the player sprite is drawn at an
-   * integer scale with `NEAREST` filtering.
+   * fitted to the field profile, retaining fractional zoom for high-resolution tiles.
    *
    * **Offset.** The camera centres on the player, so anything covering the right of the screen
    * covers the traveller. Working the follow maths through: with `followOffset.x = ox`, the player
@@ -2285,7 +2298,7 @@ export class WorldScene extends Phaser.Scene {
     // someone who only wanted to read something. The panels now cover the map rather than resize it.
     // The fit, unrounded: at 128px art this is fractional on almost every viewport, and rounding it
     // to an integer is what clamped the whole map to a quarter scale when the tiles grew.
-    const fit = width / (TILE_SIZE * TILES_ACROSS);
+    const fit = this.fieldZoom();
     const minZoom = fit * MIN_ZOOM_FACTOR;
     const maxZoom = fit * MAX_ZOOM_FACTOR;
     const zoom =
@@ -2747,7 +2760,12 @@ export class WorldScene extends Phaser.Scene {
     const glow = Math.round(glowStrength(sky.alpha) * 100) / 100;
     if (glow !== this.glowAt) {
       this.glowAt = glow;
-      for (const g of this.glows) g.sprite.setAlpha(glow);
+      for (const g of this.glows) g.sprite.setAlpha(this.fieldMapId === MERU_MAP ? glow * .54 : glow);
+      if (this.fieldMapId === MERU_MAP) {
+        for (const { sprite } of this.tileOwned) {
+          if (sprite.name === 'terrain-shadow' && sprite instanceof Phaser.GameObjects.Image) sprite.setAlpha(.34 - glow * .13);
+        }
+      }
     }
 
     // Announce the moment only when it actually turns, and only bother asking twice a second.
@@ -3128,7 +3146,8 @@ export class WorldScene extends Phaser.Scene {
 
     for (const owned of this.tileOwned) {
       owned.sprite.visible =
-        owned.x >= x0 && owned.x <= x1 && owned.y >= y0 && owned.y <= y1;
+        owned.x >= x0 && owned.x <= x1 && owned.y >= y0 && owned.y <= y1 &&
+        (this.fieldMapId !== MERU_MAP || this.discovered.has(`${owned.x},${owned.y}`));
     }
   }
 
@@ -3340,24 +3359,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private revealAround(at: Point): void {
+    const sight = this.fieldMapId === MERU_MAP ? trailView.sight : SIGHT_RADIUS;
     const nowVisible = new Set<string>();
-    for (let dy = -SIGHT_RADIUS - 1; dy <= SIGHT_RADIUS + 1; dy += 1) {
-      for (let dx = -SIGHT_RADIUS - 1; dx <= SIGHT_RADIUS + 1; dx += 1) {
-        const x = at.x + dx;
-        const y = at.y + dy;
-        if (x < 0 || y < 0 || x >= this.world.width || y >= this.world.height) continue;
-        const distance = Math.hypot(dx, dy);
-        if (distance > SIGHT_RADIUS + 1) continue;
-        const key = `${x},${y}`;
-        this.discovered.add(key);
-        if (distance <= SIGHT_RADIUS) {
-          nowVisible.add(key);
-          this.setFog(x, y, FOG_VISIBLE, true);
-        } else {
-          this.setFog(x, y, FOG_REMEMBERED, true);
-        }
-      }
-    }
+    revealGround(this.world, at, sight, (x, y, visible) => {
+      const key = `${x},${y}`;
+      this.discovered.add(key);
+      if (visible) nowVisible.add(key);
+      this.setFog(x, y, visible ? FOG_VISIBLE : FOG_REMEMBERED, true);
+    });
 
     // **The road ahead is seen from the road.** Standing on or beside it clears the fog along it for
     // `ROAD_SIGHT` tiles each way, to the remembered shade -- the owner's ruling: revealed as you walk
@@ -3384,6 +3393,7 @@ export class WorldScene extends Phaser.Scene {
       this.setFog(x!, y!, FOG_REMEMBERED, true);
     }
     this.visible = nowVisible;
+    if (this.fieldMapId === MERU_MAP) this.culled = null;
     this.softFog?.flush(at);
     this.precinct?.reveal(at.x, at.y);
     for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));
@@ -3411,7 +3421,7 @@ export class WorldScene extends Phaser.Scene {
       entry: describeTile(tile, this.world, this.momentNow()),
       surroundings: describeSurroundings(this.world, at),
       hint: landmarkHint(this.world, at),
-      whereNext: whereNextHint(this.built.placed, at, this.discovered),
+      whereNext: this.fieldMapId === MERU_MAP ? '' : whereNextHint(this.built.placed, at, this.discovered),
       fatigue: this.fatigueOn ? fatigueNote(this.fatigue()) : null,
       dusk: duskNote(lightLeft(this.travelled, this.startPhase, this.time.now)),
       shelter: this.shelterHere(),
@@ -3468,7 +3478,7 @@ export class WorldScene extends Phaser.Scene {
     // zoom rather than undoing it.
     // The ceiling is relative to the fit now, so it has to be computed rather than read from a
     // constant — see MAX_ZOOM_FACTOR. `settleZoom` still clamps against it exactly as before.
-    const fit = this.scale.gameSize.width / (TILE_SIZE * TILES_ACROSS);
+    const fit = this.fieldZoom();
     this.zoomChoice = settleZoom(this.cameras.main.zoom, beat, fit * MAX_ZOOM_FACTOR);
     this.cameras.main.zoomTo(this.zoomChoice, beat.settleMs, 'Sine.easeInOut');
     this.lastZoom = this.zoomChoice;

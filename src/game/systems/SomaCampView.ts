@@ -7,6 +7,7 @@ import { campPropTile } from '../../world/somaCampLayout';
 import { campKey, campSmoke } from '../campArt';
 import { depthFor, ROW_SLOT } from '../frames';
 import { MERU_ATLAS } from '../meruTerrain';
+import { addTwinStaticShadow } from '../twinCourtyardShadow';
 import { TILE_SIZE } from '../tileTextures';
 
 const art: Partial<Record<CampPropKind, { key: string; frame?: string; width: number }>> = {
@@ -16,7 +17,7 @@ const art: Partial<Record<CampPropKind, { key: string; frame?: string; width: nu
 };
 
 export class SomaCampView {
-  private readonly pieces: { prop: CampProp; image: Phaser.GameObjects.Image }[];
+  private readonly pieces: { prop: CampProp; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image | null }[];
   private smoke?: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor(private readonly scene: Phaser.Scene, site: CampSite) {
@@ -29,16 +30,19 @@ export class SomaCampView {
         .setVisible(false).setName(`soma-camp:${prop.kind}`);
       image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       image.setScale(TILE_SIZE * visual.width / image.width);
-      return [{ prop, image }];
+      const shadow = addTwinStaticShadow(scene, image, prop.kind === 'shelter' ? 'wall' : 'contact', true);
+      shadow?.setVisible(false);
+      return [{ prop, image, shadow }];
     });
   }
 
   draw(trip: CampTrip, routine: ExpeditionCampRoutine, seen: ReadonlySet<string>, occupied: ReadonlySet<string>) {
     let fire: Phaser.GameObjects.Image | undefined;
-    for (const { prop, image } of this.pieces) {
+    for (const { prop, image, shadow } of this.pieces) {
       const key = pointKey(campPropTile(prop));
       const visible = routine.visible(prop.kind, trip) && seen.has(key) && !occupied.has(key);
       image.setVisible(visible);
+      shadow?.setVisible(visible);
       if (visible && prop.kind === 'hearth') fire = image;
     }
     if (fire && !this.smoke) this.smoke = campSmoke(this.scene, fire.x, fire.y - 12, fire.depth + 1);
@@ -49,7 +53,10 @@ export class SomaCampView {
   }
 
   destroy() {
-    for (const { image } of this.pieces) image.destroy();
+    for (const { image, shadow } of this.pieces) {
+      image.destroy();
+      shadow?.destroy();
+    }
     this.smoke?.destroy();
   }
 }

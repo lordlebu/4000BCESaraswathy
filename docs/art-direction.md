@@ -110,6 +110,30 @@ The owner also linked a shared ChatGPT discussion for specifics. Its contents co
 retrieved here; this records the explicit request from this chat, not inferred quotations
 or unverified rules from that linked discussion. Add any supplied excerpt to future prompts.
 
+## Regional environment art standard
+
+Begin with the walk. A traveller should understand the slope, the water and the way
+through the trees before the first roof comes into view. Use the railway and Gorur Gari
+for depth and staging while keeping the regional map's simple NES silhouettes.
+
+1. **Ground.** Trace playable edges, crossings and approaches from the saved terrain.
+   Carry rock, wear and drainage across tile boundaries. Leave breathing room on both
+   sides of the route.
+2. **Silhouette.** Give each stretch one dominant shape. Reserve the strongest value
+   contrast, colour and detail for the focal point. Check the footprint against a walker
+   and match map pixel density, perspective and light direction before placing the art.
+3. **Neighbourhood.** Place supplies where someone unloads them, cooking beside storage
+   and loose stone below a break in the slope. Group related shapes asymmetrically.
+4. **Transition.** Let small forms thin into patches of ground colour. Break repeated
+   silhouettes within a camera view. Use separate seeded decoration hashes and preserve
+   movement, gathering and discovery rules.
+5. **Light.** Ground each object at its visible foot. Grade contact by footprint and
+   project only a restrained silhouette onto the receiving surface. Check baked shade,
+   dusk, fog and actors passing behind the object.
+6. **Walk back.** Inspect the integrated route in both directions, including the spaces
+   between destinations. Check touch guidance and sightlines at phone and desktop sizes.
+   Seek approval for incompatible replacement art before integrating it.
+
 ## Historical direction: 9 September 2026, three axes
 
 **Corrected the same day.** The first version of this section said "solarpunk, and brighter" and

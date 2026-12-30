@@ -1,7 +1,8 @@
 import { MERU_BASE_CAMP } from '../content/meru';
 import { band } from '../world/classify';
 import { inMeruStationReserve, MERU_CLEARINGS, MERU_PROFILE } from '../world/meruFoothills';
-import { meruGrade } from '../world/meruTraversal';
+import { findPath, pointKey } from '../world/pathfind';
+import { meruEdgeAllowed, meruGrade } from '../world/meruTraversal';
 import { tileHash } from '../world/rng';
 import type { Tile, World } from '../world/types';
 import { depthFor, ROW_SLOT } from './frames';
@@ -28,13 +29,49 @@ function piece(prop: Prop, x: number, y: number, width: number, height?: number)
   };
 }
 
-function isFace(tile: Tile, lower: Tile | undefined): boolean {
+export function isFace(tile: Tile, lower: Tile | undefined): boolean {
   return Boolean(lower && band(tile.elevation) > band(lower.elevation) && meruGrade(tile, lower) === 'cliff');
+}
+
+/** A shallow runnel ends at the low edge of the clearing. Keep the road
+ * crossing wadeable and never route uphill, through a cliff or across camp. */
+export function westernRunoff(world: World) {
+  const { x, y } = MERU_CLEARINGS[0];
+  // A high ridge may cut off the southeast outlet on another bake.
+  // Try the upper lip in that case. Never force an uphill connection.
+  for (const dy of [2, -2]) {
+    const sink = world.tiles[y + dy]![x + 2]!;
+    const candidates = world.tiles.slice(y - 4, sink.y + 1).flatMap(row => row.slice(x + 3, x + 7))
+      .filter(t => !t.road && t.elevation > sink.elevation)
+      .sort((a, b) => b.elevation - a.elevation || b.x - a.x);
+    for (const source of candidates) {
+      const path = findPath(world.tiles, world.width, world.height, source, sink,
+        t => t === sink || (t.x >= x + 3 && t.x <= source.x && t.y >= source.y && t.y <= sink.y),
+        t => t.road ? 6 : 1 + tileHash(world.seed, t.x, t.y, 'brook') % 5 / 8,
+        (a, b) => a.elevation >= b.elevation && meruEdgeAllowed(a, b));
+      if (path.length) return [source, ...path.map(p => world.tiles[p.y]![p.x]!)];
+    }
+  }
+  return [];
 }
 
 /** A ledge is cut from the same traversable edge model that keyboard and pathfinding use. */
 export function planMeruRelief(world: World): Placement[] {
   const out: Placement[] = [];
+  const shelf = bases.poi_meru_west_habitat;
+  // Choose one crown on a broad, connected drop. Short returns and
+  // adjoining benches share the exposed stone baked along the edge.
+  let crown: Tile | undefined;
+  let best = Infinity;
+  for (const row of world.tiles) for (const tile of row) {
+    const { x, y } = tile;
+    const lower = world.tiles[y + 1];
+    const distance = (x + 1 - shelf.x) ** 2 + 2 * (y + 2 - shelf.y) ** 2;
+    if (distance >= best || distance > 20 || !isFace(tile, lower?.[x]) ||
+        !row[x + 1] || !isFace(row[x + 1]!, lower?.[x + 1])) continue;
+    crown = tile;
+    best = distance;
+  }
   for (const row of world.tiles) {
     for (let x = 0; x < row.length;) {
       const tile = row[x]!;
@@ -44,18 +81,30 @@ export function planMeruRelief(world: World): Placement[] {
         continue;
       }
       const from = x++;
-      while (x < row.length && x - from < 4 && isFace(row[x]!, lower?.[x])) x++;
+      if (tile === crown) {
+        x++;
+        out.push({ ...piece('pale-ledge', from + 1, tile.y + 1.26, 2.17),
+          sheet: 'meruShelf', frame: 0, name: 'meru:granite', twinShadow: 'outcrop' });
+        continue;
+      }
+      // Split long ledges at natural frame widths, keeping aspect ratio.
+      const limit = 2 + tileHash(world.seed, from, tile.y, 'ledge') % 2;
+      while (x < row.length && x - from < limit && row[x] !== crown && isFace(row[x]!, lower?.[x])) x++;
       const count = x - from;
       const center = from + count / 2;
       const scar = tile.y <= 12 && center > 16 && center < 33;
       const prop = scar ? 'scar-ledge' : center > 29 ? 'moss-ledge' : 'pale-ledge';
-      out.push(piece(prop, center, tile.y + 1.13, count + .06, (scar ? .91 : .68) + .09 * ((from + tile.y) % 3)));
+      const seam = count === 1 && !scar ? 'talus' : prop;
+      out.push(piece(seam, center, tile.y + 1.14, count + .16));
     }
     for (const tile of row) {
       const { x, y } = tile;
       for (const dx of [-1, 1]) {
         if (!isFace(tile, row[x + dx])) continue;
-        out.push(piece('scar-corner', x + (dx > 0 ? 1.02 : -.02), y + .91, .56, .83));
+        // Only cap the downhill end. The continuous rock bed carries the seam.
+        const next = world.tiles[y + 1];
+        if (next && isFace(next[x]!, next[x + dx])) continue;
+        out.push(piece('scar-corner', x + (dx > 0 ? 1 : 0), y + 1.04, .96));
       }
       const lower = world.tiles[y + 1]?.[x];
       if (!lower || meruGrade(tile, lower) !== 'ascent' || band(tile.elevation) <= band(lower.elevation)) continue;
@@ -67,14 +116,14 @@ export function planMeruRelief(world: World): Placement[] {
   return out;
 }
 
-// Compact site compositions approved at the standard camera scale. Coordinates are art feet
+// Site compositions use the approved foothill atlas. Coordinates are art feet
 // within Meru's protected map. Every anchor is rechecked against the loaded bake's road.
 const sites: Spec[] = [
-  ['hall', 24.94, 27.82, 2.72], ['store', 27.06, 26.61, 1.34], ['bench', 27.83, 27.72, 1.34],
-  ['shelter', 21.55, 28.35, .91], ['hearth', 25.82, 29.46, .72], ['juniper', 20.85, 27.33, 1.53],
+  ['hall', 24.94, 27.82, 3.08], ['store', 27.06, 26.61, 1.34], ['bench', 27.83, 27.72, 1.34],
+  ['shelter', 21.55, 28.35, 1.32], ['hearth', 25.82, 29.46, .63], ['juniper', 20.85, 27.33, 1.53],
   ['shade-tree', 29.28, 26.77, 1.68], ['verge', 21.15, 26.23, .47], ['verge', 28.83, 29.01, .56],
-  ['pale-ledge', 7.58, 14.03, 1.84], ['boulders', 10.65, 13.5, .97], ['boulders', 7.1, 15.78, 1.22],
-  ['pale-ledge', 11.21, 15.93, 1.63], ['verge', 9.96, 15.81, .44], ['verge', 6.51, 13.38, .50],
+  ['talus', 7.58, 14.03, 1.02], ['boulders', 10.65, 13.5, .97], ['boulders', 7.1, 15.78, 1.22],
+  ['talus', 11.21, 15.93, 1.12], ['verge', 9.96, 15.81, .44], ['verge', 6.51, 13.38, .50],
   ['shade-tree', 40.07, 14.05, 1.59], ['juniper', 41.99, 16.21, 1.56], ['shade-tree', 38.63, 16.91, 1.56],
   ['boulders', 39.62, 15.15, 1.13], ['moss-ledge', 37.29, 14.07, 1.28], ['verge', 39.64, 16.32, .66],
   ['scar-corner', 26.32, 9.89, 1.81], ['talus', 21.02, 9.73, 1.97], ['talus', 26.72, 10.71, 1.28],
@@ -84,7 +133,7 @@ const sites: Spec[] = [
 for (const { x, y } of MERU_CLEARINGS) {
   sites.push(['shade-tree', x + 1.02, y - 1.39, 1.50], ['juniper', x + 2.67, y + .92, 1.31],
     ['juniper', x - .82, y - 1.90, 1.28], ['boulders', x + 1.88, y + 2.22, 1.19],
-    ['shelter', x - .89, y - .34, .96], ['hearth', x + .99, y + 1.36, .56],
+    ['shelter', x - .89, y - .34, 1.22], ['hearth', x + .99, y + 1.36, .56],
     ['verge', x - 1.72, y + 2.19, .75], ['verge', x + 2.55, y - .92, .75]);
 }
 
@@ -106,6 +155,8 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
     if (['hall', 'store', 'bench', 'shelter'].includes(prop)) item.twinShadow = 'house';
     else if (prop === 'shade-tree' || prop === 'juniper') item.twinShadow = 'tree';
     else if (prop !== 'verge') item.twinShadow = 'contact';
+    // Size silhouettes after clearance so the footprint of every old bake stays put.
+    if (item.twinShadow === 'tree' && x < 27 && y >= 13) item.spanTiles = width * 1.37;
     out.push(item);
     occupied.add(`${item.x},${item.y}`);
     return true;
@@ -142,6 +193,104 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
     } else if (hash % 12 === 0) {
       place(hash % 5 ? 'verge' : 'juniper', px, py, .39 + hash % 4 * .12);
     }
+  }
+  // The preceding pass determines saved-foot and gathering clearance.
+  // Vary the visible frames without changing any of those solid tile keys.
+  const station = bases.poi_station_meru_foothills;
+  const clearing = MERU_CLEARINGS[0];
+  const shelf = bases.poi_meru_west_habitat;
+  const runoff = westernRunoff(world);
+  const wet = new Set(runoff.map(pointKey));
+  const accents: Placement[] = [];
+  const near = (frame: Prop, x: number, y: number, distance: number) =>
+    accents.some(p => p.frame === MERU_PROP_FRAMES.indexOf(frame) &&
+      Math.abs(p.x - x) < distance && Math.abs(p.y - y) < distance);
+  for (const item of out) {
+    const { x, y } = item;
+    const prop = MERU_PROP_FRAMES[item.frame]!;
+    if (item.twinShadow === 'tree') {
+      if (near(prop, x, y, 4)) item.frame = MERU_PROP_FRAMES.indexOf(prop === 'juniper' ? 'shade-tree' : 'juniper');
+      item.spanTiles = Math.min(1.85, Math.max(.95, item.spanTiles!));
+    } else if (prop === 'boulders') {
+      if (near(prop, x, y, 4)) item.frame = MERU_PROP_FRAMES.indexOf('talus');
+      item.twinShadow = 'outcrop';
+    } else if (prop === 'verge' && (wet.has(pointKey(item)) || near(prop, x, y, 3))) {
+      // Leave quiet ground between the old isolated grass tufts.
+      continue;
+    }
+    accents.push(item);
+  }
+  out.length = 0;
+  out.push(...accents);
+
+  // Dress the toe of a mass, never the middle of a walking lane. Small
+  // grasses can repeat within a clump, but the larger profile changes.
+  function cluster(x: number, y: number, rocky: boolean, spread: number, side: number) {
+    const roll = tileHash(world.seed, Math.floor(x), Math.floor(y), 'meru-understory');
+    const scale = .62 + (roll & 3) * .075;
+    for (let i = 0; i < 2 + (roll >> 3 & 1); i++) {
+      const px = x + side * spread * (i === 0 ? -.16 : i * .39 + (roll >> 5 & 3) * .06);
+      const py = y + (i === 1 ? -.17 : .11) + (roll >> (8 + i * 2) & 3) * .067;
+      const tile = world.tiles[Math.floor(py)]?.[Math.floor(px)];
+      if (!clearance(tile) || wet.has(pointKey(tile)) || forecourt.has(pointKey(tile))) continue;
+      if (occupied.has(pointKey(tile)) && !out.some(p => p.x === tile.x && p.y === tile.y && p.name === 'meru:verge')) continue;
+      const stone = rocky && i === 0 && !near('talus', tile.x, tile.y, 3);
+      if (place(stone ? 'talus' : 'verge', px, py, scale * (stone ? 1.31 : .86 - i * .155))) {
+        accents.push(out[out.length - 1]!);
+      }
+    }
+  }
+  function support(sheet: 'meruCargo' | 'meruRack' | 'meruKitchen' | 'meruTent', x: number, y: number, width: number) {
+    const item = piece('verge', x, y, width);
+    const tile = world.tiles[item.y]?.[item.x];
+    if (!clearance(tile) || wet.has(pointKey(tile))) return;
+    out.push({ ...item, sheet, frame: 0, name: 'meru:' + sheet.slice(4).toLowerCase(),
+      twinShadow: sheet === 'meruKitchen' || sheet === 'meruTent' ? 'wall' : 'contact' });
+    occupied.add(pointKey(tile));
+  }
+  // A loading edge facing the platform, then the cook's working side and
+  // drying rack. Keep the camp entrance and the line to the platform open.
+  support('meruCargo', station.x + 1.23, station.y + .91, .45);
+  support('meruKitchen', base.x + 3.06, base.y + 1.94, 1.65);
+  support('meruRack', base.x + 4.11, base.y + 1.5, .72);
+  for (const [dx, dy] of [[-3.02, 1.74], [-2.22, -.44], [-3.28, -.38]] as const) {
+    const x = base.x + dx, y = base.y + dy;
+    const tile = world.tiles[Math.floor(y)]?.[Math.floor(x)];
+    if (!clearance(tile) || occupied.has(pointKey(tile))) continue;
+    support('meruTent', x, y, 1.08);
+    break;
+  }
+  cluster(station.x + 2.29, station.y + .94, false, 1.4, 1);
+  cluster(base.x - 2.83, base.y + .83, true, 1.08, -1);
+  cluster(base.x + 4.55, base.y - .4, false, 1.38, 1);
+  cluster(clearing.x - 2.6, clearing.y + 1.02, false, 1.5, -1);
+  cluster(shelf.x - 2.65, shelf.y + 1.86, false, .88, 1);
+  cluster(shelf.x + 2.92, shelf.y + 2.39, true, 1.55, 1);
+  // Fans collect along the lower side of the ridge, tapering away
+  // from the cliff. Let the shelf in front of the plant stay bare.
+  for (const row of world.tiles.slice(shelf.y - 4, shelf.y + 3)) {
+    for (const tile of row.slice(shelf.x - 5, shelf.x + 5)) {
+      const { x, y } = tile;
+      if (!isFace(tile, world.tiles[y + 1]?.[x]) || (x && isFace(row[x - 1]!, world.tiles[y + 1]?.[x - 1]))) continue;
+      cluster(x + .28, y + 1.24, true, 1.26, -1);
+    }
+  }
+  // Use the local normal at each bend. The inside bank collects gravel,
+  // with a root clump on the opposite bank. Leave the ford underfoot.
+  for (const [i, tile] of runoff.entries()) {
+    if (tile.road) {
+      out.push({ ...piece('steps', tile.x + .5, tile.y + .82, .61),
+        name: 'meru:ford', depth: depthFor(tile.y, ROW_SLOT.underfoot) });
+      continue;
+    }
+    const prev = runoff[i - 1] ?? tile, next = runoff[i + 1] ?? tile;
+    const dx = next.x - prev.x, dy = next.y - prev.y;
+    const bend = dx !== 0 && dy !== 0;
+    const end = !i || i === runoff.length - 1;
+    if (!end && !bend && tileHash(world.seed, tile.x, tile.y, 'brook-edge') % 4) continue;
+    const side = end || dx < 0 ? -1 : 1;
+    const offset = side * .68 / Math.hypot(dx, dy);
+    cluster(tile.x + .5 + dy * offset, tile.y + .48 - dx * offset, end || bend, .84, side);
   }
   return out;
 }
