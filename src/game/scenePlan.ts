@@ -83,7 +83,7 @@ import type { CliffTurn, Edge } from './frames';
 /** Which sheet a placement draws from. `marker` is the fallback glyph, which has no sheet. */
 export type PlacementSheet =
   | 'twinObjects' | 'twinRoutes'
-  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruBrook' | 'meruShelf' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
+  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
   | 'terrain'
   | 'huts'
   | 'twinHouses'
@@ -1289,8 +1289,9 @@ export function planMarkers(built: FieldMapWorld): Placement[] {
     if (station >= 0) {
       const platform = station === 2;
       out.push({ sheet: platform ? 'meruPlatform' : 'stations', frame: platform ? 0 : station, ...at,
-        spanTiles: platform ? 3.72 : 2.4, offset: { x: platform ? -2.18 : 0, y: platform ? .29 : 0 },
-        depth: depthFor(platform ? at.y - 2 : at.y, ROW_SLOT.marker), name: `poi:${poi.id}` });
+        spanTiles: platform ? 2.38 : 2.4, offset: { x: platform ? -1.61 : 0, y: platform ? .08 : 0 },
+        ...(platform ? { twinShadow: 'house' as const } : {}),
+        depth: depthFor(at.y, ROW_SLOT.marker), name: `poi:${poi.id}` });
       continue;
     }
     const habitat = habitats.find(patch => patch.poiId === poi.id);

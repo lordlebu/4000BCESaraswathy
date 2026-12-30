@@ -38,8 +38,9 @@ Map lists known paths on foot. Choose a marker or keep walking without one.
 **M0–M1 review.** Main at `b077e44` used a 16-tile fit and translucent unknown ground.
 The pilot fits 10 tiles across at 1024×720 and six at 390×780, with room for the dock.
 Party figures use 80 of 128 world pixels per row. The station, camp kitchen, woodland brook and granite shelf share a
-[production sheet](../assets/source/meru-sites.png). The brook is scenery. Its
-banks leave the path, camping ground and station approach open.
+[production sheet](../assets/source/meru-sites.png). The brook follows a downhill route to the edge
+of the clearing, with stepping stones where it crosses the trail. Granite faces
+follow existing cliff edges. Neither changes the walking or camping rules.
 
 A continuous keyboard walk from a v22 rail arrival (seed `s3b-foot-camp`, hour 10)
 revealed 81 tiles at the station, 105 at camp, 221 at the bend, 259 in the clearing

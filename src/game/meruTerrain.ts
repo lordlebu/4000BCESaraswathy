@@ -12,13 +12,15 @@ import { band } from '../world/classify';
 import { MERU_CLEARINGS, MERU_PROFILE } from '../world/meruFoothills';
 import { tileHash } from '../world/rng';
 import type { World } from '../world/types';
+import { westernRunoff } from './meruScenery';
 import { pathMask } from './pathMask';
 
 export const MERU_ATLAS = 'meru:foothills-art';
 export const MERU_SOMA_PLANT = 'meru:soma-plant';
 export const MERU_SITES = {
-  meruPlatform: 'meru:platform', meruKitchen: 'meru:kitchen', meruBrook: 'meru:brook', meruShelf: 'meru:shelf'
+  meruPlatform: 'meru:platform', meruKitchen: 'meru:kitchen', meruShelf: 'meru:shelf'
 } as const;
+const BROOK = 'meru:brook';
 const BANK = 'meru:station-meadow';
 const GROUND = 'meru-foothill-terrain';
 const CELL = 32;
@@ -41,11 +43,12 @@ export function loadFoothillAtlas(scene: Phaser.Scene): void {
 
 export function loadMeruArt(scene: Phaser.Scene): void {
   loadFoothillAtlas(scene);
-  const images = { meruPlatform: station, meruKitchen: kitchen, meruBrook: brook, meruShelf: shelf };
+  const images = { meruPlatform: station, meruKitchen: kitchen, meruShelf: shelf };
   for (const key of Object.keys(images) as (keyof typeof images)[]) {
     const texture = MERU_SITES[key];
     if (!scene.textures.exists(texture)) scene.load.image(texture, images[key]);
   }
+  if (!scene.textures.exists(BROOK)) scene.load.image(BROOK, brook);
   if (!scene.textures.exists(BANK)) scene.load.image(BANK, meadowBank);
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
 }
@@ -93,6 +96,17 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
   const bankImage = scene.textures.get(BANK).getSourceImage() as CanvasImageSource;
   ctx.drawImage(bankImage, 71, 210, 152, 48, 0, 0, 152, 48);
   const bank = ctx.getImageData(0, 0, 152, 48).data;
+  // Separate the current from the reference bank. Only its water pixels
+  // supply material to the downhill channel, with the same mask as the trails.
+  const water = scene.textures.get(BROOK).getSourceImage() as CanvasImageSource;
+  const sample = (x: number, y: number) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.drawImage(water, x, y, 1, 1, 0, 0, 1, 1);
+    return ctx.getImageData(0, 0, 1, 1).data;
+  };
+  const deep = sample(130, 138), riffle = sample(123, 136), foam = sample(131, 145);
+  const runoff = new Set(westernRunoff(world));
+  const stream = pathMask(world, width, height, .86, tile => runoff.has(tile));
   const patches = sampleMaterials(scene);
   const broad = noiseField(world.seed, width, height, 64, 'meru-grass');
   const curve = noiseField(world.seed, width, height, CELL * 2, 'western-tread');
@@ -147,12 +161,16 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const sway = lowland * (4 * wave + detail) + westTrail * 9 * curve(x, y);
       const sx = Math.min(width - 1, Math.max(0, Math.round(x + sway)));
       const sy = Math.min(height - 1, Math.max(0, Math.round(y - sway)));
-      const bankJoin = ease(1 - Math.hypot((wx - bend.x - 3.5) / 1.1, (wy - bend.y - 1.75) / 1.35));
-      const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255 * (1 - bankJoin * .8));
+      const drift = 10 * wave + 3 * detail;
+      const wetX = Math.min(width - 1, Math.max(0, Math.round(x + drift)));
+      const wetY = Math.min(height - 1, Math.max(0, Math.round(y - drift)));
+      const wet = stream[(wetY * width + wetX) * 4 + 3]! / 255;
+      const ripple = wet ? grain(x * .78, mirror(Math.floor(y * 2.4))) : 0;
+      const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255);
       const trail = ease(line * (1.14 + detail * .27));
       const slope = lerp(at(tx, ty + 1) - at(tx, ty), at(tx + 1, ty + 1) - at(tx + 1, ty), u);
       // A cool shadow under the granite lip grades into a sunlit stone bench.
-      const lip = ease(1 - Math.abs(wy - west.y - 3.31 + (wx - west.x) * .14) / .94) * shale;
+      const lip = ease(-slope) * v * (1 - v) * 4 * shale;
       const tone = 1 - lip * .24 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
       for (let layer = 0; layer < patches.length; layer++) index[layer] = xs[layer]![x]! + ys[layer]![y]!;
       for (let channel = 0; channel < 3; channel++) {
@@ -162,7 +180,16 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
         const earth = soil![index[4]! + channel]!;
         const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * .76), earth, Math.max(court, clearing * .4, apron * .86));
         const track = lerp(earth, stone![index[2]! + channel]!, Math.min(.62, .1 + rise * .2));
-        image.data[pixel + channel] = lerp(yard * (1 - line * .24), track * 1.18, trail) * tone;
+        const dry = lerp(yard * (1 - line * .24), track * 1.18, trail);
+        if (!wet) {
+          image.data[pixel + channel] = dry * tone;
+          continue;
+        }
+        const bankStone = stone![index[2]! + channel]! * (.66 + detail * .18);
+        const shore = lerp(dry, bankStone, ease(wet * 3));
+        const flow = lerp(deep[channel]!, riffle[channel]!, ease(.88 - wet * .66 + detail + ripple));
+        const shallow = lerp(flow, foam[channel]!, ease((ripple - .43) * 2.3 + trail * .25));
+        image.data[pixel + channel] = lerp(shore, shallow, ease((wet - .3 + detail * .16) * 1.77)) * tone;
       }
       image.data[pixel + 3] = 255;
     }

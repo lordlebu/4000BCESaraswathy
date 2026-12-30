@@ -126,7 +126,7 @@ import { BeeduView } from '../systems/BeeduView';
 import { DUGOUT_VIEWS, ROW_SLOT, depthFor, dugoutFor, rowAtFoot, type DugoutView, type Edge } from '../frames';
 import { atCamp, campCanHost, campIsOpen, caravanStageAt, effectiveCampKind, encampmentOn, setCaravanClock, wayIn } from '../../content/encampments';
 import { campVisitors, runnerErrand } from '../../content/campLife';
-import { campPieces } from '../campArt';
+import { campKey, campPieces } from '../campArt';
 import { beatFor, beatKey, settleZoom, type ArrivalPlace } from '../arrival';
 import { CampView } from '../systems/CampView';
 import { TravellerView } from '../systems/TravellerView';
@@ -160,6 +160,8 @@ const SHEET_KEY: Record<
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
   ...MERU_SITES,
+  meruCargo: campKey('adventurers', 2),
+  meruRack: campKey('adventurers', 3),
   meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
   twinSurfaces: 'twins-surfaces',
@@ -1352,7 +1354,7 @@ export class WorldScene extends Phaser.Scene {
       // into the one above; ground cover fills its cell.
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
-      const site = item.sheet in MERU_SITES;
+      const site = item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
       const foothill = site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
       const anchored =
         foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
@@ -1393,7 +1395,6 @@ export class WorldScene extends Phaser.Scene {
       }
       if (anchored) sprite.setOrigin(0.5, 1);
       if (item.sheet === 'stations' || foothill) {
-        if (item.sheet === 'meruBrook') sprite.setFlipX(true);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
@@ -1572,7 +1573,8 @@ export class WorldScene extends Phaser.Scene {
     // makes it read as ground rather than as an object.
     this.shadow = this.add
       .image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * (trail ? .4 : .62), TILE_SIZE * (trail ? .13 : .2));
+      .setDisplaySize(TILE_SIZE * (trail ? .4 : .62), TILE_SIZE * (trail ? .13 : .2))
+      .setAlpha(trail ? .33 : 1);
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)

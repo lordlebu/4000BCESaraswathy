@@ -7,7 +7,7 @@ import { MERU_BASE_CAMP, MERU_MAP, meruReviewSeed } from '../src/content/meru';
 import { fieldMap, fieldMaps, poisOn } from '../src/content/places';
 import { flora } from '../src/content/species';
 import { travellersOn, wayBetween } from '../src/content/travellers';
-import { planMeruRelief } from '../src/game/meruScenery';
+import { planMeruRelief, westernRunoff } from '../src/game/meruScenery';
 import { planScene } from '../src/game/scenePlan';
 import { worldStorageKey } from '../src/storageKeys';
 import { bakeWorld, restoreWorld, worldFor } from '../src/world/bake';
@@ -82,8 +82,22 @@ describe('Meru foothills review', () => {
         .toEqual([['poi:poi_station_meru_foothills', 24, 30]]);
       const shelter = scenery.find(p => p.name === 'poi:poi_station_meru_foothills')!;
       expect(shelter.sheet).toBe('meruPlatform');
-      for (const sheet of ['meruBrook', 'meruKitchen', 'meruShelf']) {
+      for (const sheet of ['meruCargo', 'meruKitchen', 'meruRack']) {
         expect(scenery.filter(item => item.sheet === sheet)).toHaveLength(1);
+      }
+      const brook = westernRunoff(world);
+      expect(brook.length).toBeGreaterThan(1);
+      for (const [i, tile] of brook.entries()) {
+        if (!i) continue;
+        const prev = brook[i - 1]!;
+        expect(tile.elevation).toBeLessThanOrEqual(prev.elevation);
+        expect(meruEdgeAllowed(prev, tile)).toBe(true);
+      }
+      expect(scenery.filter(p => p.name === 'meru:ford').map(pointKey)).toEqual(brook.filter(t => t.road).map(pointKey));
+      for (const face of scenery.filter(p => p.sheet === 'meruShelf')) {
+        const high = world.tiles[face.y - 1]![face.x]!, low = world.tiles[face.y]![face.x]!;
+        expect(meruGrade(high, low)).toBe('cliff');
+        expect(high.elevation).toBeGreaterThan(low.elevation);
       }
       expect(shelter.offset!.x + shelter.spanTiles! / 2).toBeLessThan(-.25);
       expect(scenery.map(p => p.name)).toEqual(expect.arrayContaining(['meru:headquarters', 'meru:store', 'meru:workbench', 'meru:hearth']));
