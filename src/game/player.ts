@@ -54,23 +54,14 @@ export function figureScale(tileSize: number): number {
 /**
  * How much smaller everybody else on the road is drawn than the person you are.
  *
- * **Two, because two is the only answer that keeps the scale whole.** At a 128 tile the player is
- * drawn at 4x -- 104x160 pixels -- and halving that is 2x, or 52x80. A quarter would be 1x: the art
- * at native size, 26 pixels across a 128-pixel tile, which reads as a bird rather than as a person
- * and is also the point at which the figure stops being legible at all. Anything between the two is
- * a fractional scale and shimmers.
- *
- * The reason they are smaller is not modesty about other people: it is that every traveller carries
- * a `conveyance` and at the player's size there is nowhere to draw one. 104x160 pixels covers a 128
- * tile outright, so the mount would be behind the rider whatever order it went in. The figure gives
- * the animal room *before* the animal exists, which is the order this has to happen in -- no vehicle
- * sheet is loaded by anything today.
+ * Leave room for the conveyance. A 4x leader leaves a 2x rider,
+ * while the walking profile's 2x leader leaves the native 1x rider.
  */
 export const TRAVELLER_SHRINK = 2;
 
 /** The scale everybody else on the road is drawn at. Whole, for `figureScale`'s reason. */
-export function travellerScale(tileSize: number): number {
-  return Math.max(1, Math.floor(figureScale(tileSize) / TRAVELLER_SHRINK));
+export function travellerScale(tileSize: number, leaderScale = figureScale(tileSize)): number {
+  return Math.max(1, Math.floor(leaderScale / TRAVELLER_SHRINK));
 }
 
 /**

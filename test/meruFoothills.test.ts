@@ -1,5 +1,5 @@
 import { SHARED_FRAME } from '../src/game/characters';
-import { fieldFit, revealGround, trailView } from '../src/game/fieldView';
+import { fieldFit, regionalView, revealGround, trailView } from '../src/game/fieldView';
 import { roadAhead } from '../src/game/roadLight';
 import { describe, expect, it, vi } from 'vitest';
 import { encampmentOn, campable } from '../src/content/encampments';
@@ -186,6 +186,11 @@ describe('Meru foothills review', () => {
 function path(world: World, from: Point, to: Point) {
   return findPath(world.tiles, world.width, world.height, from, to, isWalkable, undefined, meruEdgeAllowed);
 }
+
+it('keeps the third tile centre below the walker clear of the resting journal', () => {
+  const cell = fieldFit(1280, 720, 128, regionalView) * 128;
+  expect(3 * cell).toBeLessThan((720 - 120) / 2);
+});
 
 it('fits the walking party on narrow and wide displays without changing ordinary fields', () => {
   // Adjacent rows leave clearance even when the leader sits at the hearth.

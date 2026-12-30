@@ -17,7 +17,7 @@ import { replacedLayer } from '../coastPlan';
 import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
-import { fieldFit, revealGround, trailView } from '../fieldView';
+import { fieldFit, regionalView, revealGround, trailView } from '../fieldView';
 import ascentAtlas from '../../../assets/meru/ascent.png?no-inline';
 import { ASCENT_ART, ascentCustodians, ascentTerrain } from '../ascentArt';
 import { onSlope } from '../../world/meruAscent';
@@ -2286,7 +2286,7 @@ export class WorldScene extends Phaser.Scene {
 
   private fieldZoom(): number {
     const { width, height } = this.scale.gameSize;
-    return fieldFit(width, height, TILE_SIZE, trailView);
+    return fieldFit(width, height, TILE_SIZE, meruField(this.fieldMapId) ? trailView : regionalView);
   }
 
   /**
