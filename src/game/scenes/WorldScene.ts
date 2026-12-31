@@ -17,15 +17,15 @@ import { replacedLayer } from '../coastPlan';
 import { editingField, FieldKeyboard, keyboardFocusInUi, keyboardOwnedByUi } from '../fieldKeyboard';
 import { SOMA_ATELIER } from '../../content/somaVigilState';
 import type { SomaGathering } from '../systems/SomaGathering';
-import { fieldFit, revealGround, trailView } from '../fieldView';
+import { fieldFit, regionalView, revealGround, trailView } from '../fieldView';
 import ascentAtlas from '../../../assets/meru/ascent.png?no-inline';
 import { ASCENT_ART, ascentCustodians, ascentTerrain } from '../ascentArt';
 import { onSlope } from '../../world/meruAscent';
 import { MERU_BASE_CAMP, ASCENT_MAP, meruField, overnightAllowed, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
-import { createMeruFog } from '../meruFog';
+import { createFieldFog, FIELD_FOG_TEXTURE } from '../fieldFog';
 import { MERU_PROP_FRAMES } from '../meruScenery';
-import { bakeMeruTerrain, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
+import { bakeMeruTerrain, loadGroundProps, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
 import { rangeAtGate, rangeGateForMap } from '../../content/archeryGround';
@@ -85,7 +85,6 @@ import { EventBus, type UiToGame } from '../EventBus';
 import {
   FEATURE_SHEET,
   FLORA_SHEET,
-  FOG_TEXTURE,
   HUT_SHEET,
   OVERDRAW_SHEET,
   LANDMARK_SHEET,
@@ -237,7 +236,6 @@ import {
   createCharacterAnimations,
   everySheet,
   frameOf,
-  figureScale,
   travellerScale,
   type CharacterArt,
   facingFromStep,
@@ -278,19 +276,8 @@ import { tileHash } from '../../world/rng';
 import { isWalkable } from '../../world/generate';
 import type { BiomeId, Point, Tile, World } from '../../world/types';
 
-/**
- * How the fog reads: clear underfoot, dimmed where you have been, dark where you have not.
- *
- * Lowered from 0.92 and 0.4, and that part survived an attempt at soft-edged fog that did not --
- * see `createTileTextures`. The target frame has no fog at all, so where this used to hide the map
- * it now shades it, and unexplored ground reads as being beyond the lamp rather than behind a wall.
- */
-const FOG_UNKNOWN = 0.6;
 const FOG_REMEMBERED = 0.2;
 const FOG_VISIBLE = 0;
-
-/** How far the traveller can see. */
-const SIGHT_RADIUS = 2;
 
 /**
  * The fixed layers, below and above the row-sorted band in `frames.ts`.
@@ -505,7 +492,6 @@ export class WorldScene extends Phaser.Scene {
   private wade: Wade = { kind: 'dry' };
   /** The depth the crop was last set to, so a step's sixty updates set it once. */
   private cutDepth = 0;
-  private fogSprites: Phaser.GameObjects.Image[][] = [];
   private limits = { north: 2, south: 67 };
   private setLimits = (limits: UiToGame['ascent-bounds']) => { this.limits = limits; };
   private somaGathering?: SomaGathering;
@@ -515,7 +501,7 @@ export class WorldScene extends Phaser.Scene {
   private somaVigilHour?: number;
   private somaPlants: { key: string; sprite: Phaser.GameObjects.Image }[] = [];
   private solidSomaScenery = new Set<string>();
-  private softFog: ReturnType<typeof createMeruFog> | null = null;
+  private softFog: ReturnType<typeof createFieldFog> | null = null;
   /**
    * Every static thing that belongs to a tile, so it can be hidden when the camera cannot see it.
    *
@@ -713,7 +699,6 @@ export class WorldScene extends Phaser.Scene {
     this.visible = new Set();
     this.beaten = new Set();
     this.tileSprites = [];
-    this.fogSprites = [];
     this.somaPlants = [];
     this.somaVigilHour = undefined;
     this.softFog = null;
@@ -870,6 +855,7 @@ export class WorldScene extends Phaser.Scene {
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
     if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
+    if (this.fieldMapId === 'field_map_narmada' || this.fieldMapId === 'field_map_aravali') loadGroundProps(this);
     if (this.fieldMapId === ASCENT_MAP) {
       loadFoothillAtlas(this);
       for (const [key, url] of Object.entries({ sentinel, gardener, keeper })) {
@@ -1103,11 +1089,10 @@ export class WorldScene extends Phaser.Scene {
     if (terrain) this.textures.get(terrain.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (meruTerrain) this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.textures.remove(meruTerrain.key));
     this.twinTerrainInfo=twinTerrain?{palette:turf,frames:twinTerrain.count,bytes:twinTerrain.bytes}:null;
-    if (meruField(this.fieldMapId) || this.coast) this.softFog = createMeruFog(this, this.world, TILE_SIZE, DEPTH_FOG, meruField(this.fieldMapId));
+    this.softFog = createFieldFog(this, this.world, TILE_SIZE, DEPTH_FOG);
 
     for (let y = 0; y < height; y += 1) {
       const tileRow: Phaser.GameObjects.Image[] = [];
-      const fogRow: Phaser.GameObjects.Image[] = [];
       for (let x = 0; x < width; x += 1) {
         const tile = this.world.tiles[y]![x]!;
         const cx = x * TILE_SIZE + TILE_SIZE / 2;
@@ -1125,26 +1110,13 @@ export class WorldScene extends Phaser.Scene {
           .setDepth(DEPTH_TILE);
         tileRow.push(tileSprite);
         this.tileOwned.push({ sprite: tileSprite, x, y });
-        if (terrain) tileSprite.setVertexRoundMode('full');
-        if (this.softFog) continue;
-        const fogSprite = this.add
-          .image(cx, cy, FOG_TEXTURE)
-          // Exactly its own cell. Anything wider bleeds onto neighbouring tiles.
-          .setDisplaySize(TILE_SIZE, TILE_SIZE)
-          .setTint(0x241a26)
-          .setAlpha(FOG_UNKNOWN)
-          .setDepth(DEPTH_FOG);
-        // Adjacent ground and fog quads need the same screen-pixel edges at fractional zoom.
-        if (terrain) fogSprite.setVertexRoundMode('full');
-        fogRow.push(fogSprite);
-        this.tileOwned.push({ sprite: fogSprite, x, y });
+        tileSprite.setVertexRoundMode('full');
       }
       this.tileSprites.push(tileRow);
-      this.fogSprites.push(fogRow);
     }
 
     if (import.meta.env.DEV && this.world.twinRegion && new URLSearchParams(window.location.search).get('survey')==='on') {
-      for (const row of this.world.tiles) for (const t of row) { this.discovered.add(`${t.x},${t.y}`); this.fogSprites[t.y]![t.x]!.setAlpha(0); }
+      for (const row of this.world.tiles) for (const t of row) { this.discovered.add(`${t.x},${t.y}`); this.softFog.set(t.x, t.y, 0); }
     }
     this.createGround();
 
@@ -1176,11 +1148,11 @@ export class WorldScene extends Phaser.Scene {
     // Fog for tiles restored from a save, then the tile the player is standing on.
     for (const key of this.discovered) {
       const [x, y] = key.split(',').map(Number);
-      this.setFog(x!, y!, FOG_REMEMBERED);
+      this.softFog?.set(x!, y!, FOG_REMEMBERED);
     }
     // Isolated visual comparisons lift the fog without recording discoveries.
     if(coastReview && new URLSearchParams(location.search).get('rimSurvey')==='on'){
-      for(const row of this.world.tiles)for(const tile of row)this.setFog(tile.x,tile.y,0);
+      for(const row of this.world.tiles)for(const tile of row)this.softFog?.set(tile.x,tile.y,0);
     }
     EventBus.emitEvent('world-ready', {
       seed: data.seed, fieldMapId: this.built.fieldMap.id,
@@ -1422,7 +1394,7 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'trees' ||
         item.sheet === 'lamp';
       const sprite = this.add
-        .image(cx, anchored ? item.y * TILE_SIZE + TILE_SIZE : cy, SHEET_KEY[item.sheet],
+        .image(cx, anchored ? (item.y + 1) * TILE_SIZE + (item.sheet === 'places' ? jy : 0) : cy, SHEET_KEY[item.sheet],
           item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill && item.sheet !== 'ascentArt' ? undefined : item.frame)
         .setDepth(item.depth);
       // The silhouette follows the same seeded band or corner. Keep it below
@@ -1437,7 +1409,7 @@ export class WorldScene extends Phaser.Scene {
       if (item.sheet === 'stations' || foothill) {
         // Keep the native frame through camera zoom. Only the projected
         // shadow needs a terrain-resolution mask.
-        if (site && item.sheet !== 'ascentArt') sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        if (item.sheet === 'meruArt' || (site && item.sheet !== 'ascentArt')) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
@@ -1477,7 +1449,7 @@ export class WorldScene extends Phaser.Scene {
         if (shadow) this.tileOwned.push({ sprite: shadow, x: item.x, y: item.y });
       }
       if (item.twinShadow) {
-        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, meruField(this.fieldMapId));
+        const shadow = addTwinStaticShadow(this, sprite, item.twinShadow, meruField(this.fieldMapId) || item.sheet === 'meruArt' || item.sheet === 'stations' || item.sheet === 'places');
         if (shadow) this.tileOwned.push({sprite:shadow,x:item.x,y:item.y});
       }
       if (item.sway) this.overdraw.push({ sprite, ...item.sway });
@@ -1489,7 +1461,7 @@ export class WorldScene extends Phaser.Scene {
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
       const fieldPiece = this.fieldMapId === ASCENT_MAP || (this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma');
-      if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru):/.test(item.name)) {
+      if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru|approach):/.test(item.name)) {
         this.tileOwned.push({ sprite, x: item.x, y: item.y });
       }
     }
@@ -1606,8 +1578,7 @@ export class WorldScene extends Phaser.Scene {
     // change even though the ground's version of it did not.
     // At walking fit the 40px figure occupies five eighths of a cell. Keep both
     // ranks at the same scale, with air between heads and the next row of feet.
-    const trail = meruField(this.fieldMapId);
-    const scale = trail ? trailView.figureScale : figureScale(TILE_SIZE);
+    const scale = trailView.figureScale;
 
     // Created before the player so it is beneath him in the display list as well as in depth --
     // equal depths resolve by insertion order, and his own shadow drawn over his boots is worse
@@ -1616,8 +1587,7 @@ export class WorldScene extends Phaser.Scene {
     // Wider than it is tall, and wider than the figure: a shadow the width of the sprite reads as
     // a dark stripe under a plank. Two thirds of a tile across and a fifth of one deep is what
     // makes it read as ground rather than as an object.
-    this.shadow = trail ? trailContact(this) : this.add.image(0, 0, SHADOW_TEXTURE)
-      .setDisplaySize(TILE_SIZE * .62, TILE_SIZE * .2);
+    this.shadow = trailContact(this);
 
     this.player = this.add
       .sprite(0, 0, this.character.key, 0)
@@ -2316,7 +2286,7 @@ export class WorldScene extends Phaser.Scene {
 
   private fieldZoom(): number {
     const { width, height } = this.scale.gameSize;
-    return fieldFit(width, height, TILE_SIZE, meruField(this.fieldMapId) ? trailView : undefined);
+    return fieldFit(width, height, TILE_SIZE, meruField(this.fieldMapId) ? trailView : regionalView);
   }
 
   /**
@@ -2905,13 +2875,13 @@ export class WorldScene extends Phaser.Scene {
         sites: this.precinct?.replaced.size,
         sluice: (this.children.getByName('poi:poi_eastern_field') as Phaser.GameObjects.Image | null)?.frame.name,
         seed: this.world.seed, entryMs: Math.round(this.reviewEntryMs), discovered: this.discovered.size,
-        textures: [this.coast.key, 'meru:fog', COAST_ATLAS].map(key => {
+        textures: [this.coast.key, FIELD_FOG_TEXTURE, COAST_ATLAS].map(key => {
           const { width, height } = this.textures.get(key).source[0]!;
           return { key, width, height, bytes: width * height * 4 };
         })
       } : null,
       coast: this.coast ? {
-        fog: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
+        fog: this.children.list.filter(s => (s as Phaser.GameObjects.Image).texture?.key === FIELD_FOG_TEXTURE).length,
         atlas: this.children.list.some(s => s.name.startsWith('coast:') &&
           (s as Phaser.GameObjects.Image).texture?.key === COAST_ATLAS),
         sown: this.coast.sown, key: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
@@ -2932,12 +2902,12 @@ export class WorldScene extends Phaser.Scene {
         texture:this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
         width:this.tileSprites[this.at.y]?.[this.at.x]?.displayWidth,
         terrainRounding:this.tileSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
-        fogRounding:this.fogSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
+        fogRounding:this.softFog?.sprite.vertexRoundMode,
         filter:this.tileSprites[this.at.y]?.[this.at.x]?.texture.source[0]?.scaleMode}:null,
       meru: this.fieldMapId === MERU_MAP && this.softFog ? {
         terrain: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
         cameraSettled: !this.cameras.main.fadeEffect.isRunning,
-        fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === 'meru:fog').length,
+        fogImages: this.children.list.filter(sprite => (sprite as Phaser.GameObjects.Image).texture?.key === FIELD_FOG_TEXTURE).length,
         headquarters: this.children.list.find(sprite => sprite.name === 'meru:headquarters')?.name ?? null,
         art: this.children.list.some(sprite => sprite.name === 'meru:headquarters' &&
           (sprite as Phaser.GameObjects.Image).texture?.key === MERU_ATLAS) ? MERU_ATLAS : null,
@@ -3196,7 +3166,7 @@ export class WorldScene extends Phaser.Scene {
     for (const owned of this.tileOwned) {
       owned.sprite.visible =
         owned.x >= x0 && owned.x <= x1 && owned.y >= y0 && owned.y <= y1 &&
-        (!meruField(this.fieldMapId) || this.discovered.has(`${owned.x},${owned.y}`));
+        this.discovered.has(`${owned.x},${owned.y}`);
     }
   }
 
@@ -3373,28 +3343,6 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  private setFog(x: number, y: number, alpha: number, tween = false): void {
-    if (this.softFog) {
-      this.softFog.set(x, y, alpha);
-      return;
-    }
-    const fog = this.fogSprites[y]?.[x];
-    if (!fog || fog.alpha === alpha) return;
-    this.tweens.killTweensOf(fog);
-    if (!tween) {
-      fog.setAlpha(alpha);
-      return;
-    }
-    this.tweens.add({ targets: fog, alpha, duration: 420, ease: 'Quad.easeOut' });
-  }
-
-  /**
-   * Lift the fog around the player, and let it settle back behind them.
-   *
-   * Three states rather than two: clear where the traveller is standing, dimmed where they have
-   * been, dark where they have not. Ground already walked never goes fully dark again — the map
-   * is a memory, not a flashlight — but letting it dim is what makes moving feel like moving.
-   */
   /** A lamp's light, over the night's tint, shown once its tile has been found. */
   private addGlow(x: number, y: number, px: number, py: number): void {
     const key = `${x},${y}`;
@@ -3408,14 +3356,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private revealAround(at: Point): void {
-    const sight = meruField(this.fieldMapId) ? trailView.sight : SIGHT_RADIUS;
+    const sight = trailView.sight;
     const nowVisible = new Set<string>();
     revealGround(this.world, at, sight, (x, y, visible) => {
       if (this.fieldMapId === ASCENT_MAP && y < this.limits.north) return;
       const key = `${x},${y}`;
       this.discovered.add(key);
       if (visible) nowVisible.add(key);
-      this.setFog(x, y, visible ? FOG_VISIBLE : FOG_REMEMBERED, true);
+      this.softFog?.set(x, y, visible ? FOG_VISIBLE : FOG_REMEMBERED);
     });
 
     // **The road ahead is seen from the road.** Standing on or beside it clears the fog along it for
@@ -3425,7 +3373,7 @@ export class WorldScene extends Phaser.Scene {
       this.discovered.add(key);
       if (nowVisible.has(key)) continue;
       const [x, y] = key.split(',').map(Number);
-      this.setFog(x!, y!, FOG_REMEMBERED, true);
+      this.softFog?.set(x!, y!, FOG_REMEMBERED);
     }
     // **And the sea is seen from above**: from an island or the line on the Aravali, the open water
     // round about, to the same remembered shade -- or the strait's boats would sail under the dark.
@@ -3434,16 +3382,16 @@ export class WorldScene extends Phaser.Scene {
       this.discovered.add(key);
       if (nowVisible.has(key)) continue;
       const [x, y] = key.split(',').map(Number);
-      this.setFog(x!, y!, FOG_REMEMBERED, true);
+      this.softFog?.set(x!, y!, FOG_REMEMBERED);
     }
 
     for (const key of this.visible) {
       if (nowVisible.has(key)) continue;
       const [x, y] = key.split(',').map(Number);
-      this.setFog(x!, y!, FOG_REMEMBERED, true);
+      this.softFog?.set(x!, y!, FOG_REMEMBERED);
     }
     this.visible = nowVisible;
-    if (meruField(this.fieldMapId)) this.culled = null;
+    this.culled = null;
     this.softFog?.flush(at);
     this.precinct?.reveal(at.x, at.y);
     for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));

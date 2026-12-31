@@ -16,7 +16,7 @@ import type { LocationFacts } from '../content/directions';
 import type { Point, World } from '../world/types';
 import { band } from '../world/classify';
 import { pointKey } from '../world/pathfind';
-import { meruVisit, EAST_TRAIL_CLUE, SCAR_CLUE, WEST_TRAIL_CLUE } from '../content/meru';
+import { surveyVisit, EAST_TRAIL_CLUE, SCAR_CLUE, WEST_TRAIL_CLUE } from '../content/meru';
 import { poi, fieldMap, fieldMaps, mayLeaveFrom, neighboursOf, poisOn } from '../content/places';
 import { labelAnchor, nodeFor, overworldShape, viewBoxFor } from '../content/overworldMap';
 import { discoveriesAt } from '../content/knowledge';
@@ -27,15 +27,16 @@ import { Modal } from './Modal';
 /** A projection of the current journey. Only ink the parts of the bake
  * already seen. A pin follows the same predecessor chain as its step count. */
 export type TrailSurvey = LocationFacts & {
-  ascent?: boolean; world: World; selected?: Point; flags: readonly string[];
+  region?: string; ascent?: boolean; world: World; selected?: Point; flags: readonly string[];
 };
 
 export function TrailSketch({ trail }: { trail: TrailSurvey }) {
   const { world, seen, places, routes, flags, from } = trail;
-  const ground = ['', '', '', ''];
+  const ground = ['', '', '', '', '', ''];
   for (const row of world.tiles) for (const tile of row) {
     if (!seen.has(pointKey(tile))) continue;
-    const layer = tile.road ? 3 : band(tile.elevation);
+    const layer = tile.track ? 5 : tile.road || tile.plank ? 3 :
+      ['sea', 'river', 'wetland'].includes(tile.biome) ? 4 : band(tile.elevation);
     ground[layer] += `M${tile.x} ${tile.y}h1v1h-1Z`;
   }
   const line: string[] = [];
@@ -45,12 +46,12 @@ export function TrailSketch({ trail }: { trail: TrailSurvey }) {
     cursor = routes.get(pointKey(cursor))?.previous;
   }
   const known = places.filter(p => seen.has(pointKey(p.at)));
-  const visited = (id: string) => flags.includes(meruVisit(id));
+  const visited = (id: string) => flags.includes(surveyVisit(id));
   return <section className="diary-section">
-    <h3>{trail.ascent ? 'Ascent' : 'Foothill'} survey</h3>
+    <h3>{trail.region ? fieldMap(trail.region)?.name : trail.ascent ? 'Ascent' : 'Foothill'} survey</h3>
     <svg role="img" aria-label="Remembered ground. North is up. Your position is red and a selected path is blue."
       viewBox={`0 0 ${world.width} ${world.height}`} style={{ width: '100%', height: 'min(32dvh, 270px)', background: '#efe1bf' }}>
-      {ground.map((d, i) => d && <path key={i} d={d} fill={['#adb584','#a99674','#70685e','#fae5a6'][i]} />)}
+      {ground.map((d, i) => d && <path key={i} d={d} fill={['#adb584','#a99674','#70685e','#fae5a6','#699ba5','#754632'][i]} />)}
       {line.length > 1 && <polyline points={line.join(' ')} fill="none" stroke="#175773" strokeWidth=".45" />}
       {known.map(({ poiId, at }) => <circle key={poiId} cx={at.x + .5} cy={at.y + .5} r=".57" stroke="#463620"
         strokeWidth=".23" fill={visited(poiId) ? '#463620' : '#fff3ce'}><title>{poi(poiId)?.name}</title></circle>)}
@@ -59,7 +60,7 @@ export function TrailSketch({ trail }: { trail: TrailSurvey }) {
     <p>Red marks your position. Filled circles mark visits. Pale tracks show the trails you have seen.</p>
     {known.filter(p => !routes.has(pointKey(p.at)) || pointKey(p.at) === pointKey(from)).map(({poiId, at}) =>
       <p key={poiId}>{poi(poiId)?.name} · {pointKey(at) === pointKey(from) ? 'Here' : 'No known route yet'}</p>)}
-    {trail.ascent ? <p>The woodland path leads south. Keep the narrow passes in sight for the descent.</p> : <details><summary>Trail notes</summary>
+    {trail.region ? null : trail.ascent ? <p>The woodland path leads south. Keep the narrow passes in sight for the descent.</p> : <details><summary>Trail notes</summary>
       {!known.some(p => p.poiId === 'poi_meru_west_habitat') && <p>{WEST_TRAIL_CLUE}</p>}
       {!known.some(p => p.poiId === 'poi_meru_east_habitat') && <p>{EAST_TRAIL_CLUE}</p>}
       <p>{SCAR_CLUE}</p>

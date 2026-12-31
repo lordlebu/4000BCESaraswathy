@@ -748,3 +748,20 @@ function hasTown(world: World): boolean {
   }
   return false;
 }
+
+it('dresses inland approaches on dry ground away from roads and preserves every entrance', () => {
+  for (const { built } of worlds.filter(({ id }) => ['field_map_narmada', 'field_map_aravali'].includes(id))) {
+    const plan = planScene(built);
+    const props = plan.filter(p => p.name?.startsWith('approach:'));
+    expect(props.length).toBeGreaterThan(0);
+    for (const p of props) {
+      const tile = built.world.tiles[p.y]![p.x]!;
+      expect(tile.road || tile.track || tile.plank).toBeFalsy();
+      expect(['river', 'sea', 'open_sky']).not.toContain(tile.biome);
+      expect(p.twinShadow).toBeDefined();
+    }
+    for (const { poi, at } of built.placed) {
+      expect(plan.find(p => p.name === 'poi:' + poi.id)).toMatchObject({ x: at.x, y: at.y });
+    }
+  }
+});

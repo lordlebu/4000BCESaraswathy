@@ -75,3 +75,19 @@ it('keeps located foothill sites on the survey when the route closes and only ma
   rerender({ ...seen, journeyFlags: { current: ['meru:visited:' + east.poi.id] } });
   expect(step()?.line).toContain('Visited');
 });
+
+it('keeps a known coastal route after closing the survey without revealing unseen destinations', () => {
+  const initial = { ...props(), mapOpen: true, coach: null };
+  const { result, rerender } = renderHook(useGuidance, { initialProps: initial });
+  const row = result.current.localRoutes.find(route => route.action);
+  expect(row?.line).toContain('Located');
+  act(() => row!.action!.onDo());
+  const marked = lastMark();
+  expect(marked).toMatchObject({ at: expect.any(Object) });
+  rerender({ ...initial, mapOpen: false });
+  expect(result.current.trail).toBeUndefined();
+  expect(lastMark()).toEqual(marked);
+  rerender({ ...initial, seenRevision: 1, discovered: { current: [] } });
+  expect(result.current.localRoutes).toEqual([]);
+  expect(lastMark()).toMatchObject({ at: null });
+});

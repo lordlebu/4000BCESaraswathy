@@ -14,6 +14,7 @@ import { fieldFoot } from '../groundContact';
 import { nextVisit } from '../worldTime';
 import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
+import { trailView } from '../fieldView';
 import { TILE_SIZE } from '../tileTextures';
 import { ROW_SLOT, depthFor } from '../frames';
 import { DAY_MS, phaseAt } from '../dayNight';
@@ -198,13 +199,8 @@ export class TravellerView {
    * a roster of three there is always one to move to.
    */
   create(): void {
-    // **Half the player's size, and the reason is the mount rather than modesty.** Every traveller
-    // on every map carries a `conveyance` -- eight ox and Harappan carts, a reed raft and the
-    // lodestone train, measured across the four maps -- and none of it is drawn yet: `vehicles.png`
-    // is built by `tools/build-terrain.js` from one painted carriage and loaded by nothing. At the
-    // player's 4x there was no room to draw one under the figure even once the art exists, because
-    // 104x160 pixels covers a 128 tile outright. `travellerScale` says why two and not a quarter.
-    const scale = travellerScale(TILE_SIZE);
+    // The walking leader is smaller than the tile-derived default.
+    const scale = travellerScale(TILE_SIZE, trailView.figureScale);
     for (const traveller of travellersOn(this.host.fieldMapId, this.host.world.seed)) {
       const circuit = placedCircuit(traveller, this.host.built.placed);
       const stops = circuit.map((s) => s.at);
@@ -299,7 +295,7 @@ export class TravellerView {
   }
 
   private addCampPerson(person: CampPerson): void {
-    const scale = travellerScale(TILE_SIZE);
+    const scale = travellerScale(TILE_SIZE, trailView.figureScale);
     const body = person.art;
     const frame = frameOf(body);
     const key = person.elamiteRole ? body : dyeSheet(this.scene, body, person.look, frame);

@@ -271,3 +271,17 @@ it('keeps western discoveries separate from the current map across a v22 reload'
     discovered: ['1,1'], somaFog: { field_map_meru_foothills: remembered }
   });
 });
+
+it('keeps regional survey marks across reloads without changing railway or story flags', () => {
+  const before = loadJourney(SEED);
+  const mark = 'survey:visited:poi_narmada_university';
+  const flags = [ENKIDU_JOINED, 'meru:visited:poi_meru_base_camp'];
+  writeRaw({ ...before, flags });
+  expect(loadJourney(SEED).flags).toEqual(flags);
+  writeRaw({ ...before, flags: [...flags, mark], surveyVisits: [mark, 'unrelated'] });
+  const landed = loadJourney(SEED);
+  expect(landed.flags).toEqual(flags);
+  expect(landed.surveyVisits).toEqual([mark]);
+  expect(saveJourney(SEED, landed)).toBe(true);
+  expect(loadJourney(SEED)).toMatchObject({ flags, surveyVisits: [mark] });
+});

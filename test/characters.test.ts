@@ -20,6 +20,7 @@ import {
   frameOf,
   NAMED_ART
 } from '../src/game/characters';
+import { trailView } from '../src/game/fieldView';
 import { PLAYER_FRAME, TRAVELLER_SHRINK, figureScale, travellerScale } from '../src/game/player';
 
 describe('the cast', () => {
@@ -107,6 +108,7 @@ describe('how big a figure is drawn', () => {
     // **The requirement, stated as the ratio rather than the pixels**: a traveller is half the
     // player so there is room to draw the mount they are riding. At the 128 grid that is 52x80
     // against 104x160.
+    expect(travellerScale(128, trailView.figureScale)).toBe(trailView.figureScale / TRAVELLER_SHRINK);
     expect(travellerScale(128)).toBe(figureScale(128) / TRAVELLER_SHRINK);
     expect(PLAYER_FRAME.width * travellerScale(128)).toBe(52);
     expect(PLAYER_FRAME.height * travellerScale(128)).toBe(80);

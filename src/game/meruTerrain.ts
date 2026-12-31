@@ -39,6 +39,10 @@ export const mirror = (n: number) => {
 
 export function loadFoothillAtlas(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MERU_SOMA_PLANT)) scene.load.image(MERU_SOMA_PLANT, somaPlant);
+  loadGroundProps(scene);
+}
+
+export function loadGroundProps(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MERU_ATLAS)) scene.load.atlas(MERU_ATLAS, atlas, frames);
 }
 

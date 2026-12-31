@@ -114,7 +114,7 @@ export function TileActions({
 function Row({ action, stone }: { action: TileAction; stone?: TileActionsProps['stone'] }): ReactNode {
   const blocked = action.blocked !== null;
   return (
-    <li className={blocked ? 'tile-action is-blocked' : 'tile-action'}>
+    <li data-action={action.id} className={blocked ? 'tile-action is-blocked' : 'tile-action'}>
       <button
         type="button"
         className={stone && 'folio-stone'}

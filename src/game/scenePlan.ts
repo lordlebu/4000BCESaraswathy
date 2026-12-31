@@ -8,7 +8,7 @@ import { planRiverBridges } from './riverBridges';
 import { ascentScenery } from './ascentArt';
 import { ASCENT_MAP, MERU_MAP } from '../content/meru';
 import { inMeruStationReserve } from '../world/meruFoothills';
-import { planMeruRelief, planMeruScenery } from './meruScenery';
+import { MERU_PROP_FRAMES, piece as groundPiece, planMeruRelief, planMeruScenery } from './meruScenery';
 export { planRiverBridges } from './riverBridges';
 // What goes where on the map, decided without an engine.
 //
@@ -1352,6 +1352,54 @@ export function somaSceneryFootprint(scenery: readonly Placement[]) {
     .map(item => `${item.x},${item.y}`));
 }
 
+/** Dress a landward shoulder of the plateau and the dry ridge. The doorway,
+ * fog key and interaction stay on the original square. Leave the south open. */
+function inlandApproaches(built: FieldMapWorld, markers: Placement[]): Placement[] {
+  const dry = built.fieldMap.id === 'field_map_aravali';
+  if (!dry && built.fieldMap.id !== 'field_map_narmada') return [];
+  const { world } = built;
+  const used = new Set(markers.map(m => `${m.x},${m.y}`));
+  const pieces: Placement[] = [];
+  for (const marker of markers) {
+    if (!marker.name?.startsWith('poi:')) continue;
+    const { x, y, name } = marker;
+    const camp = name === 'poi:poi_high_camp' || name === 'poi:poi_nomad_ground';
+    const side = tileHash(world.seed, x, y, 'shoulder') % 2 ? 1 : -1;
+    const shoulders = [[side, 0], [-side, 0], [side, -1], [-side, -1], [0, -1]] as const;
+    const land = shoulders.filter(([dx, dy]) => {
+      const t = world.tiles[y + dy]?.[x + dx];
+      return t && !used.has(`${t.x},${t.y}`) && !t.road && !t.track && !t.plank &&
+        ['settlement', 'plains', 'desert', 'forest', 'hills', 'mountains'].includes(t.biome) &&
+        band(t.elevation) === band(world.tiles[y]![x]!.elevation);
+    });
+    const building = marker.sheet === 'stations' || marker.sheet === 'places' || camp;
+    if (camp) Object.assign(marker, { sheet: 'meruArt', frame: MERU_PROP_FRAMES.indexOf('shelter'), spanTiles: 1.46 });
+    if (building) {
+      marker.twinShadow = 'house';
+      const next = land.shift();
+      if (next) {
+        const [dx, dy] = next;
+        marker.offset = { x: dx * .87, y: dy ? -.68 : -.18 };
+        used.add(`${x + dx},${y + dy}`);
+      }
+    }
+    for (const [i, [dx, dy]] of land.slice(0, 2).entries()) {
+      const t = world.tiles[y + dy]![x + dx]!;
+      const stone = dry || t.biome === 'mountains' || t.biome === 'desert';
+      const prop = i === 0 && camp ? 'hearth' : i === 0 && marker.sheet === 'stations' ? 'bench'
+        : stone ? (i ? 'talus' : 'boulders') : i ? 'verge' : 'shade-tree';
+      const width = prop === 'shade-tree' ? 1.35 : i ? .55 : .84;
+      const item = groundPiece(prop, t.x + .5 + dx * .12, t.y + (i ? .65 : .91), width);
+      item.name = 'approach:' + prop;
+      item.depth = depthFor(t.y, ROW_SLOT.undergrowth);
+      item.twinShadow = prop === 'shade-tree' ? 'tree' : prop === 'boulders' ? 'outcrop' : 'contact';
+      pieces.push(item);
+      used.add(`${t.x},${t.y}`);
+    }
+  }
+  return pieces;
+}
+
 /**
  * Everything that stands on the ground, in the order it should be created.
  *
@@ -1369,6 +1417,7 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, 
   // **A forecourt round every place**: the tile it stands on and the eight around it, kept clear of
   // huts, scrub and props, so a place has ground in front of it and the road arrives somewhere.
   const meru = built.fieldMap.id === MERU_MAP;
+  const markers = planMarkers(built);
   const forecourt = forecourtsOf(built);
   const structures = meru ? planMeruScenery(built.world, forecourt) : planHuts(built.world, forecourt);
   const builtOn = new Set([...structures.map((h) => `${h.x},${h.y}`), ...forecourt]);
@@ -1417,7 +1466,8 @@ export function planScene(built: FieldMapWorld, review: TwinSceneryReview = {}, 
     ...planLamps(built),
     // The map retains its interaction anchors. Clearings and the lookout
     // are already composed in planMeruScenery, never a second road sprite.
-    ...planMarkers(built).filter(item => !meru || !item.name?.startsWith('poi:') ||
+    ...inlandApproaches(built, markers),
+    ...markers.filter(item => !meru || !item.name?.startsWith('poi:') ||
       item.sheet === 'meruPlatform' || item.sheet === 'meruSoma')
   ];
 }

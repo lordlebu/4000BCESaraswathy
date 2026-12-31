@@ -17,7 +17,7 @@ type Spec = [prop: Prop, x: number, y: number, width: number];
 const bases = MERU_PROFILE.anchors;
 const base = bases[MERU_BASE_CAMP];
 
-function piece(prop: Prop, x: number, y: number, width: number): Placement {
+export function piece(prop: Prop, x: number, y: number, width: number): Placement {
   const col = Math.floor(x);
   const row = Math.floor(y);
   return {

@@ -191,9 +191,6 @@ export const ROPE_SHEET = 'rope';
  */
 export const ROAD_SHEET = 'road';
 
-/** The 1x1 white pixel the fog layer stretches over each tile. See `createTileTextures`. */
-export const FOG_TEXTURE = 'fog:pixel';
-
 /** The soft ellipse the traveller stands on. See `createTileTextures`. */
 export const SHADOW_TEXTURE = 'shadow:contact';
 
@@ -920,45 +917,8 @@ function shade({ r, g, b }: Rgb, amount: number): string {
   return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
 }
 
-/**
- * Build the fog pixel. Safe to call more than once — Phaser keeps textures across scene restarts,
- * so a second call would otherwise warn about a duplicate key.
- */
+/** Shared across field scene restarts. */
 export function createTileTextures(scene: Phaser.Scene): void {
-  if (scene.textures.exists(FOG_TEXTURE)) return;
-
-  // One white pixel, stretched over a tile.
-  //
-  // This was briefly a soft disc scaled past its cell, so neighbouring quads overlapped into cloud
-  // with no straight edge. It looked better and was wrong: alpha from a fogged tile's disc lands on
-  // its *neighbours*, so a cleared tile surrounded by unexplored ground collects the bleed from all
-  // eight of them and goes dark. Measured at the settings that shipped, a cleared tile received a
-  // mean 0.26 and a peak 0.49 -- enough to hide the traveller standing on it, which is exactly what
-  // it did.
-  //
-  // The tension is structural rather than a bad constant. Additive per-tile quads cannot be soft at
-  // the boundary *and* leave cleared ground clear: every setting that drops the bleed to nothing
-  // also stops neighbouring fog from meeting, which puts the grid back as a lattice of seams. The
-  // simulation is in the commit; no point on that curve is good.
-  //
-  // So the shape goes back to a plain quad, which has neither problem -- adjacent tiles at equal
-  // alpha are seamless, and nothing reaches past its own cell. What is kept from the attempt is the
-  // part that was independently right: the alphas are far lower than the 0.92 this started at, so
-  // unexplored ground now shades the map instead of hiding it.
-  //
-  // The real fix is a single fog `RenderTexture` filled once and *erased* through a soft brush at
-  // every known tile. Erasing subtracts rather than accumulates, so it is soft at the edge and
-  // exact in the middle, which is both requirements at once. It needs a full redraw per step rather
-  // than per frame and is a bigger change than a texture swap, so it is written down here rather
-  // than rushed.
-  const fog = scene.textures.createCanvas(FOG_TEXTURE, 1, 1);
-  const context = fog?.getContext();
-  if (fog && context) {
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, 1, 1);
-    fog.refresh();
-  }
-
   createShadowTexture(scene);
 }
 

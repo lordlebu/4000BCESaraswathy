@@ -14,7 +14,7 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
-import { ASCENT_MAP, MERU_BASE_AT, MERU_BASE_CAMP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit } from '../content/meru';
+import { ASCENT_MAP, MERU_BASE_AT, MERU_BASE_CAMP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit, surveyVisit } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -258,6 +258,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const seenEvents = useRef<string[]>(initialJourney.current.seenEvents ?? []);
   /** When each event last happened, and the flags choices have left. See `Journey`. */
   const eventDays = useRef<Record<string, number>>(initialJourney.current.eventDays ?? {});
+  const surveyVisits = useRef<string[]>(initialJourney.current.surveyVisits ?? []);
   const journeyFlags = useRef<string[]>(initialJourney.current.flags ?? []);
   /**
    * Whether a card is open, for the two things that must not open one over it: walking up to a camp,
@@ -711,12 +712,16 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       if (scene.current?.world !== world || scene.current.fieldMapId !== map || (id && poi(id)?.fieldMap !== map)) return;
       // Phaser can report an authored arrival before React has committed the incoming place panel.
       if (id) encountersBlocked.current = true;
-      if (id && id !== 'poi_station_meru_foothills' && map === MERU_MAP && !somaInFlight.current && !meruReviewEnabled()) {
+      if (id && id !== 'poi_station_meru_foothills' && meruField(map) && !somaInFlight.current && !meruReviewEnabled()) {
         // Station entry and re-entry belong to the rail transaction. Keep its flags intact.
         const flag = meruVisit(id);
         recordVisit(flag);
       }
-      if (id && map === ASCENT_MAP && !somaInFlight.current) recordVisit(meruVisit(id));
+      // Ordinary survey marks must not change railway, dialogue or expedition flags.
+      if (id && !meruField(map) && !somaInFlight.current && !meruReviewEnabled()) {
+        const mark = surveyVisit(id);
+        if (!surveyVisits.current.includes(mark)) surveyVisits.current = [...surveyVisits.current, mark];
+      }
       dispatch({ type: 'standing-on', poiId: id, revisit: !!id && visited.current.has(id) });
     };
     const onMoment = (next: GameToUi['moment-changed']) => {
@@ -830,6 +835,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         // When each event last happened, and what earlier choices left behind.
         eventDays: eventDays.current,
         flags: journeyFlags.current,
+        surveyVisits: surveyVisits.current,
         pinned: pinned ?? undefined
       });
     };
@@ -986,6 +992,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     bindNpcAppearances(next, npcAppearances.current);
     eventDays.current = loaded.eventDays ?? {};
     journeyFlags.current = loaded.flags ?? [];
+    surveyVisits.current = loaded.surveyVisits ?? [];
     commission.current = loaded.commission;
     somaFog.current = loaded.somaFog;
     somaVigil.current = loaded.somaVigil;
@@ -2059,7 +2066,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
   // What to do next, and where: the pointer, the events' lean, the next step and the Goals --
   // `useGuidance.ts`.
-  const { finding, guide, goalRows, coachGuide, pinAction, nextLine, trail } = useGuidance({
+  const { finding, guide, goalRows, coachGuide, pinAction, nextLine, trail, localRoutes } = useGuidance({
     footPassable: scene.current?.footPassable,
     mapOpen: interrupts.overworld,
     world,
@@ -2070,6 +2077,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     bench,
     nodes,
     homeTick,
+    surveyVisits,
     journeyFlags,
     discovered,
     fieldPlaced,
@@ -2251,7 +2259,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     // readout rather than a control, and it exists because a browser test otherwise cannot tell a
     // working picker from a highlighted button -- see `e2e/travellers.spec.ts`.
     <JourneySeed.Provider value={seed}>
-    <div className="stage notebook-settings" data-trail={meruField(fieldMapId) || undefined} data-reading-size={readingSize} data-traveller={drawn} data-bow={challenge ? true : undefined} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
+    <div className="stage notebook-settings" data-trail={fieldSession ? true : undefined} data-reading-size={readingSize} data-traveller={drawn} data-bow={challenge ? true : undefined} data-archery={archeryOpen || undefined} data-expedition={(!archeryOpen && expeditionTravel.open) || expeditionTravel.preparing || undefined}>
       {/* The scene mounts only once the door is open. Booting it behind the door and hiding it
           would spend a second of loading nobody asked for, and would make "start a new walk" a
           restart of something already running rather than a beginning. */}
@@ -2715,7 +2723,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         met={metStrangers.current}
         standingOn={standingOn}
         trail={trail}
-        localRoutes={fieldMapId === MERU_MAP ? goalRows.filter(row => row.id.startsWith('explore:')) : undefined}
+        localRoutes={localRoutes.length ? localRoutes : undefined}
         open={interrupts.overworld}
         routes={destination => routeButtons(routes.filter(o => o.to === destination))}
         onTravel={destination => {

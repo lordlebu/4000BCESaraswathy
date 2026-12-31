@@ -113,8 +113,9 @@ The [commission](../src/content/meruCommission.ts) records any sealed gift in th
 
 The [acceptance matrix](roadmap.md#curated-journey) tracks D13. The second commission
 closes at Base Camp on return. Breach and failed extraction are failure paths,
-and a truthful knowledge-only report is a valid conclusion. Wider migration
-awaits owner acceptance, the game #340 merge and verified main.
+and a truthful knowledge-only report is a valid conclusion. After acceptance and verified main at
+`7146fed`, the five regional walks share a survey. A known destination can
+remain marked while the notebook is closed. No mark grants passage or services.
 
 ### D14 — Encounter presentation
 

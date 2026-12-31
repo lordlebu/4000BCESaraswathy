@@ -114,6 +114,17 @@ export function sceneBinding(
   subject?: SceneSubject
 ): VisualBinding | undefined {
   if (gesture === 'rest') {
+    // The shelter class determines recovery. Choose an illustration of the actual site.
+    if (moment && placeId === 'poi_meru_high_cave') return reuse('rest-windward-cave-' + moment);
+    if (moment && (placeId === 'poi_meru_alpine' || placeId === 'poi_high_camp')) {
+      return reuse('rest-bedroll-high-' + moment);
+    }
+    if (placeId === 'poi_meru_halt' || placeId === 'poi_meru_base_camp' ||
+        placeId === 'poi_nomad_ground' || placeId === 'poi_caravan_camp') return reuse('rest-tent');
+    if (moment && variant === 'camp' && ground && placeId !== CAVE_POI) {
+      if (ground === 'snow' && moment === 'midnight') return reuse('rest-bedroll-snow-midnight');
+      return reuse(NIGHT_GROUND_GROUP[ground] === 'high' ? 'rest-bedroll-high-' + moment : 'rest-tent');
+    }
     const context = {
       place: placeId === CAVE_POI ? CAVE_POI : 'other', shelter: variant ?? '',
       moment: moment ?? '', ground: ground ?? '', terrain: NIGHT_GROUND_GROUP[ground ?? ''] ?? ''

@@ -15,6 +15,7 @@ export function meruReviewSeed(seed: string): string {
 
 // A visit is evidence of arrival only. Field records and permission have
 // their own checks in somaFieldwork, including for journeys predating these flags.
+export const surveyVisit = (id: string) => id.startsWith('poi_meru_') ? meruVisit(id) : 'survey:visited:' + id;
 export const meruVisit = (poi: string) => `meru:visited:${poi}`;
 
 export const EAST_TRAIL_CLUE =

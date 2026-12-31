@@ -29,10 +29,10 @@ export function SheetPanel({ title, onClose, children, className, bodyClassName,
   </section>;
 }
 
-export function MenuSheet({ title, onClose, children, seal, compact = false }: {
-  title: string; onClose: () => void; children: ReactNode; compact?: boolean; seal?: LedgerSeal;
+export function MenuSheet({ title, onClose, children, seal, className, compact = false }: {
+  title: string; onClose: () => void; children: ReactNode; compact?: boolean; className?: string; seal?: LedgerSeal;
 }) {
   return <Modal open label={title} onClose={onClose} closeOnBackdrop>
-    <SheetPanel seal={seal} title={title} onClose={onClose} className={compact ? 'menu-sheet-compact' : undefined}>{children}</SheetPanel>
+    <SheetPanel seal={seal} title={title} onClose={onClose} className={[compact && 'menu-sheet-compact', className].filter(Boolean).join(' ')}>{children}</SheetPanel>
   </Modal>;
 }
