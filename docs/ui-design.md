@@ -47,3 +47,10 @@ projection and camera behavior in Phaser and DOM presentation in React, using `E
 boundary. Modal keys belong to the sheet. Live order sheets leave scene input available outside
 their form controls. Railway booking, crossing cards and range training retain their own controls.
 Verify the existing viewport floors and action reachability on desktop, portrait and landscape.
+
+## Goals in Records
+
+Keep a single next action in the dock. Show one current objective or up to three
+nearby leads. Disclose the remaining opportunities, preparation and other travel
+on request. Use standard manuscript controls and 44px targets. Related diary filters
+the existing Diary. See [D16](decision-register.md#d16--adventure-guidance-in-records).

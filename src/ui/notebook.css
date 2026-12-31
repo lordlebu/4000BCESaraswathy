@@ -323,3 +323,16 @@ body:has(.stage[data-reading-size='large']) :is(.narrative-paper, .transition-pa
   flex-shrink: 10;
 }
 .folio-ledger:is(.expedition-order-panel, .soma-live-orders) .ornament-studded { --mark-size: 44px; }
+
+.goals-panel summary, .goals-panel button, .adventure button, .continue-thread {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.goals-panel summary { padding: .75rem 0; font-weight: bold; }
+.adventure { margin-block: .6rem; }
+.adventure button, .continue-thread { margin: .25rem .4rem .25rem 0; padding: .4rem .7rem; }
+.goals-panel .goal-row { flex-wrap: wrap; }
+.goals-panel .goal-line { flex: 1 1 12rem; }

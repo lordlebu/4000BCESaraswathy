@@ -15,7 +15,7 @@ import type { Satchel } from '../content/satchel';
 import type { SettlingRoad } from '../content/settlingRoad';
 import type { NearbyTraveller, Reported } from '../content/presence';
 import { nextStep } from '../content/guide';
-import { markerFor } from '../content/directions';
+import { markerFor, placeDestination } from '../content/directions';
 import { offers } from '../content/interregional';
 import { departureSuggestions, recipeSuggestion, coachSuggestion, newsSuggestion, settlementSuggestion, knownPaths, explorationSuggestions, type Suggestion, type GuidanceFacts } from '../content/actionable';
 import type { World } from '../world/types';
@@ -24,7 +24,7 @@ import type { Latest } from './useHappenings';
 
 export function useGuidance({
   world,
-  footPassable, mapOpen,
+  footPassable, mapOpen, thread,
   arrival,
   pinned,
   setPinned,
@@ -54,6 +54,7 @@ export function useGuidance({
   world: World | null;
   footPassable?: (tile: import('../world/types').Tile) => boolean;
   mapOpen?: boolean;
+  thread?: import('../content/adventures').Thread;
   arrival: { at: { x: number; y: number }; day: number } | null;
   pinned: string | null;
   setPinned: Dispatch<SetStateAction<string | null>>;
@@ -116,9 +117,12 @@ export function useGuidance({
   const visibleCoach = hints ? coaching : null;
   const active = nextStep({ coach: visibleCoach, pinned: pinnedSuggestion, automatic: hints ? automatic : null });
   const suggestions = [coaching, pinnedSuggestion, settling, ...news, ...exploration, ...departures, ...(meruField(fieldMapId) ? [] : paths)].filter((s): s is Suggestion => s !== null);
+  const target = facts && thread?.target ? placeDestination(thread.target, facts) : null;
+  const objective = thread && target?.knowledge === 'known' && target.route !== 'here'
+    ? { id: 'thread:' + thread.id + ':' + thread.target, target } : null;
   const selected = selection?.world === world && selection.pin === pinned ? selection.id : null;
-  const automaticMarker = !visibleCoach && pinnedSuggestion?.target?.id.startsWith('source:') ? pinnedSuggestion.target : null;
-  const marker = markerFor(selected, suggestions, automaticMarker);
+  const automaticMarker = !thread && !visibleCoach && pinnedSuggestion?.target?.id.startsWith('source:') ? pinnedSuggestion.target : null;
+  const marker = markerFor(selected, objective ? [...suggestions, objective] : suggestions, automaticMarker);
   const markKey = marker ? `${marker.id}:${pointKey(marker.at)}` : '';
   useEffect(() => {
     EventBus.emitEvent('source-mark', { at: marker?.at ?? null, id: marker?.id, label: marker?.label });
@@ -133,7 +137,7 @@ export function useGuidance({
     latest.current.wanted = { ...want, carried: satchel };
   }, [pinned, fieldMapId, satchel, bench, homeTick]);
 
-  const markerAction = (s: Suggestion) => {
+  const markerAction = (s: Pick<Suggestion, 'id' | 'target'>) => {
     if (!world || !s.target || s.target.knowledge !== 'known' || s.target.route !== 'reachable') return null;
     const marked = marker?.id === s.target.id;
     return { label: marked ? 'Hide marker' : 'Show me', onDo: () => {
@@ -152,7 +156,9 @@ export function useGuidance({
   };
   const present = (s: Suggestion | null) => s ? { line: s.line, action: markerAction(s) ?? directAction(s) } : null;
   const guide = !visibleCoach && !pinnedSuggestion && hints ? present(automatic) : null;
-  const goalRows: GoalRow[] = suggestions.map((s) => ({
+  const unique = [...new Map(suggestions.map(s => [s.id, s])).values()];
+  const goalRows: GoalRow[] = unique.map((s) => ({
+    group: s.reason === 'pin' || s.reason === 'settlement' ? 'prepare' : s.id.startsWith('depart:') ? 'travel' : 'local',
     id: s.id, line: s.line, action: markerAction(s) ?? directAction(s),
     ...(s.reason === 'pin' && pinned ? { pin: { on: true, label: goalOf(pinned)?.kind === 'stage' ? 'building stage' : 'recipe', toggle: () => setPinned(null) } } : {})
   }));
@@ -164,6 +170,7 @@ export function useGuidance({
       ascent: facts.mapId === ASCENT_MAP, world: facts.world, from: facts.from, seen, routes, places: facts.places, flags: marks,
       selected: marker?.at
     } : undefined,
+    objectiveAction: objective && markerAction(objective), bearing: objective?.target.line,
     guide, goalRows, coachGuide: present(visibleCoach), pinAction: pinnedSuggestion ? markerAction(pinnedSuggestion) : null,
     nextLine: active?.line ?? null
   };

@@ -10,6 +10,7 @@
 export interface GoalRow {
   /** A stable key. */
   id: string;
+  group?: 'prepare' | 'travel' | 'local';
   line: string;
   /** Present when the row can be pinned or unpinned from here. */
   action?: { label: string; onDo: () => void } | null;

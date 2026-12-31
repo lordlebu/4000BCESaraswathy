@@ -1,3 +1,4 @@
+import { adventures, type Tracking, type Thread } from '../content/adventures';
 import { answer as commissionAnswer, account, assessment, prepareAscent, register } from '../content/meruCommission';
 import { SOMA_FIELDWORK_RETURNED } from '../content/somaVigilState';
 import { ARROWS, recover, prepare as prepareStock } from '../content/provisions';
@@ -365,6 +366,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   },[]);
   const [satchel, setSatchel] = useState(initialJourney.current.satchel ?? emptySatchel());
   // The recipe pinned in the workshop, kept on screen in the dock -- see `PinnedRecipe`.
+  const [tracking, setTracking] = useState<Tracking | undefined>(initialJourney.current.tracking);
+  const [returningToGoals, setReturningToGoals] = useState(false);
+  const [relatedId, setRelatedId] = useState<string>();
   const [pinned, setPinned] = useState<string | null>(initialJourney.current.pinned ?? null);
   /** The recipe the workshop opens at, when the pinned line was tapped. */
   const [workshopAt, setWorkshopAt] = useState<string | null>(null);
@@ -512,7 +516,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const bootExpedition = initialJourney.current.activeExpedition;
   const caravanOrigin = useRef(!regionalExpedition(bootExpedition) && underway(bootExpedition) && bootExpedition.caravan
     ? resolveExpedition(bootExpedition)?.definition.origin : undefined);
-  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
+  // A completed foot return can retain the Rail-Head anchor during the later ascent.
+  const bootSoma = useRef(commission.current || meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     (railArrival.current ? undefined : somaResumePlace(bootExpedition)));
   const bootFieldMap = useRef((commission.current && ASCENT_MAP) || caravanOrigin.current?.map || (passage.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const bootSomaParty = bootSoma.current?.map === MERU_MAP || (bootFieldMap.current === MERU_MAP &&
@@ -601,9 +606,10 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const regionReady = Boolean(fieldSession && scene.current?.seed === seed && scene.current.fieldMapId === fieldMapId &&
     matchingTile(scene.current, arrival) && scene.current.world === world && encounters.current?.map === fieldMapId);
   const encountersBlocked = useRef(false);
-  const presentationBlocked = Boolean(briefing || inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
+  const activityBlocked = Boolean(briefing || inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
     expeditionTravel.open || expeditionTravel.preparing || atTheDoor || titleUp || opening || arrivalPage || firstCard ||
-    talkingTo || (surface !== null && surface !== 'here') || Object.values(interrupts).some(Boolean));
+    talkingTo || Object.values(interrupts).some(Boolean));
+  const presentationBlocked = activityBlocked || (surface !== null && surface !== 'here');
   encountersBlocked.current = presentationBlocked || placeOpen || !!challenge;
   const { happening, setHappening, resolveEvent, happens, storyRef, card: eventCard } = useHappenings({
     fieldSession,
@@ -836,7 +842,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         eventDays: eventDays.current,
         flags: journeyFlags.current,
         surveyVisits: surveyVisits.current,
-        pinned: pinned ?? undefined
+        tracking, pinned: pinned ?? undefined
       });
     };
     flushJourney.current = flush;
@@ -851,7 +857,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, [seed, journeyEpoch, characterId, collection, reached, progress, satchel, nodesByMap, fieldMapId, pinned, diaryEvents]);
+  }, [seed, journeyEpoch, characterId, collection, reached, progress, satchel, nodesByMap, fieldMapId, pinned, tracking, diaryEvents]);
 
   /**
    * What the person being talked to is, if they are also somebody who walks a circuit.
@@ -974,6 +980,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     // And what it had drawn down. This was never reloaded either, so a new seed's reed beds stood
     // picked over wherever the old seed's had been.
     setNodesByMap(loaded.nodesByMap);
+    setReturningToGoals(false);
+    setTracking(loaded.tracking);
+    setRelatedId(undefined);
     setPinned(loaded.pinned ?? null);
     // And so did the events and the people in them. These were never reloaded here, so a new seed
     // inherited the old one's `seen` list and saved it as its own.
@@ -2066,7 +2075,18 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
   // What to do next, and where: the pointer, the events' lean, the next step and the Goals --
   // `useGuidance.ts`.
-  const { finding, guide, goalRows, coachGuide, pinAction, nextLine, trail, localRoutes } = useGuidance({
+  const journeyGuide = useMemo(() => adventures({
+    map: fieldMapId, here: standingOn, flags: journeyFlags.current, progress, pack: satchel,
+    trip: activeExpedition.current, party, commission: commission.current, vigil: somaVigil.current,
+    invited, regrouped: soma?.regrouped,
+    lock: riding || pending || stationOpen || activity || happening || soma?.encounterBlocked
+      ? 'Finish the current activity before switching.' : undefined
+  }, tracking), [fieldMapId, standingOn, journeyFlags.current, progress, satchel, activeExpedition.current,
+    party, commission.current, arrival, somaVigil.current, invited, soma, riding, pending, stationOpen,
+    activity, happening, tracking, journeyEpoch]);
+  const { current: thread, threads, lock } = journeyGuide;
+  const { finding, guide, goalRows, coachGuide, pinAction, nextLine, trail, localRoutes, objectiveAction, bearing } = useGuidance({
+    thread,
     footPassable: scene.current?.footPassable,
     mapOpen: interrupts.overworld,
     world,
@@ -2104,9 +2124,37 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       if (!placeOpen) dispatch({ type: 'toggle-place' });
     },
     onReveal: () => {
-      if (surface === 'progress') dispatch({ type: 'show', surface: 'here' });
+      if (surface === 'progress' || surface === 'goals') dispatch({ type: 'show', surface: 'here' });
     }
   });
+
+  const changeRecord = (tab: RecordTab) => {
+    setReturningToGoals(false);
+    setRelatedId(undefined);
+    dispatch({ type: 'show', surface: recordSurface(tab) });
+  };
+  const relatedThread = threads.find(t => t.id === relatedId);
+  const showGoals = (t?: Thread) => {
+    setReturningToGoals(!!relatedThread);
+    if (t && !lock) setTracking({ id: t.id });
+    setRelatedId(undefined);
+    dispatch({ type: 'show', surface: 'goals' });
+  };
+  const recordsGuide = {
+    threads, current: thread, filter: relatedThread, lock, onContinue: showGoals, onAll: () => setRelatedId(undefined)
+  };
+  const tile = tileActions.find(a => a.id === thread?.action && !a.blocked);
+  const immediate = activityBlocked || activity || happening || examining || challenge ? null : tile ? { label: tile.label, onDo: () => {
+    dispatch({ type: 'show', surface: 'here' });
+    tile.onDo();
+  } } : thread?.action === 'place' && thread.target === standingOn ? { label: 'Open place', onDo: () => {
+    dispatch({ type: 'show', surface: 'here' });
+    if (!placeOpen) dispatch({ type: 'toggle-place' });
+  } } : objectiveAction;
+  const primary = thread && hints && (!coach || lock) ? {
+    line: thread.line, action: { label: 'Goals', onDo: () => showGoals() }
+  } : null;
+  const goalCount = goalRows.length + threads.length;
 
   // The page a night closes on, and the morning after it. Read when asked rather than kept as state:
   // the night's card asks once as it settles. `tomorrowLine` reads the same two answers the dock does.
@@ -2117,7 +2165,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       const pinnedWants = goal ? wanting(goal, satchel, bench, journeyFlags.current) : null;
       return {
         lines: dayLines(morning.current, knowledgeNow()),
-        tomorrow: nextLine ?? tomorrowLine(pinnedWants, null)
+        tomorrow: primary?.line ?? nextLine ?? tomorrowLine(pinnedWants, null)
       };
     },
     nightOver: () => {
@@ -2557,15 +2605,16 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           revealed: arrival.discovered,
           total: world.width * world.height
         } : null}
+        guide={recordsGuide}
         targetDiscoveryId={targetDiscoveryId}
         tabs={
           <Suspense fallback={null}><RecordTabs
             tab="journey"
-            onTab={(tab: RecordTab) => dispatch({ type: 'show', surface: recordSurface(tab) })}
+            onTab={changeRecord}
             journeyCount={diaryCount(progress)}
             metCount={size(collection)}
             peopleCount={met(progress).length}
-            goalCount={goalRows.length}
+            goalCount={goalCount}
             onExportImage={exportImage}
             onExportText={exportText}
             replayUrl={replayUrl}
@@ -2574,7 +2623,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         progress={progress}
         diaryEvents={diaryEvents}
         open={surface === 'progress'}
-        onClose={() => { setTargetDiscoveryId(null); dispatch({ type: 'close' }); }}
+        onClose={() => { setRelatedId(undefined); setTargetDiscoveryId(null); dispatch({ type: 'close' }); }}
         onAnswer={settle}
         onOpenKit={() => dispatch({ type: 'open-interrupt', which: 'kit' })}
       />
@@ -2584,15 +2633,17 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         <GoalsPanel
           open
           rows={goalRows}
+          journey={journeyGuide} returning={returningToGoals} track={setTracking} immediate={immediate} bearing={bearing}
+          onRelated={(id) => { setRelatedId(id); dispatch({ type: 'show', surface: 'progress' }); }}
           road={road}
           canEnd={discoveries.some((d) => isComplete(progress, d.id))}
           onEnding={() => dispatch({ type: 'open-interrupt', which: 'ending' })}
           onClose={() => dispatch({ type: 'close' })}
           tabs={<RecordTabs
             tab="goals"
-            onTab={(tab: RecordTab) => dispatch({ type: 'show', surface: recordSurface(tab) })}
+            onTab={changeRecord}
             journeyCount={diaryCount(progress)} metCount={size(collection)} peopleCount={met(progress).length}
-            goalCount={goalRows.length} onExportImage={exportImage} onExportText={exportText}
+            goalCount={goalCount} onExportImage={exportImage} onExportText={exportText}
             replayUrl={replayUrl}
           />}
         />
@@ -2602,11 +2653,11 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         tabs={
           <Suspense fallback={null}><RecordTabs
             tab="collection"
-            onTab={(tab: RecordTab) => dispatch({ type: 'show', surface: recordSurface(tab) })}
+            onTab={changeRecord}
             journeyCount={diaryCount(progress)}
             metCount={size(collection)}
             peopleCount={met(progress).length}
-            goalCount={goalRows.length}
+            goalCount={goalCount}
             onExportImage={exportImage}
             onExportText={exportText}
             replayUrl={replayUrl}
@@ -2622,11 +2673,11 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         tabs={
           <Suspense fallback={null}><RecordTabs
             tab="people"
-            onTab={(tab: RecordTab) => dispatch({ type: 'show', surface: recordSurface(tab) })}
+            onTab={changeRecord}
             journeyCount={diaryCount(progress)}
             metCount={size(collection)}
             peopleCount={met(progress).length}
-            goalCount={goalRows.length}
+            goalCount={goalCount}
             onExportImage={exportImage}
             onExportText={exportText}
             replayUrl={replayUrl}
@@ -2767,11 +2818,11 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         sky={skyPhase === null ? null : { phase: skyPhase, weather: moment?.weather }}
         discoveryNotice={notice ? { change: notice, remaining: discoveriesFeedback.remaining, onRead: readDiscovery,
           onDismiss: () => { discoveriesFeedback.acknowledge(notice); recordsRef.current?.focus(); } } : null}
-        coach={hints ? coachGuide?.line ?? coach?.line ?? null : null}
+        coach={hints && !primary ? coachGuide?.line ?? coach?.line ?? null : null}
         coachAction={coachGuide?.action ?? null}
-        guide={guide}
+        guide={primary ?? guide}
         pinned={{
-          recipeId: protectedSite ? null : pinned,
+          recipeId: protectedSite || primary ? null : pinned,
           satchel,
           bench,
           flags: journeyFlags.current,
