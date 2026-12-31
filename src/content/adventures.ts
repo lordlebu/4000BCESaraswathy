@@ -78,7 +78,7 @@ function fieldwork(f: AdventureFacts): Thread | undefined {
       return step('Arrival', 'Walk north to Base Camp and ask about the trails in Soma fieldwork.', base);
     const target = !w.east && (w.west || here === east) ? east : west;
     const name = target === west ? 'Western shelf' : 'Eastern shade';
-    if (here === target) return step('Observation', name + ' · Open the place and choose Study to record the habitat.', target, 'place');
+    if (here === target) return step('Observation', name + ' · Choose Examine, then Study to record the habitat.', target, 'place');
     return step('Observation', !w.east && !w.west ? 'Observe either habitat. Ask about the trails at Base Camp.' :
       'Record the remaining habitat · ' + name + '.', target, here === base ? 'soma-fieldwork' : undefined);
   }

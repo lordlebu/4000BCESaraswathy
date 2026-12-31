@@ -316,15 +316,17 @@ export function Diary({
               const where = place?.name ?? fieldMap(entry.fieldMapId)?.name ?? entry.fieldMapId;
               const repeat = row.entries.length > 1 ? ` · ${row.entries.length} entries` : '';
               return (
-                <article key={row.id} className="diary-event-entry">
-                  <button type="button" className="diary-event-open" onClick={() => setEventMemory(row)}
-                    aria-label={`View ${entry.title}, Day ${entry.day + 1}, ${where}${repeat}`}>
-                    <span className="diary-event-line">
-                      <strong>{entry.title}</strong><span className="muted"> · Day {entry.day + 1} · {where}{repeat}</span>
-                    </span>
-                  </button>
-                  {links(t => related(t, entry))}
-                </article>
+                <Fragment key={row.id}>
+                  <article className="diary-event-entry">
+                    <button type="button" className="diary-event-open" onClick={() => setEventMemory(row)}
+                      aria-label={`View ${entry.title}, Day ${entry.day + 1}, ${where}${repeat}`}>
+                      <span className="diary-event-line">
+                        <strong>{entry.title}</strong><span className="muted"> · Day {entry.day + 1} · {where}{repeat}</span>
+                      </span>
+                    </button>
+                  </article>
+                  {entry.origin !== 'discovery' && links(t => related(t, entry))}
+                </Fragment>
               );
             })}
             {eventRows.length > shownEventRows.length && <button type="button" className="ghost diary-events-earlier folio-stone" data-stone="sandstone"
