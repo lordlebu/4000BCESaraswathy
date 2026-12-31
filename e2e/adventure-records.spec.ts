@@ -29,3 +29,16 @@ test('Goals resumes fieldwork, links earned observations and opens the existing 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Soma fieldwork' })).toHaveCount(0);
 });
+
+test('a saved commission takes precedence over the previous foot return at The Rail-Head', async ({ page }) => {
+  const seed = 'commission-after-foot-return';
+  await seedJourney(page, seed, {
+    ...base, fieldMapId: 'field_map_meru_ascent', flags: ['soma:fieldwork-returned'],
+    activeExpedition: { ...trip, phase: 'returned', anchor: 'origin', cargo: {}, issued: false },
+    commission: { at: { x: 17, y: 65 }, log: [] }
+  });
+  await page.goto('/?seed=' + seed + '&door=open&title=skip&firsts=off&events=off');
+  await expect(page.locator('.place h2')).toContainText('Woodland Passage', { timeout: 25_000 });
+  await page.getByRole('button', { name: 'University commission', exact: true }).tap();
+  await expect(page.getByText('The stream fork', { exact: true })).toBeVisible();
+});

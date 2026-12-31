@@ -516,7 +516,8 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const bootExpedition = initialJourney.current.activeExpedition;
   const caravanOrigin = useRef(!regionalExpedition(bootExpedition) && underway(bootExpedition) && bootExpedition.caravan
     ? resolveExpedition(bootExpedition)?.definition.origin : undefined);
-  const bootSoma = useRef(meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
+  // A completed foot return can retain the Rail-Head anchor during the later ascent.
+  const bootSoma = useRef(commission.current || meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     (railArrival.current ? undefined : somaResumePlace(bootExpedition)));
   const bootFieldMap = useRef((commission.current && ASCENT_MAP) || caravanOrigin.current?.map || (passage.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const bootSomaParty = bootSoma.current?.map === MERU_MAP || (bootFieldMap.current === MERU_MAP &&
