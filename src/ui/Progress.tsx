@@ -21,6 +21,7 @@ import type { Progress as Knowledge } from '../journey';
 import type { DiaryEventEntry } from '../content/diaryEvents';
 
 export interface ProgressProps {
+  guide?: import('./Diary').DiaryGuide;
   readingSize?: ReadingSize;
   onReadingSize?: (size: ReadingSize) => void;
   roadNotes?: RoadNotesProps | null;
@@ -36,6 +37,7 @@ export interface ProgressProps {
 }
 
 export function Progress({
+  guide,
   readingSize,
   onReadingSize,
   roadNotes,
@@ -52,6 +54,7 @@ export function Progress({
 
   return (
     <Diary
+      guide={guide}
       readingSize={readingSize}
       onReadingSize={onReadingSize}
       leadSections={[

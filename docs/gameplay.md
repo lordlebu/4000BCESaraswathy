@@ -80,3 +80,17 @@ travellers follow the hour and terrain, give way to carriages and must have a vi
 route. Check each map separately. Keep intentionally absent encounters absent.
 Consult the [settlement record](archive/settling-in.md) and [camp schedules](archive/living-camps.md)
 before changing gates. See [transport](transport.md) for road halts and provisions.
+
+## Following an adventure
+
+Open Records → Goals. Follow an earned lead, pause it or resume it after a detour.
+Related diary shows the observations you have earned. Return with Back to Goals.
+Show me requires a known, passable route. Tracking never books a ticket.
+
+Ask Ila about Meru and accept her invitation. Prepare at The Rail-Head. Use
+[Board for Soma](expeditions.md) or the narrated departure. Passenger travel alone
+leaves preparation at the origin. Study both habitats through their place controls,
+acknowledge permission at Base Camp and collect one stalk. Pack camp and regroup.
+The qualified return with the specimen unlocks the second commission. The optional
+vigil must finish if started. Take the train back to Meru and open the University
+commission at Base Camp. Follow its decisions through descent and file there.

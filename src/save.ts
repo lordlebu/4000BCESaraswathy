@@ -142,6 +142,7 @@ export interface Journey {
    * precedent: absent is "nothing pinned", which is true of every older save.
    */
   pinned?: string;
+  tracking?: import('./content/adventures').Tracking;
 }
 
 const empty = (): Journey => ({
@@ -373,6 +374,8 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       eventDays: readDays(parsed.eventDays),
       flags,
       ...(surveyVisits.length ? { surveyVisits } : {}),
+      tracking: typeof parsed.tracking?.id === 'string' && parsed.tracking.id.length < 128
+        ? { id: parsed.tracking.id, paused: parsed.tracking.paused === true } : undefined,
       pinned: typeof parsed.pinned === 'string' ? parsed.pinned : undefined,
       npcAppearances: readNpcAppearances(parsed.npcAppearances),
       encounters: readEncounters(parsed.encounters)

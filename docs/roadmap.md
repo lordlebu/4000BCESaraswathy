@@ -52,3 +52,10 @@ until device checks (D09). Keep grade and fatigue changes (D04), passenger econo
 (D05), event centralization (D06), sound and new regions (D10) outside this sequence.
 Keep both CI events (D11). Exclude automatic story resolution (D12), the withdrawn
 vignette and the abandoned React upgrade.
+
+## Adventure guidance J1–J6
+
+[Coverage and verification](diary-and-events.md#adventure-links) distinguish shared
+guidance from individual playthrough evidence. Keep the retained simulation and
+free detours under [D16](decision-register.md#d16--adventure-guidance-in-records).
+The next release gate is owner review after both hosted checks on the same head.

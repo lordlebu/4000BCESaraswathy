@@ -24,3 +24,11 @@ govern this register. Resolved entries retain their original severity.
 
 Source paths are relative to `src/`. The original incidents lack a route, seed or save. These
 entries distinguish reproducible failure paths from attribution to a particular playthrough.
+
+### Adventure guidance
+
+F0. Unknown tracking choices fall back to an eligible current activity or local
+leads. Unassociated records remain in the full Diary. Unknown or disconnected
+destinations have no Show me action. Passenger arrivals preserve expedition state
+and direct the traveller to the qualifying departure. These cases must never grant
+progress, fabricate history or expose fogged coordinates.

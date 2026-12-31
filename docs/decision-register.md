@@ -237,3 +237,12 @@ The queue is unchanged. Browser focus after interruption remains a CI check.
   earned knowledge into a silent gate. Compare hints, automatic answers and unchanged play.
 - **Recommendation and impact.** Reject automatic answers. Prefer a clue when blocked.
   Keep the player's interpretation and avoid bypassing progression.
+
+### D16 — Adventure guidance in Records
+
+Owner direction for J1–J6. Present one curated thread over the existing seeded
+simulation, using railway and Gorur Gari pacing as references. Keep walking, detours,
+optional activities, developer tools and voluntary return. Any future restriction
+of exploration needs a separate decision. Tracking expresses intent only. Existing
+activity owners control permissions, transactions and outcomes. See
+[Diary and Goals](diary-and-events.md#adventure-links).

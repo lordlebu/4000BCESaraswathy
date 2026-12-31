@@ -67,3 +67,10 @@ change the outcome. Check that a shortcut preserves the manual route, resource a
 ecological variation, authored geography and progression. A lower click count alone
 does not establish a better experience. Treat comparisons with other games as hypotheses
 until player evidence supports them.
+
+## A single current adventure
+
+[Decision D16](decision-register.md#d16--adventure-guidance-in-records) keeps the
+sandbox as the simulation and authoring environment. Records presents one immediate
+action, inspired by railway and Gorur Gari travel. Players can still leave the path,
+change plans and come back. A fully continuous authored campaign remains future work.
