@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite",
     "lab": "node tools/lab.js",
+    "test:battle": "vitest run test/watchDuel.test.ts test/archery.test.ts test/bowEncounter.test.ts test/characters.test.ts --maxWorkers=1",
+    "test:battle:ui": "playwright test --project=chromium --workers=1 --grep @battle-smoke",
     "build": "vite build",
     "build:coast": "vite build --mode coast-review --outDir dump/coast-review",
     "preview:coast": "vite preview --mode coast-review --outDir dump/coast-review --port 4174",

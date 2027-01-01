@@ -1,5 +1,7 @@
 # Northeast highlands — NES JRPG terrain
 
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
+
 This document records the art delivery at the time. The [current Twin Cities profile and save rules](twin-cities-uplift.md) and the [generated cook schedule](strangers-and-happenings.md#what-was-built-for-them) apply to the running game.
 
 

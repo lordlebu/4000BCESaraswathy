@@ -4028,3 +4028,12 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.meru-painting:not([hidden]) {
+  display: block;
+  width: min(100%, 30rem, 45dvh);
+  height: auto;
+  object-fit: contain;
+  margin: .65rem auto;
+  border-radius: .35rem;
+}

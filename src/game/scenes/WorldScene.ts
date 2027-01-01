@@ -27,6 +27,9 @@ import { MERU_PASSAGE, MERU_GATE, MERU_BASE_CAMP, ASCENT_MAP, meruField, overnig
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createFieldFog, FIELD_FOG_TEXTURE } from '../fieldFog';
 import { westernRunoff, MERU_PROP_FRAMES } from '../meruScenery';
+import trailMouth from '../../../assets/meru/passage.png?no-inline';
+import lotus from '../../../assets/meru/blue-lotus.png?no-inline';
+import brahma from '../../../assets/meru/brahmakamalam.png?no-inline';
 import { bakeMeruTerrain, loadGroundProps, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
@@ -174,6 +177,7 @@ const SHEET_KEY: Record<
   meruRack: campKey('adventurers', 3),
   ascentArt: ASCENT_ART, meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
+  meruPassage: 'meru:passage', meruLotus: 'meru:blue-lotus', meruBrahma: 'meru:brahmakamalam',
   twinSurfaces: 'twins-surfaces',
   twinEnvironment: 'twins-environment',
   twinHomesPainted: 'twins-homes-painted',
@@ -857,10 +861,15 @@ export class WorldScene extends Phaser.Scene {
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
-    if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
+    if (this.fieldMapId === MERU_MAP) {
+      loadMeruArt(this);
+      if (!this.textures.exists(SHEET_KEY.meruPassage)) this.load.image(SHEET_KEY.meruPassage, trailMouth);
+    }
     if (this.fieldMapId === 'field_map_narmada' || this.fieldMapId === 'field_map_aravali') loadGroundProps(this);
     if (this.fieldMapId === ASCENT_MAP) {
       loadFoothillAtlas(this);
+      if (!this.textures.exists(SHEET_KEY.meruLotus)) this.load.image(SHEET_KEY.meruLotus, lotus);
+      if (!this.textures.exists(SHEET_KEY.meruBrahma)) this.load.image(SHEET_KEY.meruBrahma, brahma);
       for (const [key, url] of Object.entries({ sentinel, gardener, keeper })) {
         if (!this.textures.exists('meru:' + key)) this.load.image('meru:' + key, url);
       }
@@ -1375,7 +1384,8 @@ export class WorldScene extends Phaser.Scene {
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
       const site = item.sheet === 'ascentArt' || item.sheet === 'meruTent' || item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
-      const foothill = site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
+      const landscape = item.sheet === 'meruPassage' || item.sheet === 'meruLotus' || item.sheet === 'meruBrahma';
+      const foothill = landscape || site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
       const anchored =
         foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
@@ -1423,6 +1433,8 @@ export class WorldScene extends Phaser.Scene {
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
         sprite.setDisplaySize(width, item.heightTiles === undefined ? width * sprite.frame.height / sprite.frame.width
           : item.heightTiles * TILE_SIZE).setVertexRoundMode('full');
+        if (landscape) sprite.texture.setFilter(item.sheet === 'meruBrahma'
+          ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST);
         if (item.sheet === 'meruSoma') {
           sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
           // Sanctuary beds are scenery under fog. Never register them as

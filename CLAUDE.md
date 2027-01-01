@@ -60,7 +60,7 @@ installation on a particular device.
 Read [UI and camera](docs/ui-design.md) before changing the dock or modal flow.
 Measure the map and action area on the affected displays. Test keyboard, touch,
 reading size and focus restoration. Check both sides of a threshold. For visual work
-read [art direction](docs/art-direction.md), [handover](docs/art-handover.md),
+start with the [authoritative visual guide](docs/art-direction.md). Consult [handover](docs/art-handover.md),
 [placement](docs/art-placement.md) and [rendering](docs/rendering.md) as applicable.
 Find the actual approved reference for that element and verify the loaded result.
 Preserve source artwork, alpha, manifests and build inputs. Historical quantization

@@ -1,5 +1,7 @@
 # NES JRPG wildlife and tram production prompts
 
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
+
 > **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](archive/twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
 Built-in imagegen; genuine transparency requested. Current direction: [element guide](art-direction.md).

@@ -1,6 +1,6 @@
-# Species plate prompts — ready to paste
+# Species plate prompts
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 > Why plates exist and what they are for:
 > **[Repainting South of Tethys](https://claude.ai/code/artifact/2ee2b8c5-e1e5-429a-ba41-334576ce8ba0)**. Private artifact; ask the repo owner if the link 404s.
@@ -22,8 +22,7 @@ are the animals that have no plate yet.
 ## The style block
 
 **Changed 2026-09-09: brighter, and water in motion.** The twenty plates already painted stay as
-they are — this is what the *next* one asks for. The old block is kept below the new one, because a
-plate painted to it is not wrong, it is just earlier.
+they are — this is what the *next* one asks for. Existing accepted plates stay in use.
 
 > Watercolour natural-history plate from a field naturalist's notebook, ancient South Asia,
 > 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. **Solarpunk
@@ -45,23 +44,6 @@ plate painted to it is not wrong, it is just earlier.
 ingests one image, and `SpeciesPlate` draws one frame. Animating them is a separate decision with a
 real price — a sheet per plate, a player, and frame budget on a layer that currently costs nothing —
 and nothing here assumes it.
-
-<details>
-<summary>The previous block, for reference</summary>
-
-> Watercolour natural-history plate from a field naturalist's notebook, ancient South Asia,
-> 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted,
-> low-saturation colour — nothing neon, nothing that glows. Soft gradients within each shape and
-> gentle ambient shading where the animal meets the ground. Warm near-black for the darks, never
-> pure black. One animal, seen side-on or three-quarter, filling most of the frame, with only a
-> suggestion of its habitat behind it — a few strokes, not a landscape. Calm and unhurried; there
-> is no threat in this world and nothing is snarling or hunting. Square image, 1024×1024. Not
-> photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label,
-> no border, no frame, no watermark, no signature, no grid, no colour swatches.
-
-</details>
-
----
 
 ## Hard requirements
 

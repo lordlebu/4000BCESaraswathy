@@ -18,7 +18,7 @@ evidence and never supersede later approvals.
 | Generate regions | [World generator](world-generator.md) · [Twin Cities](twin-cities-uplift.md) · [Coast](salt-and-silt.md) |
 | Move between regions | [Transport](transport.md) · [Expeditions](expeditions.md) |
 | Check practice and focused combat | [Archery](archery.md) |
-| Change presentation | [UI](ui-design.md) · [Art direction](art-direction.md) · [Placement](art-placement.md) · [Rendering](rendering.md) |
+| Change presentation | [UI](ui-design.md) · [Authoritative visual guide](art-direction.md) · [Placement](art-placement.md) · [Rendering](rendering.md) |
 | Check a release | [Persistence](persistence.md) · [Testing](testing.md) · [Playtest](../src/PLAYTEST.md) · [Publishing](publishing.md) |
 | Assess risk and pending decisions | [Fallback register](fallback-register.md) · [Roadmap](roadmap.md) |
 

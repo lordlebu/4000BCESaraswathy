@@ -180,7 +180,7 @@ fictional insulated terracotta/basket design with a brass reflector, not a histo
 claim. This adds no fuel consumption, quest gate, combat or saved schema. Large generation
 originals remain ignored. See [the prompt and rebuild ledger](twin-cave-jrpg-prompts.md).
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 ## Approved NES JRPG generation direction
 
@@ -206,7 +206,7 @@ See [the exact prompt ledger](twin-overworld-jrpg-prompts.md) for provenance and
 
 ## Overworld sprite correction — owner update, 17 November 2026
 
-Use the established carrier traveller as the proportion reference: larger round heads,
+Use the original Varuna and Mithra sprites as the proportion references: larger round heads,
 short compact bodies, short limbs, clear dark eyes and warm outlines. The valley's previous
 tall rectangular figures and tiny faces were rejected. Mirlepa and Yamantaka must also be cute:
 Mirlepa sits cross-legged with closed eyes; Yamantaka has three separate round heads on one

@@ -1,5 +1,7 @@
 # Priest Kang — NES JRPG character and bust
 
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
+
 > **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](archive/twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
 Owner update, 17 November 2026. Follow [the element guide](art-direction.md).
@@ -15,18 +17,12 @@ partly carved likeness, preserving the existing optional quest and saved flags.
 selected for conversation. His carving and unveiling cards use distinct cozy watercolor paintings,
 matching the owner-provided `exec-ad76b05a-607c-4b1a-b4b8-d00b7ef007c3.png` style reference.
 The stone bust remains sandstone; light indigo belongs to Kang's living dress. The optional
-five-beat quest already existed and now selects these paintings per beat. Original cream-sprite
-prompts below are production history, superseded by the [indigo/watercolor update](twin-kang-watercolor-prompts.md).
+five-beat quest already existed and now selects these paintings per beat. See the [indigo and watercolor references](twin-kang-watercolor-prompts.md).
 
-## Exact generation prompts
+## Character reference
 
-Built-in imagegen, true transparent background. Character style reference:
-`assets/source/twins/people/twin-gardener-nes-jrpg.png`. Bust reference: the newly generated Kang
-sheet. Raw originals and previews stay in ignored `dump/twin-city-art-review/kang/`.
-
-### Character
-
-> Create one transparent game character sprite sheet, exact art direction 'nes jrpg sprite'. Cute high-quality simple NES JRPG overworld character Priest Kang, adult Harappan man with warm brown skin, broad handsome square jaw, strong cheekbones, short neat dark beard, slicked dark hair, narrow terracotta headband with one round central gold ornament, cream one-shoulder shawl with ONLY three simple terracotta trefoil motifs and cream wrap skirt, plain sandals. Design evokes the archaeological Indus Priest-King bust with a strong confident face, but friendly and cute. Reference image is ONLY for chibi proportions, palette simplicity, chunky pixels. Big expressive round head, short compact body and limbs, warm dark outline, minimum tiny detail. Exact 4 columns by 5 rows grid with generous fully transparent gutters. Row 1 FOUR SOUTH/front-facing walk frames. Row 2 FOUR NORTH/back-facing walk frames, show back of head and garment, NO face. Row 3 FOUR EAST/right profile walk frames. Row 4 FOUR WEST/left profile walk frames. Row 5 FOUR cross-legged seated poses in this exact column order: NORTH/back, SOUTH/front, WEST/left, EAST/right. Twenty full-body poses of the SAME person and outfit, coherent face/scale, consistent ground line. Native design target26x40 pixels per pose; use large clean pixel clusters, no painted softness, no halo, no gradients, no text, no labels, no shadows or coloured background. Person only, no pedestal or scenery. Keep all heads hands feet inside cells.
+Use the approved [light-indigo character](../assets/priest-kang-overworld.png) and both
+protagonist reference sheets in the [visual guide](art-direction.md). Keep the bust stone.
 
 ### Bust stages
 

@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type { BowSite } from '../game/bowChallenge';
 import { WatchDuel } from '../world/watchDuel';
 import { mountWatch } from '../game/watchView';
+import { MeruPainting } from './MeruPainting';
 import { MenuSheet } from './MenuSheet';
 
 const pad = [['ArrowLeft','←',-1,0],['ArrowUp','↑',0,-1],['ArrowDown','↓',0,1],['ArrowRight','→',1,0]] as const;
@@ -47,6 +48,7 @@ export default function WatchChallenge({site,close,complete}:{
   return <section className="bow-challenge" tabIndex={-1} ref={dock} aria-label="Gandharva archery">
     <p role="status">Round {run.round} of 3 · Party {run.score[0]} – Watch {run.score[1]} · {end?'Ceasefire':run.phase}</p>
     {greet ? <MenuSheet compact title="A greeting between archers" onClose={close}>
+      <MeruPainting scene="greeting" />
       <p>The captain calls a halt. {run.score[0]===run.score[1]?'Honours are even.':run.score[0]>run.score[1]?'The party wins.':'The watch wins.'} We lower our bows and clasp hands before the watch resumes its rounds.</p>
       <button className="folio-stone" onClick={close}>Continue walking</button>
     </MenuSheet> : !end && <div className="bow-actions">

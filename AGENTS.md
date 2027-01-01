@@ -75,16 +75,10 @@ player experience at the real caller, including what happens when data or a depe
 
 ## Preserve the game's decisions
 
-- Mixed art forms are deliberate. Inspect the actual element and its approved references before
-  creating or replacing art. Follow the established style where it is clear; ask the owner when
-  uncertain. Show representative samples of new/replacement art and get the owner's selection
-  before applying it, including code-drawn art. A request for options is review-only until chosen.
-  Preserve accepted exceptions; never flatten the whole map into one style. See the current art guide.
-
-- Art forms are element-specific: read [the current guide](docs/art-direction.md#current-element-by-element-direction--17-november-2026).
-  New overworld people, wandering animals and trams explicitly use “nes jrpg sprite”; accepted
-  Beedu alone keeps small SNES art. Portraits/events/place views use their separate painted styles.
-  New delivery preserves colours/alpha through crop/resize only; older quantized briefs are history.
+- **Before any artwork, open the [authoritative visual style guide](docs/art-direction.md).**
+  Inspect the actual category and identity references. Compare one sample visually before
+  expanding the study. Get owner selection before a batch, animation sheet or integration,
+  including code-drawn assets. Passing CI is never artistic approval.
 
 - Follow [product direction](docs/product-design.md). Preserve knowledge and relationship
   progression. Limit combat to designated threats. No unrestricted attacks or combat XP.
@@ -97,8 +91,8 @@ player experience at the real caller, including what happens when data or a depe
   data/making/ belongs to the game. Keep the adapter boundary and cross-repository ID checks.
   When both repositories change, verify the actual exported bundle against canon; its local
   lock alone does not prove the two repositories agree.
-- Preserve accepted art and its manifest. Read the art handover and relevant briefs before
-  touching it; inspect source and built images visually, retain reproducible build inputs,
+- Preserve accepted art and its manifest. Use the handover for file placement and provenance only.
+  Before changing an asset, inspect source and built images visually, retain reproducible build inputs,
   and prove the game loads the intended asset rather than a fallback.
 - Respect the existing dock, modal, accessibility and map-space budgets. Measure at the
   affected device sizes before changing layout thresholds. Guidance pointers must respect fog.
@@ -126,6 +120,10 @@ Use current package.json and CI workflows as the command authority. Typical chec
 local fast subsets do not replace required CI checks. Check both push and pull-request
 runs for the exact head SHA; a passing PR run can coexist with a failed push run. Documentation-only changes need link,
 command and policy consistency checks rather than new gameplay tests.
+
+For battle changes follow [battle verification](docs/testing.md#battle-verification).
+Start with production TypeScript and sprite tests. Group changed interactions in one
+single-worker Developer Test Lab run. Keep mandatory hosted checks intact.
 
 Measure a failure before changing a threshold. When adding a meaningful regression guard,
 verify it fails for the defect it claims to catch, then restore the implementation. For

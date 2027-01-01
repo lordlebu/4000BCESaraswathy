@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { events } from '../src/content/events';
 import { MERU_MAP } from '../src/content/meru';
 import { fieldMaps } from '../src/content/places';
-import { artNames } from '../src/ui/art';
+import { artNames, artTakes } from '../src/ui/art';
 import { campRules, eventArtBinding, eventArtCandidates } from '../src/ui/eventArt';
 import { gatheringRules, nightRules } from '../src/ui/scenes';
 import {
@@ -12,6 +12,13 @@ import { artworkBacklog, artworkErrors, artworkReport } from '../tools/artwork-i
 import { artworkCoverage } from '../tools/diary-art-inventory';
 
 describe('artwork coverage through production resolvers', () => {
+  it('resolves all twelve approved Meru paintings', () => {
+    for (const scene of ['entrance', 'crossing', 'shelter', 'ridge', 'cave', 'mist',
+      'lake', 'marici', 'duel', 'greeting', 'custody', 'report']) {
+      expect(artTakes('events', 'meru-' + scene), scene).toHaveLength(1);
+    }
+  });
+
   it('validates the public maps, the Meru review and every authored happening', () => {
     const requests = artworkCoverage();
     expect(artworkErrors(requests)).toEqual([]);

@@ -13,6 +13,8 @@ test('accept in camp, walk both ways and file one withdrawal', async ({page}, in
   await expect(page.locator('.place h2')).toContainText('Base Camp',{timeout:25000});
   await button('Accept University commission').click();
   await expect(button('Accept and stay at Base Camp')).toBeVisible();
+  await expect(page.locator('.meru-painting')).toHaveAttribute('src', /meru-entrance/);
+  await expect(page.locator('.meru-painting')).toHaveJSProperty('naturalWidth', 704);
   await button('Accept and stay at Base Camp').click();
   expect(await read()).toMatchObject({fieldMapId:base.fieldMapId,railWalkAt:{x:24,y:28},commission:{foothills:'accepted'}});
   await page.reload();
@@ -21,7 +23,7 @@ test('accept in camp, walk both ways and file one withdrawal', async ({page}, in
   await button('Leave').click();
   await step(page,'ArrowUp');
   await step(page,'ArrowUp');
-  await page.screenshot({path:info.outputPath('passage.png')});
+  if (process.env.BATTLE_CAPTURE === '1') await page.screenshot({path:info.outputPath('passage.png')});
   await expect(button('Enter upper woodland')).toBeVisible();
   await button('Enter upper woodland').click();
   await expect(page.locator('.place h2')).toContainText('Woodland Passage',{timeout:25000});
@@ -35,6 +37,8 @@ test('accept in camp, walk both ways and file one withdrawal', async ({page}, in
   await step(page,'ArrowDown');
   await expect(button('File the field book')).toBeVisible();
   await button('File the field book').click();
+  await expect(page.locator('.meru-painting')).toHaveAttribute('src', /meru-report/);
+  await expect(page.locator('.meru-painting')).toHaveJSProperty('naturalWidth', 704);
   const reports = async () => (await read()).diaryEvents.filter((e:{eventId:string}) => e.eventId==='meru-second-commission');
   expect(await reports()).toMatchObject([{choiceId:'withdrawal'}]);
   await page.reload();

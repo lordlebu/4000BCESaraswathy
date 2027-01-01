@@ -14,6 +14,11 @@ Soma’s role, threat-only focused combat and presentation references. It supers
 conflicting early constraints. It does not choose a storage architecture or settle
 the following details. D01–D05 retain their original subjects.
 
+The [visual guide](art-direction.md) governs new art. Meru C01–C12, the passage,
+blue lotus and corrected Brahmakamalam are approved. The six Gandharva studies
+require review together against Varuna and Mithra before animation. S01, S02
+and their archery frames remain rejected.
+
 ## Owner review
 
 ### D01 — Field archery and disclosure

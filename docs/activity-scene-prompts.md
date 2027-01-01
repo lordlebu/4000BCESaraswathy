@@ -1,8 +1,8 @@
-# Activity scene prompts — ready to paste
+# Activity scene prompts
 
 > **Cave/roads follow-up:** Yamantaka doubles in map scale; cave/cooker proportions, Maru cook reuse, sparse highland trees and masonry roads follow the simple NES direction. Cave-specific watercolor meal/sleep scenes show the traveller with both residents every night. [Exact delivery and prompts](archive/twin-cave-roads-phase.md).
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 Four paintings, one per gesture. They fill the top of the activity modal, above the prose.
 
@@ -26,8 +26,8 @@ painting opens and plays with a blank parchment panel where the picture goes.
 Copy this once, then append one **subject line**.
 
 > Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE.
-> Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation
-> colour — nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient
+> Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions
+> and loose fine ink — nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient
 > shading. Warm near-black for the darks, never pure black. A person's hands and body at work,
 > seen close and from the traveller's own side — this is a moment of doing, not a portrait.
 > Unhurried and calm; there is no threat in this world and nothing is in danger. Landscape

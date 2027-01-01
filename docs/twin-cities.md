@@ -128,7 +128,7 @@ fictional insulated terracotta/basket design with a brass reflector, not a histo
 claim. This adds no fuel consumption, quest gate, combat or saved schema. Large generation
 originals remain ignored. See [the prompt and rebuild ledger](twin-cave-jrpg-prompts.md).
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 Owner decisions, 14 November 2026. The small-island proposal is replaced by a 64×64
 mainland map. The controlling art direction is now **simple 8-bit NES map art**, as settled in

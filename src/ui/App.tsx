@@ -39,6 +39,7 @@ import { SHELTER_LABEL } from './shelterLabels';
 import type { TileAction } from './TileActions';
 import { diaryCount } from '../content/discoveryChanges';
 const Negotiation = lazy(() => import('./Negotiation').then(m => ({ default: m.Negotiation })));
+const MeruPainting = lazy(() => import('./MeruPainting').then(m => ({ default: m.MeruPainting })));
 const CommissionSheet = lazy(() => import('./CommissionSheet'));
 const WatchChallenge = lazy(()=>import('./WatchChallenge'));
 const BowChallenge = lazy(()=>import('./BowChallenge'));
@@ -300,7 +301,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const [collection, setCollection] = useState<Collection>(initialJourney.current.collection);
   const [memory, setMemory] = useState('');
   const [diaryEvents, setDiaryEventState] = useState<DiaryEventEntry[]>(initialJourney.current.diaryEvents ?? []);
-  const [arrivalPage, setArrivalPage] = useState<GameToUi['landmark-reached'] | null>(null);
+  const [arrivalPage, setArrivalPage] = useState<(GameToUi['landmark-reached'] & { painting?: 'report' | 'custody' }) | null>(null);
   useEffect(() => {
     pageOpenRef.current = arrivalPage !== null;
   }, [arrivalPage]);
@@ -1525,8 +1526,16 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       }
       if (report) {
         setDiaryEvents([...before.diaryEvents]);
-        setArrivalPage({ title: report.title, body: report.prose, closing: report.outcome });
-      } else if (next && upper) EventBus.emitEvent('ascent-bounds', assessment(next.log));
+        setArrivalPage({ painting: 'report', title: report.title, body: report.prose, closing: report.outcome });
+      } else if (next && upper) {
+        const state = assessment(next.log);
+        EventBus.emitEvent('ascent-bounds', state);
+        if (id === 'seal' && state.gift) setArrivalPage({
+          painting: 'custody', title: 'A gift before witnesses',
+          body: 'The gardener places the sealed vessel in our keeping.',
+          closing: 'We will carry it unopened to the University.'
+        });
+      }
       setBriefing(false);
       return;
     }
@@ -2193,6 +2202,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           close={()=>{challenge.close();setChallenge(undefined);}} />}
       </Suspense>}
       {invitation && canMeetWatch && <MenuSheet compact title="Challenge the watch" onClose={()=>setInvitation(false)}>
+        <Suspense fallback={null}><MeruPainting scene="duel" /></Suspense>
         <p>The captain offers three rounds of practice. One shot each per round. A touch scores one point.
           Nobody will be hurt. Move either archer after the watch takes aim. Call ceasefire to stop at once.</p>
         <button className="folio-stone" onClick={()=>{
@@ -2696,6 +2706,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           <section className="arrival folio folio-framed transition-paper notebook-settings" data-paper="fibre" aria-live="polite">
             <NarrativeCorners />
             <h2>{arrivalPage.title}</h2>
+            {arrivalPage.painting && <Suspense fallback={null}><MeruPainting scene={arrivalPage.painting} /></Suspense>}
             <p>{arrivalPage.body}</p>
             <p className="arrival-closing">{arrivalPage.closing}</p>
             <div className="arrival-actions">

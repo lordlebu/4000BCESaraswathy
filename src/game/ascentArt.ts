@@ -109,6 +109,15 @@ export function ascentScenery(world: World) {
 
   // The keeper's path follows the dry side of the watercourse. Leave
   // the threshold, shore and meeting place clear for conversations.
+  // Decorative plants have no action, collection target or collision.
+  for (const [x, y] of [[10, 7], [12, 8], [14, 6]] as const) {
+    result.push({ x, y, sheet: 'meruLotus', frame: 0, spanTiles: .59,
+      name: 'meru:blue-lotus', depth: depthFor(y, ROW_SLOT.underfoot) });
+  }
+  for (const [x, y] of [[12, 10], [15, 5], [20, 34], [14, 44]] as const) {
+    result.push({ x, y, sheet: 'meruBrahma', frame: 0, spanTiles: .42,
+      name: 'meru:brahmakamalam', depth: depthFor(y, ROW_SLOT.undergrowth) });
+  }
   place(4, 16, 8, 2.16, 'wall');
   place('moss-ledge', 14, 9, 1.27, 'outcrop');
   place('verge', 13, 10, .81, 'contact');

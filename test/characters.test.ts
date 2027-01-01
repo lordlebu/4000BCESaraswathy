@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 // Who can be walked, and what happens when the answer is nonsense.
 //
 // The scene names one character in four places until it is told otherwise, and the id it is told
@@ -201,4 +202,29 @@ describe('who may be walked as', () => {
     expect(characterFor('malacite').key).toBe('varuna');
     expect(characterFor('mehtar').key).toBe('varuna');
   });
+});
+
+it.each(['varuna', 'mithra'])('keeps %s walking frames transparent and foot-aligned', id => {
+  const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js');
+  const sheet = decodePng(join(process.cwd(), 'assets', id + '-overworld.png'));
+  const { width, height } = PLAYER_FRAME;
+  expect([sheet.width, sheet.height]).toEqual([20 * width, height]);
+  // First 16 frames are upright. Measure the silhouette, excluding transparent padding.
+  const spans: number[] = [];
+  for (let frame = 0; frame < 16; frame++) {
+    let left: number = width, right = -1, top: number = height, foot = -1, transparent = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const alpha = sheet.data[4 * (y * sheet.width + frame * width + x) + 3];
+      if (!alpha) { transparent++; continue; }
+      left = Math.min(x, left);
+      right = Math.max(x, right);
+      top = Math.min(y, top);
+      foot = y;
+    }
+    expect(transparent).toBeGreaterThan(width);
+    expect([top, foot], id + ' frame ' + frame).toEqual([0, height - 1]);
+    spans.push(right - left + 1);
+  }
+  expect(Math.min(...spans)).toBeGreaterThanOrEqual(20);
+  expect(Math.max(...spans) - Math.min(...spans)).toBeLessThanOrEqual(4);
 });

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { seedJourney } from './journey-fixture';
-import { seedClearing, seedBrokenFootParty, seedSomaInvitation } from './meru-fixture';
+import { journeyFixture, seedJourney } from './journey-fixture';
+import { base, seedClearing, seedBrokenFootParty, seedSomaInvitation } from './meru-fixture';
 import { railHead, walkCoach, walkToDoor } from './railway-fixture';
 
 const starts = {
@@ -12,8 +12,17 @@ const starts = {
   dwarka: ['coast-lab', 'dwarka', 'poi_tide_market'],
   twins: ['twin-demo', 'twins', 'poi_harappa_court'],
   camp: ['s3b-foot-camp'], recovery: ['s3b-invalid-checkpoint'],
+  watch: ['friendly-watch'], bow: ['bow-walk'],
   territorial: ['second-trip', 'narmada', '6,4']
 };
+export function watchCheckpoint() {
+  const progress = journeyFixture().progress;
+  progress.rungs.discovery_meru_passage = 0;
+  return { ...base, characterId: 'varuna', fieldMapId: 'field_map_meru_ascent',
+    flags: ['soma:fieldwork-returned', 'bow-injury'], progress,
+    commission: { at: { x: 20, y: 11 }, log: ['dry', 'rest', 'lee', 'compare', 'pledge'] } };
+}
+
 export const scenarios = Object.keys(starts);
 
 export async function openScenario(page: Page, name: keyof typeof starts, hour: number, touch: boolean) {
@@ -30,6 +39,11 @@ export async function openScenario(page: Page, name: keyof typeof starts, hour: 
     localStorage.setItem('south-of-tethys-v21:journey:old-seed', '{"version":21}');
     sessionStorage.legacySeeded = 'yes';
   });
+  if (name === 'bow') {
+    params.set('at', '21,10');
+    await seedJourney(page, seed, {});
+  }
+  if (name === 'watch') await seedJourney(page, seed, watchCheckpoint());
   if (name === 'camp') await seedClearing(page, seed);
   if (name === 'recovery') await seedBrokenFootParty(page, seed);
   if (name === 'soma') await seedSomaInvitation(page, seed);
@@ -63,6 +77,8 @@ export async function openScenario(page: Page, name: keyof typeof starts, hour: 
     case 'soma': return button('Enter passenger station').waitFor();
     case 'camp': return button('Pitch camp').waitFor();
     case 'recovery': return page.getByRole('dialog', { name: 'Recover the foot party' }).waitFor();
+    case 'bow': return page.locator('.journal h2').filter({ hasText: '21, 10' }).waitFor({ timeout: 25000 });
+    case 'watch': return button('Challenge the watch').waitFor({ timeout: 25000 });
     case 'territorial': return button(/Frilled Shringasaurus holding ground/).waitFor();
     case 'twins': return button('Examine').waitFor();
     case 'dwarka': return page.locator('.place h2').waitFor();

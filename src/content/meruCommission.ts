@@ -117,7 +117,7 @@ export function account(trip: Commission, entries: readonly DiaryEventEntry[], d
     a.returning ? 'We brought home knowledge alone. The gardeners retain sole authority over the living beds.' :
     'We withdrew freely and marked the limit of our survey.';
   return { id: occurrenceId(register, entries), eventId: register, origin: 'woven', day,
-    fieldMapId: MERU_MAP, poiId: MERU_BASE_CAMP, art: null, choiceId, choiceLabel: 'Report to Narmada University',
+    fieldMapId: MERU_MAP, poiId: MERU_BASE_CAMP, art: { collection: 'events', key: 'meru-report', take: 0 }, choiceId, choiceLabel: 'Report to Narmada University',
     title: 'The second commission · ' + choiceId,
     prose: 'At Base Camp we rested, checked the roll and dispatched the field book without bearings. ' +
       (trip.log.includes('compare') ? 'The moving light and damp air admit several readings. ' : '') +
@@ -129,7 +129,7 @@ export const watchId = 'meru-friendly-watch';
 export function greeting(entries: readonly DiaryEventEntry[], day: number): DiaryEventEntry | undefined {
   if (entries.some(e => e.eventId === watchId)) return;
   return { id: occurrenceId(watchId, entries), eventId: watchId, day, fieldMapId: ASCENT_MAP,
-    origin: 'woven', title: 'A greeting between archers', art: null,
+    origin: 'woven', title: 'A greeting between archers', art: { collection: 'events', key: 'meru-greeting', take: 0 },
     prose: 'We practised three exchanges with the Gandharva watch in the clearing.',
     choiceId: 'greeting', choiceLabel: 'Lower bows',
     outcome: 'At the captain’s call we lowered our bows and clasped hands. The watch returned to its rounds.' };

@@ -1,3 +1,4 @@
+import { MeruPainting } from './MeruPainting';
 import { assessment, nextTask, type Commission } from '../content/meruCommission';
 import { EXPEDITION_DUTIES, partyMembers, type ExpeditionParty } from '../content/expeditionParty';
 import { ascentSites } from '../world/ascentGround';
@@ -8,6 +9,7 @@ export default function CommissionSheet({ trip, party, rungs, onClose, form, cho
   onClose: () => void; form: () => void; choose: (id: string) => void;
 }) {
   if (!trip) return <MenuSheet className="commission-sheet" title="Narmada University · Second commission" onClose={onClose}>
+    <MeruPainting scene="entrance" />
     <p>Has true Soma survived above the foothills? Record the rock, the water and the terms of the watch.
       Leave the Scar alone. Follow the woodland passage here and bring the whole party back to report.</p>
     {party ? <>
@@ -25,6 +27,10 @@ export default function CommissionSheet({ trip, party, rungs, onClose, form, cho
     <p>{a.failed ? 'Retreat under escort' : a.returning ? 'Descent' : 'Ascent'} · Cold exposure {a.exposure} / 2
       {a.gift && ' · Sealed gift in custody'}</p>
     {here ? <>
+      <MeruPainting scene={({
+        woodland: 'entrance', halt: 'crossing', alpine: 'shelter', ridge: 'ridge',
+        high_cave: 'cave', threshold: 'mist', lake: 'lake', terrace: 'marici'
+      } as const)[step.site]} />
       <p>{step.prose}</p>
       {step.lesson && (rungs['discovery_meru_' + step.lesson] ?? -1) < 0 ?
         <p>Close this page and speak to the custodian here first.</p> :

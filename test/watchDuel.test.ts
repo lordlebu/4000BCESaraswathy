@@ -1,3 +1,4 @@
+import { writeSync } from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {WatchDuel} from '../src/world/watchDuel';
 import {greeting,watchSite} from '../src/content/meruCommission';
@@ -70,4 +71,36 @@ it('requires physical return and Base Camp filing even for voluntary withdrawal'
   expect(account(down,[],2,'poi_meru_woodland')).toBeUndefined();
   expect(account(down,[],2,MERU_BASE_CAMP)?.choiceId).toBe('withdrawal');
   expect(readCommission({...old,foothills:'accepted',log:['dry']},{})).toBeUndefined();
+});
+
+it('replays watch targeting, evasion and ceasefire using the live fixed-step duel', () => {
+  function simulate(withdraw: boolean) {
+    const duel = new WatchDuel();
+    const log = [];
+    for (let round = 1; round <= 3; round++) {
+      expect(duel.round).toBe(round);
+      const targets = [...duel.targets];
+      expect(targets).toEqual(round === 2 ? [3, 2, 1, 0] : [2, 3, 0, 1]);
+      duel.prepare();
+      step(duel, 70);
+      if (round === 1) duel.move(0, 1);
+      duel.release();
+      expect(duel.shots.map(s => s.to)).toEqual(targets);
+      // Watch aims at the marked position, even if the leader sidesteps.
+      if (round === 1) expect(duel.shots[2]!.flight.end.d).toBe(-19);
+      step(duel, 10);
+      if (withdraw && round === 2) duel.stop();
+      step(duel, 60);
+      log.push({ round, targets, score: [...duel.score], phase: duel.phase, pending: duel.shots.length });
+      expect(duel.shots).toHaveLength(0);
+      if (duel.phase === 'halt') break;
+    }
+    expect(duel.targets).toHaveLength(0);
+    return log;
+  }
+  const complete = simulate(false), withdrawal = simulate(true);
+  expect(complete.map(e => e.score)).toEqual([[2, 1], [4, 3], [6, 5]]);
+  expect(complete.at(-1)?.phase).toBe('greeting');
+  expect(withdrawal.at(-1)).toMatchObject({ round: 2, phase: 'halt', score: [2, 1] });
+  if (process.env.BATTLE_LOG === '1') writeSync(1, JSON.stringify({ battle: 'meru-watch', complete, withdrawal }) + '\n');
 });

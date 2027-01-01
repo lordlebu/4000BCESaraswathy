@@ -48,6 +48,7 @@ regression in `e2e/adventure-records.spec.ts`.
 - F0. A practice exchange has no persistent shots or scores. Interruption
   resumes walking on the saved clearing tile. Only finishing the greeting
   adds a Diary entry. See `watchDuel.test.ts` and `meru-watch.spec.ts`.
-- F1. New painted cards and character studies await owner selection. The
-  current build shows text for these events and uses existing custodians
-  and animated road figures for the watch. No unrelated plate is substituted.
+- F0. Meru paintings use exact event keys. If one fails, hide the broken image
+  and keep the prose and controls. Custody art follows a successful seal save only.
+- F1. The watch still uses animated road figures and the custodians retain
+  their approved studies until the owner selects replacement sprites.

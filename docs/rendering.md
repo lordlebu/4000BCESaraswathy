@@ -7,9 +7,7 @@ Use [D14](decision-register.md#d14--encounter-presentation) before selecting com
 
 Twin Cities uses the shared terrain atlas and its approved rail treatment. See the [current map profile](twin-cities-uplift.md#add-a-profile) for new maps.
 
-> **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).
-
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 `WorldScene` is the only file that knows Phaser exists. This is the part of it worth understanding
 before changing anything: what the layers are, what each one is allowed to do, and how to measure

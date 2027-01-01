@@ -196,12 +196,10 @@ test('the caravan master remembers the meal after a reload', async ({ page }) =>
   await expect(card.locator('.event-topic-reply')).toContainText('the bowl we shared');
 });
 
-test('field bow drill uses unlimited arrows and stays on the same tile after reload', async ({page},info)=>{
+test('field bow drill uses unlimited arrows and stays on the same tile after reload', { tag: '@battle-smoke' }, async ({page},info)=>{
   const seed='bow-walk';
-  const {seedJourney,journeyStorageKey}=await import('./journey-fixture');
-  await seedJourney(page,seed,{});
-  await page.goto('?seed='+seed+'&door=open&title=skip&events=off&firsts=off&hour=12&at=21,10');
-  await expect(page.locator(".journal h2")).toContainText("21, 10",{timeout:25000});
+  const {openScenario}=await import('./lab');
+  await openScenario(page, 'bow', 12, false);
   await page.locator('.dock-handle').click();
   const fight=page.getByRole('button',{name:/Face charging target/});
   await fight.click({timeout:25000});
@@ -219,7 +217,7 @@ test('field bow drill uses unlimited arrows and stays on the same tile after rel
   await dialog.getByRole('button',{name:'Move north'}).click();
   await stopped(10);
   await dialog.getByText('Prepare Shot').click();
-  await info.attach('field-bow',{body:await page.screenshot(),contentType:'image/png'});
+  if (process.env.BATTLE_CAPTURE === '1') await info.attach('field-bow',{body:await page.screenshot(),contentType:'image/png'});
   await dialog.getByRole('button', { name: 'Release', exact: true }).click();
   // Flight advances on capped rendered ticks. Wait for the real outcome control,
   // then assert which outcome occurred. A hit or retreat must still fail.

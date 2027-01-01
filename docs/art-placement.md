@@ -22,13 +22,11 @@ track clearances remain fixed. The exterior draws foregrounds above moving stock
 
 The interface prefers the assigned subject and edition, followed by compatible contextual and approved generic artwork. Failed image loads advance through those same candidates. When none loads, the card uses its text layout. Diary entries keep the collection, key, and seeded take that displayed. Wandering sprites require their authored directional views. The older placement recipes below record delivery history.
 
-> **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).
-
 > **Cave/roads follow-up:** Yamantaka doubles in map scale; cave/cooker proportions, the earlier Maru cook, sparse highland trees and masonry roads follow the simple NES direction. Cave-specific watercolor meal/sleep scenes show the traveller with both residents every night. [Exact delivery and prompts](archive/twin-cave-roads-phase.md).
 
 > **18 November place-art delivery:** all 16 twin-valley stops now have individual preferred watercolor views. The 15 new panels are full-colour 512?224 PNGs, crop/resize only; the accepted courtyard stays unchanged. [Prompts, sources and delivery ledger](archive/twin-place-views-phase.md).
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 ## Twin-city painted editions (17 November 2026)
 
@@ -228,6 +226,6 @@ named `Gemini_plate-desert-fox.png`, which nothing will ever ask for — it ship
 draws nothing. Raws live in `assets/source/plates/`, and `test/platesFolder.test.ts` is the only
 thing that can see the mistake.
 
-`docs/art-direction.md` holds the five rules the art follows. `docs/art-brief.md`,
+The [visual guide](art-direction.md) governs artwork. `docs/art-brief.md`,
 `docs/plate-prompts.md`, `docs/mark-prompts.md` and `docs/activity-scene-prompts.md` hold the
 prompts.

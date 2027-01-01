@@ -1,5 +1,7 @@
 # Northeast cave — NES JRPG props and household
 
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
+
 
 ## Cave household and road follow-up - 18 November 2026
 

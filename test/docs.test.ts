@@ -139,7 +139,9 @@ it('resolves local links, images and Markdown headings across the guides and arc
   const missing: string[] = [];
   for (const file of documents) {
     const source = readFileSync(join(ROOT, file), 'utf8').replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
-    for (const [, href] of source.matchAll(/\]\(([^\s)]+)\)/g)) {
+    // The visual guide uses inline images to constrain atlas preview widths.
+    const links = source.replace(/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/g, '![]($1)');
+    for (const [, href] of links.matchAll(/\]\(([^\s)]+)\)/g)) {
       if (/^[a-z]+:/i.test(href)) continue;
       const [path, fragment] = href.split('#');
       const target = path ? join(ROOT, dirname(file), decodeURIComponent(path.split('?')[0])) : join(ROOT, file);

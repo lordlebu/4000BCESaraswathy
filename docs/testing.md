@@ -372,10 +372,28 @@ Append `--check` to stop headlessly at the entry condition or run
 `npm run lab -- all --check` for every entry in sequence. These are setup
 checks. Use the regression suite to verify outcomes.
 
+## Battle verification
+
+- Run `npm run test:battle` first. Exercise production projectile math, AI, scoring,
+  three rounds, ceasefire and withdrawal with fixed inputs. Inspect frame bounds,
+  alpha and feet in the decoded sheets. Keep weapon overhang separate from body
+  measurements. Add future battle cases to these tests or the command.
+- Set `BATTLE_LOG=1` for a single JSON record of targets, scores, pending shots
+  and round outcomes. Reproduce rules failures here before opening a browser.
+- For interaction or rendering changes run `npm run test:battle:ui` once.
+  One Chromium worker runs isolated Developer Test Lab saves for the field bow
+  and friendly watch. Tag future essential interactions `@battle-smoke` and reuse
+  `openScenario`. Skip a separate lab setup run. For manual diagnosis use
+  `npm run lab -- watch --device phone` or substitute `bow`.
+- Keep failure screenshots and retry traces. Opt into extra visual captures with
+  `BATTLE_CAPTURE=1` only where needed. Hosted CI still runs the full required matrix.
+  When measuring cost, compare the same scenarios and record unique browser
+  process IDs, wall time and peak summed Chromium RSS at a fixed sampling interval.
+
 ## Meru walking checkpoints
 
-Use `npm test -- meruCommission meruAscent meruFoothills watchDuel somaFoot`
-for decisions, travel bounds and harmless scoring. Run
-`npm run test:e2e -- meru-passage.spec.ts meru-watch.spec.ts` for the physical
-return and touch controls. The watch fixture begins after the sentinel's
-permission. Verify the full approach separately before shipping.
+Use `npm test -- meruCommission meruAscent meruFoothills somaFoot` for travel
+and permissions. The watch checkpoint starts after permission. For passage
+changes include `meru-passage.spec.ts` in the same worker with
+`npx playwright test --project=chromium --workers=1 --grep '@battle-smoke|accept in camp, walk both ways'`.
+Verify the full approach before shipping.

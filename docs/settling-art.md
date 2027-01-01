@@ -1,6 +1,6 @@
 # Settling In — the art
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 Art for the settlement endgame in the [Settling In](https://claude.ai/artifact/YTD1Y7MXFxtXRWStDaYm2c)
 plan, in the order the game will need it. **Lothal comes first** (Phase 5, by the build order the
@@ -18,7 +18,7 @@ for a technical fault: a frame, a torn edge, text, or a build that breaks.
 ## Map sprites
 
 Built like the windmill tower and wheel already in the game (`docs/art-brief.md`, Asset 2h): one
-image on solid magenta, keyed out and scaled to the tile grid. **One image each, never a
+transparent image cropped and scaled to the tile grid. **One image each, never a
 sequence**: a sheet of stages comes back as the same building drawn several times, which is why the
 windmill's stages are separate asks. The finished mill is the tower and wheel that already exist.
 
@@ -33,11 +33,11 @@ Where it shows: on the chosen ground on Lothal, among the trees, after the first
 Shape: 128 × 256 on the grid, twice as tall as wide, bottom-anchored. Any source size at that ratio.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. The same solarpunk mill as the finished windmill tower already in the game: a smooth rounded tower in glazed ceramic, warm off-white (cream, bone and pale ivory with a faint blue-grey in the shadows, never pure white), with pale wooden joinery in honey and oak tones, visible pegged joints and the grain showing, and living plants growing on it. Clean and cared-for, nothing rusted or sooty. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. The same solarpunk mill as the finished windmill tower already in the game: a smooth rounded tower in glazed ceramic, warm off-white (cream, bone and pale ivory with a faint blue-grey in the shadows, never pure white), with pale wooden joinery in honey and oak tones, visible pegged joints and the grain showing, and living plants growing on it. Clean and cared-for, nothing rusted or sooty. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
-The image is twice as tall as it is wide, and the building stands on the bottom edge of the image with empty magenta above it.
+The image is twice as tall as it is wide, and the building stands on the bottom edge of the image with transparent space above it.
 
-Subject: The first stage of building the windmill tower: a round foundation course of glazed ceramic blocks, knee-high, with the first ring of the tower wall begun on it. A simple scaffold of pale wooden poles lashed with rope stands around it, a ladder leans on the scaffold, and a few stacked ceramic blocks and a coil of rope wait at its foot. No tower yet, no cap, no balcony. Most of the image above the foundation is empty magenta.
+Subject: The first stage of building the windmill tower: a round foundation course of glazed ceramic blocks, knee-high, with the first ring of the tower wall begun on it. A simple scaffold of pale wooden poles lashed with rope stands around it, a ladder leans on the scaffold, and a few stacked ceramic blocks and a coil of rope wait at its foot. No tower yet, no cap, no balcony. Most of the image above the foundation is transparent space.
 
 Negative: steampunk, rivets, rust, soot, smokestack, iron plating, gears, pipes, Victorian, grimy, multiple frames, sprite sheet, sails, blades, windmill vanes, finished tower.
 ```
@@ -53,9 +53,9 @@ Where it shows: in the same place after the second building press, replacing sta
 Shape: 128 × 256, bottom-anchored, on the same footprint as stage one so the change reads as growth.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. The same solarpunk mill as the finished windmill tower already in the game: a smooth rounded tower in glazed ceramic, warm off-white (cream, bone and pale ivory with a faint blue-grey in the shadows, never pure white), with pale wooden joinery in honey and oak tones, visible pegged joints and the grain showing, and living plants growing on it. Clean and cared-for, nothing rusted or sooty. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. The same solarpunk mill as the finished windmill tower already in the game: a smooth rounded tower in glazed ceramic, warm off-white (cream, bone and pale ivory with a faint blue-grey in the shadows, never pure white), with pale wooden joinery in honey and oak tones, visible pegged joints and the grain showing, and living plants growing on it. Clean and cared-for, nothing rusted or sooty. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
-The image is twice as tall as it is wide, and the building stands on the bottom edge of the image with empty magenta above it.
+The image is twice as tall as it is wide, and the building stands on the bottom edge of the image with transparent space above it.
 
 Subject: The windmill tower half built: the rounded ceramic wall has risen to about two-thirds of its final height and stops at an open, unfinished top edge with no dome cap. Pale wooden scaffolding wraps it to the top, with lashed poles, a plank walkway, and a simple rope-and-pulley hoist lifting one ceramic block. The fretwork balcony is half built. A bare brass mounting boss on the front face, with nothing on it.
 
@@ -73,9 +73,9 @@ Where it shows: beside the windmill on Lothal's chosen ground, after the last bu
 Shape: 256 × 192 on the grid, four wide by three tall, bottom-anchored. Any source size at that ratio.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. A solarpunk glasshouse from the same settlement as a glazed-ceramic windmill tower: pale green-tinted glass in pale wooden framing in honey and oak tones, visible pegged joints and the grain showing, on a low wall of warm off-white glazed ceramic, never pure white, with living plants in and around it. Clean and cared-for, nothing rusted or sooty. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. A solarpunk glasshouse from the same settlement as a glazed-ceramic windmill tower: pale green-tinted glass in pale wooden framing in honey and oak tones, visible pegged joints and the grain showing, on a low wall of warm off-white glazed ceramic, never pure white, with living plants in and around it. Clean and cared-for, nothing rusted or sooty. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
-The image is four units wide by three tall, and the building stands on the bottom edge of the image with empty magenta above it.
+The image is four units wide by three tall, and the building stands on the bottom edge of the image with transparent space above it.
 
 Subject: A long low glasshouse with a rounded, arched roof of many small panes held in curved timber ribs, standing on a low ceramic wall. A wooden door at the front stands a little open. Inside, seen through the glass, rows of green plants in raised beds and a few climbing vines touching the roof. A ceramic rain barrel at one corner and a vine trailing outside. The glass is clean and the light passes through it.
 
@@ -98,7 +98,7 @@ Where it shows: across the top of the card for a settlement ground, above its na
 Shape: landscape 4:3, built to 512 × 384 and drawn across the full width of the card, above its title. One painting serves every map that settles.
 
 ```text
-Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
+Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
 
 Landscape, 4:3. A moment with a lone traveller in it, or just out of frame - seen from behind, at a distance, or only as hands - so that it could be any of the travellers a player might be. No particular animal species and no particular face: the same picture serves every event of its kind. Anybody seen wears dyed cloth - madder red, indigo, turmeric, ochre - as the peoples of this world do, never plain white costume.
 
@@ -116,7 +116,7 @@ Where it shows: across the top of the negotiation card, above the local figure's
 Shape: landscape 4:3, built to 512 × 384 and drawn across the full width of the card, above its title. One painting serves every map that settles.
 
 ```text
-Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
+Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
 
 Landscape, 4:3. A moment with a lone traveller in it, or just out of frame - seen from behind, at a distance, or only as hands - so that it could be any of the travellers a player might be. No particular animal species and no particular face: the same picture serves every event of its kind. Anybody seen wears dyed cloth - madder red, indigo, turmeric, ochre - as the peoples of this world do, never plain white costume.
 
@@ -134,7 +134,7 @@ Where it shows: across the top of the settlement page, above who moves in, who s
 Shape: landscape 4:3, built to 512 × 384 and drawn across the full width of the card, above its title. One painting serves every map that settles.
 
 ```text
-Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
+Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
 
 Landscape, 4:3. A moment with a lone traveller in it, or just out of frame - seen from behind, at a distance, or only as hands - so that it could be any of the travellers a player might be. No particular animal species and no particular face: the same picture serves every event of its kind. Anybody seen wears dyed cloth - madder red, indigo, turmeric, ochre - as the peoples of this world do, never plain white costume.
 
@@ -161,9 +161,9 @@ Where it shows: on the chosen ground on Dwarka, on sand and dry grass, once the 
 Shape: 128 × 256 on the grid, twice as tall as wide, bottom-anchored. The vanes are a separate image.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. The same solarpunk craft as the ceramic windmill already in the game - clean, cared-for, pale honey-coloured wood with pegged joints and the grain showing, living plants where they can take hold - but built for a cold desert harbour town: dressed sandstone and pale timber rather than glazed ceramic. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. The same solarpunk craft as the ceramic windmill already in the game - clean, cared-for, pale honey-coloured wood with pegged joints and the grain showing, living plants where they can take hold - but built for a cold desert harbour town: dressed sandstone and pale timber rather than glazed ceramic. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
-Subject: A tall open lattice tower of pale weathered poles, guyed with thick three-strand rope to pegs, standing on a round well-head of dressed sandstone blocks. A pump rod runs down the middle of the lattice into the well; a small wooden trough on the well-head catches the water. At the top of the tower, a round hub where vanes would attach, but no vanes. The image is twice as tall as it is wide, and the tower stands on the bottom edge with empty magenta above it.
+Subject: A tall open lattice tower of pale weathered poles, guyed with thick three-strand rope to pegs, standing on a round well-head of dressed sandstone blocks. A pump rod runs down the middle of the lattice into the well; a small wooden trough on the well-head catches the water. At the top of the tower, a round hub where vanes would attach, but no vanes. The image is twice as tall as it is wide, and the tower stands on the bottom edge with transparent space above it.
 
 Negative: steampunk, iron, rivets, rust, soot, gears, pipes, Victorian, oil derrick, vanes, blades, sails, windmill cap, multiple frames, sprite sheet
 ```
@@ -179,7 +179,7 @@ Where it shows: on the hub at the top of `windpump-tower`.
 Shape: square, face-on, the hub dead centre. Built to 96 × 96 like the mill's blades.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. Seen straight on, face-on, perfectly centred, as a flat wheel. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. Seen straight on, face-on, perfectly centred, as a flat wheel. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
 Subject: A many-bladed wind-pump wheel of split bamboo slats, twelve to sixteen narrow vanes set at a slight angle round a small wooden hub, bound at the rim with rope. Pale honey bamboo, a little sun-bleached. Nothing else in the image.
 
@@ -197,7 +197,7 @@ Where it shows: one tile beside the pump on Dwarka, once the third stage is buil
 Shape: 256 × 192 on the grid, the same cell as the greenhouse, bottom-anchored.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. The same solarpunk glasswork as the Quiet Atelier's greenhouse - pale wood frames, clear pale-green glass, clean and cared-for - but low and long, built for sun rather than for plants. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. The same solarpunk glasswork as the Quiet Atelier's greenhouse - pale wood frames, clear pale-green glass, clean and cared-for - but low and long, built for sun rather than for plants. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
 Subject: A low, long glasshouse only knee-to-waist high, its roof panes slanted towards the sun in a shallow ridge, sitting on a sandstone footing. Through the glass, shallow clay trays of pale brine with salt crusting at the edges, and beads of fresh water running down the inside of the panes into a wooden gutter that drips into a covered clay jar at one end. Two young date palms in pots beside it.
 
@@ -215,9 +215,9 @@ Where it shows: on the chosen ground on the Narmada plateau, on grass and hill, 
 Shape: 128 × 256 on the grid, twice as tall as wide, bottom-anchored. The sails are a separate image.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. The same solarpunk craft as the ceramic windmill already in the game - clean, cared-for, living plants where they can take hold - but built from the plateau's own black basalt and pale cane. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. The same solarpunk craft as the ceramic windmill already in the game - clean, cared-for, living plants where they can take hold - but built from the plateau's own black basalt and pale cane. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
-Subject: A slender tower of pale bamboo cane, lashed at every joint with dark sinew, rising from a squat round footing of squared black basalt blocks. The tower tapers a little towards the top, where a small wooden cap carries a hub for sails, but no sails. A little moss and a flowering creeper on the basalt footing. The image is twice as tall as it is wide, and the tower stands on the bottom edge with empty magenta above it.
+Subject: A slender tower of pale bamboo cane, lashed at every joint with dark sinew, rising from a squat round footing of squared black basalt blocks. The tower tapers a little towards the top, where a small wooden cap carries a hub for sails, but no sails. A little moss and a flowering creeper on the basalt footing. The image is twice as tall as it is wide, and the tower stands on the bottom edge with transparent space above it.
 
 Negative: steampunk, iron, rivets, rust, soot, gears, pipes, Victorian, sails, blades, vanes, stone tower, brick, multiple frames, sprite sheet
 ```
@@ -233,7 +233,7 @@ Where it shows: on the hub at the top of `scarp-mill-tower`.
 Shape: square, face-on, the hub dead centre. Built to 96 × 96 like the mill's blades.
 
 ```text
-16-bit SNES pixel art, seen from slightly above and in front, on a solid pure magenta background, hex #FF00FF. Seen straight on, face-on, perfectly centred, as a flat wheel. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
+Simple 8-bit NES map art, seen from slightly above and in front, on a transparent background. Seen straight on, face-on, perfectly centred, as a flat wheel. Limited palette, hard pixel edges, no anti-aliasing, no outline, no drop shadow, no ground, no sky, no text, no labels. Draw one image only: not a sequence, not a sprite sheet, not a grid, not the same building twice.
 
 Subject: Four long windmill sails of scraped pale goat hide stretched on bamboo cane frames, laced to the spars with cord, round a small wooden hub. Warm cream and pale tan hide, a little translucent where the light comes through. Nothing else in the image.
 
@@ -259,7 +259,7 @@ Where it shows: across the top of Dwarka's settlement page, in place of Lothal's
 Shape: landscape 4:3, built to 512 × 384, like `settle-home`.
 
 ```text
-Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
+Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
 
 Landscape, 4:3. A moment with a lone traveller in it, or just out of frame - seen from behind, at a distance, or only as hands - so that it could be any of the travellers a player might be. No particular animal species and no particular face: the same picture serves every event of its kind. Anybody seen wears dyed cloth - madder red, indigo, turmeric, ochre - as the peoples of this world do, never plain white costume.
 
@@ -275,7 +275,7 @@ Where it shows: across the top of the Narmada's settlement page, in place of Lot
 Shape: landscape 4:3, built to 512 × 384, like `settle-home`.
 
 ```text
-Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
+Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
 
 Landscape, 4:3. A moment with a lone traveller in it, or just out of frame - seen from behind, at a distance, or only as hands - so that it could be any of the travellers a player might be. No particular animal species and no particular face: the same picture serves every event of its kind. Anybody seen wears dyed cloth - madder red, indigo, turmeric, ochre - as the peoples of this world do, never plain white costume.
 

@@ -248,11 +248,9 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
       twinShadow: sheet === 'meruKitchen' || sheet === 'meruTent' ? 'wall' : 'contact' });
     occupied.add(pointKey(tile));
   }
-  // Use the existing local stone steps and flanking ledges for the pass.
-  out.push({ ...piece('steps', MERU_GATE.x + .5, MERU_GATE.y + .85, 1.1),
-    depth: depthFor(MERU_GATE.y, ROW_SLOT.underfoot), name: 'meru:passage' },
-    piece('moss-ledge', MERU_GATE.x - .72, MERU_GATE.y + .8, 1.7),
-    piece('pale-ledge', MERU_GATE.x + 1.73, MERU_GATE.y + .6, 1.76));
+  // The stairs in the painting meet the actual crossing at its lower centre.
+  out.push({ ...MERU_GATE, sheet: 'meruPassage', frame: 0, spanTiles: 2.75,
+    depth: depthFor(MERU_GATE.y, ROW_SLOT.underfoot), name: 'meru:passage' });
   // A loading edge facing the platform, then the cook's working side and
   // drying rack. Keep the camp entrance and the line to the platform open.
   support('meruCargo', station.x + 1.23, station.y + .91, .45);

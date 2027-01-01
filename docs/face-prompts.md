@@ -1,12 +1,9 @@
-# Stranger face prompts — ready to paste
+# Stranger face prompts
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
-Twenty-two faces for the road company, by people and gender. **Each block below is the whole
-prompt**: copy one, paste it into an image tool, done. The watercolour style and the head-and-
-shoulders framing are the portraits' own, from `docs/portrait-prompts.md`, so a face sits beside a
-painted portrait without looking like a different game. What differs is the clothing, and that
-difference is deliberate — see below.
+Use the approved realistic portrait references for these road faces. Preserve the
+established regional clothing differences.difference is deliberate — see below.
 
 These groups guide the artwork. Procedural given names follow the
 [canonical naming convention](generated-npcs.md#canonical-naming-convention) and are unisex
@@ -116,7 +113,7 @@ asuras" in `docs/strangers-and-happenings.md` for what that takes.
 Save the result as `assets/source/faces/harappan-m-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -136,7 +133,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-m-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -156,7 +153,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-m-03.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -176,7 +173,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-m-04.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -196,7 +193,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-m-05.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -216,7 +213,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-m-06.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -236,7 +233,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-f-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -256,7 +253,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-f-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -276,7 +273,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-f-03.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -296,7 +293,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/harappan-f-04.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -318,7 +315,7 @@ Bias the surrounding wash fired-brick red-brown (#8c5e4a) - a tint in the paper 
 Save the result as `assets/source/faces/kia-m-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -338,7 +335,7 @@ Bias the surrounding wash cool blue-green (#3d7a8c) - a tint in the paper and th
 Save the result as `assets/source/faces/kia-m-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -358,7 +355,7 @@ Bias the surrounding wash cool blue-green (#3d7a8c) - a tint in the paper and th
 Save the result as `assets/source/faces/kia-m-03.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -378,7 +375,7 @@ Bias the surrounding wash cool blue-green (#3d7a8c) - a tint in the paper and th
 Save the result as `assets/source/faces/kia-m-04.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -398,7 +395,7 @@ Bias the surrounding wash cool blue-green (#3d7a8c) - a tint in the paper and th
 Save the result as `assets/source/faces/kia-f-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -418,7 +415,7 @@ Bias the surrounding wash cool blue-green (#3d7a8c) - a tint in the paper and th
 Save the result as `assets/source/faces/kia-f-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -440,7 +437,7 @@ Bias the surrounding wash cool blue-green (#3d7a8c) - a tint in the paper and th
 Save the result as `assets/source/faces/maru-m-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -460,7 +457,7 @@ Bias the surrounding wash warm ochre-brown (#8a6a3a) - a tint in the paper and t
 Save the result as `assets/source/faces/maru-m-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -480,7 +477,7 @@ Bias the surrounding wash warm ochre-brown (#8a6a3a) - a tint in the paper and t
 Save the result as `assets/source/faces/maru-f-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -500,7 +497,7 @@ Bias the surrounding wash warm ochre-brown (#8a6a3a) - a tint in the paper and t
 Save the result as `assets/source/faces/maru-f-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -522,7 +519,7 @@ Bias the surrounding wash warm ochre-brown (#8a6a3a) - a tint in the paper and t
 Save the result as `assets/source/faces/any-01.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
@@ -542,7 +539,7 @@ Bias the surrounding wash neutral grey-mauve (#6b5c6f) - a tint in the paper and
 Save the result as `assets/source/faces/any-02.png`.
 
 ```text
-Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation colour - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
+Watercolour portrait from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions and loose fine ink - nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient shading. Warm near-black for the darks, never pure black.
 
 One person, head and shoulders only: the head fills the upper third of the frame and the picture ends at the top of the chest, with at most a hint of what they carry at the lower edge. Seen three-quarter or side-on, with only a suggestion of where they are behind them - a few strokes, not a landscape. An ordinary traveller met on a road, fully clothed in the dress of their own people as described below, with the shoulders and chest covered. Calm and unhurried; nobody is posing, nobody is presiding, and nobody is smiling for a picture.
 
