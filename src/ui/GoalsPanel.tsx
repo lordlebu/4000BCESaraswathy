@@ -23,7 +23,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
   const alternatives = threads.filter(t => t !== current && t !== paused);
   const nearby = rows.filter(r => !r.group || r.group === 'local');
   const travel = rows.filter(r => r.group === 'travel');
-  const preparation = rows.filter(r => r.group === 'prepare');
   const leads = current ? [] : nearby.slice(0, 3);
   const more = nearby.slice(leads.length);
   return <Modal open initialFocus={returning ? relatedButton : undefined} label="Goals" onClose={onClose}>
@@ -48,9 +47,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
       <GoalsSection rows={leads} heading="Nearby clues and opportunities" />
       {more.length > 0 && <details><summary>{current ? 'Nearby clues and opportunities' : 'More nearby clues'} ({more.length})</summary>
         <GoalsSection rows={more} heading="Local leads" />
-      </details>}
-      {preparation.length > 0 && <details><summary>Preparation and settlement ({preparation.length})</summary>
-        <GoalsSection rows={preparation} heading="Materials and plans" />
       </details>}
       {alternatives.length + travel.length > 0 && <details>
         <summary>Other known adventures and travel ({alternatives.length + travel.length})</summary>

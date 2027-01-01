@@ -80,9 +80,14 @@ export const storylines: readonly Storyline[] = ((placesBundle as { storylines?:
       asks: (b.asks ?? []).filter(a => !a.id.startsWith('material_')),
       art: b.art ?? null,
       prose: b.prose.replace('You cooked the Fourteen', 'We shared the Fourteen')
+        .replace('Then bring me rice from the delta, the old red kind that was never grown in salt. Bring it, and I will know you mean it.',
+          'Meet me at the ford. I have some rice from the delta there, the old red kind that was never grown in salt.')
         .replace('She takes the rice', 'She takes the rice set out at the ford')
         .replace('Bring them to the Atelier.', 'I have both at the Atelier. Meet me there.'),
-      choices: b.choices.map((c) => ({ label: c.label, line: c.line, grants: (c.grants ?? []).map(id => id.replace(/^recipe_/, 'lesson:')), ...(c.advance === false ? {advance:false} : {}) })),
+      choices: b.choices.map((c) => ({
+        label: c.label === 'Promise to bring it' ? 'Agree to meet at the ford' : c.label === 'Give her the rice' ? 'Examine the rice together' : c.label,
+        line: c.line.replace('Rice from the delta, then.', 'At the ford, then.').replace('You give her the rice.', 'You look at the grains together.'),
+        grants: (c.grants ?? []).map(id => id.replace(/^recipe_/, 'lesson:')), ...(c.advance === false ? {advance:false} : {}) })),
       joins: b.joins ?? false
     }))
   })

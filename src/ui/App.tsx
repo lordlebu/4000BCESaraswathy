@@ -1547,7 +1547,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       finished: id => isComplete(progress, id), met: metStrangers.current
     }).standing) : null;
   const tileActions = useMemo<TileAction[]>(() => {
-    // What is left here and how much of it comes up, so the row can say both *before* the
     const shelter = arrival?.shelter ?? 'bedroll';
 
 
@@ -1587,6 +1586,10 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
+      ...(ground && homeState.settled && homeState.ground === ground.id ? [{
+        id: 'settlement', label: 'Read the settlement page', mark: null, blocked: null,
+        onDo: () => dispatch({ type: 'open-interrupt', which: 'ending' })
+      }] : []),
       ...(ask && ground ? [{
         id: 'local-concerns', label: 'Ask ' + npc(ground.heldBy)?.name + ' about this place',
         mark: null, blocked: ask.ok ? null : ask.why, onDo: () => setTalkingAbout(ground.id)
@@ -1725,7 +1728,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         : [])
     ];
   }, [
-    commissionNotice, canCommission, protectedSite, ask, ground,
+    commissionNotice, canCommission, protectedSite, ask, ground, homeState.settled, homeState.ground,
     standingOn,
     seed,
     arrival,
@@ -1833,7 +1836,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     ? {
         label: 'Ask about a boat',
         onAsk: (): string | null => {
-          if (boatAsk.kind === 'not-yet') return boatAsk.line;
           const { vehicle } = boatAsk.first;
           openFirst.current(boatAsk.first, 'A boat lent', 'Take the dugout', () => {
             if (!journeyFlags.current.includes(lentFlag(vehicle))) setHomeFlags([...journeyFlags.current, lentFlag(vehicle)]);
@@ -2584,12 +2586,14 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           onDismiss: () => { discoveriesFeedback.acknowledge(notice); recordsRef.current?.focus(); } } : null}
         coach={hints && !primary ? coachGuide?.line ?? coach?.line ?? null : null}
         coachAction={coachGuide?.action ?? null}
-        guide={primary ?? guide}
+        guide={primary ?? (hints && standingPlace && !placeOpen ? {
+          line: standingPlace.name + '. You are here.',
+          action: { label: 'Open this place', onDo: () => dispatch({ type: 'toggle-place' }) }
+        } : guide)}
         standing={{
           creature: arrival?.entry?.creature ?? { name: null, note: '', species: null },
           doing: arrival?.entry?.doing ?? '',
           flora: arrival?.entry?.flora ?? { name: null, note: '', species: null },
-          standing: []
         }}
         place={{
           poiId: placeOpen ? standingOn : null,

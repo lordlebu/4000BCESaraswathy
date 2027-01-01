@@ -1,5 +1,5 @@
 import { assessment, nextTask, type Commission } from '../content/meruCommission';
-import { partyMembers, type ExpeditionParty } from '../content/expeditionParty';
+import { EXPEDITION_DUTIES, partyMembers, type ExpeditionParty } from '../content/expeditionParty';
 import { ascentSites } from '../world/ascentGround';
 import { MenuSheet } from './MenuSheet';
 
@@ -11,7 +11,7 @@ export default function CommissionSheet({ trip, party, rungs, onClose, form, cho
     <p>Has true Soma survived above the foothills? Record the rock, the water and the terms of the watch.
       Leave the Scar alone. Follow the woodland passage here and bring the whole party back to report.</p>
     {party ? <>
-      <p>{partyMembers(party).map(m => m.id + ' · ' + m.duty).join(' / ')}</p>
+      <p>{partyMembers(party).map(m => m.id + ' · ' + EXPEDITION_DUTIES[m.duty]).join(' / ')}</p>
       <button className="offer folio-stone" onClick={() => choose('depart')}>
         Enter the woodland</button>
     </> : <button className="offer folio-stone" onClick={form}>Form the party with Mithra</button>}

@@ -445,8 +445,7 @@
         "mountains",
         "hills"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_reed_fibre",
@@ -463,8 +462,7 @@
         "river",
         "coast"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_palm_husk",
@@ -482,8 +480,7 @@
         "settlement",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_goat_hair",
@@ -499,8 +496,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_bark_bast",
@@ -516,8 +512,7 @@
         "plains",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_teak_timber",
@@ -533,8 +528,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "quick"
+      "rarity": "rare"
     },
     {
       "id": "material_mangrove_pole",
@@ -551,8 +545,7 @@
         "forest",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_bamboo_cane",
@@ -569,8 +562,7 @@
         "forest",
         "river"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_sandalwood_billet",
@@ -586,8 +578,7 @@
         "forest",
         "landmark"
       ],
-      "rarity": "rare",
-      "regrows": "quick"
+      "rarity": "rare"
     },
     {
       "id": "material_leviathan_bone",
@@ -603,8 +594,7 @@
         "coast",
         "sea"
       ],
-      "rarity": "mythic",
-      "regrows": "slow"
+      "rarity": "mythic"
     },
     {
       "id": "material_deer_antler",
@@ -619,8 +609,7 @@
         "forest",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_boar_tusk",
@@ -635,8 +624,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_fish_bone",
@@ -654,8 +642,7 @@
         "river",
         "coast"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_goat_hide",
@@ -671,8 +658,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_croc_hide",
@@ -688,8 +674,7 @@
         "desert",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_sinew",
@@ -709,8 +694,7 @@
         "mountains",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_oyster_shell",
@@ -725,8 +709,7 @@
         "coast",
         "sea"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_ammonite_shell",
@@ -738,8 +721,7 @@
         "lava_field",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_crayfish_carapace",
@@ -753,8 +735,7 @@
       "found_in": [
         "river"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_frankincense",
@@ -768,8 +749,7 @@
       "found_in": [
         "desert"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_myrrh_gum",
@@ -784,8 +764,7 @@
       "found_in": [
         "desert"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_tree_pitch",
@@ -794,8 +773,7 @@
         "resin",
         "fuel"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_river_clay",
@@ -808,8 +786,7 @@
         "wetland",
         "coast"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_potters_grog",
@@ -817,8 +794,7 @@
       "classes": [
         "clay"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_flint",
@@ -831,8 +807,7 @@
         "plains",
         "coast"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_basalt",
@@ -845,8 +820,7 @@
         "lava_field",
         "hills"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_sandstone",
@@ -859,8 +833,7 @@
         "hills",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_magma_glass",
@@ -872,8 +845,7 @@
         "lava_field",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_scar_glass",
@@ -885,8 +857,7 @@
         "desert",
         "coast"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_native_copper",
@@ -899,8 +870,7 @@
         "mountains",
         "desert"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_tin_ore",
@@ -912,8 +882,7 @@
         "mountains",
         "hills"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_bronze",
@@ -921,8 +890,7 @@
       "classes": [
         "metal"
       ],
-      "rarity": "rare",
-      "regrows": "quick"
+      "rarity": "rare"
     },
     {
       "id": "material_salt_crust",
@@ -937,8 +905,7 @@
         "coast",
         "desert"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_natron",
@@ -949,8 +916,7 @@
       "found_in": [
         "desert"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_indigo_dye",
@@ -968,8 +934,7 @@
         "plains",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_red_ochre",
@@ -982,8 +947,7 @@
         "desert",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_lamp_black",
@@ -991,8 +955,7 @@
       "classes": [
         "pigment"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_delta_rice",
@@ -1008,8 +971,7 @@
         "settlement",
         "wetland"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_taro_root",
@@ -1024,8 +986,7 @@
         "settlement",
         "wetland"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_date_fruit",
@@ -1041,8 +1002,7 @@
         "desert",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_tamarind_pulp",
@@ -1057,8 +1017,7 @@
         "plains",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_river_fish",
@@ -1075,8 +1034,7 @@
         "coast",
         "river"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_mahua_oil",
@@ -1096,8 +1054,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_charcoal",
@@ -1108,8 +1065,7 @@
       "won_from": [
         "flora_ghost_mangrove"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_dung_cake",
@@ -1122,8 +1078,7 @@
         "settlement",
         "desert"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_neem_bark",
@@ -1138,8 +1093,7 @@
         "plains",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_shilajit",
@@ -1154,8 +1108,7 @@
         "mountains",
         "hills"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_bitter_greens",
@@ -1187,8 +1140,7 @@
         "settlement",
         "wetland"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_ginger_root",
@@ -1204,8 +1156,7 @@
         "forest",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_mustard_seed",
@@ -1222,8 +1173,7 @@
         "plains",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_cardamom_pod",
@@ -1239,8 +1189,7 @@
         "forest",
         "hills"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_mango_fruit",
@@ -1256,8 +1205,7 @@
         "plains",
         "forest"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_jackfruit_flesh",
@@ -1272,8 +1220,7 @@
         "settlement",
         "forest"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_kuchla_seed",
@@ -1288,8 +1235,7 @@
         "forest",
         "plains"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_purified_kuchla",
@@ -1300,8 +1246,7 @@
       "won_from": [
         "flora_nux_vomica"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_datura_seed",
@@ -1316,8 +1261,7 @@
         "plains",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_aconite_root",
@@ -1332,8 +1276,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_ashwagandha_root",
@@ -1349,8 +1292,7 @@
         "desert",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_brahmi_leaf",
@@ -1365,8 +1307,7 @@
         "wetland",
         "river"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_haritaki_fruit",
@@ -1382,8 +1323,7 @@
         "forest",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_guggul_resin",
@@ -1399,8 +1339,7 @@
         "desert",
         "hills"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_pippali",
@@ -1416,8 +1355,7 @@
         "forest",
         "settlement"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_beedu_bladder_oil",
@@ -1432,8 +1370,7 @@
       "found_in": [
         "desert"
       ],
-      "rarity": "rare",
-      "regrows": "quick"
+      "rarity": "rare"
     },
     {
       "id": "material_lodestone_grit",
@@ -1446,8 +1383,7 @@
         "sky_island",
         "sky_underside"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_prana_pollen",
@@ -1462,8 +1398,7 @@
       "found_in": [
         "sky_island"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_sky_moss",
@@ -1479,8 +1414,7 @@
         "sky_island",
         "sky_underside"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_gourd_shell",
@@ -1495,8 +1429,7 @@
       "found_in": [
         "sky_island"
       ],
-      "rarity": "rare",
-      "regrows": "quick"
+      "rarity": "rare"
     },
     {
       "id": "material_aero_bark",
@@ -1511,8 +1444,7 @@
       "found_in": [
         "sky_island"
       ],
-      "rarity": "rare",
-      "regrows": "quick"
+      "rarity": "rare"
     },
     {
       "id": "material_static_sap",
@@ -1527,8 +1459,7 @@
       "found_in": [
         "sky_island"
       ],
-      "rarity": "rare",
-      "regrows": "steady"
+      "rarity": "rare"
     },
     {
       "id": "material_sivatherium_milk",
@@ -1543,8 +1474,7 @@
         "hills",
         "forest"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_shed_snakeskin",
@@ -1559,8 +1489,7 @@
         "desert",
         "hills"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_viper_venom",
@@ -1577,8 +1506,7 @@
       "found_in": [
         "desert"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_pine_resin",
@@ -1594,8 +1522,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_wild_honey",
@@ -1612,8 +1539,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_mountain_tea",
@@ -1630,8 +1556,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_snow_moss",
@@ -1646,8 +1571,7 @@
         "snow",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_hare_pelt",
@@ -1662,8 +1586,7 @@
         "snow",
         "mountains"
       ],
-      "rarity": "rare",
-      "regrows": "slow"
+      "rarity": "rare"
     },
     {
       "id": "material_sea_salt",
@@ -1674,8 +1597,7 @@
       "found_in": [
         "coast"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_deer_hide",
@@ -1690,8 +1612,7 @@
         "forest",
         "plains"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_windfall_wood",
@@ -1743,8 +1664,7 @@
         "desert",
         "sky_island"
       ],
-      "rarity": "common",
-      "regrows": "quick"
+      "rarity": "common"
     },
     {
       "id": "material_goat_milk",
@@ -1759,8 +1679,7 @@
         "hills",
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     },
     {
       "id": "material_rock_salt",
@@ -1771,8 +1690,7 @@
       "found_in": [
         "mountains"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_glacier_ice",
@@ -1783,8 +1701,7 @@
       "found_in": [
         "snow"
       ],
-      "rarity": "common",
-      "regrows": "steady"
+      "rarity": "common"
     },
     {
       "id": "material_zebu_milk",
@@ -1800,8 +1717,7 @@
         "settlement",
         "hills"
       ],
-      "rarity": "common",
-      "regrows": "slow"
+      "rarity": "common"
     }
   ]
 }

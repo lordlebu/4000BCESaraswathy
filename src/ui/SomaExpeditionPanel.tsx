@@ -114,7 +114,7 @@ export function SomaFieldwork({ soma, atCamp, habitat, onClose }: Pick<Props, 's
       {!east && <p>{EAST_TRAIL_CLUE}</p>}
       <p>{SCAR_CLUE}</p>
     </details>}
-    {collected && <p>Keep the stalk sealed. Pack camp and regroup before returning to Ila.</p>}
+    {collected && <p>Keep the stalk sealed. Take the passenger train back to The Rail-Head.</p>}
     {atCamp && soma.text?.permission && !permitted && <>
       <p>{soma.text.permission}</p>
       <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.acknowledgePermission}>Acknowledge permission</button>

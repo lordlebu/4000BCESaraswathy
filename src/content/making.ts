@@ -14,30 +14,9 @@ export type MaterialClass =
   // Packed snow, for what a recipe wants of it: the cold. Only the Narmada has snow.
   | 'ice';
 
-/**
- * What an object lets a person do, from `database/affordances.json`.
- *
- * **There is deliberately no word for damage here.** Canon has none either, and the game
- * this feeds states at the top of its own guidance that combat is absent by design. A spear
- * `cut`s and `deter`s. If that is ever to change it changes in canon first.
- */
-export type Affordance =
-  | 'cut' | 'bind' | 'carry' | 'contain' | 'burn' | 'deter' | 'cross'
-  | 'work' | 'mark' | 'trade' | 'eat' | 'heal' | 'shelter'
-  // Passive, like `eat`, and canon's own note says why: the other active words are things an
-  // object does to something else, and an instrument does nothing until somebody picks it up.
-  | 'play';
-
 export type ItemKind =
   | 'tool' | 'weapon' | 'container' | 'textile' | 'food' | 'physic'
   | 'light' | 'record' | 'ornament' | 'shelter' | 'instrument';
-
-/**
- * How soon a worked place gives a material again: the game's three tiers, fastest first. How many
- * days each is lives in `tiers.ts` (`REGROW_DAYS`); which tier a material is in is set by how much
- * the game uses it (`content/regrowth.ts`, `docs/a-lighter-game.md`).
- */
-export type Regrowth = 'quick' | 'steady' | 'slow';
 
 export interface Material {
   id: string;
@@ -46,16 +25,6 @@ export interface Material {
   /** Renderable biomes only — canon's vocabulary is wider than the walk can draw. */
   foundIn: BiomeId[];
   rarity: Rarity;
-  /**
-   * How soon a worked place gives this again: `quick`, `steady` or `slow`.
-   *
-   * **Set by how much the game uses it, not by real-world lore** (the owner's ruling, 2 October
-   * 2026). It used to be canon's `renews` -- `fast`, `seasonal`, `slow`, `never` -- chosen by what a
-   * fossil or a sandalwood tree is like in the world, which made bamboo slow on the map that needed
-   * it most. Now the material most recipes and building stages ask for comes back soonest.
-   * `test/regrowth.test.ts` re-sorts every material by the rule and fails on a drift.
-   */
-  regrows: Regrowth;
   /** Engine species ids this is taken from. Empty is legal and common. */
   wonFrom: string[];
   /** Canon's `notes`. On a material this is the player-facing prose; there is no other. */
@@ -85,8 +54,6 @@ export const materials: Material[] = raw.materials.map((m) => ({
   classes: m.classes as MaterialClass[],
   foundIn: (m.found_in ?? []).filter((b) => RENDERABLE.has(b)) as BiomeId[],
   rarity: (m.rarity ?? 'common') as Rarity,
-  // `steady` when the data is silent: a place worth returning to, never an inexhaustible one.
-  regrows: (m.regrows ?? 'steady') as Regrowth,
   wonFrom: (m.won_from ?? []).map(engineId),
   description: ''
 }));

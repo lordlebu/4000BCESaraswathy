@@ -252,7 +252,7 @@ export function Conversation({
   const soma = somaInvitation && person.somaExpedition;
   const questions = soma ? [...asks,
     { label: 'Ask about Mount Meru', onAsk: () => soma.meru },
-    { label: 'Ask about preparation', onAsk: () => soma.preparation }
+    { label: 'Ask how to get there', onAsk: () => soma.preparation }
   ] : asks;
 
   return (

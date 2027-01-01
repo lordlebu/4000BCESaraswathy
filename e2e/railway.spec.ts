@@ -209,8 +209,9 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       const a = page.getByRole('application', { name: 'Coach A interior' });
       await expect(a).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       const boarded = await saved(review);
-      expect(boarded).toMatchObject({ travelled: 36 * hour, satchel: before.satchel, characterId: before.characterId,
+      expect(boarded).toMatchObject({ travelled: 36 * hour, characterId: before.characterId,
         railJourney: { checkpoint: 0, origin: { id: plateau }, lastStop: { id: plateau } } });
+      expect(boarded.satchel).toEqual({});
       expect(boarded.railJourney.manifest).toHaveLength(4);
       await page.reload();
       await expect(page.getByText('Boarded at Plateau Station · 18:00')).toBeVisible({ timeout: 25_000 });
@@ -263,7 +264,8 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       expect(returned.diaryEvents).toEqual(boarded.diaryEvents);
       expect(returned.satchel).toEqual(boarded.satchel);
       expect(returned.expeditionParty).toEqual(boarded.expeditionParty);
-      expect(returned.activeExpedition).toEqual(before.activeExpedition);
+      expect(boarded.activeExpedition?.cargo).toBeUndefined();
+      expect(returned.activeExpedition).toEqual(boarded.activeExpedition);
       const pick = page.getByLabel('Review station');
       for (const [id, origin, destination] of [
         [foothills, 'Meru Foothills Station', 'The Rail-Head'],

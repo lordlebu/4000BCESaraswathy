@@ -126,8 +126,7 @@ export type MapEdge = 'north' | 'south' | 'east' | 'west';
 
 /**
  * Canon's `field_map.firsts`: the first time a vehicle is lent or ridden here, said once with a card.
- * Canon says who and where and in what words; the game owns when -- `LEND_FROM_DAY` in `tiers.ts` --
- * and what the card does (`content/firsts.ts`).
+ * Canon says who and where and in what words; the game owns what the card does (`content/firsts.ts`).
  */
 export interface First {
   id: string;
@@ -418,7 +417,10 @@ export const npcs: Npc[] = raw.npcs.map((n) => ({
     ...(l.excludes_flags ? {excludesFlags:l.excludes_flags} : {})
   // Keep location and discovery reactions after immediately available lessons.
   })).sort((a, b) => Number(!!a.requires.length) - Number(!!b.requires.length)),
-  ...(n.soma_expedition ? { somaExpedition: n.soma_expedition } : {}),
+  ...(n.soma_expedition ? { somaExpedition: {
+    ...n.soma_expedition,
+    preparation: 'Take the passenger train to Meru Foothills. Walk north to Base Camp and ask about the two trails.'
+  } } : {}),
   drives: n.drives ?? null
 }));
 

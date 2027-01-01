@@ -1,10 +1,6 @@
 // The firsts: a boat lent, a line first ridden, each marked once with a card.
 //
-// **The owner's rulings, 3 October 2026.** On Lothal the dugout is no longer in the kit from the first
-// morning. Thrali lends it, at the Camp in the Kilns or the Drowned Dockyard, and only from the third
-// day, so the delta is waded before it is paddled. The first ride on the Aravali's line is a moment
-// with Hesh. Canon says who, where and in what words (`field_map.firsts`); this file says when, and
-// what the save remembers.
+// Thrali can lend the dugout on the first visit. Keep the lender, location and saved loan.
 //
 // What the save remembers is two flags in the knowledge half, so none of this costs a version bump:
 // `lent:<vehicle>` once a boat is yours, and `first:<id>` once its card has been seen.
@@ -54,14 +50,12 @@ export function boatOn(fieldMapId: string, lent: readonly string[]): KitItem | n
 
 /** What asking somebody about a boat comes to, here and now. */
 export type Asked =
-  | { kind: 'lend'; first: First }
-  | { kind: 'not-yet'; first: First; line: string };
+  { kind: 'lend'; first: First };
 
 /**
  * Whether the person being talked to can be asked for a boat here, and what they say.
  *
  * Null when there is nothing to ask: another person, another place, or the boat already lent.
- * Before `LEND_FROM_DAY` the answer is canon's `not_yet`; from then on, the loan itself.
  */
 export function askAboutBoat(input: {
   fieldMapId: string;

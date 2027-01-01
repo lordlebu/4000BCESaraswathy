@@ -132,12 +132,12 @@ test.describe('portrait protected habitat', () => {
       settledSamples = drift < 0.25 ? settledSamples + 1 : 0;
       return settledSamples;
     }, { timeout: 15_000, intervals: [250] }).toBeGreaterThanOrEqual(3);
-    const detailsEntry = page.getByRole('button', { name: 'Expedition details', exact: true });
+    const detailsEntry = page.getByRole('button', { name: 'Soma fieldwork', exact: true });
     for (const action of await page.locator('.field-dock .tile-actions-rail button').all()) {
       await expect(action).toBeInViewport({ ratio: 1 });
     }
     await detailsEntry.tap();
-    const details = page.getByRole('dialog', { name: 'Soma expedition details' });
+    const details = page.getByRole('dialog', { name: 'Soma fieldwork' });
     await expect(details).toBeVisible();
     await page.keyboard.press('Equal');
     await page.keyboard.press('ArrowDown');

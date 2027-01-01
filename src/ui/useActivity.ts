@@ -32,9 +32,7 @@ export function useActivity({ underfoot, fieldMapId, day, daybook }: {
     if (underfoot && overnightAllowed(fieldMapId, underfoot.placeId)) setActivity(shelter);
   }, [underfoot, fieldMapId]);
   const card: ActivityModalProps | null = !activity || !underfoot ? null : {
-    open: true, gesture: 'rest', promised: [],
-    preparation: { wants: null, equipped: false, favourable: true },
-    toolName: null, creatureId: null, creatureName: null,
+    open: true,
     variant: activity, ground: underfoot.biome, placeId: underfoot.placeId,
     pick: tileHash(underfoot.seed, underfoot.at.x, underfoot.at.y, `take:${day}`),
     subject: underfoot.placeId === CAVE_POI ? CAVE_REST_LABEL : SHELTER_LABEL[activity] ?? 'Stop for the night',

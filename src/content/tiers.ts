@@ -1,108 +1,3 @@
-// How generous the ground is: every number the resource layer is tuned by, in one file.
-//
-// **These are the game's numbers, and since 2 October 2026 so is the data they are applied to.**
-// Materials are the game's own (`data/making/crafting.json`), and which regrowth tier a material
-// sits in is set by how much the game uses it rather than by what the lore says the thing is like
-// (`docs/a-lighter-game.md`). This file holds how many days each tier takes.
-//
-// Everything here is pacing. None of it is a fact about the world, and none of it should be read
-// as one -- a number here is a judgement about how a walk should feel, and the right way to settle
-// it is to play and adjust rather than to argue.
-//
-// It is one file so that tuning is one edit. The numbers were previously split between
-// `nodes.ts` (regrowth, stock) and `gathering.ts` (the odds of a good cut), which meant changing
-// how generous the ground feels meant finding three tables in two modules and hoping there was
-// not a fourth.
-//
-// Pure and free of React and Phaser.
-
-import type { Regrowth } from './making';
-import type { Rarity } from '../world/types';
-
-/**
- * How many in-game days a worked place takes to give one more of a material, by its tier.
- *
- * A day passes by walking about eighty steps or by sleeping; nothing reads the real clock.
- *
- *   `quick`    3 days  -- the materials three or more recipes or building stages ask for. A
- *                         there-and-back across a field map, so the ground a player leans on is
- *                         never a dead end.
- *   `steady`   7 days  -- used by one or two. Go somewhere else and come back.
- *   `slow`    14 days  -- used by nothing a player has to make. For collecting, not for progress.
- *                         A fortnight on the owner's word: thirty was too long to ever see one return.
- *
- * Which tier each material is in is `REGROWTH_RULE` below, applied once and stored in the data.
- * There is no tier that never comes back: stone sorts by use like everything else, and the rule
- * that worked ground revealed new stone nearby went with the old `never`.
- */
-export const REGROW_DAYS: Record<Regrowth, number> = {
-  quick: 3,
-  steady: 7,
-  slow: 14
-};
-
-/**
- * Which tier a material belongs in, by how much the game uses it (`content/regrowth.ts` counts).
- *
- * A recipe ingredient or a building-stage need that names the material counts one; a tagged need
- * it could fill (`#timber`, `#fibre`) counts `tagged`, because any of several materials answers it.
- * At `quickFrom` uses or more it is `quick`, at `steadyFrom` or more `steady`, otherwise `slow`.
- */
-export const REGROWTH_RULE = {
-  tagged: 0.25,
-  quickFrom: 3,
-  steadyFrom: 1
-};
-
-/**
- * Materials whose tier is set by hand rather than by the rule, each with its reason. Empty on
- * purpose: `test/regrowth.test.ts` fails on any material the rule would sort differently unless it
- * is named here, so a hand-move is always written down.
- */
-export const REGROWTH_EXCEPTIONS: Record<string, { tier: Regrowth; why: string }> = {};
-
-/**
- * How much a place holds before it is drawn down, by how common the material is.
- *
- * Not a canon number: canon does not model a world's stock and says so, because stock depends on
- * a seed canon has never seen. Rarity is the honest game-side proxy — a common reed bed is worth
- * several visits and a mythic thing is one and done.
- *
- * **The floor is 1 rather than 0.** A node that exists always gives at least once; a tile that
- * offers something and then refuses it is a bug wearing a mechanic's clothes.
- */
-export const STOCK: Record<Rarity, number> = {
-  common: 4,
-  rare: 2,
-  mythic: 1
-};
-
-/**
- * How much a single tile's stock varies around `STOCK`.
- *
- * Seeded on the tile, so the variation is part of the world rather than a throw — the same
- * stand is always the better one. Between the base and base + this, so a good patch is visibly
- * a good patch and the shape of the number stays legible.
- */
-export const STOCK_VARIANCE = 3;
-
-/**
- * One stoop in this many is a good one, giving two rather than one.
- *
- * **Never a chance of nothing**, and that is a design ruling rather than a number to tune past:
- * cozy games vary how much rather than whether, and gathering is the only thing that puts a
- * material into a satchel, so a failure roll would put a die in front of every recipe in the
- * game and stack multiplicatively with depletion. `test/nodes.test.ts` fails by name if a
- * material ever gives nothing on an untouched node.
- *
- * Four means a quarter — measured across Lothal at 1,942 stoops for 2,421 items. Frequent enough
- * to be a texture, rare enough to still read as luck.
- */
-export const GOOD_CUT_IN = 4;
-
-/** How many a good cut gives. Two, because the diary says "two of reed fibre" and not a number. */
-export const GOOD_CUT_GIVES = 2;
-
 /**
  * How much of the walking a remedy takes back, as a fraction of the tiredness carried.
  *
@@ -205,16 +100,6 @@ export const WOVEN_ONE_IN: Record<'night' | 'arriving' | 'road' | 'working' | 'j
   // Never rationed: a crossing asks for its happening (`ui/Journey.tsx`), the first time on a road.
   journey: 1
 };
-
-/**
- * The first day of the journey a boat is lent, counting from nought -- so 2 is the third day.
- *
- * **The owner's ruling, 3 October 2026**: the dugout is Thrali's to lend, and not straight away. A
- * player given it on the first morning never wades, so never sees the water take them to the knee;
- * two days on foot first is the delta as it is meant to be met. Canon says who lends it, where, and
- * what they say if asked too soon (`field_map.firsts`); this says when.
- */
-export const LEND_FROM_DAY = 2;
 
 /** How much a woven event eases, when it eases at all. Company on the road is worth less than a meal. */
 export const COMPANY_EASES = 0.15;
@@ -321,21 +206,3 @@ export const VISIT_PACE_CAP = 7.5;
 
 /** How long a visitor sits at a camp, in hours: eats, and does what they came for. */
 export const VISIT_HOURS = 2;
-
-// ---------------------------------------------------------------------------------------------
-// Events that help (`docs/satchel-and-hearth.md`, phase 6; the owner's ruling, 2 October 2026).
-
-/**
- * How often, in a hundred, something turned up on the road or under what you were taking is a thing
- * you are working towards -- the pinned recipe's or the next building stage's -- when the ground
- * could hold one. Three in four: often enough to feel looked after, rarely enough that it is still a
- * find. The rest is the old random pick. The owner's word for it: "nudge me towards what I pinned".
- */
-export const EVENT_LEANS_PERCENT = 75;
-
-/**
- * Carrying this many of a stone, it stops turning up unless something wanted
- * needs it. Flint is common on plains, hills and coast, and an event that hands over a fifth flint
- * to somebody who has never knapped one is the "useless flint" the owner complained of.
- */
-export const STONE_ENOUGH = 4;

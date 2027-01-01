@@ -1010,10 +1010,6 @@ button.ghost:where(:not(.folio-stone)):hover:not(:disabled) {
   content: '· ';
 }
 
-.standing-stuff .standing-doing::before {
-  content: '';
-}
-
 /* --- The field notes ----------------------------------------------------- */
 
 /* An occupant of the dock rather than a panel of its own: the dock carries the parchment, the
@@ -3176,48 +3172,6 @@ table.compare tr.differs th[scope='row'] { color: var(--accent); }
   }
 }
 
-.stacks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.stack { display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.6rem; align-items: baseline; }
-.stack-name { font-weight: 600; font-size: 0.92rem; }
-.stack-count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-.stack-note {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-  line-height: 1.45;
-}
-
-/* **A row with something to do on it.**
- *
- * The satchel's other rows are readouts and owe 26px; this one carries a control and owes the
- * 44px touch floor --- the same measurement `StandingRow` records, from the other side: a chip
- * that *took* something would have owed 44 and was kept a readout for exactly this reason.
- *
- * It reuses `.stack`'s three columns and adds a fourth rather than declaring its own grid, so a
- * usable row and a plain one line up down the panel. A descendant rule that redeclares `display`
- * must redeclare the direction too --- that is written down here because the dock's action rail
- * inherited `column` from three hundred lines away and was a column at every device size for as
- * long as it shipped. */
-.stack-usable { grid-template-columns: auto 1fr auto auto; align-items: center; }
-
-.stack-use {
-  min-height: 44px;
-  padding: 0.35rem 0.8rem;
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: rgba(255, 246, 223, 0.6);
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.stack-use:hover { background: rgba(164, 92, 64, 0.12); }
-.stack-use:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
 /* The diary's Goals: one row each, the line and, where it can be pinned, its button. */
 .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .goal-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
@@ -4001,9 +3955,7 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .field-dock[data-height="peek"] .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {position:static;clip-path:none;width:auto;height:auto;max-width:15ch;white-space:nowrap;text-overflow:ellipsis}
 .field-dock[data-height="peek"]:has(.discovery-notice,button.coach-line) .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {max-width:7ch}
 .field-dock.dock[data-height="peek"] .tile-action-key {display:none}
-.field-dock.dock[data-height="peek"] .standing-stuff .standing-name {position:static;clip-path:none;width:auto;height:auto;max-width:7ch}
-.field-dock.dock[data-height="peek"] .standing:not(.standing-stuff) {flex:none;min-width:24px}
-.field-dock.dock[data-height="peek"] .standing-stuff {flex:0 1 auto;min-width:24px}
+.field-dock.dock[data-height="peek"] .standing {flex:none;min-width:24px}
 .field-dock.dock[data-height="peek"] .tile-action-list:has(li:nth-child(4)) .tile-action:first-child .tile-action-words {max-width:7ch}
 .field-dock.dock[data-height="peek"] .dock-body:has(.place) {visibility:hidden}
 .field-dock[data-height="peek"][data-occupant="notes"] .dock-place-context strong {transform:translateY(11px);font-size:14px}

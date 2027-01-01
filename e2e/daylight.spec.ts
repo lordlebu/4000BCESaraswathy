@@ -104,6 +104,7 @@ for (const bird of [false, true]) test((bird ? 'Elephantbird' : 'Gorur Gari') +
   await expect(page.locator('.expedition-controls .sky-dial')).toHaveAttribute('data-period', 'First light');
   const after = await read(page, seed);
   expect(after.travelled).toBeGreaterThan(before.travelled);
-  expect(after.activeExpedition).toMatchObject({cargo:before.activeExpedition.cargo, checkpoint:before.activeExpedition.checkpoint});
+  expect(after.activeExpedition.cargo).toBeUndefined();
+  expect(after.activeExpedition).toMatchObject({checkpoint:before.activeExpedition.checkpoint});
   await expeditionScreenshot(page, info, seed + '-dawn.png');
 });
