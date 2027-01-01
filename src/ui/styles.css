@@ -1010,10 +1010,6 @@ button.ghost:where(:not(.folio-stone)):hover:not(:disabled) {
   content: '· ';
 }
 
-.standing-stuff .standing-doing::before {
-  content: '';
-}
-
 /* --- The field notes ----------------------------------------------------- */
 
 /* An occupant of the dock rather than a panel of its own: the dock carries the parchment, the
@@ -3176,108 +3172,10 @@ table.compare tr.differs th[scope='row'] { color: var(--accent); }
   }
 }
 
-.stacks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.stack { display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.6rem; align-items: baseline; }
-.stack-name { font-weight: 600; font-size: 0.92rem; }
-.stack-count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-.stack-note {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-  line-height: 1.45;
-}
-
-/* **A row with something to do on it.**
- *
- * The satchel's other rows are readouts and owe 26px; this one carries a control and owes the
- * 44px touch floor --- the same measurement `StandingRow` records, from the other side: a chip
- * that *took* something would have owed 44 and was kept a readout for exactly this reason.
- *
- * It reuses `.stack`'s three columns and adds a fourth rather than declaring its own grid, so a
- * usable row and a plain one line up down the panel. A descendant rule that redeclares `display`
- * must redeclare the direction too --- that is written down here because the dock's action rail
- * inherited `column` from three hundred lines away and was a column at every device size for as
- * long as it shipped. */
-.stack-usable { grid-template-columns: auto 1fr auto auto; align-items: center; }
-
-.stack-use {
-  min-height: 44px;
-  padding: 0.35rem 0.8rem;
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: rgba(255, 246, 223, 0.6);
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.stack-use:hover { background: rgba(164, 92, 64, 0.12); }
-.stack-use:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.recipes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-.recipe { border-top: 1px solid var(--edge); padding-top: 0.5rem; }
-.recipe-head { display: flex; align-items: baseline; gap: 0.6rem; }
-/* Takes the slack so the name sits beside its mark and the button stays at the right edge.
-   `justify-content: space-between` put the name in the middle of the row once the mark, the name
-   and the button were three children rather than two. */
-.recipe-name { font-weight: 600; font-size: 0.92rem; flex: 1; }
-/* The verb, and where it can be done. Quieter than the output it follows: it answers "where
-   would I have to be", which is a second question rather than the first one. */
-.recipe-verb { color: var(--muted); }
-/* Ready reads as available rather than as a reward: the accent, not a colour change on the
- * whole row. A crafting list that lights up is a list that nags. */
-.recipe-ready .recipe-name { color: var(--accent); }
-.recipe-head button {
-  font: inherit;
-  font-size: 0.8rem;
-  padding: 0.22rem 0.7rem;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  flex: none;
-}
-.recipe-ready .recipe-head button { border-color: var(--accent); }
-.recipe-head button:disabled { color: var(--muted); cursor: default; }
-.recipe-out { margin: 0.1rem 0 0; font-size: 0.84rem; color: var(--muted); }
-/* The reasons come from `blockedBy` verbatim. They are the useful part of a recipe you
- * cannot make yet, so they are set as text rather than hidden behind a tooltip. */
-.recipe-why { list-style: none; margin: 0.3rem 0 0; padding: 0; }
-.recipe-why li { font-size: 0.8rem; color: var(--muted); font-style: italic; }
-.recipe-first { margin: 0.3rem 0 0; font-size: 0.8rem; font-style: italic; }
-/* Where a missing thing comes from, under the reason. Not italic, so the pointer reads apart from the shortfall. */
-.recipe-from { display: block; font-style: normal; margin-top: 0.1rem; }
-.workshop-teachers > summary { cursor: pointer; font-weight: 600; padding-block: 0.4rem; }
-.recipe-taught .recipe-name { font-weight: 500; }
-.recipe-pin[aria-pressed='true'] { background: var(--accent, currentColor); color: var(--paper, #fff); }
-/* The tool a reason names, as a step: "Make flint knife" when it can be made here and now, "Pin
-   stone adze" when not. A control, so it keeps the 44-pixel tap floor. See `toolStep`. */
-.recipe-step { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.2rem; padding: 0 0.75rem; font: inherit; font-size: 0.85rem; cursor: pointer; }
-/* The pinned recipe in the dock: one line. A control since the owner could not find how to unpin
-   one -- tapping it opens the workshop at it -- so it owes the 44-pixel tap floor. See `PinnedRecipe`. */
-.pinned-recipe { flex: none; margin: 0; padding: 0.2rem 0.75rem; font-size: 0.8rem; display: flex; gap: 0.5rem; align-items: baseline; min-width: 0; white-space: nowrap; overflow: hidden; }
-button.pinned-recipe { width: 100%; min-height: 44px; align-items: center; background: none; border: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
-button.pinned-recipe:hover .pinned-name { text-decoration: underline; }
-button.pinned-recipe:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-/* What is pinned, at the top of the workshop, with the one button that takes it off. */
-.workshop-pinned { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.workshop-pinned p { margin: 0; min-width: 0; }
 /* The diary's Goals: one row each, the line and, where it can be pinned, its button. */
 .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .goal-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .goal-line { min-width: 0; }
-.pinned-recipe .pinned-name { font-weight: 600; flex: none; }
-.pinned-recipe .pinned-name::before { content: '📌 '; }
-.pinned-recipe .pinned-needs { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-.pinned-recipe[data-ready='true'] .pinned-needs { color: inherit; font-style: italic; }
-/* Where the nearest of it is: the find, so it reads in the ink rather than the muted needs. */
-.pinned-recipe .pinned-where { flex: none; font-style: italic; }
-.pinned-recipe .pinned-where::before { content: '→ '; }
 
 /* The mark beside a material, an item or a craft. Decoration: every panel that draws one has
  * the name beside it, which is why the glyph is labelled with its category and not its name. */
@@ -3289,7 +3187,6 @@ button.pinned-recipe:focus-visible { outline: 2px solid currentColor; outline-of
    * glyph is the only lever, and a light touch keeps it from competing with the name. */
   opacity: 0.85;
 }
-.recipe-head .thing-mark { margin-right: 0.1rem; }
 
 /* A drawn mark, where one has been dropped into `src/ui/marks/`. Sized to the emoji it replaces
    so a row does not shift when one arrives, and it inherits the wrapper's `opacity` for the same
@@ -3948,7 +3845,6 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 
 /* Guidance uses the existing fixed dock slot. The summary and action are sibling buttons. */
 .pinned-guidance { display: flex; flex-direction: row; flex: none; min-width: 0; align-items: center; }
-.pinned-guidance > .pinned-recipe { flex: 1; min-width: 0; }
 .guidance-mark-button { flex: none; min-height: 44px; min-width: 44px; padding: 0.25rem 0.5rem; font: inherit; font-size: 0.8rem; }
 .guidance-verb { flex: none; font-style: normal; text-decoration: underline; white-space: nowrap; }
 
@@ -4027,11 +3923,11 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
 .field-dock.dock[data-height="peek"] .tile-action > button {min-width:44px;min-height:44px;justify-content:center;padding:4px 8px}
 .field-dock.dock[data-height="peek"] .tile-action-mark {display:inline-flex}
 .field-dock.dock[data-height="peek"] .tile-action-mark:empty {display:none}
-.field-dock[data-height="peek"] :is(.coach-line,.pinned-recipe,.discovery-notice,.dock-activity-status) {
+.field-dock[data-height="peek"] :is(.coach-line,.discovery-notice,.dock-activity-status) {
   grid-area:2/2;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;justify-self:end;padding:2px;
 }
 .field-dock[data-height="peek"] p.coach-line {display:none}
-.field-dock.dock[data-height="peek"]:has(button.coach-line,.pinned-recipe,.discovery-notice,.dock-activity-status) .tile-actions-rail {grid-column:1}
+.field-dock.dock[data-height="peek"]:has(button.coach-line,.discovery-notice,.dock-activity-status) .tile-actions-rail {grid-column:1}
 .field-dock[data-height="peek"] .dock-place-context {right:110px;left:auto}
 .field-dock[data-height="peek"] .discovery-notice button {min-width:44px;min-height:44px;padding:2px}
 .field-dock[data-height="peek"] .discovery-notice button:first-of-type {font-size:0}
@@ -4055,14 +3951,11 @@ button.guide-line:focus-visible { outline: 2px solid currentColor; outline-offse
   .opening.transition-paper:has(.opening-plate)>:not(.opening-plate) {grid-column:2;margin-block:0}
 }
 .field-dock[data-height="peek"] .pinned-guidance {grid-area:2/2;display:flex;max-width:125px}
-.field-dock[data-height="peek"] .pinned-guidance .pinned-recipe {min-width:44px;overflow:hidden}
 .field-dock[data-height="peek"] .standing-mark {min-width:16px}
 .field-dock[data-height="peek"] .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {position:static;clip-path:none;width:auto;height:auto;max-width:15ch;white-space:nowrap;text-overflow:ellipsis}
-.field-dock[data-height="peek"]:has(.discovery-notice,.pinned-recipe,button.coach-line) .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {max-width:7ch}
+.field-dock[data-height="peek"]:has(.discovery-notice,button.coach-line) .tile-action:first-child:has(.tile-action-mark:not(:empty)) .tile-action-words {max-width:7ch}
 .field-dock.dock[data-height="peek"] .tile-action-key {display:none}
-.field-dock.dock[data-height="peek"] .standing-stuff .standing-name {position:static;clip-path:none;width:auto;height:auto;max-width:7ch}
-.field-dock.dock[data-height="peek"] .standing:not(.standing-stuff) {flex:none;min-width:24px}
-.field-dock.dock[data-height="peek"] .standing-stuff {flex:0 1 auto;min-width:24px}
+.field-dock.dock[data-height="peek"] .standing {flex:none;min-width:24px}
 .field-dock.dock[data-height="peek"] .tile-action-list:has(li:nth-child(4)) .tile-action:first-child .tile-action-words {max-width:7ch}
 .field-dock.dock[data-height="peek"] .dock-body:has(.place) {visibility:hidden}
 .field-dock[data-height="peek"][data-occupant="notes"] .dock-place-context strong {transform:translateY(11px);font-size:14px}

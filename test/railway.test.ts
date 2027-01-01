@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { changeExpeditionParty, EXPEDITION_TRAINEES } from '../src/content/expeditionParty';
-import { exchangeWithRailVendor } from '../src/content/railVendor';
 import { rangePeople } from '../src/content/archeryPeople';
 import { APPEARANCE_KITS } from '../src/content/npcAppearance';
 import { fieldMap, neighboursOf } from '../src/content/places';
@@ -96,7 +95,7 @@ describe('continental public service', () => {
   it.each([
     ['outbound', aravali, meru, 24, 26], ['returning', meru, aravali, 22, 24]
   ] as const)('resolves %s checkpoints for manual and accelerated travel', (direction, boarding, destination, first, afterStop) => {
-    const baseline = { ...loadJourney(seed), travelled: hour, satchel: { item_prepared_food: 2 },
+    const baseline = { ...loadJourney(seed), travelled: hour, satchel: { quest_letter: 1 },
       flags: ['soma:invitation-accepted'], characterId: 'mithra' };
     const start = beginRailJourney(baseline, continental, { ...request, direction, boarding, passengerSeed: seed,
       localMinute: 345, passengers: [passenger('mithra', boarding, destination)] }, DAY_MS)!;
@@ -140,33 +139,6 @@ describe('continental public service', () => {
     }
   });
 
-  it('commits one satchel exchange with its run receipt and rejects stale or invalid quotes', () => {
-    // Test terms only. The live vendor catalog requires an owner-approved offer.
-    const offer = { id: 'fixture', limit: 1, payment: { id: 'item_water_skin', quantity: 2 },
-      goods: { id: 'item_prepared_food', quantity: 1 } };
-    const baseline = { ...loadJourney(seed), travelled: hour, satchel: { item_water_skin: 2 },
-      flags: ['soma:invitation-accepted'] };
-    const board = (boarding: RailAnchor, id: string) => ({ ...baseline, ...beginRailJourney(baseline, continental,
-      { ...request, runId: id, boarding, passengerSeed: seed }, DAY_MS)! });
-    expect(exchangeWithRailVendor(board(aravali, runId), offer, 0, DAY_MS)).toBeUndefined();
-    const atVendor = board(narmada, runId);
-    expect(exchangeWithRailVendor({ ...atVendor, satchel: { item_water_skin: 1 } }, offer, 0, DAY_MS)).toBeUndefined();
-    expect(exchangeWithRailVendor(atVendor, { ...offer, payment: { ...offer.payment, quantity: -1 } }, 0, DAY_MS)).toBeUndefined();
-    const result = exchangeWithRailVendor(atVendor, offer, 0, DAY_MS)!;
-    expect(result).toEqual({ ...atVendor, satchel: { item_prepared_food: 1 },
-      railJourney: { ...atVendor.railJourney, vendorSales: { fixture: 1 } } });
-    expect(saveJourney(seed, result)).toBe(true);
-    const loaded = { ...loadJourney(seed), satchel: baseline.satchel };
-    expect(loaded.railJourney!.vendorSales).toEqual({ fixture: 1 });
-    expect(exchangeWithRailVendor(loaded, { ...offer, limit: 2 }, 0, DAY_MS)).toBeUndefined();
-    expect(exchangeWithRailVendor(loaded, offer, 1, DAY_MS)).toBeUndefined();
-    expect(exchangeWithRailVendor({ ...loaded, ...travelRailCheckpoints(loaded, runId, 0, seed, () => true, DAY_MS) }, offer, 1, DAY_MS)).toBeUndefined();
-    expect(exchangeWithRailVendor(board(narmada, 'new journey'), offer, 0, DAY_MS)).toBeDefined();
-    saveJourney(seed, { ...atVendor, railJourney: { ...atVendor.railJourney!, vendorSales: { fixture: -1 } } });
-    const damaged = loadJourney(seed);
-    expect(exchangeWithRailVendor(damaged, offer, 0, DAY_MS)).toBeUndefined();
-    expect(railProgress(damaged, DAY_MS)).toBeDefined();
-  });
 
   it('offers nearby furniture and excludes occupied, reserved and unknown legacy places', () => {
     const b = coachLayout(MERU_COACH_B);
@@ -308,7 +280,7 @@ describe('parked coach interiors', () => {
     expect(canLeaveCoach(inB)).toBe(false);
     expect(crossCoachGangway({ ...inB, at: b.gangway })).toMatchObject({ coachId: MERU_COACH_A, at: a.fromGangway });
     const bay = { ...inB, at: b.vendorBay! };
-    const journey = { ...base, ...boarded, satchel: { item_water_skin: 1 }, railInterior: bay };
+    const journey = { ...base, ...boarded, satchel: { quest_letter: 1 }, railInterior: bay };
     expect(saveJourney(seed, journey, 'rail-review')).toBe(true);
     expect(saveJourney(seed, journey)).toBe(true);
     expect(loadJourney(seed).railInterior).toEqual(bay);
@@ -432,7 +404,7 @@ describe('regional passenger railway foundation', () => {
   });
 
   it('commits each clock checkpoint once across real journey loads and recovers safely', () => {
-    const baseline = { ...loadJourney(seed), characterId: 'mithra', satchel: { item_prepared_food: 2 },
+    const baseline = { ...loadJourney(seed), characterId: 'mithra', satchel: { quest_letter: 1 },
       discovered: ['12,13'], flags: ['soma:invitation-accepted'], travelled: 12 * DAY_MS };
     expect(baseline.railJourney).toBeUndefined();
     expect(beginRailJourney(baseline, service, { ...request, boarding: meru }, DAY_MS)).toBeUndefined();
@@ -486,7 +458,7 @@ describe('regional passenger railway foundation', () => {
     ['returning', 20, 10, aravali, 24]
   ] as const)('boards at the %s Plateau departure without settling an earlier leg', (direction, departure, duration, destination, capacity) => {
     const localMinute = departure * 60 - 45;
-    const baseline = { ...loadJourney(seed), travelled: 7 * DAY_MS, satchel: { item_water_skin: 1 } };
+    const baseline = { ...loadJourney(seed), travelled: 7 * DAY_MS, satchel: { quest_letter: 1 } };
     const options = railBoardingOptions(service, narmada, localMinute);
     expect(options.find(option => option.direction === direction)).toMatchObject({
       minute: departure * 60, wait: 45, duration: duration * 60, destination: { id: destination.id }

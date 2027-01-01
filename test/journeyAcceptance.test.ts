@@ -3,7 +3,7 @@ import { fieldMaps, poi, roadBetween } from '../src/content/places';
 import { MERU_MAP } from '../src/content/meru';
 import { journeyRoad } from '../src/content/expeditionDefinitions';
 import { acknowledge, depart, landed, offers, passengerDiary, servicePresent } from '../src/content/interregional';
-import { issueExpeditionSupplies, prepareExpedition, provisioned, readActiveExpedition, requiredCargo, transferCargo, type ActiveExpedition } from '../src/content/expedition';
+import { prepareExpedition, readActiveExpedition, type ActiveExpedition } from '../src/content/expedition';
 import { finishExpeditionJourney } from '../src/content/expeditionDiary';
 import { roadStory, roadside } from '../src/content/roadside';
 import { caravanRoad, crossSegment, verifyRoad } from '../src/world/caravan';
@@ -36,19 +36,10 @@ for (const o of all) it(o.from + ' to ' + o.to + ' via ' + o.vehicle, () => {
     const d = journeyRoad(o)!;
     const draft = prepareExpedition(d, o.vehicle, []);
     const road = caravanRoad(draft, seed);
-    const grant = issueExpeditionSupplies(draft, {}, crew.length)!;
-    let trip: ActiveExpedition = { ...grant.trip, route: road[0]!.route, caravan: {
-      version: 1, seed, segment: 0, signatures: road.map(s => s.signature), visited: [], quivers: {}
+    let trip: ActiveExpedition = { ...draft, route: road[0]!.route, caravan: {
+      version: 1, seed, segment: 0, signatures: road.map(s => s.signature), visited: []
     }};
-    let stock = grant.satchel;
-    for (const [id, amount] of Object.entries(requiredCargo(d, crew.length))) {
-      for (let i = 0; i < amount; i++) {
-        const next = transferCargo(trip, stock, id, 1)!;
-        stock = next.satchel;
-        trip = next.trip;
-      }
-    }
-    expect(provisioned(d, trip.cargo, crew.length)).toBe(true);
+    const stock = {};
     trip = { ...trip, phase: 'outbound' };
     for (const [index, segment] of road.entries()) {
       expect(trip.caravan!.segment).toBe(index);
@@ -69,7 +60,7 @@ for (const o of all) it(o.from + ' to ' + o.to + ' via ' + o.vehicle, () => {
     expect(verifyRoad(trip, road)).toBe(true);
     const result = finishExpeditionJourney(trip, trip, stock, [], 0, o.to, ['Varuna','Mithra'], false)!;
     expect(result.entries).toMatchObject([{ choiceId:'arrived', poiId:o.landing, fieldMapId:o.to }]);
-    expect(result.satchel).toEqual(grant.satchel);
+    expect(result.satchel).toEqual({});
     expect(finishExpeditionJourney(result.trip, trip, result.satchel, [], 0, o.to, [], false)).toBeNull();
   } else if (o.mode === 'rail') {
     const dest = service.stations.find(s => s.map === o.to)!;
@@ -105,12 +96,11 @@ it('drops orphaned cards without consuming supplies or losing a damaged checkpoi
     ...original, issued:true, phase:'outbound', cargo:{item_prepared_food:3}
   }});
   expect(broken.passage).toBeUndefined();
-  expect(broken.activeExpedition).toMatchObject({phase:'recovery', issued:true, cargo:{item_prepared_food:3}});
+  expect(broken.activeExpedition).toMatchObject({phase:'recovery', issued:true, cargo:{}});
   const trip = broken.activeExpedition as ActiveExpedition;
   const home = finishExpeditionJourney(trip,trip,broken.satchel,[],0,offer.from,['Varuna'],true)!;
   expect(home.entries).toMatchObject([{choiceId:'recovered'}]);
-  expect(home.satchel).toEqual({...satchel,item_prepared_food:3});
-  expect(issueExpeditionSupplies(prepareExpedition(journeyRoad(offer)!,offer.vehicle,[],home.trip),home.satchel,2)).toBeNull();
+  expect(home.satchel).toEqual({});
   expect(reload({fieldMapId:offer.from,passage:{...passage,phase:'arrival'}}).passage).toBeUndefined();
   expect(reload({fieldMapId:offer.from,passage:{...passage,to:offer.from}}).passage).toBeUndefined();
 });
@@ -127,7 +117,7 @@ it('never replays boarding at a temporary stop or turns a public ride into a Som
     cargo:{item_prepared_food:3},issued:true};
   const restored = reload({...stopped,fieldMapId:o.from,passage:start,activeExpedition:soma});
   expect(restored.passage?.phase).toBe('active');
-  expect(restored.activeExpedition).toMatchObject(soma);
+  expect(restored.activeExpedition).toMatchObject({...soma,cargo:{}});
   expect(restored.railJourney?.manifest).toEqual(stopped.railJourney?.manifest);
   expect(reload({...rail,passage:{...start,id:'obsolete'}}).passage).toBeUndefined();
   expect(reload({...rail,passage:start,railJourney:{...rail.railJourney!,needsRecovery:true}}).passage).toBeUndefined();

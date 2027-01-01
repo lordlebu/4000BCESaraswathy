@@ -17,7 +17,6 @@ import {
   hear,
   isComplete,
   knowsQuestion,
-  knowsRecipe,
   knowsWord,
   linesFor,
   openQuestions,
@@ -27,9 +26,6 @@ import { fieldMap, fieldMaps, npc, npcsAt, poisOn } from '../src/content/places'
 import { discoveries, vocabulary } from '../src/content/knowledge';
 import { ASCENT_MAP, MERU_MAP } from '../src/content/meru';
 import { emptySatchel } from '../src/content/satchel';
-import { make, makeableNow, openGround } from '../src/content/crafting';
-import { gather } from '../src/content/gathering';
-import { buildFieldMap } from '../src/world/fieldMap';
 import { DAY_MS } from '../src/game/dayNight';
 
 describe('people say things', () => {
@@ -160,29 +156,6 @@ const MAPS = [...fieldMaps, fieldMap(MERU_MAP)!, fieldMap(ASCENT_MAP)!].map((m) 
   };
 });
 
-/**
- * Everything a full walk of every map picks up.
- *
- * A player crossing a map does not cover all of it in a day, but they cover it over a journey,
- * and the question here is whether the ladders can be finished at all rather than how far
- * anybody walked.
- */
-const GATHERED = (() => {
-  // **One map, not three.** The question here is whether the ladders can be finished at all,
-  // and the toolchain it needs — flint to a knife, a knife to a bow drill, a drill to cordage —
-  // is provable off Lothal alone, which carries eight of the ten biomes between them. Building
-  // all three cost about a second of world generation for materials the other two duplicate,
-  // and it landed on whichever test in this file ran first, taking it over vitest's limit under
-  // a parallel run. `test/makingMatters.test.ts` is where the per-map gathering is checked.
-  const { world } = buildFieldMap(fieldMap('field_map_lothal')!);
-  let acc = emptySatchel();
-  for (let y = 0; y < world.height; y += 1) {
-    for (let x = 0; x < world.width; x += 1) {
-      acc = gather(acc, world.seed, { x, y }, world.tiles[y]![x]!.biome);
-    }
-  }
-  return acc;
-})();
 
 /**
  * Three tests ask for the same six journeys, and a journey is deterministic in its seed.
@@ -215,41 +188,6 @@ function walkIt(_seed: string, days: number): Progress {
   // `climate` — its own sky. Walking both under one weather would quietly test a world that
   // does not exist, and would hide a plateau rung that only the plateau's mist can open.
   const places = MAPS;
-  // What a full walk of every map yields. Hoisted to module scope and shared: a field map is
-  // built from its own canon seed, not from the journey's, so all six journeys gather exactly
-  // the same things and generating the ground six times over cost more than the rest of this
-  // file put together.
-  bag = { ...GATHERED };
-
-  /**
-   * Make whatever is possible, standing where this map allows, until nothing more opens.
-   *
-   * Called only when the repertoire has actually grown, and that guard is load-bearing rather
-   * than tidy: without it this runs inside the innermost loop — six seeds by three days by
-   * ninety-six ticks by six settling passes by three maps — and the suite goes from four
-   * seconds to over two minutes. The only thing that can make a new recipe possible is
-   * learning one, so learning one is the trigger.
-   */
-  let repertoire = -1;
-  function makeWhatYouCan(kinds: Set<string>): void {
-    if (p.recipes.length === repertoire) return;
-    repertoire = p.recipes.length;
-    for (let pass = 0; pass < 8; pass += 1) {
-      let made = false;
-      for (const bench of [openGround(), ...[...kinds].map((k) => ({ kind: k }))]) {
-        for (const r of makeableNow(bag, bench)) {
-          if (!knowsRecipe(p, r.id)) continue;
-          const next = make(bag, r.id, bench);
-          if (next !== bag) {
-            bag = next;
-            made = true;
-          }
-        }
-      }
-      if (!made) break;
-    }
-  }
-
   for (let ms = 0; ms <= days * DAY_MS; ms += DAY_MS / 96) {
     for (let settle = 0; settle < 6; settle += 1) {
       let moved = false;
@@ -272,9 +210,6 @@ function walkIt(_seed: string, days: number): Progress {
         }
 
         // Talking can teach a recipe, so making sits between the conversation and the climb.
-        const bagBefore = bag;
-        makeWhatYouCan(place.kinds);
-        if (bag !== bagBefore) moved = true;
 
         for (const d of place.findable) {
           if (canAdvance(p, d.id)) {

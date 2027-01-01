@@ -1,8 +1,8 @@
 import { fitCampFrame } from '../src/game/expeditionFraming';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  deliverCargo, fillExpeditionCargo, issueExpeditionSupplies, prepareExpedition, provisioned, readActiveExpedition, settleExpedition,
-  transferCargo, partyFitsTransport, expeditionLocksParty, type ActiveExpedition
+  deliverCargo, prepareExpedition, readActiveExpedition, settleExpedition,
+  partyFitsTransport, expeditionLocksParty, type ActiveExpedition
 } from '../src/content/expedition';
 import { expeditionAt, expeditionDefinitions, HARAPPA_WORKSHOP as definition, resolveExpedition } from '../src/content/expeditionDefinitions';
 import { finishExpeditionJourney } from '../src/content/expeditionDiary';
@@ -24,7 +24,6 @@ import { rangePeople } from '../src/content/archeryPeople';
 
 const map = definition.origin.map;
 const vehicle = definition.vehicles[0];
-const DELIVERY = definition.objective.cargo;
 
 function prepare(route: readonly Point[], previous?: ActiveExpedition) {
   return prepareExpedition(definition, vehicle, route, previous);
@@ -82,20 +81,19 @@ describe('Harappa workshop expedition', () => {
       cart: { ...coastal.parts.cart!, halfWidth: .8, halfLength: 10 } } })).toBe(false);
   });
 
-  it('recovers incompatible expeditions once and keeps the journey-wide starter entitlement', () => {
+  it('recovers incompatible expeditions once and drops retired cargo', () => {
     const saved = { ...prepare(fixture().route), id: 'missing-definition', vehicle: 'vehicle_ostrich_tram',
       phase: 'returning', issued: true, delivered: true, cargo: { material_reed_fibre: 2, item_prepared_food: 0 } };
     const current = readActiveExpedition(saved)!;
-    expect(current).toMatchObject({ phase: 'recovery', route: [], cargo: { material_reed_fibre: 2 } });
+    expect(current).toMatchObject({ phase: 'recovery', route: [], cargo: {} });
     expect(expeditionLocksParty(current)).toBe(true);
     expect(resolveExpedition(current)).toBeUndefined();
     const finished = finishExpeditionJourney(current, current, { material_reed_fibre: 1 }, [], 2, map, ['Varuna', 'Mithra'], true)!;
-    expect(finished.satchel).toEqual({ material_reed_fibre: 3 });
+    expect(finished.satchel).toEqual({ material_reed_fibre: 1 });
     expect(finished.entries).toEqual([expect.objectContaining({ eventId: 'expedition-recovery', choiceId: 'recovered' })]);
     const reloaded = readActiveExpedition(JSON.parse(JSON.stringify(finished.trip)))!;
     expect(reloaded).toMatchObject({ phase: 'returned', issued: true, cargo: {} });
     expect(finishExpeditionJourney(reloaded, current, finished.satchel, finished.entries!, 2, map, [], true)).toBeNull();
-    expect(issueExpeditionSupplies(prepare(fixture().route, reloaded), finished.satchel, 2)).toBeNull();
   });
 
   it('takes a short cart-compatible road to the workshop across seeded layouts', () => {
@@ -149,40 +147,14 @@ describe('Harappa workshop expedition', () => {
     }
   });
 
-  it('fills only missing cargo and charges the same stock as manual transfers', () => {
-    const { route } = fixture();
-    const issued = issueExpeditionSupplies(prepare(route), { keep: 3 }, 3)!;
-    const partial = transferCargo(issued.trip, issued.satchel, DELIVERY, 1)!;
-    const filled = fillExpeditionCargo(partial.trip, partial.satchel, 3)!;
-    expect(filled.satchel).toEqual({ keep: 3 });
-    expect(filled.trip.cargo).toEqual(Object.fromEntries(definition.supplies.map(({ id }) => [id, issued.satchel[id]])));
-    expect(fillExpeditionCargo(filled.trip, issued.satchel, 3)).toEqual({ trip: filled.trip, satchel: issued.satchel });
-    expect(fillExpeditionCargo({ ...filled.trip, phase: 'outbound' }, issued.satchel, 3)).toBeUndefined();
-  });
-
-  it('issues supplies once and conserves quantities on loading, cancellation, delivery and refund', () => {
-    const { route } = fixture();
-    const issued = issueExpeditionSupplies(prepare(route), { keep: 3 }, 3)!;
-    expect(issueExpeditionSupplies(issued.trip, issued.satchel, 3)).toBeNull();
-    let { trip, satchel } = issued;
-    expect(transferCargo(trip, satchel, DELIVERY, 2)).toBeNull();
-    expect(transferCargo(trip, satchel, DELIVERY, -1)).toBeNull();
-    expect(transferCargo(trip, satchel, DELIVERY, .5)).toBeNull();
-    for (const { id } of definition.supplies) {
-      ({ trip, satchel } = transferCargo(trip, satchel, id, issued.satchel[id]!)!);
-    }
-    expect(provisioned(definition, trip.cargo, 3)).toBe(true);
-    expect(satchel).toEqual({ keep: 3 });
-    const cancelled = settleExpedition(trip, satchel)!;
-    expect(cancelled.satchel).toEqual(issued.satchel);
-    expect(issueExpeditionSupplies(prepare(route, cancelled.trip), cancelled.satchel, 3)).toBeNull();
-
+  it('resolves the workshop visit only on arrival and once', () => {
+    let trip = prepare(fixture().route);
+    const satchel = {};
+    expect(deliverCargo(trip)).toBe(trip);
     trip = deliverCargo({ ...trip, phase: 'arrived' });
     expect(trip.delivered).toBe(true);
     expect(deliverCargo(trip)).toBe(trip);
     const returned = settleExpedition(trip, satchel)!;
-    expect(returned.satchel[DELIVERY]).toBeUndefined();
-    expect(returned.satchel.item_prepared_food).toBe(3);
     expect(settleExpedition(returned.trip, returned.satchel)).toEqual(returned);
   });
 
@@ -303,7 +275,7 @@ describe('Harappa workshop expedition', () => {
     expect(travel.trip.phase).toBe('outbound');
   });
 
-  it('revalidates a saved camp without replacing its route or restoring consumed food', () => {
+  it('revalidates a saved camp without replacing its route', () => {
     const { world, route } = fixture();
     const site = buildExpeditionLayout(world, route, definition, transport).campSite!;
     const before = { ...prepare(route), phase: 'returning' as const,
@@ -317,7 +289,7 @@ describe('Harappa workshop expedition', () => {
     expect(travel.state).toBe('Route blocked');
     expect(travel.campRoutine).toBeUndefined();
     const settled = settleExpedition(travel.trip, {})!;
-    expect(settled.satchel).toEqual({ item_reed_mat: 1 });
+    expect(settled.satchel).toEqual({});
     expect(settled.trip.issued).toBe(true);
     expect(settled.trip.camp).toBeUndefined();
     expect(readActiveExpedition({ ...before, camp: { ...before.camp, checkpoint: 0 } })?.route).toEqual([]);
@@ -395,7 +367,7 @@ describe('Harappa workshop expedition', () => {
       commits.push({ revision: trip.revision, time });
     const camp = buildExpeditionLayout(world, route, definition, transport).campSite!;
     let travel = new ExpeditionTravel({ ...prepare(route), phase: 'outbound', checkpoint: camp.checkpoint,
-      cargo: { item_prepared_food: members, item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 } },
+      cargo: {} },
       world, roster, commit);
     const step = (until: () => boolean, limit = 1600) => {
       for (let frame = 0; !until() && frame < limit; frame++) {
@@ -438,12 +410,11 @@ describe('Harappa workshop expedition', () => {
     step(() => travel.trip.camp?.stage === 'ready');
     expect(travel.campRoutine!.site.props.every(prop => !travel.campRoutine!.visible(prop.kind, travel.trip))).toBe(true);
     expect(commits.flatMap(commit => commit.time === undefined ? [] : [commit.time])).toEqual([30, 30, 60, 30]);
-    expect(travel.trip.cargo).toEqual({ item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 });
+    expect(travel.trip.cargo).toEqual({});
     step(() => travel.view().campsite?.canPitch === true);
     travel.command({ type: 'make-camp' });
     step(() => travel.trip.camp?.stage === 'established');
-    travel.command({ type: 'camp-activity', activity: 'meal' });
-    expect(travel.trip.camp?.activity).toBeUndefined();
+    expect(travel.trip.cargo).toEqual({});
     if (members === 2) {
       travel.command({ type: 'camp-activity', activity: 'overnight' });
       step(() => commits.some(commit => commit.time === 'overnight'));
@@ -455,7 +426,7 @@ describe('Harappa workshop expedition', () => {
     travel.command({ type: 'return' });
     step(() => travel.trip.phase === 'returned', 3400);
     const settled = settleExpedition(travel.trip, {})!;
-    expect(settled.satchel).toEqual({ item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 });
+    expect(settled.satchel).toEqual({});
     expect(settled.trip.camp).toBeUndefined();
   });
 

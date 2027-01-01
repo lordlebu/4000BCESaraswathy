@@ -5,8 +5,8 @@ const pad = [
   ['west','←','KeyA',-1,0,'ArrowLeft'],['north','↑','KeyW',0,-1,'ArrowUp'],
   ['south','↓','KeyS',0,1,'ArrowDown'],['east','→','KeyD',1,0,'ArrowRight']
 ] as const;
-export default function BowChallenge({site,stock,injured,spend,hurt,close,record,recorded}:{
-  record:()=>void; recorded:boolean; site:BowSite; stock:number; injured:boolean; spend:()=>boolean; hurt:()=>void; close:()=>void;
+export default function BowChallenge({site,injured,hurt,close,record,recorded}:{
+  record:()=>void; recorded:boolean; site:BowSite; injured:boolean; hurt:()=>void; close:()=>void;
 }) {
   const exit=useRef(close);
   exit.current=close;
@@ -14,9 +14,6 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close,record
   const mounted=useRef<ReturnType<typeof mountChallenge>>(undefined);
   const [phase,setPhase]=useState('loading');
   const [feedback,say]=useState('');
-  const [ammo,setAmmo]=useState(site.road?.ammo() ?? stock);
-  const remaining=useRef(ammo);
-  remaining.current=ammo;
   const [wounded]=useState(injured);
   const [known]=useState(recorded);
   const repeat=useRef<number | undefined>(undefined);
@@ -33,7 +30,7 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close,record
   useEffect(()=>{
     const previous = document.activeElement;
     dock.current?.focus();
-    const current=mounted.current=mountChallenge(site,wounded,setPhase,()=>remaining.current>0);
+    const current=mounted.current=mountChallenge(site,wounded,setPhase);
     const cancel=()=>{
       stop();
       if(current){current.run.cancel();setPhase(current.run.phase);}
@@ -63,24 +60,22 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close,record
   },[phase,hurt,recorded,site,record]);
   const shoot=(release:boolean)=>{
     const current=mounted.current;
-    if(!current||!ammo||!current.run.active)return;
+    if(!current||!current.run.active)return;
     if(site.moving()){say('Finish your step.');return;}
     current.sync();
     const shot=current.run;
     shot.aim();
     say('');
     if(release){
-      if(shot.release(site.road?.spend ?? spend))setAmmo(n=>n-1);
-      else say('No clear shot. Change position.');
+      if (!shot.release()) say('No clear shot. Change position.');
     }
     setPhase(shot.phase);
   };
   return <section className="bow-challenge" ref={dock} tabIndex={-1} aria-label="Bow encounter">
-    <p role="status">{done ? phase==='clear'?site.territorial?'Frill lowered. Driven off.'+(known?'':' Added to the collection.'):'Target driven off.':phase==='hurt'?'Driven back. Recover with food or medicine.':
+    <p role="status">{done ? phase==='clear'?site.territorial?'Frill lowered. Driven off.'+(known?'':' Added to the collection.'):'Target driven off.':phase==='hurt'?'Driven back. Rest to recover.':
       'No clear shot. Regroup or move.':feedback || (phase==='loading'?'Opening the clearing…':
-      phase==='flight'?'Arrow away':phase==='aiming'?'Bow drawn':phase==='approach'?'Closing in · Move or shoot':phase==='strike'?'Horns lowered · Move now':site.territorial?'Frilled Shringasaurus · Keep your distance':'Charging target · Move or shoot')} · Arrows {ammo}</p>
-    {!done && phase !== 'flight' && <p>One arrow per release · {site.road ? 'Cart quiver' : 'Satchel'} · Retreat to avoid injury.</p>}
-    {!done && !ammo && phase!=='flight' && <p>No arrows remaining. {site.road?'Retreat and fill the quiver from the cart.':'Retreat and prepare arrows in Workshop.'}</p>}
+      phase==='flight'?'Arrow away':phase==='aiming'?'Bow drawn':phase==='approach'?'Closing in · Move or shoot':phase==='strike'?'Horns lowered · Move now':site.territorial?'Frilled Shringasaurus · Keep your distance':'Charging target · Move or shoot')} · Arrows Unlimited</p>
+    {!done && phase !== 'flight' && <p>One arrow per release · Retreat to avoid injury.</p>}
     <div className="bow-actions">
       {!done && phase!=='loading' && <>
         {pad.map(([dir,arrow,,x,d])=><button key={dir} className="folio-stone" aria-label={'Move '+dir}
@@ -90,8 +85,8 @@ export default function BowChallenge({site,stock,injured,spend,hurt,close,record
             stop();move(x,d);repeat.current=window.setInterval(()=>{if(!site.moving())move(x,d);},180);
           }} onPointerUp={stop} onLostPointerCapture={stop} onPointerCancel={stop}
           onClick={e=>{if(e.detail===0)move(x,d);}}>{arrow}</button>)}
-        <button className="folio-stone" disabled={!ammo || (phase!=='warning' && phase!=='strike' && phase!=='approach')} onClick={()=>shoot(false)}>Prepare Shot</button>
-        <button className="folio-stone" disabled={!ammo || phase==='flight'} onClick={()=>shoot(true)}>{phase==='aiming'?'Release':'Aim and shoot'}</button>
+        <button className="folio-stone" disabled={(phase!=='warning' && phase!=='strike' && phase!=='approach')} onClick={()=>shoot(false)}>Prepare Shot</button>
+        <button className="folio-stone" disabled={phase==='flight'} onClick={()=>shoot(true)}>{phase==='aiming'?'Release':'Aim and shoot'}</button>
       </>}
       <button className="folio-stone" onClick={close}>{done?'Back to journey':'Retreat'}</button>
     </div>

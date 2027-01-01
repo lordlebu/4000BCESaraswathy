@@ -15,6 +15,10 @@ Change journey and bake contracts together only when authorized. Keep ordinary r
 on the existing version. Check retired fixtures, the second boot, denied storage and
 preview isolation. See [publishing](publishing.md#installable) for worker retirement.
 
+## Legacy journeys
+
+Keep the existing journey version. Discard old material pins, spent node records, gear, provisions and expedition loads. Preserve observations, story flags, learned conversation outcomes, homes, relationships and custody. The Soma specimen is a single story token. Possession alone cannot establish permission. Reopen travel at the confirmed checkpoint. An old preparation is never proof of arrival.
+
 ## Proposed continuity checks
 
 The v22 decoder already checks passage consistency against transport and location.
@@ -22,9 +26,9 @@ These are targets for future convergence, not a schema change.
 
 | Boundary | Evidence required after interruption and reload |
 |---|---|
-| Offer and preparation | Restore the same identities, party duties, equipment and partial load. Recheck capacity on change. Cancel restores only reserved supplies once. No repeated starter issue. |
+| Offer and route | Restore identities and party duties. Recheck capacity on change. |
 | Boarding and movement | A declined or failed departure leaves a valid origin. Persist the accepted route, last safe stop, direction and elapsed world time. Preview frames do not advance it. |
-| Activity or threat | Preserve the parent map, anchor or vehicle checkpoint and pending objective. Keep spent ammunition, injury, food and recovery. Restore supported activity state or exit safely without replaying rewards. |
+| Activity or threat | Preserve parent map, checkpoint, injury and objective. Restore safely without replaying rewards. |
 | Arrival and return | Validate actual region and anchor before publishing completion. Apply time, refunds, facts, relationships and diary consequences once even on skip, retry or a reopened card. Keep fog and persistent world changes. |
 | Invalid state | Reject incompatible presentation data without manufacturing a journey. Protect committed inventory and progress. Classify visible recovery in the [fallback register](fallback-register.md). |
 

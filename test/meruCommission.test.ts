@@ -12,7 +12,6 @@ import { buildFieldMap } from '../src/world/fieldMap';
 import { fieldMap } from '../src/content/places';
 
 const party = changeExpeditionParty(undefined, { type: 'form' });
-const pack = { item_prepared_food: 2, item_water_skin: 1 };
 const { world } = buildFieldMap(fieldMap(ASCENT_MAP)!, { seed: 'watch' });
 const full = 'dry rest lee compare pledge clear hearth office shade ask water seal count recover';
 const save = (commission: Commission, progress = emptyProgress()) => decodeJourney(JSON.stringify({
@@ -21,11 +20,8 @@ const save = (commission: Commission, progress = emptyProgress()) => decodeJourn
   fieldMapId: ASCENT_MAP, commission, somaFog: { field_map_meru_foothills: ['24,28'] }
 }))!;
 describe('the second commission', () => {
-  it('issues one ration per walker and keeps the water skin', () => {
-    expect(prepareAscent(undefined, pack)).toBeUndefined();
-    expect(prepareAscent(party, {item_prepared_food: 2})).toBeUndefined();
-    expect(prepareAscent(party, { ...pack, item_prepared_food: 1 })).toBeUndefined();
-    expect(prepareAscent(party, pack)?.pack).toEqual({ item_water_skin: 1 });
+  it('starts without supplies', () => {
+    expect(prepareAscent().trip.log).toEqual([]);
   });
 
   it.each([
@@ -35,7 +31,7 @@ describe('the second commission', () => {
     [full.replace('water seal','root'), 'accord'], ['dry rest', 'withdrawal'], ['wet rush', 'failure'], ['dry rest lee compare trespass', 'failure'],
     [full.replace('count recover','abandon'), 'failure']
   ])('walks and reloads %s', (path, outcome) => {
-    let trip = prepareAscent(party, pack)!.trip;
+    let trip = prepareAscent().trip;
     let progress = emptyProgress();
     function walk(at: typeof trip.at) {
       const { north, south } = assessment(trip.log);
@@ -57,7 +53,7 @@ describe('the second commission', () => {
       expect(account(next, [], 1)).toBeUndefined();
       const restored = save(next, progress);
       expect(restored.commission).toEqual(next);
-      expect(restored.satchel).toEqual({ item_water_skin: 1 });
+      expect(restored.satchel).toEqual({});
       trip = restored.commission!;
     }
     walk(ascentSites.woodland);
@@ -68,7 +64,7 @@ describe('the second commission', () => {
   });
 
   it('rejects out-of-order gifts, remote answers and crossing locked passages', () => {
-    const trip = prepareAscent(party, pack)!.trip;
+    const trip = prepareAscent().trip;
     expect(answer(trip, 'dry', {})).toBeUndefined();
     expect(readCommission({ ...trip, log: ['seal'] }, {})).toBeUndefined();
     const recovered = save({ ...trip, at: ascentSites.lake });

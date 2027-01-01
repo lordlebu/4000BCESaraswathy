@@ -5,7 +5,6 @@ import { SOMA_FIELDWORK_RETURNED, readSomaVigil, type SomaVigil } from './conten
 import { readRailInteriorPosition, readRailJourney, type RailInteriorPosition, type RailJourney } from './content/railJourneyState';
 import { type Collection, readCollection } from './content/collection';
 import { type Satchel, emptySatchel } from './content/satchel';
-import { type Drawn, type Nodes, noNodes } from './content/nodes';
 import { type Progress, emptyProgress } from './journey';
 import type { DiaryEventEntry, EventOrigin } from './content/diaryEvents';
 import { readEncounters, type EncounterState } from './content/encounterState';
@@ -216,9 +215,13 @@ function readProgress(value: unknown): Progress {
   const raw = value as Partial<Progress>;
   return {
     rungs: raw.rungs && typeof raw.rungs === 'object' ? { ...raw.rungs } : {},
+    lessons: [...new Set([
+      ...(Array.isArray(raw.lessons) ? raw.lessons.filter(id => typeof id === 'string' && id.startsWith('lesson:')) : []),
+      ...(Array.isArray(raw.recipes) ? raw.recipes.filter(id => typeof id === 'string' && id.startsWith('recipe_')).map(id => 'lesson:' + id.slice(7)) : [])
+    ])],
     words: Array.isArray(raw.words) ? raw.words : [],
-    recipes: Array.isArray(raw.recipes) ? raw.recipes : [],
-    made: Array.isArray(raw.made) ? raw.made : [],
+    recipes: [],
+    made: [],
     answered: raw.answered && typeof raw.answered === 'object' ? { ...raw.answered } : {},
     questions: Array.isArray(raw.questions) ? raw.questions : []
   };
@@ -229,8 +232,13 @@ function readSatchel(value: unknown): Satchel {
   if (!value || typeof value !== 'object') return emptySatchel();
   const out: Satchel = {};
   for (const [id, n] of Object.entries(value as Record<string, unknown>)) {
-    // A count that is not a positive whole number is a corrupted stack, not a hint. Dropping
-    // it keeps `carried()` honest -- every key in a satchel is something actually held.
+    // A single authorised specimen is the only stock-like story token. Keep
+    // unknown story relics from older releases without reviving equipment stacks.
+    if (id === 'material_soma_stalk' && Number.isSafeInteger(n) && (n as number) > 0) {
+      out[id] = 1;
+      continue;
+    }
+    if (!/^(?:quest_|relic_|item_old_|item_quest_)/.test(id)) continue;
     if (typeof n === 'number' && Number.isSafeInteger(n) && n > 0) out[id] = n;
   }
   return out;
@@ -244,30 +252,8 @@ function readSatchel(value: unknown): Satchel {
  * from a player on the strength of a corrupted number.
  */
 /** What a journey has drawn down, by field map. */
-export type NodesByMap = Record<string, Nodes>;
+export type NodesByMap = Record<string, unknown>;
 
-function readNodesByMap(value: unknown): NodesByMap {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  const out: NodesByMap = {};
-  for (const [mapId, nodes] of Object.entries(value)) {
-    const read = readNodes(nodes);
-    if (Object.keys(read).length > 0) out[mapId] = read;
-  }
-  return out;
-}
-
-function readNodes(value: unknown): Nodes {
-  if (!value || typeof value !== 'object') return noNodes();
-  const out: Nodes = {};
-  for (const [at, drawn] of Object.entries(value as Record<string, unknown>)) {
-    if (!drawn || typeof drawn !== 'object') continue;
-    const { left, day } = drawn as Partial<Drawn>;
-    if (typeof left !== 'number' || !Number.isInteger(left) || left < 0) continue;
-    if (typeof day !== 'number' || !Number.isFinite(day) || day < 0) continue;
-    out[at] = { left, day };
-  }
-  return out;
-}
 
 export function loadJourney(seed: string, scope?: StorageScope): Journey {
   let raw: string | null = null;
@@ -289,7 +275,7 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
   try {
     const parsed = JSON.parse(raw) as Partial<Journey>;
     if (parsed.version !== SAVE_VERSION || !Array.isArray(parsed.discovered) ||
-        !parsed.progress || !parsed.collection || !parsed.satchel || !parsed.nodesByMap ||
+        !parsed.progress || !parsed.collection || !parsed.satchel ||
         !Number.isFinite(parsed.travelled) || parsed.travelled! < 0) {
       return;
     }
@@ -300,6 +286,11 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
     const flags = stored.filter(id => !mark(id));
     const surveyVisits = [...new Set([...readIds(parsed.surveyVisits), ...stored].filter(mark))];
     const satchel = readSatchel(parsed.satchel);
+    // Old carts could also carry story objects. A repeated checkpoint may
+    // include the same object in both records. Cargo never proves collection.
+    for (const [id, n] of Object.entries(readSatchel(parsed.activeExpedition?.cargo))) {
+      if (id !== 'material_soma_stalk') satchel[id] = Math.max(satchel[id] ?? 0, n);
+    }
     const diaryEvents = readDiaryEvents(parsed.diaryEvents);
     const progress = readProgress(parsed.progress);
     const party = readExpeditionParty(parsed.expeditionParty);
@@ -366,7 +357,7 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       collection: readCollection(parsed.collection),
       progress,
       satchel,
-      nodesByMap: readNodesByMap(parsed.nodesByMap),
+      nodesByMap: {},
       travelled,
       seenEvents: readIds(parsed.seenEvents),
       diaryEvents,
@@ -376,7 +367,6 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
       ...(surveyVisits.length ? { surveyVisits } : {}),
       tracking: typeof parsed.tracking?.id === 'string' && parsed.tracking.id.length < 128
         ? { id: parsed.tracking.id, paused: parsed.tracking.paused === true } : undefined,
-      pinned: typeof parsed.pinned === 'string' ? parsed.pinned : undefined,
       npcAppearances: readNpcAppearances(parsed.npcAppearances),
       encounters: readEncounters(parsed.encounters)
     };
@@ -388,7 +378,13 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
 export function saveJourney(seed: string, journey: Omit<Journey, 'version'>, scope?: StorageScope): boolean {
   try {
     localStorage.setItem(key(seed, scope), JSON.stringify({
-      ...journey, railInterior: journey.railJourney ? journey.railInterior : undefined, version: SAVE_VERSION
+      ...journey, version: SAVE_VERSION,
+      progress: { ...readProgress(journey.progress), recipes: undefined, made: undefined },
+      pinned: undefined, nodesByMap: undefined, satchel: readSatchel(journey.satchel),
+      activeExpedition: journey.activeExpedition && {
+        ...journey.activeExpedition, cargo: undefined, issued: undefined
+      },
+      railInterior: journey.railJourney ? journey.railInterior : undefined
     }));
     return true;
   } catch {

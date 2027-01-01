@@ -1,7 +1,7 @@
 import { RANGE_GATES } from './archeryGround';
 
 export const EXPEDITION_DUTIES = {
-  leadership: 'Leadership', scouting: 'Scouting', archery: 'Archery', supplies: 'Supply handling'
+  leadership: 'Leadership', scouting: 'Scouting', archery: 'Archery', supplies: 'Camp watch'
 } as const;
 export type ExpeditionDuty = keyof typeof EXPEDITION_DUTIES;
 

@@ -148,7 +148,7 @@ test.describe('touch portrait', () => {
     const beat = page.locator('.dialogue-beat');
     await expect(beat).toBeVisible();
     const nav = page.locator('.controls .control');
-    await expect(nav).toHaveCount(5);
+    await expect(nav).toHaveCount(4);
     const boxes = await nav.evaluateAll(buttons => buttons.map(button => {
       const { y, width, height } = button.getBoundingClientRect();
       return { y, width, height };
@@ -173,7 +173,8 @@ test.describe('touch portrait', () => {
     await expect(dialog).toHaveCount(0);
     expect(await framing()).toEqual(before);
     await expect(page.getByRole('button', { name: 'Take what is here' }))
-      .toHaveAccessibleDescription('Nothing on this ground to take.');
+      .toHaveCount(0);
+    await expect(talk).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enter Archery Ground' })).toBeVisible();
   });
 });

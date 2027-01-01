@@ -17,7 +17,7 @@ describe('adventure guidance', () => {
   it('distinguishes passenger arrival from qualified work and cannot change it by tracking', () => {
     const f = { ...facts(), trip: undefined };
     const { current } = adventures(f);
-    expect(current?.phase).toBe('Passenger arrival');
+    expect(current?.phase).toBe('Base Camp');
     expect(adventures(f, { id: current!.id, paused: true }).current).toBeUndefined();
     expect(adventures(f, { id: 'unknown' }).current).toEqual(current);
     expect(f.trip).toBeUndefined();
@@ -35,13 +35,13 @@ describe('adventure guidance', () => {
     f.flags = [SOMA_PERMISSION, SOMA_COLLECTED];
     expect(adventures(f).current?.phase).toBe('Specimen missing');
     f.pack = { [SOMA_SPECIMEN]: 1 };
-    expect(adventures({ ...f, regrouped: false }).current?.phase).toBe('Regroup');
+    expect(adventures({ ...f, regrouped: false }).current?.phase).toBe('Return');
     expect(adventures(f).current?.phase).toBe('Return');
   });
   it('preserves the vigil and replaces uphill directions during retreat', () => {
     const f = { ...facts(), trip: undefined, invited: true, flags: [SOMA_FIELDWORK_RETURNED] };
     expect(adventures({ ...f, vigil: { stage: 'dawn', dawn: 0 } }).current?.phase).toBe('Vigil');
-    expect(adventures(f).current?.phase).toBe('Preparation');
+    expect(adventures(f).current?.phase).toBe('University invitation');
     const retreat = adventures({ ...f, commission: { log: ['wet', 'rush'], at: { x: 12, y: 45 } } });
     expect(retreat.current?.phase).toContain('Retreat');
     expect(retreat.current?.line).toContain('south');
@@ -57,13 +57,14 @@ describe('adventure guidance', () => {
     f.flags = arc.beats.map(b => beatFlag(arc, b));
     expect(adventures(f).threads.some(t => t.id === arc.id)).toBe(false);
   });
-  it('reads a separate choice and pin and accepts historical snapshots', () => {
+  it('retains tracking, retires material pins and accepts historical snapshots', () => {
     const read = (tracking?: unknown) => decodeJourney(JSON.stringify({ version: SAVE_VERSION,
       discovered: [], progress: emptyProgress(), collection: {}, satchel: {}, nodesByMap: {},
       travelled: 0, pinned: 'recipe_root_tea', tracking }));
     expect(read()?.tracking).toBeUndefined();
     expect(read({ id: 4 })?.tracking).toBeUndefined();
     const tracking = { id: 'meru-soma', paused: true };
-    expect(read(tracking)).toMatchObject({ tracking, pinned: 'recipe_root_tea' });
+    expect(read(tracking)).toMatchObject({ tracking })
+    expect(read(tracking)?.pinned).toBeUndefined();
   });
 });

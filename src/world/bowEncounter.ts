@@ -32,8 +32,8 @@ export class BowEncounter {
     for(let i=1;i<=n;i++)if(!this.clear({x:a.x+(b.x-a.x)*i/n,d:a.d+(b.d-a.d)*i/n}))return false;
     return true;
   }
-  release(spend:()=>boolean) {
-    if (this.phase!=='aiming'||!this.open(this.actor,this.target)||!spend())return false;
+  release() {
+    if (this.phase!=='aiming'||!this.open(this.actor,this.target))return false;
     this.phase='flight';
     this.flight=aimAt({...this.actor,crouching:false},this.target);
     this.elapsed=0;

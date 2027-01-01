@@ -42,3 +42,27 @@ test('a saved commission takes precedence over the previous foot return at The R
   await page.getByRole('button', { name: 'University commission', exact: true }).tap();
   await expect(page.getByText('The stream fork', { exact: true })).toBeVisible();
 });
+
+test('ordinary Meru visitors keep both notes and can accept the dispatch at Base Camp', async ({ page }) => {
+  const seed = 'base-camp-dispatch';
+  const progress = journeyFixture().progress;
+  progress.rungs = { discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0 };
+  await seedJourney(page, seed, {
+    fieldMapId: 'field_map_meru_foothills', characterId: 'mithra', progress,
+    railArrival: 'station_meru_foothills', railWalkAt: { x: 24, y: 28 }
+  });
+  await page.goto('/?seed=' + seed + '&hour=10&door=open&title=skip&firsts=off&events=off');
+  await expect(page.locator('.place h2')).toContainText('Base Camp', { timeout: 25_000 });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Accept Ila’s dispatch and begin fieldwork').tap();
+  await button('Soma fieldwork').tap();
+  const sheet = page.getByRole('dialog', { name: 'Soma fieldwork' });
+  await expect(sheet).toContainText('Western shelf · Recorded');
+  await expect(sheet).toContainText('Eastern shade · Recorded');
+  await button('Acknowledge permission').tap();
+  await expect(button('Acknowledge permission')).toHaveCount(0);
+  await page.reload();
+  await button('Soma fieldwork').tap();
+  await expect(sheet).toBeVisible();
+  await expect(button('Acknowledge permission')).toHaveCount(0);
+});

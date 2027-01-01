@@ -6,7 +6,6 @@
 import { biomeFor, creatureFor, floraFor } from './species';
 import { isPresent, noteFor, routineFor } from './routine';
 import { landmarkKindFor, landmarkTitle } from './landmarks';
-import { underfootLine } from './gathering';
 import { nearestCamp, nearestUnvisited, stepsBetween } from './camps';
 import type { PlacedPoi } from '../world/fieldMap';
 import type {
@@ -137,7 +136,7 @@ export function describeTile(
           species: null
         },
     doing: creature ? noteFor(creature, moment) : '',
-    underfoot: underfootLine(seed, tile, tile.biome) ?? '',
+    underfoot: '',
     flora: plant
       ? { name: plant.name, note: plant.journalPrompt, species: markOf(plant) }
       : {

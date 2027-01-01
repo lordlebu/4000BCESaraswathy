@@ -1,7 +1,6 @@
 import { adventures, type Tracking, type Thread } from '../content/adventures';
 import { answer as commissionAnswer, account, assessment, prepareAscent, register } from '../content/meruCommission';
 import { SOMA_FIELDWORK_RETURNED } from '../content/somaVigilState';
-import { ARROWS, recover, prepare as prepareStock } from '../content/provisions';
 import { closure, practiceOpen } from '../game/worldTime';
 
 import { DAY_MS } from '../game/dayNight';
@@ -36,8 +35,8 @@ import { EventBus, type GameToUi } from '../game/EventBus';
 import { FrontDoor } from './FrontDoor';
 import { SHELTER_LABEL } from './shelterLabels';
 import type { TileAction } from './TileActions';
-import type { Step } from '../content/making-chain';
 import { diaryCount } from '../content/discoveryChanges';
+const Negotiation = lazy(() => import('./Negotiation').then(m => ({ default: m.Negotiation })));
 const CommissionSheet = lazy(() => import('./CommissionSheet'));
 const BowChallenge = lazy(()=>import('./BowChallenge'));
 const WOUND = 'bow-injury';
@@ -61,14 +60,10 @@ const GoalsPanel = lazy(() => import('./GoalsPanel').then(module => ({ default: 
 import { met } from '../content/people';
 import { freshSeed, meruReviewEnabled, rememberSeed } from './seed';
 import { JourneySeed } from './journeySeed';
-import { settlingRoad } from '../content/settlingRoad';
-import { distinct, emptySatchel, remove as removeStock } from '../content/satchel';
-import { offeredHere } from '../content/crafting';
-import { standingLine } from '../content/gathering';
+import { distinct, emptySatchel } from '../content/satchel';
 import { rideFrom } from '../content/vehicles';
 import { canBoardAt, trackRoute } from '../world/crossing';
 import { tileHash } from '../world/rng';
-import { conditionOf, noNodes, takeableAt, type Nodes } from '../content/nodes';
 import type { CanonStatus, Place } from './canonClient';
 import { isPresent, routineFor } from '../content/routine';
 import { creatureFor, floraFor } from '../content/species';
@@ -78,7 +73,7 @@ import { clearJourney, hasBegun, loadJourney, saveJourney, type Journey as Saved
 const Opening = lazy(() => import('./Opening').then(module => ({ default: module.Opening })));
 import { bearingTo } from '../content/journal';
 const Journey = lazy(() => import('./Journey').then(module => ({ default: module.Journey })));
-import { coachLine, MORNING_GOAL } from '../content/coach';
+import { coachLine } from '../content/coach';
 import type { DiaryEventEntry } from '../content/diaryEvents';
 import {
   advance,
@@ -87,26 +82,16 @@ import {
   hear,
   isComplete,
   knowsQuestion,
-  knowsRecipe,
   reasonToSpeak,
   restored,
   rungOf,
   type WorldMoment
 } from '../journey';
 import type { World } from '../world/types';
-import { isAnimal, isWaterSpecies } from '../content/species';
-import {
-  GESTURE_VERB,
-  blockedReason,
-  gestureFor,
-} from '../content/gestures';
-import { shelterBuilt } from '../content/using';
 import { useActivity, type Daybook } from './useActivity';
-import { goalOf, wanting } from '../content/goals';
 import { dayLines, leftOffLines, readingOf, tomorrowLine, type DayReading } from '../content/daybook';
 import { useHappenings, type Latest } from './useHappenings';
 import { useGuidance } from './useGuidance';
-import { useSettling } from './useSettling';
 import { useCrossing } from './useCrossing';
 import { askAboutBoat, firstEvent, firstRide, lentFlag, lentVehicles, seenFlag } from '../content/firsts';
 import { aboutTheRoad } from '../content/roadTalk';
@@ -121,14 +106,11 @@ import { standingOn as howKnownOn, warmTo } from '../content/standing';
 import { discoveries, offeredAt } from '../content/knowledge';
 import {
   agreed as groundAgreed,
-  homesteadOn,
+  homesteadOn, mayAsk,
   stagesBuilt,
   stateOf as homesteadState,
-  type Holdings
 } from '../content/homestead';
-import type { Talk, Wanted } from '../content/happenings';
-import { benchAt, type Station } from '../content/stations';
-import { groundOf } from '../content/suppliable';
+import type { Talk } from '../content/happenings';
 
 /**
  * How long after walking into a place somebody there may call out. Long enough for the arrival's own
@@ -211,7 +193,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const {
     PhaserGame, Here, Controls, SatchelStrip, PersonPortrait, TravelParty, ConversationWindow,
     ActivityModal, CollectionPanel, EventCard, FieldKit,
-    Negotiation, Overworld, PeoplePanel, SatchelPanel, WorkshopPanel, StrangerFace, hospitalityOffer, enkiduEncounter
+    Overworld, PeoplePanel, SatchelPanel, StrangerFace, hospitalityOffer, enkiduEncounter
   } = fieldSession ?? {};
   // Reuse the snapshot that selected this screen. Ref arguments run on every render.
   const initialJourney = useRef(bootJourney);
@@ -365,13 +347,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     return ()=>{EventBus.offEvent('local-challenge',setChallenge);};
   },[]);
   const [satchel, setSatchel] = useState(initialJourney.current.satchel ?? emptySatchel());
-  // The recipe pinned in the workshop, kept on screen in the dock -- see `PinnedRecipe`.
   const [tracking, setTracking] = useState<Tracking | undefined>(initialJourney.current.tracking);
   const [returningToGoals, setReturningToGoals] = useState(false);
   const [relatedId, setRelatedId] = useState<string>();
-  const [pinned, setPinned] = useState<string | null>(initialJourney.current.pinned ?? null);
-  /** The recipe the workshop opens at, when the pinned line was tapped. */
-  const [workshopAt, setWorkshopAt] = useState<string | null>(null);
   // The crossing being told, while the next map builds behind it. See `Journey.tsx`.
   // While it is, an arrival the new map reports is held rather than shown over the cards, and
   // `stepDown` decides what comes first once the traveller is off the cart.
@@ -387,8 +365,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const firstAt = useRef<string | null>(null);
   // What the traveller has drawn down. The one piece of world state a save has to hold, because
   // it is the only thing about a tile that cannot be recomputed from the seed.
-  // Kept per field map -- see `nodesByMap` in `save.ts` for the bug a single record was.
-  const [nodesByMap, setNodesByMap] = useState(initialJourney.current.nodesByMap ?? {});
 
   /**
    * Whether the front door is still closed.
@@ -490,7 +466,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     /** The authored place being stood in, for the inspector to ask an arrival of. */
     poiId: null as string | null,
     /** What the traveller is working towards, for the events that turn something up. */
-    wanted: null as Wanted | null
   });
 
   // Kept in step after every commit, so anything that changes progress or the satchel by another
@@ -554,12 +529,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
   // What this map has had drawn from it. Everything below reads `nodes` as before and never sees
   // another map's; `setNodes` writes back under the map that is under foot.
-  const nodes = useMemo(() => nodesByMap[fieldMapId] ?? noNodes(), [nodesByMap, fieldMapId]);
-  const setNodes = useCallback(
-    (change: (n: Nodes) => Nodes) =>
-      setNodesByMap((all) => ({ ...all, [fieldMapId]: change(all[fieldMapId] ?? noNodes()) })),
-    [fieldMapId]
-  );
   // The same arrangement for what the night handler reads. Separate effect because these change on
   // a different rhythm -- the world once per map, the day once per night -- and bundling them would
   // make the comment above untrue of half its own dependency list.
@@ -631,7 +600,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     dispatch,
     progress,
     setProgress,
-    setSatchel,
     setDiaryEvents,
     setMemory
   });
@@ -812,7 +780,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         reached,
         progress,
         satchel: latest.current.satchel,
-        nodesByMap,
+        nodesByMap: {},
         fieldMapId: committedMap.current,
         commission: commission.current,
         somaFog: somaFog.current,
@@ -842,7 +810,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         eventDays: eventDays.current,
         flags: journeyFlags.current,
         surveyVisits: surveyVisits.current,
-        tracking, pinned: pinned ?? undefined
+        tracking
       });
     };
     flushJourney.current = flush;
@@ -857,7 +825,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, [seed, journeyEpoch, characterId, collection, reached, progress, satchel, nodesByMap, fieldMapId, pinned, tracking, diaryEvents]);
+  }, [seed, journeyEpoch, characterId, collection, reached, progress, satchel, fieldMapId, tracking, diaryEvents]);
 
   /**
    * What the person being talked to is, if they are also somebody who walks a circuit.
@@ -889,15 +857,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
    * Asked of the rules, never worked out here: a discovery is finished when `isComplete` says so,
    * and a person is helped when a finished discovery names them -- the fact the ending reads.
    */
-  const holdings = useMemo<Holdings>(() => {
-    const finished = discoveries.filter((d) => isComplete(progress, d.id));
-    return {
-      words: progress.words,
-      finished: finished.map((d) => d.id),
-      helped: [...new Set(finished.flatMap((d) => d.helps))],
-      carried: satchel
-    };
-  }, [progress, satchel]);
   const peopleOfMap = useMemo(
     () => [
       ...new Set(
@@ -979,11 +938,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     setSatchel(loaded.satchel);
     // And what it had drawn down. This was never reloaded either, so a new seed's reed beds stood
     // picked over wherever the old seed's had been.
-    setNodesByMap(loaded.nodesByMap);
     setReturningToGoals(false);
     setTracking(loaded.tracking);
     setRelatedId(undefined);
-    setPinned(loaded.pinned ?? null);
     // And so did the events and the people in them. These were never reloaded here, so a new seed
     // inherited the old one's `seen` list and saved it as its own.
     seenEvents.current = loaded.seenEvents ?? [];
@@ -1136,12 +1093,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
    * reads as open ground.
    */
   const protectedSite = custodialGround(fieldMapId, standingOn);
-  const bench = useMemo(() => {
-    const here = standingOn ? poi(standingOn) : null;
-    // And the benches standing there, so a loom stands in for a loom frame (`benchStandsIn`).
-    // And the map, for a recipe made on only some (`Recipe.madeOn`): kulfi sets on the Narmada.
-    return benchAt(here, fieldMapId);
-  }, [standingOn, fieldMapId]);
 
   // A camp still needs the local ground for its rest card when gathering is closed.
   const activityGround = useMemo(() => {
@@ -1149,26 +1100,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     const tile = world.tiles[arrival.at.y]?.[arrival.at.x];
     return tile ? { at: tile, biome: tile.biome, seed: world.seed, placeId: standingOn } : null;
   }, [world, arrival, standingOn]);
-  const underfoot = protectedSite ? null : activityGround;
-
-  /**
-   * What this ground still has to give, in the present tense.
-   *
-   * **Hoisted out of `tileActions` so the notes and the rail read one array.** The rail turns it
-   * into a sentence (`standingLine`) and the standing row turns it into a chip apiece; computing
-   * it twice would let the two disagree about what is on a tile, which is the exact shape of the
-   * bug that once had the journal describing a crane while the sketch recorded an otter.
-   */
-  const standing = useMemo(
-    () =>
-      underfoot
-        ? takeableAt(nodes, underfoot.seed, underfoot.at, underfoot.biome, arrival?.day ?? 0)
-        : [],
-    [underfoot, nodes, arrival?.day]
-  );
-
-  /** What the last bench job made, step by step, for the workshop to show. */
-  const [lastMade, setLastMade] = useState<Step[]>([]);
 
   /**
    * What the traveller knew when this day began, for the page a night closes on
@@ -1186,36 +1117,13 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   /** What the night's card asks of the day. Filled in below, once the guidance is known. */
   const daybook = useRef<Daybook | null>(null);
 
-  // Taking, making, a night and using what is carried, and the card each opens: `useActivity.ts`.
-  const { activity, card: activityCard, pickUp, startRest, makeHere, useCarried } = useActivity({
+  // A night on the current ground.
+  const { activity, card: activityCard, startRest } = useActivity({
     underfoot: activityGround,
-    day: arrival?.day ?? 0,
-    fatigued: Boolean(arrival?.fatigue),
-    nodes,
-    setNodes,
-    satchel,
-    setSatchel,
-    progress,
-    setProgress,
-    bench,
-    currentCreature,
-    moment,
-    setMemory,
-    setLastMade,
-    happens,
+    day: arrival?.day ?? 0, fieldMapId,
     daybook
   });
 
-  /**
-   * Tell the scene what is pitched, whenever the satchel changes.
-   *
-   * A push rather than a pull: `night.shelterAt` ranks where you are standing and a tent is the
-   * one input to it that is a fact about what you are carrying. The payload is the whole state, so
-   * a stale value cannot survive a change -- see the event's own note in `EventBus.ts`.
-   */
-  useEffect(() => {
-    EventBus.emitEvent('shelter-built', { built: shelterBuilt(satchel) });
-  }, [satchel]);
 
   /**
    * Tell the scene who is at each place, for the pips at their doors.
@@ -1577,7 +1485,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       setBriefing(false);
       return;
     }
-    const ready = old ? undefined : prepareAscent(expedition.current, pack);
+    const ready = old ? undefined : prepareAscent();
     const report = old && account(old, entries, arrival?.day ?? 0);
     if (old ? !report : !ready || id !== 'depart') return;
     const field = old ? MERU_MAP : ASCENT_MAP;
@@ -1591,10 +1499,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         discovered: restore, revision: -1, from: { ...shared, fieldMapId, discovered: seen,
           arrivalPoi: old ? woodland : MERU_BASE_CAMP } },
       beforeCrossing: () => {
-        // Commit the ration, location and custody together before retiring this scene.
+        // Commit location and custody together before retiring this scene.
         commission.current = ready?.trip;
         if (ready) {
-          before.satchel = ready.pack;
           somaFog.current = { field_map_narmada: [], field_map_aravali: [], ...fog, field_map_meru_foothills: seen };
         }
         if (report) before.diaryEvents = [...entries, report];
@@ -1625,32 +1532,23 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         return true;
       } });
   };
+  const [homeTick, setHomeTick] = useState(0);
+  const setHomeFlags = useCallback((next: string[]) => {
+    journeyFlags.current = next;
+    setHomeTick((n) => n + 1);
+  }, []);
+
+  const [talkingAbout, setTalkingAbout] = useState<string>();
+  const home = homesteadOn(fieldMapId);
+  const ground = home?.grounds.find(g => g.at === standingOn);
+  const homeState = homesteadState(fieldMapId, journeyFlags.current);
+  const ask = home && ground && !homeState.settled && !groundAgreed(ground, homeState)
+    ? mayAsk(home, ground, homeState, howKnownOn(fieldMapId, {
+      finished: id => isComplete(progress, id), met: metStrangers.current
+    }).standing) : null;
   const tileActions = useMemo<TileAction[]>(() => {
-    // What is left here and how much of it comes up, so the row can say both *before* the
-    // player commits. The whole design rests on this being visible rather than rolled: a stand
-    // somebody has been cutting reads as worked ground, and a good cut reads as two.
-    const today = arrival?.day ?? 0;
-    const left = standing;
-    const takeable = underfoot
-      ? standingLine(left, (m) =>
-          conditionOf(nodes, underfoot.seed, underfoot.at, m, today) === 'picked-over'
-        )
-      : null;
     const shelter = arrival?.shelter ?? 'bedroll';
 
-    // **The row says which gesture it is before you press it.** "Follow it" and "Cut and gather"
-    // are different promises, and a player who cannot tell which one a tile is offering is back
-    // in the position this whole layer exists to fix. The gesture comes from the first material
-    // on offer, which is the one the modal will be about.
-    const first = left[0]?.material ?? null;
-    const gesture = first ? gestureFor(first, isAnimal, isWaterSpecies) : null;
-    const routine = currentCreature ? routineFor(currentCreature, moment) : null;
-    // A stalk is refused when the animal is only sign. `blockedReason` writes the sentence,
-    // because the reason is the teaching -- it sends the player back at a better hour.
-    const cannotStalk =
-      gesture && first
-        ? blockedReason(gesture, routine, currentCreature?.name ?? null)
-        : null;
 
     // **Asked of the rule, never recomputed here.** `rideFrom` decides whether there is a line,
     // where it goes and which carriage runs it; this reads the answer and writes a sentence about
@@ -1688,13 +1586,21 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     const canResume = underway(expeditionTravel.trip) &&
       expeditionAt(fieldMapId, standingOn, expeditionTravel.trip.id)?.id === expeditionTravel.trip.id;
     return [
+      ...(ground && homeState.settled && homeState.ground === ground.id ? [{
+        id: 'settlement', label: 'Read the settlement page', mark: null, blocked: null,
+        onDo: () => dispatch({ type: 'open-interrupt', which: 'ending' })
+      }] : []),
+      ...(ask && ground ? [{
+        id: 'local-concerns', label: 'Ask ' + npc(ground.heldBy)?.name + ' about this place',
+        mark: null, blocked: ask.ok ? null : ask.why, onDo: () => setTalkingAbout(ground.id)
+      }] : []),
       ...(canCommission ? [{ id: 'commission', label: 'University commission', mark: '✦',
         blocked: null, onDo: () => setBriefing(true) }] : []),
       ...(soma?.actions ?? []),
       ...(commissionNotice ? [{ id: 'commission-notice', label: 'University dispatch', mark: '✦', blocked: null,
         onDo: () => setArrivalPage({ title: 'A second commission',
           body: 'Does true Soma still grow above the foothills? Take the Meru train and walk north from the station to Base Camp. Open the University commission there.',
-          closing: 'Bring a water skin and one prepared meal for each walker. Leave the Scar alone.' }) }] : []),
+          closing: 'Regroup before setting out. Leave the Scar alone.' }) }] : []),
       ...(!presentationBlocked && !happening && !standingOn && !dark && world && arrival &&
         frillSign(fieldMapId,world.seed,world.tiles[arrival.at.y]![arrival.at.x]!) ? [{
         id:'observe-frill',label:'Observe Frilled Shringasaurus from a distance',mark:'◉',
@@ -1704,18 +1610,14 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         id:'frill',label:'Frilled Shringasaurus holding ground · Approach · Injury risk',mark:'⚠',blocked:null,
         onDo:()=>{if(!encountersBlocked.current)EventBus.emitEvent('field-challenge','territory');}
       }] : []),
-      ...(regionReady && arrival && !standingOn && !riding && !dark && dockHeight!=='peek' && satchel[ARROWS] ? [{
+      ...(regionReady && arrival && !standingOn && !riding && !dark && dockHeight!=='peek' ? [{
         id:'bow-drill-field',label:'Face charging target',mark:'➶',blocked:null,
         onDo:()=>{EventBus.emitEvent('field-challenge',undefined);}
       }] : []),
       ...(journeyFlags.current.includes(WOUND) ? [{
-        id:'recover-bow',label:'Recover with medicine or food',mark:'+',blocked:recover(satchel)?null:'Prepare food or medicine in Workshop.',
+        id:'recover-bow',label:'Rest and recover',mark:'+',blocked:null,
         onDo:()=>{
-          const next=recover(latest.current.satchel);
-          if(!next || !journeyFlags.current.includes(WOUND)) return;
           journeyFlags.current=journeyFlags.current.filter(f=>f!==WOUND);
-          latest.current.satchel=next;
-          setSatchel(next);
           flushJourney.current();
         }
       }] : []),
@@ -1746,15 +1648,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           else EventBus.emitEvent('enter-archery', { seed, party: expedition.current });
         }
       }] : []),
-      ...(!protectedSite && (!meruField(fieldMapId) || takeable) ? [{
-        id: 'take',
-        label: gesture ? GESTURE_VERB[gesture] : 'Take what is here',
-        detail: takeable ?? undefined,
-        mark: gesture === 'stalk' ? '🐾' : gesture === 'work' ? '⛏' : '❀',
-        blocked: takeable ? cannotStalk : 'Nothing on this ground to take.',
-        key: 'E',
-        onDo: pickUp
-      } satisfies TileAction] : []),
       // **The talk row stands in the rest row's place while resting is refused for the daylight.**
       // People walk only by day, and by day this row can only ever say "there is daylight left" --
       // both rows are about what the hour is for. Measured on a 360-pixel phone with a busy tile,
@@ -1835,13 +1728,10 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         : [])
     ];
   }, [
-    commissionNotice, canCommission, protectedSite, underfoot,
+    commissionNotice, canCommission, protectedSite, ask, ground, homeState.settled, homeState.ground,
     standingOn,
     seed,
     arrival,
-    nodes,
-    standing,
-    pickUp,
     currentCreature,
     moment,
     world,
@@ -1906,42 +1796,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     return () => window.removeEventListener('keydown', onKey);
   }, [tileActions, activity, stationOpen, soma?.vigilOpen, archeryOpen, expeditionTravel.open, expeditionTravel.preparing]);
 
-  /**
-   * Whether the player has been shown how to make something.
-   *
-   * Composed here rather than inside the panel or inside `crafting.ts`: knowing is a fact
-   * about the journey, making is a fact about the satchel, and this is the one place that
-   * holds both. Memoised on `progress.recipes` rather than on `progress`, because the panel
-   * re-filters 72 recipes with it and every step of the walk changes `progress`.
-   */
-  const knowsRecipeHere = useCallback(
-    (recipeId: string) => knowsRecipe(progress, recipeId),
-    [progress.recipes]
-  );
 
-  /**
-   * Make a thing, and remember having made it.
-   *
-   * `journey.craft` returns both halves for the same reason `hear` does: the satchel loses the
-   * object the moment it is given away, and the keepsake at the end is built from what was
-   * made rather than from what is still carried.
-   */
-  /**
-   * The rungs of the last thing made, for the workshop to print.
-   *
-   * Held here rather than in the panel because the panel is not the thing that made it -- and a
-   * log that lived in the panel would vanish the moment it closed, which is exactly when a player
-   * wants to reread what just happened.
-   */
-
-  /**
-   * The bench the workshop was opened at, or null for the whole thing.
-   *
-   * Set by the place's station board and cleared when the workshop closes, so walking up to a kiln
-   * and pressing it opens the kiln rather than eighty-three recipes. A filter and never a gate --
-   * `crafting.canMake` still decides what can actually be made.
-   */
-  const [atStation, setAtStation] = useState<Station | null>(null);
 
 
   /**
@@ -1956,12 +1811,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
    * flags do, so everything reading them renders again. The flags themselves live in
    * `journeyFlags` with the rest of the journey's, and are saved with it.
    */
-  const [homeTick, setHomeTick] = useState(0);
-  const setHomeFlags = useCallback((next: string[]) => {
-    journeyFlags.current = next;
-    setHomeTick((n) => n + 1);
-  }, []);
-
   openFirst.current = (first, title, verb, then) => {
     const happen = () => {
       if (!journeyFlags.current.includes(seenFlag(first))) setHomeFlags([...journeyFlags.current, seenFlag(first)]);
@@ -1987,7 +1836,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     ? {
         label: 'Ask about a boat',
         onAsk: (): string | null => {
-          if (boatAsk.kind === 'not-yet') return boatAsk.line;
           const { vehicle } = boatAsk.first;
           openFirst.current(boatAsk.first, 'A boat lent', 'Take the dugout', () => {
             if (!journeyFlags.current.includes(lentFlag(vehicle))) setHomeFlags([...journeyFlags.current, lentFlag(vehicle)]);
@@ -2046,16 +1894,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
    * This map's road to settling, for the diary's lead section and the one "next" line in the notes.
    * Read off the save like the place panel's view below; see `content/settlingRoad.ts`.
    */
-  const road = useMemo(() => {
-    void homeTick;
-    const facts = { finished: (id: string) => isComplete(progress, id), met: metStrangers.current };
-    return settlingRoad(fieldMapId, homesteadOn(fieldMapId), {
-      standing: howKnownOn(fieldMapId, facts),
-      state: homesteadState(fieldMapId, journeyFlags.current),
-      helpedHere: peopleOfMap.filter((id) => holdings.helped.includes(id)).length,
-      carried: satchel
-    });
-  }, [homeTick, progress, fieldMapId, peopleOfMap, holdings, satchel]);
 
   /**
    * The first morning's one line, or null: after the opening, until the knife is made. Read off the
@@ -2067,7 +1905,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     if (here && firstAt.current === null) firstAt.current = here;
     return coachLine({
       moved: here !== null && firstAt.current !== null && here !== firstAt.current,
-      knows: (id) => progress.recipes.includes(id),
+      knows: (id) => progress.lessons?.includes(id) ?? false,
       made: (id) => progress.made.includes(id),
       carried: (id) => satchel[id] ?? 0
     });
@@ -2085,40 +1923,26 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     party, commission.current, arrival, somaVigil.current, invited, soma, riding, pending, stationOpen,
     activity, happening, tracking, journeyEpoch]);
   const { current: thread, threads, lock } = journeyGuide;
-  const { finding, guide, goalRows, coachGuide, pinAction, nextLine, trail, localRoutes, objectiveAction, bearing } = useGuidance({
+  const { guide, goalRows, coachGuide, nextLine, trail, localRoutes, objectiveAction, bearing } = useGuidance({
     thread,
     footPassable: scene.current?.footPassable,
     mapOpen: interrupts.overworld,
     world,
     arrival,
-    pinned: protectedSite ? null : pinned,
-    setPinned,
-    satchel,
-    bench,
-    nodes,
-    homeTick,
     surveyVisits,
     journeyFlags,
     discovered,
     fieldPlaced,
-    latest,
     fieldMapId,
     // Keep optional contacts on the map without prompting an uphill detour during extraction.
     hints: hints && !(commission.current && assessment(commission.current.log).returning),
     coach,
     peopleOfMap,
     progress,
-    road,
     navigation,
     seenRevision,
     reported: travellerStates,
     nearby: nearbyTravellers,
-    knows: knowsRecipeHere,
-    onWorkshop: (recipeId) => {
-      if (protectedSite) return;
-      setWorkshopAt(recipeId);
-      dispatch({ type: 'open-interrupt', which: 'workshop' });
-    },
     onPlace: () => {
       dispatch({ type: 'show', surface: 'here' });
       if (!placeOpen) dispatch({ type: 'toggle-place' });
@@ -2161,11 +1985,9 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const knowledgeNow = () => ({ progress, collection, flags: journeyFlags.current, met: metStrangers.current });
   daybook.current = {
     page: () => {
-      const goal = goalOf(pinned);
-      const pinnedWants = goal ? wanting(goal, satchel, bench, journeyFlags.current) : null;
       return {
         lines: dayLines(morning.current, knowledgeNow()),
-        tomorrow: primary?.line ?? nextLine ?? tomorrowLine(pinnedWants, null)
+        tomorrow: primary?.line ?? nextLine ?? tomorrowLine(null, null)
       };
     },
     nightOver: () => {
@@ -2173,35 +1995,13 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     }
   };
 
-  // The morning is over when the knife is made: the coach stands down and Uma's mat is pinned, so
-  // the dock carries on where the hints stop.
-  useEffect(() => {
-    if (coach !== null || !journeyFlags.current.includes('coach:on') || journeyFlags.current.includes('coach:done')) return;
-    if (!progress.made.includes('recipe_flint_knife')) return;
-    journeyFlags.current = [...journeyFlags.current, 'coach:done'];
-    setPinned((p) => p ?? MORNING_GOAL);
-  }, [coach, progress]);
 
-  // Building at a ground, the negotiation and the settlement page -- `useSettling.ts`.
-  const { settling, negotiation, settlement } = useSettling({
-    standingOn,
-    fieldMapId,
-    world,
-    fieldPlaced,
-    journeyFlags,
-    metStrangers,
-    progress,
-    satchel,
-    setSatchel,
-    holdings,
-    peopleOfMap,
-    pinned,
-    setPinned,
-    homeTick,
-    setHomeFlags,
-    setHappening,
-    dispatch
-  });
+  // Retain the history and residents of established settlements.
+  const settlement = useMemo(() => {
+    const home = homesteadOn(fieldMapId);
+    if (!home || !homesteadState(fieldMapId, journeyFlags.current).settled) return null;
+    return { name: home.name, prose: home.settled, people: peopleOfMap, fieldMapId };
+  }, [homeTick, fieldMapId, peopleOfMap]);
 
   // Tell the scene what stands, whenever it changes and whenever a map is drawn.
   useEffect(() => {
@@ -2325,15 +2125,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       )}
       {challenge && <Suspense fallback={<p role="status">Preparing the bow…</p>}>
         <BowChallenge site={challenge} recorded={!!collection[frilled.id]}
-          record={observeFrill} stock={satchel[ARROWS] ?? 0} injured={journeyFlags.current.includes(WOUND)}
-          spend={()=>{
-            const before=latest.current.satchel;
-            if(!before[ARROWS]) return false;
-            latest.current.satchel=removeStock(before,ARROWS);
-            if(!flushJourney.current()){latest.current.satchel=before;return false;}
-            setSatchel(latest.current.satchel);
-            return true;
-          }}
+          record={observeFrill} injured={journeyFlags.current.includes(WOUND)}
           hurt={()=>{
             if(!journeyFlags.current.includes(WOUND)){
               journeyFlags.current=[...journeyFlags.current,WOUND];
@@ -2347,7 +2139,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) && !expeditionAt(fieldMapId, standingOn)?.corridor ? () => void expeditionTravel.prepare() : undefined} />
       </Suspense>}
       {expeditionTravel.preparing && expeditionTravel.trip && <Suspense fallback={<p role="status">Opening caravan preparation…</p>}>
-        <ExpeditionPreparation waiting={waitButton(draftOffer)} blocked={!!draftOffer && !!reason(draftOffer)} expedition={expeditionTravel} satchel={satchel} party={party} seed={seed} />
+        <ExpeditionPreparation waiting={waitButton(draftOffer)} blocked={!!draftOffer && !!reason(draftOffer)} expedition={expeditionTravel} party={party} seed={seed} />
       </Suspense>}
       {expeditionTravel.landingReady && <Modal open label="End of the road" onClose={() => expeditionTravel.reset(expeditionTravel.trip)}>
         <section className="diary menu-sheet folio-compact">
@@ -2394,16 +2186,16 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
               disabled={loadingRoad || !!reason(o,true)} onChange={() => setInquiry(o)} />
               {o.vehicle === 'vehicle_ox_cart' ? 'Private Gorur Gari' : 'Public Elephantbird'} {reason(o,true)}</label>)}</fieldset>}
           <p>To {poi(inquiry.landing)?.name} · {fieldMap(inquiry.to)?.name}</p>
-          <p>{playableRoad(inquiry) ? 'Bring a meal for each traveller, a water skin and a reed mat.' :
-            inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door. Choose Soma boarding for a prepared expedition. Ordinary travel earns no expedition credit.' : 'Passenger service · no camping kit required.'}</p>
+          <p>{playableRoad(inquiry) ? 'Check your companions and review the route.' :
+            inquiry.mode === 'rail' ? 'Check the timetable and walk to your coach door. For Soma fieldwork, visit Base Camp after arriving at Meru Foothills.' : 'Passenger service · no camping kit required.'}</p>
           <TravelParty seed={seed} party={party} update={updateParty} capacity={vehicles.find(v => v.id === inquiry.vehicle)?.capacity ?? 0}
-            caravan={!!playableRoad(inquiry)} satchel={satchel} locked={expeditionLocksParty(expeditionTravel.trip) ||
+            caravan={!!playableRoad(inquiry)} locked={expeditionLocksParty(expeditionTravel.trip) ||
               (regionalExpedition(activeExpedition.current) && activeExpedition.current.phase !== 'returned')} />
           <p>{reason(inquiry)}</p>{!loadingRoad && waitButton(inquiry)}
-          {loadingRoad && <p role="status">Checking the caravan route and saved provisions…</p>}
+          {loadingRoad && <p role="status">Checking the caravan route…</p>}
           {!loadingRoad && roadLoadError && <p role="status">Could not open caravan preparation. Check that you are at the departure point and try again.</p>}
           <button className="offer" disabled={loadingRoad || !!reason(inquiry, !!playableRoad(inquiry))} onClick={() => confirm(inquiry)}>
-            {inquiry.mode === 'rail' ? 'Walk to platform' : playableRoad(inquiry) ? 'Load caravan' : 'Confirm departure'}
+            {inquiry.mode === 'rail' ? 'Walk to platform' : playableRoad(inquiry) ? 'Review route' : 'Confirm departure'}
           </button>
           <button className="offer" disabled={loadingRoad} onClick={() => { setRoadLoadError(false); setInquiry(undefined); }}>Back</button>
         </section>
@@ -2413,8 +2205,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
       {stationOpen && <Suspense fallback={<Modal open label="Passenger station" onClose={() => setStationOpen(undefined)}>
         <p role="status">Opening the station…</p>
       </Modal>}>
-        <RailStation somaState={{ activeExpedition: activeExpedition.current, flags: journeyFlags.current, progress,
-          satchel, expeditionParty: party, somaVigil: somaVigil.current }} regrouped={!!soma?.regrouped} intended={intended} id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
+        <RailStation intended={intended} id={stationOpen} seed={seed} character={characterId} party={party} journal={npcAppearances.current}
           onClose={() => setStationOpen(undefined)}
           clockOrigin={railClockOrigin.current!} travelled={travelledRef.current} beforeBoard={() => stationLanding.current?.id === stationOpen &&
             routes.some(o => o.mode === 'rail' && o.to === intended && !reason(o)) && flushJourney.current()}
@@ -2468,10 +2259,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           atTheDoor && hasBegun(initialJourney.current)
             ? leftOffLines({
                 fieldMapId,
-                pinned: (() => {
-                  const goal = goalOf(initialJourney.current.pinned);
-                  return goal ? wanting(goal, initialJourney.current.satchel, bench, initialJourney.current.flags ?? []) : null;
-                })(),
+                pinned: null,
                 flags: initialJourney.current.flags ?? [],
                 progress: initialJourney.current.progress
               })
@@ -2544,8 +2332,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           });
         }}
         carryCount={distinct(satchel)}
-        offeredHere={offeredHere(bench, knowsRecipeHere).length}
-        onOpenWorkshop={protectedSite ? undefined : () => dispatch({ type: 'open-interrupt', which: 'workshop' })}
+        offeredHere={0}
         onOpenOverworld={() =>
           dispatch({
             type: interrupts.overworld ? 'close-interrupt' : 'open-interrupt',
@@ -2574,7 +2361,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         )}
       </>}
       {briefing && canCommission && <Suspense fallback={null}><CommissionSheet trip={commission.current}
-        party={party} pack={satchel} rungs={progress.rungs} onClose={() => setBriefing(false)}
+        party={party} rungs={progress.rungs} onClose={() => setBriefing(false)}
         form={() => updateParty({ type: 'form' })} choose={takeCommission} /></Suspense>}
       {fieldSession && !meruReviewEnabled() && (fieldMapId === MERU_MAP || fieldMapId === SOMA_EXPEDITION.origin.map) &&
         <Suspense fallback={null}><SomaSession key={journeyEpoch} actions={somaActions} report={setSoma}
@@ -2635,7 +2422,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           rows={goalRows}
           journey={journeyGuide} returning={returningToGoals} track={setTracking} immediate={immediate} bearing={bearing}
           onRelated={(id) => { setRelatedId(id); dispatch({ type: 'show', surface: 'progress' }); }}
-          road={road}
+
           canEnd={discoveries.some((d) => isComplete(progress, d.id))}
           onEnding={() => dispatch({ type: 'open-interrupt', which: 'ending' })}
           onClose={() => dispatch({ type: 'close' })}
@@ -2698,38 +2485,17 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
 
       {SatchelPanel && <SatchelPanel
         satchel={satchel}
-        onUse={useCarried} flags={journeyFlags.current}
-        onPrepare={task => setSatchel(s => prepareStock(s,task,journeyFlags.current))}
         open={interrupts.satchel}
         onClose={() => dispatch({ type: 'close-interrupt', which: 'satchel' })}
       />}
 
-      {WorkshopPanel && <WorkshopPanel
-        onPrepare={task => setSatchel(s => prepareStock(s,task,journeyFlags.current))}
-        satchel={satchel}
-        bench={bench}
-        knows={knowsRecipeHere}
-        onMake={makeHere}
-        lastMade={lastMade}
-        made={progress.made}
-        station={atStation}
-        fieldMapId={fieldMapId}
-        // What this ground gives, walked once per world and only when the workshop opens.
-        ground={interrupts.workshop && world ? groundOf(world) : null}
-        pinned={pinned}
-        onPin={setPinned}
-        focus={workshopAt}
-        flags={journeyFlags.current}
-        open={!protectedSite && interrupts.workshop}
-        onClose={() => {
-          setAtStation(null);
-          setWorkshopAt(null);
-          dispatch({ type: 'close-interrupt', which: 'workshop' });
-        }}
-      />}
 
-      {/* The negotiation at a ground, while one is open: a new ground starts a new conversation. */}
-      {Negotiation && negotiation && <Negotiation key={negotiation.ground.id} {...negotiation} />}
+      {home && ground && talkingAbout === ground.id && <Suspense fallback={null}>
+        <Negotiation key={ground.id} open homestead={home} ground={ground} flags={journeyFlags.current}
+          holdings={{ words: progress.words, finished: discoveries.filter(d => isComplete(progress, d.id)).map(d => d.id),
+            helped: discoveries.filter(d => isComplete(progress, d.id)).flatMap(d => d.helps) }}
+          peopleHere={peopleOfMap} onFlags={setHomeFlags} onClose={() => setTalkingAbout(undefined)} />
+      </Suspense>}
 
       {interrupts.ending && <Suspense fallback={<Modal open label="If you stopped here"
         onClose={() => dispatch({ type: 'close-interrupt', which: 'ending' })}><p role="status">Opening the last page…</p></Modal>}>
@@ -2820,30 +2586,18 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           onDismiss: () => { discoveriesFeedback.acknowledge(notice); recordsRef.current?.focus(); } } : null}
         coach={hints && !primary ? coachGuide?.line ?? coach?.line ?? null : null}
         coachAction={coachGuide?.action ?? null}
-        guide={primary ?? guide}
-        pinned={{
-          recipeId: protectedSite || primary ? null : pinned,
-          satchel,
-          bench,
-          flags: journeyFlags.current,
-          where: finding?.where ?? null,
-          markerAction: pinAction,
-          // Tapping the line opens the workshop at it, where it can be changed or unpinned.
-          onOpen: () => {
-            setWorkshopAt(pinned);
-            dispatch({ type: 'open-interrupt', which: 'workshop' });
-          }
-        }}
+        guide={primary ?? (hints && standingPlace && !placeOpen ? {
+          line: standingPlace.name + '. You are here.',
+          action: { label: 'Open this place', onDo: () => dispatch({ type: 'toggle-place' }) }
+        } : guide)}
         standing={{
           creature: arrival?.entry?.creature ?? { name: null, note: '', species: null },
           doing: arrival?.entry?.doing ?? '',
           flora: arrival?.entry?.flora ?? { name: null, note: '', species: null },
-          standing
         }}
         place={{
           poiId: placeOpen ? standingOn : null,
           presence,
-          settling,
           progress,
           firstVisit: Boolean(standingOn) && !visited.current.has(standingOn!),
           updatedDiscoveries: discoveriesFeedback.pending.map(change => change.id),
@@ -2852,21 +2606,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           hasSeenEvent: (id) => seenEvents.current.includes(id),
           onExamineOpen: setExamining,
           onTalkTo: (npcId: string) => dispatch({ type: 'talk-to', npcId }),
-          /**
-           * Walk up to a bench and open the workshop at it.
-           *
-           * **Null below reading height**, which makes the board a readout rather than a control:
-           * a pressable mark owes the 44px touch floor where a readout owes 26, and the dock has
-           * measured that difference in chips falling off a landscape phone. The board still says
-           * what is here at every height -- what the height decides is whether it can be pressed.
-           */
-          onOpenStation:
-            dockHeight === 'peek'
-              ? null
-              : (s: Station) => {
-                  setAtStation(s);
-                  dispatch({ type: 'open-interrupt', which: 'workshop' });
-                },
           onClose: () => {
             if (standingOn) visited.current.add(standingOn);
             dispatch({ type: 'close-place' });

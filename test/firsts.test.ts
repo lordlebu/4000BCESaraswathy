@@ -16,12 +16,11 @@ import {
 } from '../src/content/firsts';
 import { DUGOUT } from '../src/content/kit';
 import { fieldMap, fieldMaps, npc, poi } from '../src/content/places';
-import { LEND_FROM_DAY } from '../src/content/tiers';
 
 const LOTHAL = 'field_map_lothal';
 const ARAVALI = 'field_map_aravali';
 const ask = (over: Partial<Parameters<typeof askAboutBoat>[0]> = {}) =>
-  askAboutBoat({ fieldMapId: LOTHAL, npcId: 'npc_thrali', poiId: 'poi_lothal_camp', day: LEND_FROM_DAY, flags: [], ...over });
+  askAboutBoat({ fieldMapId: LOTHAL, npcId: 'npc_thrali', poiId: 'poi_lothal_camp', day: 0, flags: [], ...over });
 
 describe("canon's firsts, as the game reads them", () => {
   it('has Thrali lend the dugout on Lothal, at the camp or the dockyard, with a not-yet', () => {
@@ -69,15 +68,11 @@ describe('the boat on Lothal is lent, not carried', () => {
 });
 
 describe('asking Thrali for it', () => {
-  it('is "not yet" before the third day, in canon\'s words', () => {
-    expect(LEND_FROM_DAY).toBe(2);
-    const early = ask({ day: 0 });
-    expect(early?.kind).toBe('not-yet');
-    expect(early && early.kind === 'not-yet' ? early.line : '').toBe(fieldMap(LOTHAL)!.firsts[0]!.notYet);
-    expect(ask({ day: LEND_FROM_DAY - 1 })?.kind).toBe('not-yet');
+  it('lends a boat immediately at a valid meeting', () => {
+    expect(ask({day:0})?.kind).toBe('lend');
   });
 
-  it('lends it from the third day, at either place', () => {
+  it('lends it on later days, at either place', () => {
     expect(ask()?.kind).toBe('lend');
     expect(ask({ poiId: 'poi_drowned_dockyard' })?.kind).toBe('lend');
   });

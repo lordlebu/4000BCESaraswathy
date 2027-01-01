@@ -12,7 +12,7 @@ const current = { id: 'meru-soma', title: 'Fieldwork', line: 'Observe a habitat.
 const rows = Array.from({ length: 7 }, (_, i) => ({ id: String(i), line: 'Local lead ' + i }));
 
 it('bounds nearby leads and retains the remaining rows in a closed disclosure', () => {
-  render(<GoalsPanel open rows={rows} road={null} canEnd={false} onClose={noop} onEnding={noop} />);
+  render(<GoalsPanel open rows={rows}  canEnd={false} onClose={noop} onEnding={noop} />);
   expect(screen.getByText('Local lead 2').closest('details')).toBeNull();
   expect(screen.getByText('Local lead 3').closest('details')?.open).toBe(false);
   fireEvent.click(screen.getByText(/More nearby clues/));
@@ -21,7 +21,7 @@ it('bounds nearby leads and retains the remaining rows in a closed disclosure', 
 
 it('keeps pause and related history separate from activity actions', () => {
   const track = vi.fn(), onRelated = vi.fn();
-  render(<GoalsPanel open rows={rows} road={null} canEnd={false} onClose={noop} onEnding={noop}
+  render(<GoalsPanel open rows={rows}  canEnd={false} onClose={noop} onEnding={noop}
     journey={{ current, threads: [current], lock: undefined, paused: undefined }} track={track} onRelated={onRelated} />);
   expect(screen.getByText('Local lead 0').closest('details')?.open).toBe(false);
   fireEvent.click(screen.getByText('Related diary'));

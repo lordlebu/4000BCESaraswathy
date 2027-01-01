@@ -1,6 +1,5 @@
 import { discoveryEvent } from '../src/content/contextEvents';
 import { emptyProgress, hear, isFirstMeeting } from '../src/journey';
-import { benchAt, stationsAt } from '../src/content/stations';
 import { travellersOn } from '../src/content/travellers';
 import { expect, it } from 'vitest';
 import { ASCENT_MAP, MERU_MAP, custodialGround, overnightAllowed } from '../src/content/meru';
@@ -43,8 +42,6 @@ it('records testimony only after a conversation and never grants goods or facili
     progress = heard.progress;
     expect(isFirstMeeting(progress, person.id)).toBe(false);
     expect(discoveryEvent(progress, subject, here.id)?.subjectId).toBe(subject);
-    expect(stationsAt(here)).toEqual([]);
-    expect(benchAt(here).kind).toBeNull();
     expect(custodialGround(ASCENT_MAP, here.id)).toBe(true);
     expect(overnightAllowed(ASCENT_MAP, here.id)).toBe(false);
   }

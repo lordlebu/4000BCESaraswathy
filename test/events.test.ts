@@ -24,7 +24,6 @@ import {
 import { eventArtBinding, eventArtCandidates } from '../src/ui/eventArt';
 import { fieldMap, poi } from '../src/content/places';
 import knowledgeBundle from '../data/canon/knowledge.json';
-import craftingBundle from '../data/making/crafting.json';
 
 const { idFor, KINDS } = createRequire(import.meta.url)('../tools/build-plates.js') as {
   idFor: (file: string, word?: string, keepUnderscores?: boolean) => string;
@@ -75,12 +74,10 @@ describe("canon's happenings", () => {
     field_questions: { id: string }[];
     vocabulary: { id: string }[];
   };
-  const crafting = craftingBundle as { recipes: { id: string }[] };
   const grantable = new Set([
     ...knowledge.discoveries.map((d) => d.id),
     ...knowledge.field_questions.map((q) => q.id),
     ...knowledge.vocabulary.map((w) => w.id),
-    ...crafting.recipes.map((r) => r.id)
   ]);
 
   it('assigns the crossing illustrations to the authored road events', () => {

@@ -4,7 +4,6 @@ import { JournalPanel, type JournalPanelProps } from './JournalPanel';
 import { PlacePanel, type PlacePanelProps } from './PlacePanel';
 import { SkyDial } from './SkyDial';
 import { StandingRow, type StandingRowProps } from './StandingRow';
-import { PinnedRecipe, type PinnedRecipeProps } from './PinnedRecipe';
 import type { TileAction } from './TileActions';
 import { ActionDock } from './ActionDock';
 import { PlaceTalk } from './PlacePeople';
@@ -50,8 +49,6 @@ export interface HereProps {
    * scrolled out of reach.
    */
   standing: StandingRowProps;
-  /** The recipe the traveller pinned in the workshop, and what it still wants. See `PinnedRecipe`. */
-  pinned?: PinnedRecipeProps;
   /**
    * The next step once the first morning is over and nothing is pinned: a line, and what pressing it
    * does when it can do something. See `content/guide.ts`.
@@ -98,7 +95,6 @@ export function Here({
   compactRail,
   canon,
   standing,
-  pinned,
   discoveryNotice = null,
   coach = null,
   coachAction = null,
@@ -162,13 +158,10 @@ export function Here({
       <StandingRow {...standing} />
       {activityStatus && <p className="dock-activity-status" role="status">{activityStatus}</p>}
 
-      {/* The pinned recipe, at every height: it is the reason the player is out gathering. */}
       {discoveryNotice ? <DiscoveryNotice {...discoveryNotice} /> : coach ? (
         coachAction ? <button type="button" className="coach-line guide-line" aria-label={`${coach} ${coachAction.label}`} onClick={coachAction.onDo}>
           <span className="guidance-copy">{coach}</span> <span className="guidance-verb">{coachAction.label}</span>
         </button> : <p className="coach-line" role="status">{coach}</p>
-      ) : pinned?.recipeId ? (
-        <PinnedRecipe {...pinned} />
       ) : guide && !reading ? (
         // Not while a place is open: the place is the next step, and on a landscape phone the line
         // took 29 of the 101 pixels the place reads through (`e2e/chrome-budget.spec.ts`).

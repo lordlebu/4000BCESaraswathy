@@ -51,20 +51,11 @@ describe("Guyuk's arc", () => {
     const ruins = w.at('arriving', 'poi_alms_step')!;
     expect(ruins.art).toBe('guyuk-bathe-ruins');
 
-    // The forest waits for the rice: arriving without it is quiet, and the beat is still waiting.
-    expect(w.at('arriving', 'poi_vedda_ford')).toBeNull();
-    w.carried.material_delta_rice = 3;
     const forest = w.at('arriving', 'poi_vedda_ford')!;
     expect(forest.art).toBe('guyuk-bathe-forest');
-    expect(w.carried.material_delta_rice).toBe(0);
-
-    // The teaching wants both mustard and dates.
-    w.carried.material_mustard_seed = 3;
-    expect(w.at('arriving', 'poi_quiet_atelier')).toBeNull();
-    w.carried.material_date_fruit = 3;
     const teaching = w.at('arriving', 'poi_quiet_atelier')!;
     expect(teaching.art).toBe('guyuk-teaching');
-    expect(w.held).toContain('recipe_seed_ball');
+    expect(w.held).toContain('lesson:seed_ball');
 
     expect(w.at('night')?.art).toBe('scene-rest-guyuk');
     expect(walkers(w.flags)).toEqual(['varuna', 'mithra']);
@@ -84,12 +75,12 @@ describe("the princess's arc", () => {
   it('opens on the Fourteen, by the root tea it teaches', () => {
     const w = walker('field_map_narmada');
     expect(w.at('arriving', 'poi_basalt_quarry')).toBeNull();
-    w.held.push('recipe_root_tea');
+    w.held.push('lesson:root_tea');
     expect(w.at('arriving', 'poi_basalt_quarry')?.art).toBe('asura-bathe-ruins');
   });
 
   it('goes ruins, terraces read, the University tank, the tablets, supper, bond, and she stays', () => {
-    const w = walker('field_map_narmada', ['recipe_root_tea']);
+    const w = walker('field_map_narmada', ['lesson:root_tea']);
     w.at('arriving', 'poi_basalt_quarry');
     // Her second quest: the terraces, read truly.
     expect(w.at('arriving', 'poi_narmada_university')).toBeNull();
@@ -134,4 +125,20 @@ describe('every beat on the road or on arriving has a picture', () => {
       else expect(assignment?.state).toMatch(/dedicated|text-only/);
     }
   });
+});
+
+import { emptyProgress, hear, linesFor, lineIsSpent } from '../src/journey';
+
+it('helps the Princess at the meeting, once, without stock or completing later discoveries', () => {
+  const id = 'npc_asura_princess';
+  const before = emptyProgress();
+  const lines = linesFor(before, id);
+  const i = lines.findIndex(line => line.gives.includes('lesson:root_tea'));
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect(lineIsSpent(before, lines[i]!)).toBe(false);
+  const result = hear(before, id, i);
+  expect(result.satchel).toEqual({});
+  expect(lineIsSpent(result.progress, lines[i]!)).toBe(true);
+  expect(result.progress.rungs).toEqual(before.rungs);
+  expect(hear(result.progress, id, i)).toEqual(result);
 });

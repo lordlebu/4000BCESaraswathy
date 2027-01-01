@@ -18,19 +18,19 @@ export function finishExpeditionJourney(current: ActiveExpedition, trip: ActiveE
   const arrived = !recovered && !!trip.caravan && trip.phase === 'arrived';
   const outcome = arrived ? `We brought the ${resolved?.transport.name} to ${destination} and unpacked the cart.` : recovered
     ? `The party recovered${origin ? ` at ${origin}` : ''} after the saved expedition could no longer continue.`
-    : trip.delivered ? `We completed the delivery and returned safely to ${origin}.`
-      : trip.visited ? `We reached ${destination} and returned to ${origin} with the delivery unfinished.`
+    : trip.delivered ? `We spoke with the makers and returned safely to ${origin}.`
+      : trip.visited ? `We reached ${destination} and returned to ${origin} without speaking to the makers.`
         : `We turned back before reaching ${destination} and returned safely to ${origin}.`;
   const history = trip.campHistory;
   const activities = [
     history?.pitched && 'We pitched a camp beside the road.',
     history?.ate && 'We shared a meal.',
     history?.rested && 'We rested together.',
-    recovered && trip.delivered && 'We had already completed the delivery before recovering.'
+    recovered && trip.delivered && 'We had already met the makers.'
   ].filter(Boolean);
   const entry: DiaryEventEntry = {
     id: occurrenceId(eventId, entries), eventId, origin: 'woven', title: definition?.name ?? 'Expedition recovery',
-    prose: destination ? `${members.join(', ')} set out for ${destination}.` : `${members.join(', ')} returned with the remaining cargo.`,
+    prose: destination ? `${members.join(', ')} set out for ${destination}.` : `${members.join(', ')} returned from the journey.`,
     choiceId: arrived ? 'arrived' : recovered ? 'recovered' : trip.delivered ? 'delivered' : trip.visited ? 'undelivered' : 'early-return',
     choiceLabel: arrived ? 'Arrived at ' + destination : recovered ? origin ? `Recovered at ${origin}` : 'Expedition recovered' : `Returned to ${origin}`,
     outcome: [outcome, ...activities].join(' '), day, fieldMapId: arrived ? definition!.destination.map : definition?.origin.map ?? fieldMapId,

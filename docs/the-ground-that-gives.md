@@ -1,5 +1,6 @@
 # The ground that gives
 
+> Historical record. The economy described here has been retired. See [current gameplay](gameplay.md).
 What a tile offers, what is left of it, and where the numbers live.
 
 Written after the sprint that built it, as a map to five modules that have no other doc. The code

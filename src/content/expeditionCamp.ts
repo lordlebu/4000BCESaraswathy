@@ -1,6 +1,5 @@
 import type { TravelFacing } from '../world/expeditionLayout';
 import type { ActiveExpedition } from './expedition';
-import { available, FOOD, moveStock } from './provisions';
 
 const stages = ['establishing', 'established', 'packing', 'ready'] as const;
 export const campActivities = ['meal', 'short-rest', 'overnight'] as const;
@@ -44,9 +43,6 @@ export function readExpeditionCamp(value: unknown): ExpeditionCamp | undefined {
   };
 }
 
-export function mealShortfall(trip: Pick<ActiveExpedition, 'cargo'>, members: number) {
-  return Math.max(0, members - available(trip.cargo, FOOD));
-}
 
 export type CampTrip = Pick<ActiveExpedition, 'cargo' | 'campHistory' | 'revision'> & { camp?: CampState };
 
@@ -54,16 +50,15 @@ export type CampTrip = Pick<ActiveExpedition, 'cargo' | 'campHistory' | 'revisio
 export function canStartCampActivity(trip: CampTrip, action: string, members: number): action is CampActivity {
   const camp = trip.camp;
   return camp?.stage === 'established' && !camp.activity && campActivities.some(a => a === action) &&
-    (action !== 'meal' || (!camp.ate && !mealShortfall(trip, members)));
+    (action !== 'meal' || (!camp.ate && members > 0));
 }
 
 export function finishCampActivity<T extends CampTrip>(trip: T, activity: CampActivity, members: number): T | undefined {
   const camp = trip.camp;
   if (camp?.stage !== 'established' || camp.activity !== activity) return;
   if (activity === 'meal') {
-    if (!Number.isSafeInteger(members) || members < 1 || camp.ate || mealShortfall(trip, members)) return;
+    if (!Number.isSafeInteger(members) || members < 1 || camp.ate) return;
     return { ...trip, camp: { ...camp, activity: undefined, ate: true },
-      cargo: moveStock(trip.cargo, {}, FOOD, members)!.from,
       campHistory: { ...trip.campHistory, ate: true } };
   }
   return { ...trip, camp: { ...camp, activity: undefined }, campHistory: { ...trip.campHistory, rested: true } };

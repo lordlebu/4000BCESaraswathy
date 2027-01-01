@@ -72,7 +72,7 @@ export class ExpeditionCampRoutine {
       if (eligible?.id !== this.worker) this.workTime = 0;
       this.worker = eligible?.id;
       const target = this.site.work[task];
-      const label = this.onFoot && task === 'cargo' ? (camp.stage === 'packing' ? 'Packing supplies' : 'Setting out supplies') :
+      const label = this.onFoot && task === 'cargo' ? (camp.stage === 'packing' ? 'Rolling the bedding' : 'Laying out the bedding') :
         camp.stage === 'packing' ? packLabels[task] : workLabels[task];
       if (eligible && set(eligible, target, label)) this.workTime += elapsed;
       if (this.workTime >= WORK_SECONDS) {

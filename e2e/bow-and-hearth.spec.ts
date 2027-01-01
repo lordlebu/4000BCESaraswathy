@@ -196,10 +196,10 @@ test('the caravan master remembers the meal after a reload', async ({ page }) =>
   await expect(card.locator('.event-topic-reply')).toContainText('the bowl we shared');
 });
 
-test('field bow drill spends one arrow and stays on the same tile after reload', async ({page},info)=>{
+test('field bow drill uses unlimited arrows and stays on the same tile after reload', async ({page},info)=>{
   const seed='bow-walk';
   const {seedJourney,journeyStorageKey}=await import('./journey-fixture');
-  await seedJourney(page,seed,{satchel:{item_practice_arrow:2}});
+  await seedJourney(page,seed,{});
   await page.goto('?seed='+seed+'&door=open&title=skip&events=off&firsts=off&hour=12&at=21,10');
   await expect(page.locator(".journal h2")).toContainText("21, 10",{timeout:25000});
   await page.locator('.dock-handle').click();
@@ -209,6 +209,7 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await dialog.getByText('Prepare Shot').click();
   await expect(dialog).toContainText('Bow drawn');
   await page.keyboard.press('ArrowDown');
+  await expect(dialog).toContainText('Arrows Unlimited');
   await expect(dialog).toContainText('Move or shoot');
   const stopped=async(y:number)=>page.waitForFunction(y=>{
     const w=(window as unknown as {__walker:()=>{y:number;moving:boolean}}).__walker();
@@ -228,7 +229,7 @@ test('field bow drill spends one arrow and stays on the same tile after reload',
   await page.reload();
   await page.locator('.dock-handle').click();
   await expect(fight).toBeVisible({timeout:25000});
-  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).satchel.item_practice_arrow,journeyStorageKey(seed))).toBe(1);
+  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).satchel.item_practice_arrow,journeyStorageKey(seed))).toBeUndefined();
   await expect(page.locator('.journal h2')).toContainText('21, 10');
   await fight.click();
   await dialog.getByRole('button', { name: 'Retreat', exact: true }).click();

@@ -2,10 +2,8 @@ import { ManuscriptSpine, Ornament } from './Ornament';
 import { useRef, type ReactNode } from 'react';
 import { Modal } from './Modal';
 import { GoalsSection, type GoalRow } from './GoalsSection';
-import { SettlingSection } from './SettlingSection';
-import type { SettlingRoad } from '../content/settlingRoad';
 
-export function GoalsPanel({ open, rows, journey, returning, track, immediate, bearing, onRelated, road, canEnd, tabs, onEnding, onClose }: {
+export function GoalsPanel({ open, rows, journey, returning, track, immediate, bearing, onRelated, canEnd, tabs, onEnding, onClose }: {
   open: boolean;
   returning?: boolean;
   journey?: ReturnType<typeof import('../content/adventures').adventures>;
@@ -14,7 +12,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
   bearing?: string;
   onRelated?: (id: string) => void;
   rows: readonly GoalRow[];
-  road: SettlingRoad | null;
   canEnd: boolean;
   tabs?: ReactNode;
   onEnding: () => void;
@@ -26,7 +23,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
   const alternatives = threads.filter(t => t !== current && t !== paused);
   const nearby = rows.filter(r => !r.group || r.group === 'local');
   const travel = rows.filter(r => r.group === 'travel');
-  const preparation = rows.filter(r => r.group === 'prepare');
   const leads = current ? [] : nearby.slice(0, 3);
   const more = nearby.slice(leads.length);
   return <Modal open initialFocus={returning ? relatedButton : undefined} label="Goals" onClose={onClose}>
@@ -52,9 +48,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
       {more.length > 0 && <details><summary>{current ? 'Nearby clues and opportunities' : 'More nearby clues'} ({more.length})</summary>
         <GoalsSection rows={more} heading="Local leads" />
       </details>}
-      {preparation.length > 0 && <details><summary>Preparation and settlement ({preparation.length})</summary>
-        <GoalsSection rows={preparation} heading="Materials and plans" />
-      </details>}
       {alternatives.length + travel.length > 0 && <details>
         <summary>Other known adventures and travel ({alternatives.length + travel.length})</summary>
         {alternatives.map(t => <div className="adventure" key={t.id}>
@@ -63,9 +56,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
         </div>)}
         <GoalsSection rows={travel} heading="Travel" />
       </details>}
-      {current && road ? <details><summary>Settlement history and plans</summary>
-        <SettlingSection road={road} />
-      </details> : <SettlingSection road={road} />}
       {canEnd && <section className="diary-section"><h3>If you stopped here</h3>
         <button type="button" className="ending-open folio-stone" data-stone="sandstone" onClick={onEnding}>See who would come</button>
       </section>}

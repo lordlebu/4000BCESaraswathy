@@ -1,9 +1,7 @@
 import { expect, it } from 'vitest';
-import { yieldsAt } from '../src/content/gathering';
 import { surroundingsAt } from '../src/content/happenings';
 import { describeTile } from '../src/content/journal';
 import { fieldMap } from '../src/content/places';
-import { whereFrom } from '../src/content/sources';
 import { biomeFor, creatureFor, creaturesIn, floraFor, floraIn, stepCostOn } from '../src/content/species';
 import { rebake } from '../src/world/bake';
 import { buildFieldMap } from '../src/world/fieldMap';
@@ -41,17 +39,7 @@ it('describes the basin locally without changing routing or genuine volcanic gro
   expect(biomeFor('lava_field', 'dry-basin')?.description).not.toMatch(/warm|glow/i);
 });
 
-it('restores identical residents and resources, including seeded shore salvage', () => {
-  const snapshot = (t: Tile) => [t.habitat, creatureFor(t, seed)?.id, floraFor(t, seed)?.id,
-    ...yieldsAt(seed, t, t.biome).map(m => m.id)];
+it('restores identical residents', () => {
+  const snapshot = (t: Tile) => [t.habitat, creatureFor(t, seed)?.id, floraFor(t, seed)?.id];
   expect(rebake(built)!.world.tiles.flat().map(snapshot)).toEqual(world.tiles.flat().map(snapshot));
-  const shore = world.tiles.flat().filter(t => t.biome === 'coast');
-  for (const id of ['material_mangrove_pole', 'material_reed_fibre']) {
-    const deposits = (tiles: Tile[]) => tiles.filter(t => yieldsAt(seed, t, t.biome).some(m => m.id === id))
-      .map(t => [t.x, t.y]);
-    const original = deposits(shore.map(t => ({ ...t, habitat: undefined })));
-    expect(original.length).toBeGreaterThan(0);
-    expect(deposits(shore)).toEqual(original);
-    expect(whereFrom(id, BASIN)).toContain('exposed seabed');
-  }
 });

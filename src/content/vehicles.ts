@@ -1,32 +1,5 @@
-// What can be boarded, and what it makes crossable.
-//
-// The one part of the making layer that changes where a player can go rather than what they
-// are holding. A vehicle's whole content is `crosses`: a list of biomes it can travel over,
-// which is `affords: ["cross"]` said at the scale of a journey rather than a step.
-//
-// **One vehicle is now boardable, and it is a convenience rather than a gate.** This comment used
-// to say nothing here changed where a player could go, and to leave the reason open. The reason
-// is settled now, by measurement rather than by taste:
-//
-// `isWalkable` in `world/generate.ts` returns true for **any** tile carrying `track`, so the whole
-// Lodestone Line -- all 64 tracked tiles, all 22 of the rail span -- is already walkable end to
-// end. A carriage therefore cannot unlock ground, because there is no ground on the line that
-// walking does not already reach. The alternative, making the rail unwalkable so the ride is
-// required, puts a gate in front of a cozy game's only journey; that is the design decision this
-// file declined before and still declines.
-//
-// So `rideFrom` below is a **faster way across a span you can already walk**. Walking it still
-// works and still costs what it costs. That is the whole mechanic, and it is the honest one:
-// *a crossing you can walk end to end is a bridge; one you ride is a railway*, and what makes the
-// difference here is the clock rather than the map.
-//
-// The boats remain unwired for the older reason, unchanged: `crosses` says what water a hull can
-// take, and nothing yet asks.
-//
-// Pure and free of React and Phaser.
 
-import { type Vehicle, material, vehicles } from './making';
-import { type Satchel, count } from './satchel';
+import { type Vehicle, vehicles } from './making';
 import { canBoardAt, trackRoute } from '../world/crossing';
 import { isWalkable } from '../world/generate';
 import type { BiomeId, Point, World } from '../world/types';
@@ -60,40 +33,6 @@ export function opensUp(vehicleId: string, walkable: ReadonlySet<string>): Biome
   return v ? v.crosses.filter((b) => !walkable.has(b)) : [];
 }
 
-/**
- * What is still needed to build one, as material ids and shortfalls.
- *
- * Vehicles are described by their materials rather than by a recipe -- canon gives them
- * `materials` and a `built_by` process, and stops short of an ingredient list with counts.
- * That is honest: canon knows a dhow is teak, husk and pitch, and does not know how much.
- * So this answers "have you seen all of what it takes", which is a real question a panel can
- * ask, and does not invent quantities to make it look like a recipe.
- */
-export function missingFor(satchel: Satchel, vehicleId: string): string[] {
-  const v = vehicles.find((x) => x.id === vehicleId);
-  if (!v) return [];
-  return v.materials.filter((m) => count(satchel, m) < 1);
-}
-
-/** Whether the traveller has at least one of everything a craft is made of. */
-export function couldBuild(satchel: Satchel, vehicleId: string): boolean {
-  const v = vehicles.find((x) => x.id === vehicleId);
-  return Boolean(v) && missingFor(satchel, vehicleId).length === 0;
-}
-
-/**
- * A craft described the way a person would describe it.
- *
- * Named materials rather than ids, because the interesting fact about a coracle is that it
- * is a basket with a skin over it.
- */
-export function describe(vehicleId: string): string | null {
-  const v = vehicles.find((x) => x.id === vehicleId);
-  if (!v) return null;
-  const made = v.materials.map((m) => material(m)?.name ?? m).join(', ').toLowerCase();
-  const who = v.capacity ? ` Carries ${v.capacity}.` : '';
-  return made ? `${v.name}: ${made}.${who} ${v.description}` : `${v.name}. ${v.description}`;
-}
 
 
 // --- riding the line ------------------------------------------------------

@@ -34,7 +34,7 @@ export async function openScenario(page: Page, name: keyof typeof starts, hour: 
   if (name === 'recovery') await seedBrokenFootParty(page, seed);
   if (name === 'soma') await seedSomaInvitation(page, seed);
   if (name === 'territorial') await seedJourney(page, seed, {
-    fieldMapId: 'field_map_narmada', satchel: { material_windfall_wood: 1, item_prepared_food: 1 }
+    fieldMapId: 'field_map_narmada', satchel: {  }
   });
   if (name === 'dialogue') await seedJourney(page, seed, { characterId: 'guyuk', satchel: { item_water_skin: 1 } });
   await page.goto('/?' + params, { waitUntil: 'domcontentloaded' });
@@ -59,8 +59,8 @@ export async function openScenario(page: Page, name: keyof typeof starts, hour: 
     }
     case 'caravan':
       await button('Travel from here').click();
-      return button('Load caravan').waitFor();
-    case 'soma': return button('Prepare the Soma expedition').waitFor();
+      return button('Review route').waitFor();
+    case 'soma': return button('Enter passenger station').waitFor();
     case 'camp': return button('Pitch camp').waitFor();
     case 'recovery': return page.getByRole('dialog', { name: 'Recover the foot party' }).waitFor();
     case 'territorial': return button(/Frilled Shringasaurus holding ground/).waitFor();

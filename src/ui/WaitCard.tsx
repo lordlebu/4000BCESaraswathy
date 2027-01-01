@@ -20,7 +20,7 @@ export function WaitCard({ offer, place, returned, error, minute, confirm, resum
       <JourneyDial minute={minute}/>
       <Artwork className="opening-plate" sources={[...placeCandidates(place), ...(road ? bindingCandidates(roadBinding(road)) : [])]} />
       <p>{returned ? name + ' has returned. You can check the preparations together.' :
-        name ? name + ' is away. You can gather the party and check your supplies here until the keeper returns.' :
+        name ? name + ' is away. You can gather the party here until the keeper returns.' :
         'The archery ground is closed. Wait here until the first light of morning.'}</p>
       {error && <p role="alert">{error}</p>}
       <footer className="opening-foot">

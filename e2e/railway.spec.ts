@@ -209,8 +209,9 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       const a = page.getByRole('application', { name: 'Coach A interior' });
       await expect(a).toHaveAttribute('data-at', '16,11', { timeout: 25_000 });
       const boarded = await saved(review);
-      expect(boarded).toMatchObject({ travelled: 36 * hour, satchel: before.satchel, characterId: before.characterId,
+      expect(boarded).toMatchObject({ travelled: 36 * hour, characterId: before.characterId,
         railJourney: { checkpoint: 0, origin: { id: plateau }, lastStop: { id: plateau } } });
+      expect(boarded.satchel).toEqual({});
       expect(boarded.railJourney.manifest).toHaveLength(4);
       await page.reload();
       await expect(page.getByText('Boarded at Plateau Station · 18:00')).toBeVisible({ timeout: 25_000 });
@@ -263,7 +264,8 @@ if (!process.env.PLAYWRIGHT_PRODUCTION_ART) {
       expect(returned.diaryEvents).toEqual(boarded.diaryEvents);
       expect(returned.satchel).toEqual(boarded.satchel);
       expect(returned.expeditionParty).toEqual(boarded.expeditionParty);
-      expect(returned.activeExpedition).toEqual(before.activeExpedition);
+      expect(boarded.activeExpedition?.cargo).toBeUndefined();
+      expect(returned.activeExpedition).toEqual(boarded.activeExpedition);
       const pick = page.getByLabel('Review station');
       for (const [id, origin, destination] of [
         [foothills, 'Meru Foothills Station', 'The Rail-Head'],
@@ -431,8 +433,7 @@ for (const touch of [false, true]) {
         }
       }
       await capture('coach-b-seated');
-      await nearby('Check personal provisions');
-      await expect(page.getByText('Water skin × 1')).toBeVisible();
+      await expect(button('Check personal provisions')).toHaveCount(0);
       await nearby('Look through window');
       await nearby('Speak to fellow traveller', 'Talk');
       await button('Ask about their destination').click();
@@ -605,11 +606,11 @@ test('recovers a damaged public run only at its verified origin', async ({ page 
   await expect(page.getByRole('button', { name: 'Enter passenger station' })).toBeVisible({ timeout: 25_000 });
   const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
   expect(saved).toMatchObject({ travelled, railArrival: railHead, fieldMapId: origin.map, characterId: 'mithra',
-    satchel: { item_water_skin: 1 } });
+    satchel: {  } });
   expect(saved.railJourney).toBeUndefined();
 });
 
-test('books a prepared Soma party explicitly and lands once on the rail clock', async ({ page }) => {
+test('migrates a legacy Soma party via ordinary rail and lands once on the rail clock', async ({ page }) => {
   const seed = 'rail-qualified-soma';
   const cargo = { item_prepared_food: 2, item_water_skin: 1 };
   await seedJourney(page, seed, {
@@ -623,7 +624,7 @@ test('books a prepared Soma party explicitly and lands once on the rail clock', 
   await button('Enter passenger station').click();
   await button('Walk to platform').click();
   await button('Coach door').click();
-  await button('Board for Soma · Meru Foothills Station').click();
+  await button('Wait and board next train to Meru Foothills Station').click();
   await button('Begin journey').click();
   await expect(button('Journey')).toBeVisible();
   const departure = (await saved()).railJourney.departure;
@@ -634,7 +635,7 @@ test('books a prepared Soma party explicitly and lands once on the rail clock', 
   await button('Continue').click();
   await expect(button('Party orders')).toBeVisible();
   expect(await saved()).toMatchObject({ railArrival: foothills, travelled: departure + 48 * hour,
-    activeExpedition: { phase: 'arrived', revision: 7, cargo }, flags: expect.arrayContaining(['soma:invitation-accepted']) });
+    activeExpedition: { phase: 'arrived', revision: 7 }, flags: expect.arrayContaining(['soma:invitation-accepted']) });
 });
 
 test('keeps the Soma expedition at a verified railway landing across reload and return', async ({ page }) => {
@@ -643,8 +644,8 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   const meruMap = 'field_map_meru_foothills';
   const origin = { id: railHead, map: aravaliMap, poi: 'poi_rail_head' };
   const party = { duties: { varuna: 'leadership', mithra: 'scouting' } as const, recruits: [] };
-  const cargo = { item_prepared_food: 2, item_water_skin: 1 };
-  const satchel = { material_soma_stalk: 1, item_reed_mat: 1 };
+  const cargo = {};
+  const satchel = { material_soma_stalk: 1 };
   const flags = ['soma:invitation-accepted', 'soma:specimen-permitted', 'soma:specimen-collected'];
   const progress = { ...journeyFixture().progress, rungs: {
     discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0
@@ -678,7 +679,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('meru-landing-save') ?? 'null')))
     .toMatchObject({
       fieldMapId: meruMap, railArrival: foothills, travelled: 48 * hour, expeditionParty: party,
-      activeExpedition: { phase: 'arrived', cargo, foot: { at: { x: 24, y: 30 } } }, satchel, progress, flags
+      activeExpedition: { phase: 'arrived', foot: { at: { x: 24, y: 30 } } }, satchel, progress: { rungs: progress.rungs }, flags
     });
   await page.reload();
   await expect(station).toBeVisible({ timeout: 25_000 });
@@ -705,7 +706,7 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await button('Wait and board next train to The Rail-Head').click();
   await page.getByRole('button', {name:'Begin journey',exact:true}).click({timeout:25000});
   const reverse = await saved();
-  expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0, expeditionId: 'meru-soma' });
+  expect(reverse.railJourney).toMatchObject({ direction: 'returning', checkpoint: 0 });
   await page.reload();
   await expect(page.locator('.rail-platform')).toHaveAttribute('data-members', 'varuna,mithra');
   await button('Journey').click();
@@ -714,5 +715,5 @@ test('keeps the Soma expedition at a verified railway landing across reload and 
   await page.getByRole('button', {name:'Continue',exact:true}).click({timeout:25000});
   await expect(station).toBeVisible({ timeout: 25_000 });
   expect(await saved()).toMatchObject({ fieldMapId: aravaliMap, railArrival: railHead, travelled: reverse.travelled + 48 * hour,
-    expeditionParty: party, activeExpedition: { phase: 'arrived', cargo }, satchel, progress, flags });
+    expeditionParty: party, activeExpedition: { phase: 'returned' }, satchel, progress: { rungs: progress.rungs }, flags: expect.arrayContaining([...flags, 'soma:fieldwork-returned']) });
 });

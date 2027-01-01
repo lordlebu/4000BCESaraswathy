@@ -118,21 +118,17 @@ if (isolated || production) test('plateau warning, retreat, arrow preparation an
   },{key,data:JSON.stringify(journeyFixture({fieldMapId:'field_map_narmada',satchel:{material_windfall_wood:1,item_prepared_food:1}}))});
   await page.goto(start+'&map=field_map_narmada&at=6,4',{waitUntil:'domcontentloaded'});
   await approach.click();
-  await expect(encounter).toContainText('No arrows remaining');
-  await expect(button('Prepare Shot')).toBeDisabled();
+  await expect(button('Prepare Shot')).toBeEnabled();
   await button('Retreat').click();
-  await page.getByRole('button',{name:/^Workshop/}).click();
-  await page.getByRole('button',{name:/Make arrows/}).click();
-  await page.getByRole('dialog',{name:'Workshop'}).getByRole('button',{name:'Close',exact:true}).click();
   await approach.click();
   await button('Prepare Shot').click();
   await expect(encounter).toContainText('Bow drawn');
   await expect(encounter).toContainText('Driven back',{timeout:25000});
   await button('Back to journey').click();
   await expect.poll(async()=>(await read()).flags).toContain('bow-injury');
-  expect((await read()).satchel.item_practice_arrow).toBe(5);
-  await button('Recover with medicine or food').click();
-  await expect.poll(async()=>(await read()).satchel).toEqual({item_practice_arrow:5});
+  expect((await read()).satchel).toEqual({});
+  await button('Rest and recover').click();
+  await expect.poll(async()=>(await read()).satchel).toEqual({});
   expect((await read()).flags ?? []).not.toContain('bow-injury');
   await approach.click();
   await button('Prepare Shot').click();
@@ -142,11 +138,11 @@ if (isolated || production) test('plateau warning, retreat, arrow preparation an
   await expect.poll(async()=>(await read()).collection['frilled-shringasaurus']).toMatchObject({kind:'creature'});
   await page.reload({waitUntil:'domcontentloaded'});
   await expect(approach).toBeVisible({timeout:25000});
-  expect((await read()).satchel).toEqual({item_practice_arrow:4});
+  expect((await read()).satchel).toEqual({});
 
 });
 
-if(isolated || production)test('gather, take the plateau road, drive off, camp, return and depart again @slow'+tag,async({page},info)=>{
+if(isolated || production)test('take the plateau road, drive off, camp, return and depart again @slow'+tag,async({page},info)=>{
   test.setTimeout(360000);
   await repeatJourney(page,info,true);
 });

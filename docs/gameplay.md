@@ -7,13 +7,9 @@ intention. **Travel** when reaching it requires a journey. **Defend** only when 
 designated threat calls for it. Return to the interrupted activity or continue from
 a confirmed arrival. A change of scene never implies a new character, clock or ledger.
 
-For example, ask a neighbour about a distant plant, choose a connection, pack meals,
-halt with companions, respond to a threat and resume at that halt. A spent arrow stays
-spent. Arriving unlocks only the objectives whose conditions are satisfied. The same
-diary can lead the player back to that neighbour. This illustrates a design contract,
-not a promised quest.
+Ask about a plant, ride to its region and explore. A halt or a retreat preserves the next objective.
 
-Use the same conversation, equipment, crafting, party and camp rules wherever eligible.
+Use the same conversation, party and camp rules wherever eligible.
 An expedition coordinates objectives across those activities. A home stays tied to its
 region. Use [transport](transport.md) for the leg lifecycle and [persistence](persistence.md)
 for interruption invariants. [Technical evidence](../src/README.md#journey-ownership-audit)
@@ -40,8 +36,8 @@ notes describe the eastern shade, western shelf and North Scar without revealing
 unknown coordinates. Both paths return to the hearth. The Scar remains a viewpoint.
 
 **Second commission.** After returning the foothill fieldwork, take the train back
-and open University commission at Base Camp. Bring a water skin and one prepared
-meal per walker. Reopen the commission along the trail for bearings and decisions.
+and open University commission at Base Camp.
+Reopen the commission along the trail for bearings and decisions.
 Speak to each custodian before answering. The lower woodland entrance remains
 the way home. Bring the company back together and report at Base Camp.
 A sealed gift travels under custody and never enters the trade inventory.
@@ -64,22 +60,17 @@ Observation, conversation and field questions change understanding. Check the
 [diary](diary-and-events.md) after each action. Keep discovery rungs independent of
 equipment, crafting and XP. A blocked step must tell the player what remains.
 
-## Gathering and making
+## Helping neighbours
 
-Habitat determines available resources. Game-owned tiers control depletion and
-regrowth. Validate materials against actual node yields and reachable recipes, including
-scarce taught recipes. Trace a gathering action through inventory, crafting, cooking
-and the next saved journey. See [resource rules](the-ground-that-gives.md) and
-[Satchel and Hearth](satchel-and-hearth.md).
+Material requests resolve in conversation. The Princess shares her knowledge of root tea when helped. Her quarry meeting and the terrace investigation remain separate steps. People remember lessons without unlocking recipes.
 
 ## Settling
 
-Distinguish a travel halt from a permanent home. At supported locations preserve
-site eligibility, local support, construction stages and resident schedules. Camp
+Preserve site identity, existing homes and resident schedules. Camp
 travellers follow the hour and terrain, give way to carriages and must have a viable
 route. Check each map separately. Keep intentionally absent encounters absent.
 Consult the [settlement record](archive/settling-in.md) and [camp schedules](archive/living-camps.md)
-before changing gates. See [transport](transport.md) for road halts and provisions.
+before changing gates. See [transport](transport.md) for road halts.
 
 ## Following an adventure
 
@@ -87,10 +78,9 @@ Open Records → Goals. Follow an earned lead, pause it or resume it after a det
 Related diary shows the observations you have earned. Return with Back to Goals.
 Show me requires a known, passable route. Tracking never books a ticket.
 
-Ask Ila about Meru and accept her invitation. Prepare at The Rail-Head. Use
-[Board for Soma](expeditions.md) or the narrated departure. Passenger travel alone
-leaves preparation at the origin. Study both habitats through their place controls,
-acknowledge permission at Base Camp and collect one stalk. Pack camp and regroup.
+Ask Ila about Meru and accept her invitation. Take the passenger train.
+Begin fieldwork at Base Camp. Study both habitats through their place controls,
+acknowledge permission at Base Camp and collect one stalk. Take the passenger train back to Aravali.
 The qualified return with the specimen unlocks the second commission. The optional
 vigil must finish if started. Take the train back to Meru and open the University
 commission at Base Camp. Follow its decisions through descent and file there.

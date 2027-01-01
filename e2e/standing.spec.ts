@@ -83,7 +83,7 @@ for (const { name, w, h } of SIZES) {
   });
 }
 
-test('the animal, the plant and the material are all named, and so is what the animal is doing', async ({
+test('the animal and plant are all named, and so is what the animal is doing', async ({
   page
 }) => {
   await boot(page, 390, 844);
@@ -93,7 +93,7 @@ test('the animal, the plant and the material are all named, and so is what the a
   const row = page.locator('.standing-row');
   await expect(row).toContainText('Cliff Swift');
   await expect(row).toContainText('Field Mustard');
-  await expect(row).toContainText('Dung cake');
+  await expect(row).not.toContainText('Dung cake');
 
   // **The one that matters most.** `routineFor` decides whether an animal can be approached and
   // `blockedReason` refuses a stalk on the same fact, so this is the line that changes what the
@@ -120,15 +120,13 @@ test('the row steps aside once the dock is opened, rather than saying it all twi
   await expect(page.locator('.surroundings')).toBeVisible();
 });
 
-// **A pinned recipe adds a line to the dock, and the dock is measured to the pixel.** The row above
-// was once pushed out of the dock at peek by a single taller chip; a pinned recipe must not do the
-// same, at any size, and must itself be readable.
 for (const { name, w, h } of SIZES) {
-  test(`a pinned recipe leaves the standing row on screen — ${name}`, async ({ page }) => {
+  test(`a retired pin leaves the standing row on screen — ${name}`, async ({ page }) => {
     await seedJourney(page, 'dock-8', { pinned: 'recipe_reed_rope' });
 
     await boot(page, w, h);
-    await expect(page.locator('.pinned-recipe')).toContainText('rope', { ignoreCase: true });
+    await expect(page.locator('.pinned-recipe')).toHaveCount(0);
+    await expect(page.locator('.standing-row')).toBeVisible();
     const unseen = await page.evaluate(() => {
       const out: string[] = [];
       for (const el of document.querySelectorAll('.standing, .pinned-recipe')) {

@@ -1,4 +1,4 @@
-// The firsts, in a browser: Thrali lends the dugout from the third day, and the first ride on the
+// The firsts, in a browser: Thrali lends the dugout at the dock, and the first ride on the
 // Aravali's line has its card. The owner's rulings of 3 October 2026.
 //
 // The rules are `test/firsts.test.ts` and the ask row `test/oneAtATime.test.tsx`. What only a browser
@@ -32,12 +32,13 @@ async function walkToThrali(page: Page, url = AT_THE_DOCK) {
   await expect(page.locator('.person')).toHaveCount(1, { timeout: 10_000 });
 }
 
-test('asked on the first day, Thrali says not yet, and there is no boat', async ({ page }) => {
+test('asked on the first day, Thrali lends the boat immediately', async ({ page }) => {
   await walkToThrali(page);
   await page.getByRole('button', { name: 'Ask about a boat', exact: true }).click();
-  // Thrali keeps the dhow's road too, so there are two rows to ask; this is the boat's answer.
-  await expect(page.locator('.conversation-ask', { hasText: /Not yet/ })).toBeVisible();
-  expect((await walker(page)).boat).toBe(false);
+  const card = page.getByRole("dialog", { name: "A boat lent" });
+  await card.getByRole("button", { name: "Take the dugout", exact: true }).click();
+  await card.getByRole("button", { name: "Go on", exact: true }).click();
+  await expect.poll(async () => (await walker(page)).boat).toBe(true);
 });
 
 test('from the third day, Thrali lends the dugout with a card, and it stays lent', async ({ page, context }) => {

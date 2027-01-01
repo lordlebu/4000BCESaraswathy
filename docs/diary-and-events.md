@@ -43,10 +43,10 @@ Routine permission, stock, movement and camp changes create no new diary entries
 | Aravali to Meru | meru-soma, somaFieldwork, discovery_meru_western_stalks and discovery_meru_eastern_stalks | Qualified leg, observation, permission, collection and return from saved party and flags | Selector and transaction tests |
 | Mountain ascent | meru-second-commission, both habitats and discovery_meru_passage, discovery_meru_reeds, discovery_meru_charge | nextTask and assessment read the saved log. Base Camp report ends guidance | Commission and retreat tests |
 | Narmada | storyline_asura_princess | Remaining beat, location and knowledge requirements | Earned arc test |
-| Aravali | storyline_guyuk | Remaining beat, provisions and night or place | Earned arc test |
+| Aravali | storyline_guyuk | Remaining beat, night or place | Earned arc test |
 | Twin Cities | storyline_twin_kang_bust | Next authored workshop or court beat | Earned arc test |
 | Lothal, Dwarka and the three regions above | Unfinished discoveries from offeredAt, keyed by discovery ID, including discovery_dockyard_reef and discovery_bones_in_one_stone | Saved rung and canAdvance, remembered site when available | Shared adapter, individual paths unverified |
-| Workshop and regional carts | resolveExpedition and saved vehicle phase | Preparation, objective, return or recovery | Guidance only, no implied diary event |
+| Earthen Workshop and regional carts | resolveExpedition and saved vehicle phase | Route, meeting, return or recovery | Guidance only |
 
 Story event IDs come from beatFlag for each existing beat. Completed stories remain
 in the archive. Standalone encounters, unlinked historic events, news and ordinary

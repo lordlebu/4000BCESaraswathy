@@ -12,9 +12,7 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   const seed = 'kilns-wait';
   await page.goto(location(seed, 'lothal', 'lothal_camp', 12));
   await button(page, 'Travel from here').click();
-  await button(page, 'Load caravan').click();
-  await button(page, 'Issue starter supplies').click();
-  await button(page, 'Load prepared food').click();
+  await button(page, 'Review route').click();
   await expect(button(page, 'Depart')).toBeDisabled();
   const waiting = page.getByRole('dialog', { name: /Waiting at/ });
   await button(page, 'Wait for Kunch').click();
@@ -25,7 +23,7 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   await expect(waiting).toBeVisible();
   await page.reload();
   await button(page, 'Travel from here').click();
-  await button(page, 'Load caravan').click();
+  await button(page, 'Review route').click();
   await expect(page.getByRole('dialog',{name:'Prepare journey'})).toBeHidden({timeout:30000});
   const restoredPreparation = page.getByRole('region',{name:'Expedition preparation'});
   await expect(restoredPreparation).toBeVisible();
@@ -50,7 +48,7 @@ test('prepare, cancel a wait and meet the returning keeper once @production-art'
   await button(page, 'Speak with Kunch').click();
   const talk = page.getByRole('dialog', { name: 'Conversation' });
   await talk.getByRole('button', {name: /Travel .*Ox cart/}).click({timeout:25000});
-  await button(page, 'Load caravan').click();
+  await button(page, 'Review route').click();
   await expect(page.getByRole('region',{name:'Expedition preparation'})).toBeVisible();
   await expect(button(page, 'Issue starter supplies')).toHaveCount(0);
   await page.reload();
@@ -83,9 +81,7 @@ for (const bird of [false, true]) test((bird ? 'Elephantbird' : 'Gorur Gari') +
     await button(page, 'Where to go').click();
     await page.getByRole('button',{name:/Travel .*Elephantbird cart/}).click();
   } else await button(page, 'Travel from here').click();
-  await button(page, 'Load caravan').click();
-  await button(page, 'Issue starter supplies').click();
-  for (const item of ['prepared food','prepared food','water skin','reed mat']) await button(page, 'Load ' + item).click();
+  await button(page, 'Review route').click();
   await button(page, 'Depart').click();
   await button(page, 'Begin journey').click();
   await expect(page.getByTestId('cart-state')).toHaveText('Halted',{timeout:30000});
@@ -108,6 +104,7 @@ for (const bird of [false, true]) test((bird ? 'Elephantbird' : 'Gorur Gari') +
   await expect(page.locator('.expedition-controls .sky-dial')).toHaveAttribute('data-period', 'First light');
   const after = await read(page, seed);
   expect(after.travelled).toBeGreaterThan(before.travelled);
-  expect(after.activeExpedition).toMatchObject({cargo:before.activeExpedition.cargo, checkpoint:before.activeExpedition.checkpoint});
+  expect(after.activeExpedition.cargo).toBeUndefined();
+  expect(after.activeExpedition).toMatchObject({checkpoint:before.activeExpedition.checkpoint});
   await expeditionScreenshot(page, info, seed + '-dawn.png');
 });

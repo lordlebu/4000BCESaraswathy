@@ -13,11 +13,10 @@ specificity even when several activities share a control.
 |---|---|
 | Regional exploration | Action hierarchy, NPC conversations, portraits, relationships, dialogue choices, Records, reading and progression feedback |
 | Railway and Gorur Gari | Environmental quality, regional scenery, composed destinations, transitions and contextual guidance |
-| Existing archery | Aim, movement, equipment, ammunition and tactical companion control |
+| Existing archery | Aim, movement, unlimited arrows and tactical companion control |
 
 Ordinary play offers **Move, Observe, Talk, Interact and Travel** where useful. Reveal
-route, companions, load, rest, trade and settlement decisions when they matter. Keep
-detailed crafting, fieldwork, cargo, building and group orders accessible on demand.
+route, companions, rest, fieldwork and group orders when they matter. The resource economy is retired. Any future crafting system starts from scratch.
 
 Archery can extend to suitable contexts. Only designated threats activate focused combat
 for confrontation or defence. Return to the preceding activity with consequences intact.
@@ -34,7 +33,7 @@ include exploration freedom, encounter presentation, reward rules and technical 
 Use [Meru](roadmap.md#curated-journey) as the acceptance route. Walk from a normal
 station arrival to the commission and back. Check a reload on each side of custody.
 A map can disclose a path before the watch grants passage. A camp can permit rest
-while gathering remains closed. A settlement gives visitors only the facilities
+without offering supplies. A settlement gives visitors only the facilities
 its hosts offer. Preserve these distinctions in guidance and in the action itself.
 
 On regional walks, draw only remembered terrain and offer routes over known,

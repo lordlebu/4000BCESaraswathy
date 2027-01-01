@@ -1,0 +1,204 @@
+[
+  {
+    "id": "vehicle_reed_raft",
+    "name": "Reed raft",
+    "kind": "raft",
+    "crosses": [
+      "river",
+      "wetland"
+    ],
+    "capacity": 2,
+    "notes": "Bundled reed lashed to a cane frame. Rots in a season and is rebuilt in a morning, which is the correct trade for something that only has to cross a channel."
+  },
+  {
+    "id": "vehicle_log_dugout",
+    "name": "Dugout",
+    "kind": "boat",
+    "crosses": [
+      "river",
+      "wetland",
+      "coast"
+    ],
+    "capacity": 3,
+    "notes": "One trunk, burnt and adzed hollow. The adze blade set across the haft rather than along it is the whole reason this is possible."
+  },
+  {
+    "id": "vehicle_hide_coracle",
+    "name": "Coracle",
+    "kind": "boat",
+    "crosses": [
+      "river"
+    ],
+    "capacity": 2,
+    "notes": "A basket with a skin over it. Spins constantly, carries far more than it should, and one person can walk home with it on their back."
+  },
+  {
+    "id": "vehicle_delta_barge",
+    "name": "Delta barge",
+    "kind": "boat",
+    "crosses": [
+      "river",
+      "wetland",
+      "coast"
+    ],
+    "capacity": 8,
+    "notes": "Flat-bottomed and poled. What actually moves a grain surplus, and therefore what a settlement is downstream of in every sense."
+  },
+  {
+    "id": "vehicle_coastal_dhow",
+    "name": "Coastal dhow",
+    "kind": "ship",
+    "crosses": [
+      "coast",
+      "sea"
+    ],
+    "capacity": 12,
+    "notes": "Sewn rather than nailed -- husk cordage through drilled planks, and the whole hull flexes. Canon records iron-teak for ship timber, and this is what it is for."
+  },
+  {
+    "id": "vehicle_outrigger",
+    "name": "Outrigger",
+    "kind": "ship",
+    "crosses": [
+      "sea",
+      "coast"
+    ],
+    "capacity": 6,
+    "notes": "A hull too narrow to stand up on its own, and a float that makes it the steadiest thing on open water. The Kelpfang is one of these, grown rather than built."
+  },
+  {
+    "id": "vehicle_ox_cart",
+    "name": "Ox cart",
+    "kind": "cart",
+    "crosses": [
+      "plains",
+      "settlement",
+      "desert",
+      "hills"
+    ],
+    "capacity": 4,
+    "notes": "Solid wheels, no springs, and a pace nobody hurries. Carries what a barge cannot reach."
+  },
+  {
+    "id": "vehicle_salt_sled",
+    "name": "Salt sled",
+    "kind": "sled",
+    "crosses": [
+      "desert",
+      "coast"
+    ],
+    "capacity": 2,
+    "notes": "Dragged over a salt pan where a wheel would cut through the crust and stop. Dwarka's answer to ground that is neither water nor road."
+  },
+  {
+    "id": "vehicle_bone_framed_trawler",
+    "name": "Bone-framed trawler",
+    "kind": "ship",
+    "crosses": [
+      "sea",
+      "coast"
+    ],
+    "capacity": 20,
+    "notes": "Canon states the Abyssal Blue's bone plate is harvested for building maritime vessels. This is that claim made into a ship: a single rib is a keel, and the Leviathan's Rib is the one canon names."
+  },
+  {
+    "id": "vehicle_ground_effect_craft",
+    "name": "Ground-effect craft",
+    "kind": "machine",
+    "crosses": [
+      "sea",
+      "coast",
+      "desert"
+    ],
+    "capacity": 30,
+    "notes": "Flies a few metres above the water and cannot go higher, which makes it neither a boat nor an aircraft and useless anywhere but the open Tethys. The Battered Ekranoplan is the one canon has, bought cheap off delta salvagers."
+  },
+  {
+    "id": "vehicle_workshop_train",
+    "name": "Workshop train",
+    "kind": "machine",
+    "crosses": [
+      "plains",
+      "hills",
+      "desert",
+      "settlement"
+    ],
+    "capacity": 60,
+    "notes": "A travelling apothecary and workshop rather than transport. The Survival Train gathers the displaced across the broken country, which is a use for a vehicle that has nothing to do with getting anywhere."
+  },
+  {
+    "id": "vehicle_harappan_cart",
+    "name": "Harappan cart",
+    "kind": "cart",
+    "crosses": [
+      "settlement",
+      "plains",
+      "river",
+      "coast",
+      "hills"
+    ],
+    "capacity": 3,
+    "notes": "Two solid wheels of three planks dowelled together, and an axle that turns with them rather than under them -- so the whole undercarriage groans and a driver is heard coming from a field away. Nobody has improved on it because nothing about it is difficult: a household can cut one, and a broken wheel is three new planks.\n\nThe commonest vehicle in canon and the least remarked on, which is the usual fate of the thing everybody has. It is drawn in miniature more often than it is written about -- small clay carts turn up in every settlement, in numbers that make more sense as toys than as votives, though canon does not insist on either."
+  },
+  {
+    "id": "vehicle_sinauli_wagon",
+    "name": "The Sinauli wagon",
+    "kind": "cart",
+    "crosses": [
+      "settlement",
+      "plains",
+      "hills"
+    ],
+    "capacity": 2,
+    "notes": "Copper-sheathed along every edge a hand would touch, with triangular figures worked into the wheel faces. Found in graves, and only ever with a body in it -- and, on North Dwarka, still driven.\n\n**Canon files it as a cart, and the argument is the point.** Its wheels are solid -- three planks and a copper rim, the same construction as the household cart above -- and a spoked wheel is what would make it a chariot. So the people who bury one are burying something that looks like a war machine and is built like a farm vehicle, and canon does not know which of those they meant. Recording the dispute rather than settling it is the same call made about the Shattering: the question is better than any answer available.\n\n**And one is still driven.** On North Dwarka a Sinauli wagon keeps a round of the dry ground near the Caravan Ground, a humped zebu bull in the traces -- there is no horse on Jambhudweep -- and Sudama standing in it with a spear: Jarro's charioteer. It stands still most of the day. Jarro keeps the Caravan Ground's well, and the round is how it is kept. Which answers the dispute no better than the graves do: a war car is what it looks like, and a cart is still what it is built as. The owner's, 4 October 2026; it walks as a wanderer in `content/wanderers.ts` (`PATROLS`)."
+  },
+  {
+    "id": "vehicle_lodestone_train",
+    "name": "Lodestone carriage",
+    "kind": "machine",
+    "crosses": [
+      "open_sky",
+      "sky_island",
+      "coast",
+      "plains",
+      "settlement"
+    ],
+    "capacity": 12,
+    "notes": "The line across the Aravali strait does not stand on anything. It is laid on lodestone -- the same Permian-irradiated ore that holds the islands up -- and it hangs at the height the ore wants, which is why the rails run level over open water and why nothing has ever been built under them. Boats pass beneath without lowering a mast.\n\nThe carriage is the second half of the same trick: sledges of ore beneath a timber body, riding the repulsion rather than rolling on it. It does not touch the rail and it makes almost no sound, which unsettles people more than the height does.\n\n**One carriage, not a train.** It seats a dozen with their bundles and goes back and forth across the strait, which is the whole of what it does -- the crossing is short and there is nothing at either end that needs moving in quantity. Nobody has coupled a second one to it and nobody has needed to.\n\nIt has no bogies. A bogie is the wheeled truck a carriage rides on, and this rides on sledges of lodestone that never touch the rail -- which is why it makes no sound, and why nobody here has a word for the part that would be doing the rolling.\n\nDistinct from the Workshop Train, which canon calls a travelling apothecary rather than transport: that one crosses broken country and is not trying to get anywhere, and it is a train in the sense of a household strung out along a road. This is a box on a rail."
+  },
+  {
+    "id": "vehicle_elephantbird_cart",
+    "name": "Elephantbird cart",
+    "kind": "cart",
+    "crosses": [
+      "plains",
+      "settlement",
+      "desert",
+      "hills",
+      "coast"
+    ],
+    "capacity": 4,
+    "notes": "A two-wheeled cart drawn by a Steppe-Plumed Elephantbird, the shaggy ratite merchants tamed for burden on the coast roads. Faster than an ox and less patient; it walks at the pace it chooses and the driver walks beside it. The owner's paintings of every cart road between the maps, 1 October 2026, draw this bird in the shafts, and Kunch has always gone about 'up on a bird' -- so the roads moved to the art."
+  },
+  {
+    "id": "vehicle_ostrich_tram",
+    "name": "Ostrich tram",
+    "kind": "tram",
+    "crosses": [
+      "settlement",
+      "plains",
+      "desert",
+      "river"
+    ],
+    "capacity": 6,
+    "notes": "A light wheeled carriage drawn along the causeway railway by a Giant Riding Ostrich. The road stays open beside it."
+  },
+  {
+    "id": "vehicle_meru_passenger_train",
+    "name": "Meru Passenger Train",
+    "kind": "machine",
+    "crosses": [],
+    "capacity": 24,
+    "notes": "A small charcoal-fired steam locomotive on ground-supported iron rails. Two timber coaches carry twenty-four passengers including travelling vendors, with separate positions for the operating crew. The boiler and wheelsets are salvaged Age-of-Machinery iron."
+  }
+]

@@ -173,15 +173,7 @@ export class ExpeditionScene extends Phaser.Scene {
         clear:(x,y)=>run.clearShot({x:x/TILE_SIZE,d:y/TILE_SIZE}),
         moving:()=>this.sidestep.left>0,
         move:(x,d)=>{if(this.challenge)this.sidestep={x,d,left:10};},
-        road:{
-          ammo:()=>run.trip.caravan?.quivers.varuna ?? 0,
-          spend:()=>{
-            if(this.travel!==run || !this.challenge) return false;
-            const before=run.trip;
-            run.command({type:'roadside',action:{type:'spend',actor:'varuna'}});
-            return run.trip!==before;
-          }
-        },
+        road:true,
         close:()=>{
           this.challenge=false;
           this.sidestep.left=0;

@@ -23,6 +23,7 @@ describe('protected Soma specimen', () => {
 
   it('requires the specimen in the satchel on return even though its entitlement stays spent', () => {
     const flags = [SOMA_PERMISSION, SOMA_COLLECTED];
+    expect(canReturnWithSoma(progress, [SOMA_COLLECTED], { [SOMA_SPECIMEN]: 1 })).toBe(false);
     expect(canReturnWithSoma(progress, flags, {})).toBe(false);
     expect(canReturnWithSoma(progress, flags, { [SOMA_SPECIMEN]: 1 })).toBe(true);
     expect(canReturnWithSoma(emptyProgress(), flags, { [SOMA_SPECIMEN]: 1 })).toBe(false);

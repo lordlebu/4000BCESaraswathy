@@ -27,7 +27,7 @@ const campedWorkshop = {
     ],
     camp: { siteId: 'lay-by:5:21.5:15.9', checkpoint: 5, facing: 'left', stage: 'established', ate: true },
     campHistory: { pitched: true, ate: true, rested: true },
-    cargo: { item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 }
+    cargo: {}
   }
 } satisfies Partial<Journey>;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -89,13 +89,8 @@ test.describe('desktop workshop expedition', () => {
     await button(page, 'Prepare expedition').click();
     const prep = page.getByRole('region', { name: 'Expedition preparation' });
     await expect(prep).toContainText(recruited);
-    await expect(prep).toContainText('Deliver a unit of clay to the workshop.');
+    await expect(prep).toContainText('Meet the makers at the workshop.');
     mark('preparation');
-    await expect(button(page, 'Depart')).toBeDisabled();
-    await button(page, 'Issue starter supplies').click();
-    for (const label of ['prepared food', 'prepared food', 'prepared food', 'water skin', 'reed mat', 'delivery clay']) {
-      await button(page, `Load ${label}`).click();
-    }
     await expect(button(page, 'Depart')).toBeEnabled();
     await button(page, 'Depart').click();
     await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15_000 });
@@ -138,7 +133,7 @@ test.describe('desktop workshop expedition', () => {
     await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed', { timeout: 25_000 });
     await expect(page.getByText(/more prepared meals?/)).toHaveCount(0);
     expect((await saved(page)).travelled - beforeMeal).toBe(75_000);
-    expect((await saved(page)).activeExpedition.cargo.item_prepared_food).toBeUndefined();
+    expect((await saved(page)).activeExpedition.cargo).toBeUndefined();
     const beforeRest = (await saved(page)).travelled;
     const campButton = button(page, 'Camp');
     const activities = page.getByRole('dialog', { name: 'Camp activities' });
@@ -158,17 +153,17 @@ test.describe('desktop workshop expedition', () => {
     await expect(page.getByTestId('camp-status')).toContainText('Camp established');
     await expect(page.getByTestId('camp-status')).toContainText('Communal meal completed');
     await expect(button(page, 'Communal meal')).toHaveCount(0);
-    await expect(page.getByLabel('Expedition cargo')).toContainText('Delivery clay 1');
+    await expect(page.getByLabel('Expedition cargo')).toHaveCount(0);
     const restored = await saved(page);
     expect(restored.travelled - beforeRest).toBe(150_000);
-    const { camp, campHistory, cargo } = campedWorkshop.activeExpedition;
-    expect(restored.activeExpedition).toMatchObject({ camp, campHistory, cargo });
-    expect(restored.activeExpedition.cargo.item_prepared_food).toBeUndefined();
+    const { camp, campHistory } = campedWorkshop.activeExpedition;
+    expect(restored.activeExpedition).toMatchObject({ camp, campHistory });
+    expect(restored.activeExpedition.cargo).toBeUndefined();
     await finish();
     expect(errors).toEqual([]);
   });
 
-  test('packs the saved camp, delivers clay and settles the return across reload', async ({ page }, info) => {
+  test('packs the saved camp, visits the makers and settles the return across reload', async ({ page }, info) => {
     const { mark, finish } = chapterRecorder(info, 'workshop-return-chapters.json');
     const errors = expeditionErrors(page);
     await loadWorkshop(page, campedWorkshop);
@@ -179,8 +174,8 @@ test.describe('desktop workshop expedition', () => {
     await expect(page.getByTestId('camp-status')).toContainText('Ready to depart', { timeout: 30_000 });
     await button(page, 'Continue journey').click();
     mark('depart-camp');
-    await button(page, 'Deliver clay').click({ timeout: 55_000 });
-    await expect(page.getByRole('status').filter({ hasText: 'Clay delivered' })).toBeVisible();
+    await button(page, 'Speak to the makers').click({ timeout: 55_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'Met the makers' })).toBeVisible();
     expect((await saved(page)).activeExpedition.delivered).toBe(true);
     const workshop = info.outputPath('earthen-workshop.png');
     await page.screenshot({ path: workshop });
@@ -193,8 +188,8 @@ test.describe('desktop workshop expedition', () => {
     const settled = await saved(page);
     expect(settled).toMatchObject({
       characterId: 'mithra', flags: expect.arrayContaining(flags),
-      activeExpedition: { phase: 'returned', issued: true, delivered: true, cargo: {} },
-      satchel: { material_reed_fibre: 3, item_water_skin: 1, item_reed_mat: 1 }
+      activeExpedition: { phase: 'returned', delivered: true },
+      satchel: {}
     });
     expect(settled.satchel.material_river_clay).toBeUndefined();
     expect(settled.satchel.item_prepared_food).toBeUndefined();
@@ -227,20 +222,17 @@ test.describe('portrait workshop expedition', () => {
       }
     }, async () => {
       await button(page, 'Map').tap();
-      await button(page, 'Recover expedition cargo').tap();
-      await expect(button(page, 'Recover expedition cargo')).toHaveCount(0);
+      await button(page, 'Recover expedition').tap();
+      await expect(button(page, 'Recover expedition')).toHaveCount(0);
       expect(await saved(page)).toMatchObject({
-        activeExpedition: { phase: 'returned', issued: true, cargo: {} },
-        satchel: { material_reed_fibre: 2 }, diaryEvents: []
+        activeExpedition: { phase: 'returned' },
+        satchel: {}, diaryEvents: []
       });
       await page.getByRole('dialog', { name: 'Map and journey' }).getByRole('button', { name: 'Close', exact: true }).tap();
     });
     await button(page, 'Prepare expedition').tap();
     await expect(page.getByRole('region', { name: 'Expedition preparation' })).toContainText('Gorur Gari');
     await expect(button(page, 'Issue starter supplies')).toHaveCount(0);
-    for (const label of ['prepared food', 'prepared food', 'water skin', 'reed mat', 'delivery clay']) {
-      await button(page, `Load ${label}`).tap();
-    }
     await button(page, 'Depart').tap();
     await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15_000 });
     await button(page, 'Party and orders').tap();

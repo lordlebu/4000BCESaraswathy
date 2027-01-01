@@ -15,7 +15,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { StandingRow } from '../src/ui/StandingRow';
-import type { Haul } from '../src/content/gathering';
 
 afterEach(cleanup);
 
@@ -45,26 +44,18 @@ const oleander = {
 
 const nothing = { name: null, note: 'Nothing here.', species: null };
 
-/** A material as `takeableAt` hands it over. */
-function haul(id: string, name: string, count = 1): Haul {
-  return { material: { id, name, classes: ['plant'], renews: 'seasonal', won_from: [] } as never, count };
-}
-
 describe('what is on this ground', () => {
-  it('names the creature, the plant and every material', () => {
+  it('names the creature and the plant', () => {
     render(
       <StandingRow
         creature={swift}
         doing="The cliff swift is feeding, and has not decided yet whether you matter."
         flora={oleander}
-        standing={[haul('dung-cake', 'Dung cake'), haul('reed-fibre', 'Reed fibre', 2)]}
       />
     );
 
     expect(screen.getByText('Cliff Swift')).toBeTruthy();
     expect(screen.getByText('Poison Oleander')).toBeTruthy();
-    expect(screen.getByText('Dung cake')).toBeTruthy();
-    expect(screen.getByText('Reed fibre')).toBeTruthy();
   });
 
   it('says what the animal is doing, because that is what decides whether it can be approached', () => {
@@ -76,7 +67,6 @@ describe('what is on this ground', () => {
         creature={swift}
         doing="The cliff swift is feeding, and has not decided yet whether you matter."
         flora={nothing}
-        standing={[]}
       />
     );
     expect(screen.getByText('feeding')).toBeTruthy();
@@ -87,36 +77,23 @@ describe('what is on this ground', () => {
     // should read slightly long here, never vanish -- a chip that silently stopped reporting
     // whether an animal was awake would be the fold again, in miniature.
     render(
-      <StandingRow creature={swift} doing="Sleeping through the heat" flora={nothing} standing={[]} />
+      <StandingRow creature={swift} doing="Sleeping through the heat" flora={nothing} />
     );
     expect(screen.getByText('Sleeping through the heat')).toBeTruthy();
-  });
-
-  it('shows how many come up, and only when it is more than one', () => {
-    const { container } = render(
-      <StandingRow
-        creature={nothing}
-        doing=""
-        flora={nothing}
-        standing={[haul('reed-fibre', 'Reed fibre', 2), haul('dung-cake', 'Dung cake')]}
-      />
-    );
-    expect(screen.getByText('×2')).toBeTruthy();
-    expect(container.querySelectorAll('.standing-doing')).toHaveLength(1);
   });
 
   it('renders nothing at all on bare ground', () => {
     // Open sea, or a salt flat nothing grows on. An empty row would be a strip of blank parchment
     // exactly where the tile's contents go, on the tiles that have none.
     const { container } = render(
-      <StandingRow creature={nothing} doing="" flora={nothing} standing={[]} />
+      <StandingRow creature={nothing} doing="" flora={nothing} />
     );
     expect(container.querySelector('.standing-row')).toBeNull();
   });
 
   it('draws a chip for the half of a tile that has something', () => {
     const { container } = render(
-      <StandingRow creature={nothing} doing="" flora={oleander} standing={[]} />
+      <StandingRow creature={nothing} doing="" flora={oleander} />
     );
     expect(container.querySelectorAll('.standing')).toHaveLength(1);
     expect(screen.getByText('Poison Oleander')).toBeTruthy();
@@ -132,7 +109,6 @@ describe('what is on this ground', () => {
         creature={swift}
         doing="The cliff swift is feeding."
         flora={oleander}
-        standing={[haul('dung-cake', 'Dung cake')]}
       />
     );
     expect(container.querySelectorAll('button')).toHaveLength(0);

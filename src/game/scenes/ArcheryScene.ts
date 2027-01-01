@@ -134,7 +134,7 @@ export class ArcheryScene extends Phaser.Scene {
       if (art === key) ownedSheets.add(key);
       return { ...actor, art };
     });
-    this.range = new ArcheryRange(seed, layout, practice ? [] : roster, practice);
+    this.range = new ArcheryRange(seed, layout, practice ? [] : roster);
     this.range.setExpeditionParty(party);
     this.accumulator = 0;
     this.published = '';

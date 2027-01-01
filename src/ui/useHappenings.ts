@@ -15,12 +15,12 @@ import { EventBus, type GameToUi } from '../game/EventBus';
 import { isComplete, receiveAll, type Progress, type WorldMoment } from '../journey';
 import { poi } from '../content/places';
 import { events, type Choice, type GameEvent, type Occasion } from '../content/events';
-import type { happeningNow, surroundingsAt, CampTalk, Talk, Wanted } from '../content/happenings';
+import type { happeningNow, surroundingsAt, CampTalk, Talk } from '../content/happenings';
 import { atCamp, campIsOpen, encampmentOn, hospitalityFlag, type Encampment } from '../content/encampments';
 import { rumourAt } from '../content/rumours';
 import { APPROACHES, approachAt, approachId } from '../content/visitors';
 import { beatNow, type BeatWhen } from '../content/storylines';
-import { add as addToSatchel, remove as takeFromSatchel, type Satchel } from '../content/satchel';
+import { type Satchel } from '../content/satchel';
 import { matchingTile, unexpectedEncounter } from './encounterContext';
 import { belongsToMap, enterMap, hasLeftArrival, type EncounterState, type PendingSighting } from '../content/encounterState';
 import { caravanWitnessEvent } from '../content/campHospitality';
@@ -53,8 +53,6 @@ export interface Latest {
   at: { x: number; y: number } | null;
   moment: WorldMoment | null;
   poiId: string | null;
-  /** What the traveller is working towards, for the events that turn something up. See `wantedNow`. */
-  wanted: Wanted | null;
 }
 
 export function useHappenings({
@@ -75,7 +73,6 @@ export function useHappenings({
   dispatch,
   progress,
   setProgress,
-  setSatchel,
   setDiaryEvents,
   setMemory,
   examining = false,
@@ -106,7 +103,6 @@ export function useHappenings({
   dispatch: Dispatch<SurfaceAction>;
   progress: Progress;
   setProgress: Dispatch<SetStateAction<Progress>>;
-  setSatchel: Dispatch<SetStateAction<Satchel>>;
   setDiaryEvents: (entries: DiaryEventEntry[]) => void;
   setMemory: (line: string) => void;
   blocked: MutableRefObject<boolean>;
@@ -208,7 +204,7 @@ export function useHappenings({
           // `Conditions.requires` are checked against -- words, discoveries they have at least
           // noticed, and recipes somebody has shown them. Assembled here because App is the only
           // thing that holds a Progress.
-          holds: [...p.words, ...Object.keys(p.rungs), ...p.recipes],
+          holds: [...p.words, ...Object.keys(p.rungs), ...(p.lessons ?? [])],
           completed: Object.keys(p.rungs).filter(id=>isComplete(p,id)),
           seen: seenEvents.current,
           met: metStrangers.current,
@@ -225,7 +221,6 @@ export function useHappenings({
         // `happenings.ts`. Read from the same world and tile the roll is seeded on.
         rules.surroundingsAt(world, at, latest.current.fieldMapId, latest.current.moment, roll, {
           ...extra,
-          wanted: latest.current.wanted
         }),
         undefined,
         extra.force ?? null
@@ -380,7 +375,7 @@ export function useHappenings({
         requestedArc,
         // A discovery must be understood; a word, a recipe or a question held.
         holds: (id) =>
-          id.startsWith('discovery_') ? isComplete(p, id) : p.words.includes(id) || p.recipes.includes(id) || journeyFlags.current.includes(id),
+          id.startsWith('discovery_') ? isComplete(p, id) : p.words.includes(id) || p.lessons?.includes(id) || journeyFlags.current.includes(id),
         carried: (id) => carried[id] ?? 0
       });
       if (!event) return false;
@@ -563,18 +558,6 @@ export function useHappenings({
     // Through the same door a conversation uses. An event grants the same kinds of thing a
     // person does, so it must not grow a second way to change a Progress.
     if (choice.grants.length > 0) setProgress((p) => receiveAll(p, choice.grants));
-    // Something found or given goes in the satchel, and something eased goes to the scene
-    // through the door a remedy already uses -- see `Choice.gives` and `Choice.eases`.
-    // And what a story beat asked to be handed over leaves the satchel: rice to Guyuk, the
-    // seeds to the Atelier. The beat only came because it was all carried.
-    if (choice.takes && choice.takes.length > 0) {
-      const taken = choice.takes;
-      setSatchel((s) => taken.reduce((held, t) => takeFromSatchel(held, t.id, t.n), s));
-    }
-    if (choice.gives && choice.gives.length > 0) {
-      const given = choice.gives;
-      setSatchel((s) => given.reduce((held, g) => addToSatchel(held, g.id, g.n), s));
-    }
     if (choice.eases && choice.eases > 0) EventBus.emitEvent('ease', { by: choice.eases });
     // What this choice leaves behind, for a later event to find.
     if (choice.clears?.length) journeyFlags.current = journeyFlags.current.filter((flag) => !choice.clears!.includes(flag));
@@ -640,7 +623,7 @@ export function useHappenings({
     ? {
         event: happening.event,
         met: metStrangers.current,
-        holds: [...progress.words, ...Object.keys(progress.rungs), ...progress.recipes],
+        holds: [...progress.words, ...Object.keys(progress.rungs), ...(progress.lessons ?? [])],
         onChoose: (choice, art, topic) => resolveEvent(happening.event, choice, art, topic),
         onTopicHeard: hearTopic,
         onClose: () => setHappening(null)

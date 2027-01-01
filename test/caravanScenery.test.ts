@@ -27,7 +27,7 @@ it('keeps the signed geometry and all solid anchors while dressing distinct habi
     expect(road.map(s => s.signature)).toEqual(signatures);
     for (const [segment, { world, route }] of road.entries()) {
       const layout = buildExpeditionLayout(world,route,definition,transport);
-      const profile = roadProfile({...trip,caravan:{seed,segment,signatures,version:1,visited:[],quivers:{}}})!;
+      const profile = roadProfile({...trip,caravan:{seed,segment,signatures,version:1,visited:[]}})!;
       const original = structuredClone(layout.scenery);
       const plan = caravanScenery(layout,profile.biome);
       expect(plan).toEqual(caravanScenery(layout,profile.biome));

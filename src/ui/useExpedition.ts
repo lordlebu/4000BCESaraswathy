@@ -1,7 +1,6 @@
-import { prepare as makeStock, type Task } from '../content/provisions';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  issueExpeditionSupplies, partyFitsTransport, prepareExpedition, provisioned, fillExpeditionCargo, transferCargo,
+  partyFitsTransport, prepareExpedition,
   underway, type ActiveExpedition
 } from '../content/expedition';
 import { regionalExpedition, vehicleExpedition, type ExpeditionRecord } from '../content/somaExpedition';
@@ -25,7 +24,7 @@ function caravanAddress(map: string, poi: string) {
 }
 
 export function useExpedition({
-  flags, onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
+  onCommit, onFinish, record, party, inFlight, crossing, discovered, characterId, setFieldMapId, latest, setSatchel, travelled, flush, places, seed, onFailure, setDiaryEvents
 }: {
   flags?: readonly string[];
   onCommit?: (trip: ActiveExpedition) => boolean;
@@ -81,7 +80,7 @@ export function useExpedition({
     const result = finishExpeditionJourney(current, finished, latest.current.satchel, latest.current.diaryEvents,
       Math.floor(travelled.current / DAY_MS), latest.current.fieldMapId, members, recovered);
     if (!result) {
-      onFailure('There is too much of a cargo item in the satchel. Free space and recover the expedition again.');
+      onFailure('This journey has already ended or the checkpoint changed.');
       return false;
     }
     const def = resolveExpedition(current)?.definition;
@@ -107,7 +106,7 @@ export function useExpedition({
         discovered: [...discovered.current], travelled: travelled.current } };
     if (!finishExpeditionJourney(current, current, latest.current.satchel, latest.current.diaryEvents,
         0, def.destination.map, [], false)) {
-      onFailure('Free enough space to unpack the caravan.');
+      onFailure('Check the arrival point before completing this journey.');
       return;
     }
     // A reload may already have captured the URL by the time Phaser acknowledges
@@ -225,7 +224,7 @@ export function useExpedition({
         const roadSeed = next.caravan?.seed ?? seed + '/' + definition.corridor.id + '/' + travelled.current;
         const road = caravanRoad(next, roadSeed);
         const staged: ActiveExpedition = next.caravan ? next : { ...next, route: road[0]!.route,
-          caravan: { seed: roadSeed, version: 1, segment: 0, signatures: road.map(s => s.signature), quivers: {}, visited: [] } };
+          caravan: { seed: roadSeed, version: 1, segment: 0, signatures: road.map(s => s.signature), visited: [] } };
         const destination = fieldMap(definition.destination.map);
         const landing = destination && worldFor(destination, seed).placed.find(p => p.poi.id === definition.destination.poi);
         const valid = !!landing && verifyRoad(staged, road) && places.current.some(p => p.poiId === definition.origin.poi);
@@ -293,36 +292,12 @@ export function useExpedition({
       if (current?.phase === 'preparing' && !settle(current, current, [], false)) return;
       setPreparing(false);
     },
-    flags,
-    prepareStock(task:Task) {
-      const current = vehicleExpedition(record.current);
-      if (current?.phase === 'preparing') commit(current, makeStock(latest.current.satchel,task,flags));
-    },
-    fill() {
-      const current = vehicleExpedition(record.current);
-      if (current?.phase !== 'preparing' || !party.current) return;
-      const result = fillExpeditionCargo(current, latest.current.satchel, partySize(party.current));
-      if (result) commit(result.trip, result.satchel);
-    },
-    load(id: string, amount: number) {
-      const current = vehicleExpedition(record.current);
-      if (!current) return;
-      const result = transferCargo(current, latest.current.satchel, id, amount);
-      if (result) commit(result.trip, result.satchel);
-    },
-    issue() {
-      const current = vehicleExpedition(record.current);
-      if (!current || !party.current) return;
-      const result = issueExpeditionSupplies(current, latest.current.satchel, partySize(party.current));
-      if (result) commit(result.trip, result.satchel);
-    },
     depart() {
       const current = vehicleExpedition(record.current);
       if (current?.phase !== 'preparing' || !party.current || !routeUsable || current.route !== checked?.route) return;
       const resolved = resolveExpedition(current);
       const members = partySize(party.current);
       if (!resolved || !partyFitsTransport(members, resolved.transport) ||
-          !provisioned(resolved.definition, current.cargo, members) ||
           expeditionAt(latest.current.fieldMapId, latest.current.poiId, current.id)?.id !== current.id) return;
       const next: ActiveExpedition = { ...current, phase: 'outbound' };
       if (current.caravan && onCommit && !onCommit(next)) return;

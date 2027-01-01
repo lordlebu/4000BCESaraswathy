@@ -513,7 +513,6 @@ describe('here', () => {
     firstVisit: false,
     onLook: noop,
     onTalkTo: noop,
-    onOpenStation: null,
     onClose: noop
   };
 
@@ -1103,24 +1102,10 @@ describe('handing something over', () => {
     expect(screen.queryByRole('button', { name: /Give .* the reed mat/i })).toBeNull();
   });
 
-  it('offers the mat to Uma once it is in the satchel', () => {
+  it('treats an old reed mat as irrelevant to meeting Uma', () => {
     render(<Conversation {...base} satchel={add(emptySatchel(), 'item_reed_mat')} />);
-    expect(screen.getByRole('button', { name: /Give Uma the reed mat/i })).toBeTruthy();
-  });
-
-  it('does not spend the mat until the player says so', () => {
-    // The point of the offer. Playing the line automatically would take the item out of the
-    // satchel for something the player never chose to do.
-    const heard = vi.fn();
-    render(
-      <Conversation {...base} satchel={add(emptySatchel(), 'item_reed_mat')} onListen={heard} />
-    );
-    expect(heard).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /Give Uma the reed mat/i }));
-    // The line now plays; `Dialogue` reports it as its beats land.
     expect(screen.queryByRole('button', { name: /Give Uma the reed mat/i })).toBeNull();
   });
-
   it('names the act rather than the transaction', () => {
     expect(handOver('Uma', 'item_reed_mat')).toBe('Give Uma the reed mat');
   });

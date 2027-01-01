@@ -1,21 +1,19 @@
-import { assessment, nextTask, prepareAscent, type Commission } from '../content/meruCommission';
-import { partyMembers, type ExpeditionParty } from '../content/expeditionParty';
-import { count, type Satchel } from '../content/satchel';
+import { assessment, nextTask, type Commission } from '../content/meruCommission';
+import { EXPEDITION_DUTIES, partyMembers, type ExpeditionParty } from '../content/expeditionParty';
 import { ascentSites } from '../world/ascentGround';
 import { MenuSheet } from './MenuSheet';
 
-export default function CommissionSheet({ trip, party, pack, rungs, onClose, form, choose }: {
-  trip?: Commission; party?: ExpeditionParty; pack: Satchel; rungs: Record<string,number>;
+export default function CommissionSheet({ trip, party, rungs, onClose, form, choose }: {
+  trip?: Commission; party?: ExpeditionParty; rungs: Record<string,number>;
   onClose: () => void; form: () => void; choose: (id: string) => void;
 }) {
   if (!trip) return <MenuSheet className="commission-sheet" title="Narmada University · Second commission" onClose={onClose}>
     <p>Has true Soma survived above the foothills? Record the rock, the water and the terms of the watch.
       Leave the Scar alone. Follow the woodland passage here and bring the whole party back to report.</p>
     {party ? <>
-      <p>{partyMembers(party).map(m => m.id + ' · ' + m.duty).join(' / ')}</p>
-      <p>Prepared meals {count(pack,'item_prepared_food')} / {partyMembers(party).length} · Water skins {count(pack,'item_water_skin')} / 1</p>
-      <button className="offer folio-stone" disabled={!prepareAscent(party, pack)} onClick={() => choose('depart')}>
-        Issue one meal each and enter the woodland</button>
+      <p>{partyMembers(party).map(m => m.id + ' · ' + EXPEDITION_DUTIES[m.duty]).join(' / ')}</p>
+      <button className="offer folio-stone" onClick={() => choose('depart')}>
+        Enter the woodland</button>
     </> : <button className="offer folio-stone" onClick={form}>Form the party with Mithra</button>}
   </MenuSheet>;
   const a = assessment(trip.log), step = nextTask(trip.log)!;
