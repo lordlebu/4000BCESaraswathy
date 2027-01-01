@@ -29,14 +29,22 @@ const read = (page: Page) =>
     () => (window as unknown as { __travellers?: () => Seen[] }).__travellers?.() ?? null
   ) as Promise<Seen[] | null>;
 
+// A canvas can be visible before the roster exists. Wait for the first
+// placement, including nights when all the road figures are hidden.
+async function waitForRoster(page: Page) {
+  await expect.poll(async () => {
+    const roster = await read(page);
+    return roster?.some(t => !t.visible || t.x !== 0 || t.y !== 0);
+  }, { timeout: 20_000 }).toBe(true);
+}
+
 // `?hour=` is a clock hour from 0 to 24, not a phase -- and phase 0 is first light at six in the
 // morning rather than midnight, which is exactly the confusion that put the first version of the
 // walking window at noon-to-midnight. Named here so the next reader does not have to rediscover it.
 async function bootAt(page: Page, hour: string): Promise<Seen[]> {
   await page.goto(`/?seed=road-company&hour=${hour}`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
-  // The scene moves them on its half-second gate, so they arrive a beat after the canvas.
-  await page.waitForTimeout(1500);
+  await waitForRoster(page);
   const seen = await read(page);
   expect(seen, 'the scene exposes no travellers at all -- is TravellerView.create still called?')
     .not.toBeNull();
@@ -134,7 +142,7 @@ test('a dolmen-keeper walks the Narmada beside the Maru, a head taller', async (
   // round with nothing drawing it, which is the fault this exists to catch.
   await page.goto('/?seed=road-company&hour=12&map=field_map_narmada&door=open');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(1500);
+  await waitForRoster(page);
   const seen = (await read(page))!;
   const keeper = seen.find((t) => t.id === 'company_keeper');
   expect(keeper, `no dolmen-keeper among ${seen.map((t) => t.id).join(', ')}`).toBeDefined();
