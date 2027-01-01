@@ -109,29 +109,25 @@ player experience at the real caller, including what happens when data or a depe
 For a requested Windows launch follow [desktop verification](docs/testing.md#windows-desktop-manual-review).
 Use host permission, confirm host HTTP access and report timeouts as unverified.
 
-Read [docs/testing.md](docs/testing.md) before changing tests. Verify real callers and the
-player-visible path: a pure function passing its own tests does not prove gameplay uses it.
-For visual changes, inspect actual images/screenshots as well as runtime loading and console
-errors. Never claim a playthrough, screenshot or test that was not performed.
+### Codex testing and CI policy
 
-Use current package.json and CI workflows as the command authority. Typical checks are
-`npm run typecheck`, `npm test`, `npm run build`, `npm run check:data` and
-`npm run check:size` (after building). Run relevant browser tests for gameplay/UI wiring;
-local fast subsets do not replace required CI checks. Check both push and pull-request
-runs for the exact head SHA; a passing PR run can coexist with a failed push run. Documentation-only changes need link,
-command and policy consistency checks rather than new gameplay tests.
+- Read the [testing guide](docs/testing.md#codex-verification-policy) before changing tests.
+  Limit local verification to typechecking, targeted unit tests, deterministic simulations
+  and essential asset validation. Use [battle verification](docs/testing.md#battle-verification)
+  for combat. Do not start local Chromium for routine verification.
+- Use GitHub Actions for browser suites, battle integration, full regression and production
+  artwork checks. Preserve coverage, mandatory push and pull-request CI, branch and release
+  protections. Verify actual callers. Never claim a playthrough or result you did not observe.
+- Finish a cohesive batch before pushing. Report the exact commit SHA, PR URL and links to
+  both workflow runs for that SHA. Look up links once. If unavailable, link the filtered
+  Actions view and disclose the gap. The owner monitors CI. Do not wait, poll, repeatedly
+  fetch logs, investigate unsolicited failures or push solely to retrigger checks.
+- Only on owner request, inspect the reported failure and reproduce just that case.
+  Respect the local limits above. Keep browser reproduction hosted unless explicitly
+  requested locally, then use one worker and one session. Measure before changing
+  thresholds and never weaken a check based on speculation.
 
-For battle changes follow [battle verification](docs/testing.md#battle-verification).
-Start with production TypeScript and sprite tests. Group changed interactions in one
-single-worker Developer Test Lab run. Keep mandatory hosted checks intact.
-
-Measure a failure before changing a threshold. When adding a meaningful regression guard,
-verify it fails for the defect it claims to catch, then restore the implementation. For
-CI-only browser failures, use the repository's CI reproduction guidance with the current
-pinned browser version and runner resources; do not weaken tests based on speculation.
-For deployment checks, build and preview with the same DEPLOY_BASE.
-
-Session-craft contains lessons from a different runtime. Keep the lessons, but recheck the
+For explicitly requested diagnostics only, session-craft contains lessons from a different runtime. Keep the lessons, but recheck the
 environment before applying its commands:
 - Discover available GitHub tools and prefer them for repository/PR operations. Do not assume
   gh is missing, GraphQL is blocked, or branch deletion/artifact downloads are forbidden here.
