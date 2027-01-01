@@ -13,7 +13,6 @@ export interface Caravan {
   segment: number;
   signatures: string[];
   visited: string[];
-  quivers: Record<string, number>;
 }
 const span = 14;
 const margin = 4;

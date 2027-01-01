@@ -17,7 +17,6 @@ import { type ReactNode, useContext, useRef } from 'react';
 import { JourneySeed } from './journeySeed';
 import { type Acquaintance, met, strangersMet, threadWith } from '../content/people';
 import { discovery, fieldQuestion, word } from '../content/knowledge';
-import { recipe } from '../content/making';
 import { poi } from '../content/places';
 import type { Progress } from '../journey';
 import { PersonPortrait } from './PersonPortrait';
@@ -41,7 +40,7 @@ export function nameOfGift(id: string): string | null {
     return w ? `${w.word} — ${w.gloss}` : null;
   }
   if (id.startsWith('question_')) return fieldQuestion(id)?.question ?? null;
-  if (id.startsWith('recipe_')) return recipe(id)?.name ?? null;
+  if (id.startsWith('lesson:')) return id.slice(7).replaceAll('_', ' ');
   if (id.startsWith('discovery_')) return discovery(id)?.name ?? null;
   return null;
 }

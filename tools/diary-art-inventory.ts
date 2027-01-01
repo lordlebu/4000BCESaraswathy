@@ -16,8 +16,8 @@ import { events, type GameEvent } from '../src/content/events';
 import { firstEvent } from '../src/content/firsts';
 import { kindOf, surroundingsAt, wovenFor } from '../src/content/happenings';
 import { homesteads } from '../src/content/homestead';
-import { gestureForProcess } from '../src/content/making-gestures';
-import { items, materials, recipes } from '../src/content/making';
+import { gestureForProcess, PROCESS_GESTURE } from '../src/content/making-gestures';
+import { items, materials } from '../src/content/making';
 import { PAINTED_APPEARANCE } from '../src/content/npcAppearance';
 import { allNpcs, fieldMap, fieldMaps, poi, pointsOfInterest } from '../src/content/places';
 import { creatures, flora } from '../src/content/species';
@@ -246,7 +246,7 @@ export function artworkCoverage(): VisualRequest[] {
     add(`plate:${id}`, plateBinding(id), { compatible: art => art.folder === 'plates' && art.key === id });
   }
   for (const thing of [...items, ...materials]) add(`item:${thing.id}`, thingBinding(thing.id));
-  for (const process of new Set(recipes.map(recipe => recipe.process))) {
+  for (const process of Object.keys(PROCESS_GESTURE).filter(id => id !== 'process_gathering')) {
     const word = process.replace(/^process_/, '');
     add(`craft:${process}`, sceneBinding(gestureForProcess(process), word), { required: true });
     add(`mark:${process}`, markBinding('process', word), { compatible: art => art.key === `process-${word}` });

@@ -12,13 +12,13 @@ Five practice grounds use Varuna’s Field Diary’s top-down camera, which foll
 
 ## Play
 
-- Choose **Enter Archery Ground** at the local entrance. Each visit starts with Varuna in control of the range. **Exit Archery Ground** or a reload returns to the same overworld gate and the journey’s chosen protagonist. Practice arrows, orders, and hits belong to the session.
+- Choose **Enter Archery Ground** at the local entrance. Each visit starts with Varuna in control of the range. **Exit Archery Ground** or a reload returns to the same overworld gate and the journey’s chosen protagonist. Orders, and hits belong to the session.
 - Move with WASD, arrow keys, or the touch pad. Select a target in the scene or dock. Use **Prepare Shot** and then **Release**, or Q and F. Use C or the stance button to crouch. Moving, changing stance, or switching control cancels preparation. Refill practice quivers at the arrow rack.
 - Select an actor in the courtyard or dock. Select Mithra or Varuna individually to switch control without moving their equipment or ammunition. Tap the instructor and choose a drill for a paced explanation. The instructor and two trainees use the NPC Factory with each range’s map and spawn configuration.
 - Select individual archers or use **Select group**. Choose a practice target and **Assign target** to give it to the selection. **Ready bow** prepares the archers, **Fire** authorizes one shot each, and **Practise** repeats. Ready, clear archers release in the same tick. Blocked archers look for a clear position. The status row shows each archer’s assignment and ammunition.
 - Use **Position order** to Hold, Move here, Follow, Regroup, or Withdraw. **Move here** accepts a ground tap or a named practice position. **Ceasefire** applies to the selection. **Global ceasefire** is always available and cancels everybody’s pending releases and shooting-related repositioning. On touch, one finger can move while the other issues an order. Swipe the single-row roster to reach additional actors.
 
-- Trainees practise a pair of shots, rest, and fetch arrows when their quivers empty. They return to their practice spot after collecting arrows. Explicit orders, target assignments, Hold, and ceasefire suspend their routine. To hand it back, select the trainee and choose **Resume training** in **Position order**.
+- Trainees practise a pair of shots, rest and resume. Explicit orders, target assignments, Hold, and ceasefire suspend their routine. To hand it back, select the trainee and choose **Resume training** in **Position order**.
 
 
 ## Bow & Hearth · encounters outside the range
@@ -26,10 +26,7 @@ Five practice grounds use Varuna’s Field Diary’s top-down camera, which foll
 **Face charging target** on open ground in daylight or **Target practice** at a
 caravan clearing starts a drill on the current scene. The charging target is a
 gameplay fixture, with no new species, diary reward or permanent defeat.
-Aim and shoot together or use Prepare Shot then Release. A release spends one
-satchel arrow in the field or one arrow from Varuna’s road quiver. The range
-remains separate. Retreat or reload leaves the party in place with spent arrows
-gone. A hit shortens the next warning until recovery with food or medicine.
+Field, cart and range shots use unlimited arrows. Aim and shoot together or use Prepare Shot then Release. Cancelling leaves the encounter open. Retreat restores the parent activity. A hit shortens the next warning until you choose Rest and recover.
 
 ## Territorial wildlife
 

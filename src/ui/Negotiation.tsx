@@ -2,7 +2,7 @@
 //
 // **Undertale's ACT menu without the dodging**, which is what the owner asked for: the holder states
 // a worry, the player answers with something they have -- listening, their tongue, a discovery, a
-// person who will vouch, a thing carried -- and a wrong answer gets a reply in character and costs
+// person who will vouch -- and a wrong answer gets a reply in character and costs
 // nothing. Every worry answered, and they agree.
 //
 // Presentation only. What counts as an answer, and what agreeing changes, is `content/homestead.ts`;
@@ -67,7 +67,7 @@ function whatYouDid(option: Option, holderName: string): string {
     case 'vouch':
       return `${npc(option.id ?? '')?.name ?? 'Somebody'} speaks up for you.`;
     case 'offer':
-      return `You hold out the ${option.label.replace(/^Offer: /, '')}.`;
+      return `You offer to help ${holderName}.`;
   }
 }
 
@@ -148,7 +148,7 @@ export function Negotiation({ open, homestead, ground, flags, holdings, peopleHe
           <div className="activity-choices">
             {done ? (
               <button type="button" className="activity-choice primary folio-stone" data-stone="lapis" onClick={onClose}>
-                Go and build
+                Thank them
               </button>
             ) : (
               <>

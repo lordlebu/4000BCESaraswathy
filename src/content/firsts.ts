@@ -13,7 +13,6 @@
 
 import { boatFor, type KitItem } from './kit';
 import { fieldMap, type First } from './places';
-import { LEND_FROM_DAY } from './tiers';
 import { anyConditions, type GameEvent } from './events';
 
 /** The flag a lent vehicle leaves in the save. */
@@ -82,7 +81,7 @@ export function askAboutBoat(input: {
       (f.at.length === 0 || (input.poiId !== null && f.at.includes(input.poiId)))
   );
   if (!first) return null;
-  if (input.day < LEND_FROM_DAY) return { kind: 'not-yet', first, line: first.notYet! };
+
   return { kind: 'lend', first };
 }
 

@@ -30,7 +30,7 @@ export function finishExpeditionJourney(current: ActiveExpedition, trip: ActiveE
   ].filter(Boolean);
   const entry: DiaryEventEntry = {
     id: occurrenceId(eventId, entries), eventId, origin: 'woven', title: definition?.name ?? 'Expedition recovery',
-    prose: destination ? `${members.join(', ')} set out for ${destination}.` : `${members.join(', ')} returned with the remaining cargo.`,
+    prose: destination ? `${members.join(', ')} set out for ${destination}.` : `${members.join(', ')} returned from the journey.`,
     choiceId: arrived ? 'arrived' : recovered ? 'recovered' : trip.delivered ? 'delivered' : trip.visited ? 'undelivered' : 'early-return',
     choiceLabel: arrived ? 'Arrived at ' + destination : recovered ? origin ? `Recovered at ${origin}` : 'Expedition recovered' : `Returned to ${origin}`,
     outcome: [outcome, ...activities].join(' '), day, fieldMapId: arrived ? definition!.destination.map : definition?.origin.map ?? fieldMapId,

@@ -288,7 +288,7 @@ export interface UiToGame {
   'exit-expedition': { travelled: number };
   'expedition-command': TravelCommand;
   'expedition-inset': { top: number; bottom: number };
-  'enter-archery': { practice?: import('../world/archery').PracticeStock; seed: string; party?: ExpeditionParty };
+  'enter-archery': { practice?: boolean; seed: string; party?: ExpeditionParty };
   'exit-archery': undefined;
   'archery-command': RangeCommand;
   'archery-expedition-party': ExpeditionParty | undefined;

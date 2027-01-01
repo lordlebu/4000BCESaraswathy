@@ -76,11 +76,13 @@ export const storylines: readonly Storyline[] = ((placesBundle as { storylines?:
       title: b.title,
       when: b.when,
       at: b.at ?? null,
-      requires: b.requires ?? [],
-      asks: b.asks ?? [],
+      requires: (b.requires ?? []).map(id => id === 'recipe_root_tea' ? 'lesson:root_tea' : id),
+      asks: (b.asks ?? []).filter(a => !a.id.startsWith('material_')),
       art: b.art ?? null,
-      prose: b.prose,
-      choices: b.choices.map((c) => ({ label: c.label, line: c.line, grants: c.grants ?? [], ...(c.advance === false ? {advance:false} : {}) })),
+      prose: b.prose.replace('You cooked the Fourteen', 'We shared the Fourteen')
+        .replace('She takes the rice', 'She takes the rice set out at the ford')
+        .replace('Bring them to the Atelier.', 'I have both at the Atelier. Meet me there.'),
+      choices: b.choices.map((c) => ({ label: c.label, line: c.line, grants: (c.grants ?? []).map(id => id.replace(/^recipe_/, 'lesson:')), ...(c.advance === false ? {advance:false} : {}) })),
       joins: b.joins ?? false
     }))
   })

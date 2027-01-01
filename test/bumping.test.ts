@@ -7,8 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { SPEAKS_FIRST, asksSomething, whoSpeaksFirst, type Bumped } from '../src/content/bumping';
 import { emptyProgress, hear, linesFor, reasonToSpeak } from '../src/journey';
-import { npc } from '../src/content/places';
-import { add, emptySatchel } from '../src/content/satchel';
+import { emptySatchel } from '../src/content/satchel';
 import { tileHash } from '../src/world/rng';
 
 const named = (key: string, reason: Bumped['reason']): Bumped => ({ key, npcId: key, travellerId: null, reason });
@@ -20,12 +19,8 @@ describe('who has a reason to speak first', () => {
     expect(reasonToSpeak(emptyProgress(), 'npc_thrali', emptySatchel(), true)).toBe('wants');
   });
 
-  it('wants something when they see a thing of theirs on you', () => {
-    // Uma's mat: a priced line, offered only once it is carried.
-    const priced = npc('npc_uma')!.lines.find((l) => l.costs)!;
-    expect(priced, 'Uma no longer wants anything').toBeTruthy();
+  it('does not prompt for stock at Uma', () => {
     expect(reasonToSpeak(emptyProgress(), 'npc_uma', emptySatchel(), true)).toBeNull();
-    expect(reasonToSpeak(emptyProgress(), 'npc_uma', add(emptySatchel(), priced.costs!), true)).toBe('wants');
   });
 
   it('has no reason once everything they had to say is said', () => {

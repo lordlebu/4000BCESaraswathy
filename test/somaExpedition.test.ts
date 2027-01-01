@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { HARAPPA_WORKSHOP, SOMA_EXPEDITION, resolveExpedition } from '../src/content/expeditionDefinitions';
-import { issueExpeditionSupplies, prepareExpedition } from '../src/content/expedition';
-import { fieldMap, npc, poi } from '../src/content/places';
-import { stationsAt } from '../src/content/stations';
+import { prepareExpedition } from '../src/content/expedition';
+import { fieldMap, npc } from '../src/content/places';
 import { readExpeditionRecord, resolveRegionalExpedition, somaController, somaResumePlace } from '../src/content/somaExpedition';
 import { emptyProgress } from '../src/journey';
-import { fillSomaSupplies, somaStationObjective, cancelSomaLeg, confirmSomaLeg, finishSomaLeg, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaReady,
-  transferSomaSupplies } from '../src/content/somaTransactions';
+import { somaStationObjective, cancelSomaLeg, finishSomaLeg, prepareSoma, settleSoma, somaLeg } from '../src/content/somaTransactions';
 import { DAY_MS } from '../src/game/dayNight';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { inMeruStationReserve } from '../src/world/meruFoothills';
@@ -17,25 +15,13 @@ const { origin, destination } = SOMA_EXPEDITION;
 const elapsed = 5 * DAY_MS;
 
 describe('Soma expedition', () => {
-  it('packs missing essentials once, preserves optional stock and refunds original stacks', () => {
-    const stock = { item_dried_fish: 3, item_water_skin: 2, item_reed_mat: 1 };
-    const first = fillSomaSupplies(prepareSoma()!, stock, 2)!;
-    expect(first.trip.cargo).toEqual({ item_dried_fish: 2, item_water_skin: 1 });
-    expect(fillSomaSupplies(first.trip, first.satchel, 2)).toEqual(first);
-    const more = fillSomaSupplies(first.trip, first.satchel, 4)!;
-    expect(more.trip.cargo.item_dried_fish).toBe(3);
-    expect(somaReady(more.trip, 4)).toBe(false);
-    expect(settleSoma(more.trip, more.satchel)?.satchel).toEqual(stock);
-    expect(fillSomaSupplies({ ...first.trip, phase: 'arrived' }, stock, 2)).toBeNull();
-  });
-
   it('only offers fieldwork at the actual foothill stop after an expedition arrival', () => {
     const state = { activeExpedition: prepareSoma()!, progress: emptyProgress(), satchel: {} };
-    expect(somaStationObjective('station_meru_foothills', state)).toContain('Rail-Head');
+    expect(somaStationObjective('station_meru_foothills', state)).toContain('Base Camp');
     state.activeExpedition.phase = 'arrived';
     expect(somaStationObjective('station_meru_foothills', state)).toContain('both habitats');
     expect(somaStationObjective('station_narmada_plateau', state)).toBeUndefined();
-    expect(somaStationObjective('station_aravali_rail_head', state)).toContain('on foot');
+    expect(somaStationObjective('station_aravali_rail_head', state)).toContain('Meru');
     expect(state.activeExpedition.phase).toBe('arrived');
   });
 
@@ -50,30 +36,16 @@ describe('Soma expedition', () => {
     expect(somaController('mithra')).toBe('mithra');
   });
 
-  it('shares the one starter issue across both definitions and retains old road saves', () => {
+  it('does not replace an active road journey', () => {
     const road = prepareExpedition(HARAPPA_WORKSHOP, 'vehicle_ox_cart', [{ x: 4, y: 4 }]);
     expect(readExpeditionRecord(road)).toMatchObject({ phase: 'preparing', vehicle: 'vehicle_ox_cart' });
     expect(prepareSoma(road)).toBeUndefined();
-    const issued = issueSomaSupplies(prepareSoma()!, {}, 3)!;
-    expect(issued.satchel).toEqual({ item_prepared_food: 3, item_water_skin: 1, item_reed_mat: 1, material_river_clay: 1 });
-    expect(transferSomaSupplies(issued.trip, issued.satchel, 'material_river_clay', 1)).toBeNull();
-    const nextRoad = prepareExpedition(HARAPPA_WORKSHOP, 'vehicle_ox_cart', [], settleSoma(issued.trip, issued.satchel)!.trip);
-    expect(issueExpeditionSupplies(nextRoad, {}, 3)).toBeNull();
-    const issuedRoad = issueExpeditionSupplies(road, {}, 2)!;
-    expect(issueSomaSupplies(prepareSoma({ ...issuedRoad.trip, phase: 'returned' })!, {}, 2)).toBeNull();
   });
 
-  it.each([2, 3, 4])('checks readiness, pending leg recovery and exact settlement for %i members', members => {
-    const before = { item_prepared_food: members, item_water_skin: 1, item_reed_mat: 1 };
-    const partial = transferSomaSupplies(prepareSoma()!, before, 'item_prepared_food', members)!;
-    expect(readExpeditionRecord(partial.trip)).toEqual(partial.trip);
-    expect(somaReady(partial.trip, members)).toBe(false);
-    expect(confirmSomaLeg(partial.trip, origin.map, origin.poi, members, elapsed)).toBeUndefined();
-    const ready = transferSomaSupplies(partial.trip, partial.satchel, 'item_water_skin', 1)!;
-    expect(somaReady(ready.trip, members)).toBe(true);
-    expect(readExpeditionRecord(ready.trip)).toEqual(ready.trip);
-    expect(confirmSomaLeg(ready.trip, origin.map, 'poi_quiet_atelier', members, elapsed)).toBeUndefined();
-    const outbound = confirmSomaLeg(ready.trip, origin.map, origin.poi, members, elapsed)!;
+  it('resumes pending legacy legs and settles them once', () => {
+    const before = {};
+    const ready = { trip: prepareSoma()!, satchel: before };
+    const outbound = { ...ready.trip, phase: 'outbound' as const, elapsed };
     expect(somaLeg(outbound)?.elapsed).toBe(elapsed);
     expect(somaResumePlace(outbound)).toEqual(origin);
     expect(readExpeditionRecord(JSON.parse(JSON.stringify(outbound)))).toEqual(outbound);
@@ -85,7 +57,7 @@ describe('Soma expedition', () => {
     expect(arrived).toMatchObject({ incomplete: false, elapsed, satchel: ready.satchel });
     expect(somaResumePlace(arrived.trip)).toEqual(destination);
     expect(finishSomaLeg(arrived.trip, arrival, ready.satchel)).toBeUndefined();
-    const inbound = confirmSomaLeg(arrived.trip, destination.map, destination.poi, members, elapsed)!;
+    const inbound = { ...arrived.trip, phase: 'returning' as const, elapsed };
     expect(somaResumePlace(inbound)).toEqual(destination);
     expect(readExpeditionRecord(inbound)).toEqual(inbound);
     const returned = finishSomaLeg(inbound, { revision: inbound.revision, map: origin.map, poi: origin.poi }, ready.satchel)!;
@@ -94,10 +66,10 @@ describe('Soma expedition', () => {
     expect(settleSoma(ready.trip, ready.satchel)?.satchel).toEqual(before);
   });
 
-  it('preserves legitimate cargo when a trip can no longer be resolved', () => {
+  it('discards obsolete cargo when a trip can no longer be resolved', () => {
     const unknown = readExpeditionRecord({ ...prepareSoma(), id: 'retired-region', phase: 'returning',
       cargo: { item_water_skin: 1, imaginary: 2, item_prepared_food: -1 } });
-    expect(unknown).toMatchObject({ phase: 'recovery', cargo: { item_water_skin: 1 } });
+    expect(unknown).toMatchObject({ phase: 'recovery', cargo: {} });
     expect(somaResumePlace(unknown)).toEqual(origin);
     expect(readExpeditionRecord({ ...prepareSoma(), phase: 'outbound' })).toMatchObject({ phase: 'recovery' });
   });
@@ -116,10 +88,4 @@ describe('Soma expedition', () => {
     }
   });
 
-  it('removes Slip only from the dry foothill clearings', () => {
-    for (const id of ['poi_meru_east_clearing', 'poi_meru_west_clearing']) {
-      expect(stationsAt(poi(id)!).map(station => station.id)).toEqual(['bench', 'hearth']);
-    }
-    expect(stationsAt(poi(origin.poi)!).map(station => station.id)).toContain('slip');
-  });
 });

@@ -50,11 +50,7 @@ for (const [from,site,keeper,label,to,landing,segments] of trips) test.describe(
     await prep.locator('summary').click();
     await shot('party');
     if (segments) {
-      await button('Load caravan').click();
-      await button('Issue starter supplies').click();
-      await expect(button('Depart')).toBeDisabled();
-      for (const item of ['prepared food','prepared food','water skin','reed mat']) await button('Load '+item).click();
-      await shot('provisions');
+      await button('Review route').click();
       await button('Depart').click();
     } else await button('Confirm departure').click();
     await expect(button('Begin journey')).toBeVisible({ timeout:25000 });

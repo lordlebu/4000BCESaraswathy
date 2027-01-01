@@ -20,7 +20,7 @@ it('traverses the old river in both directions', () => {
 });
 
 import { readActiveExpedition, settleExpedition, type ActiveExpedition } from '../src/content/expedition';
-import { roadside, reserveId } from '../src/content/roadside';
+import { roadside } from '../src/content/roadside';
 import { verifyRoad } from '../src/world/caravan';
 import { roadBetween } from '../src/content/places';
 const reverse = prepareExpedition(expeditionAt('field_map_dwarka','poi_caravan_camp')!, 'vehicle_ox_cart', []);
@@ -46,21 +46,18 @@ for (let i=0;i<100;i++) it('preserves connected terrain, signatures and road on 
     }
   }
 });
-it('preserves spent stocks and visited stations across reversal and recovery',()=>{
+it('preserves visited stations across reversal and recovery',()=>{
   const road = caravanRoad(trip,'river');
   const c: ActiveExpedition = {...trip,phase:'outbound', route:road[1]!.route,checkpoint:3,
-    caravan:{version:1,seed:'river',signatures:road.map(s=>s.signature),segment:1,visited:[],quivers:{}}};
-  const supply = roadside(c,{type:'supplies'})!;
-  const loaded = roadside(supply,{type:'transfer',actor:'mithra'})!;
-  const after = roadside(loaded,{type:'spend',actor:'mithra'})!;
+    caravan:{version:1,seed:'river',signatures:road.map(s=>s.signature),segment:1,visited:[]}};
+  const after = roadside(c,{type:'observe'})!;
   const returned = readActiveExpedition(JSON.parse(JSON.stringify({...after,phase:'returning'})))!;
   expect(verifyRoad(returned,road)).toBe(true);
-  expect(roadside(returned,{type:'supplies'})).toBeUndefined();
-  expect(roadside(returned,{type:'spend',actor:'varuna'})).toBeUndefined();
+  expect(roadside(returned,{type:'observe'})).toBeUndefined();
   const damaged = readActiveExpedition({...after,caravan:{...after.caravan,version:2}})!;
   expect(damaged.phase).toBe('recovery');
   const result = settleExpedition(damaged,{})!;
-  expect(result.satchel[reserveId]).toBe(4);
+  expect(result.satchel).toEqual({});
   expect(result.trip.caravan).toBeUndefined();
 });
 
@@ -70,7 +67,7 @@ it('uses the shared checkpoint and ledger when turning around across a segment b
   const first = road[0]!.route;
   const edge: ActiveExpedition = { ...trip, phase:'arrived', route:first, checkpoint:first.length-1,
     cargo:{item_prepared_food:2},revision:19,caravan:{version:1,seed:'turn',segment:0,
-      signatures:road.map(s=>s.signature),quivers:{varuna:2},visited:['0/observe']} };
+      signatures:road.map(s=>s.signature),visited:['0/observe']} };
   const outward = crossSegment(edge,road);
   expect(outward.checkpoint).toBe(0);
   expect(outward.caravan?.segment).toBe(1);
@@ -103,18 +100,16 @@ it('drives back through the same supply stop without refreshing the claim or the
     expect(reached()).toBe(true);
   }
   const outward = enter({ ...reverse, phase:'outbound', route:road[1]!.route,
-    caravan:{version:1,seed,segment:1,signatures,visited:[],quivers:{}} });
+    caravan:{version:1,seed,segment:1,signatures,visited:[]} });
   drive(outward,'station');
   const station = outward.trip.checkpoint;
-  const claim = { type:'roadside', action:{ type:'supplies' } } as const;
+  const claim = { type:'roadside', action:{ type:'observe' } } as const;
   outward.command(claim);
-  expect(outward.trip.cargo[reserveId]).toBe(5);
   drive(outward,'arrived');
   const beyond = enter(crossSegment(outward.trip, road));
   expect(beyond.trip.caravan!.segment).toBe(2);
   drive(beyond,'station');
   beyond.command(claim);
-  expect(beyond.trip.cargo[reserveId]).toBe(5);
   const distance = steps;
   beyond.command({ type:'return' });
   drive(beyond,'returned');
@@ -122,10 +117,9 @@ it('drives back through the same supply stop without refreshing the claim or the
   expect(back.trip.phase).toBe('returning');
   drive(back,'station');
   expect(back.trip.checkpoint).toBe(station);
-  expect(back.trip.caravan!.visited).toEqual(['1/supplies']);
+  expect(back.trip.caravan!.visited).toContain('1/observe');
   const prior = back.trip;
   back.command(claim);
   expect(back.trip).toBe(prior);
-  expect(back.trip.cargo[reserveId]).toBe(5);
   expect(steps).toBe(2*distance - station);
 });

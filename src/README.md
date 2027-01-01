@@ -13,7 +13,7 @@ Keep React out of scenes and scene references out of UI state.
 2. Review the whole generated bundle and lock in `data/canon/` together. Never hand-edit
    them. Run `npm run check:data` here and compare with the upstream export. The local
    hashes alone cannot establish cross-repository agreement.
-3. Adapt canon in `content/places.ts`. Game-owned recipes live in `data/making/`.
+3. Adapt canon in `content/places.ts`. Keep transport in `data/vehicles.json` and historical sites in `data/settlements.json`.
    Keep costs, timing, gates and calculations here. The historical bestiary is provenance.
 4. Feed typed data into seeded generation under `world/`. Preserve RNG order, deterministic
    retries and authored anchors. Keep both content and generation independent of rendering.
@@ -33,10 +33,9 @@ are relative to src. See [recovery](../docs/persistence.md) for the acceptance c
 |---|---|---|
 | [Interregional offers and Passage](content/interregional.ts) already cover overland, rail and maritime. App holds a pending card alongside the rail or expedition checkpoint. | Intentional specialization | Reuse authorization, departure and validated landing. The card reports a transaction. It cannot authorize another trip. |
 | [Passenger landing](content/interregional.ts) checks the actual stop and projects the diary entry for rail and field arrivals. [Road time](game/expeditionClock.ts) uses the same tile cost for preparation and movement. | Shared rules | Keep checkpoint updates in their owning transactions. A presentation ending cannot confirm arrival. Caravan settlement owns its summary. |
-| [Soma transactions](content/somaTransactions.ts) keep a pending leg and resolve the intended POI. Public rail can land at an authorized intermediate stop. | Necessary exception | Only [qualified rail bookings](content/somaRail.ts) settle an expedition leg under D03. Preserve the actual stop even when it fails the objective. |
+| [Soma](content/somaRail.ts) consumes verified rail landings. | Shared transport | Preserve prior observations and distinguish incomplete return from filing. |
 | [Party rules](content/expeditionParty.ts) supply formed size, ordered identities and duty lookup. [TravelParty](ui/TravelParty.tsx) shares the expedition list between cart and Soma. | Consolidated | Keep solo passenger, default pair and unready states distinct. Sprite availability and Enkidu flags cannot determine membership. |
-| [Expedition stock](content/expedition.ts) owns the preview, explicit fill and per-item transfers for cart and [Soma](content/somaTransactions.ts). | Intentional specialization | Preserve optional mats, named meal stacks and separate ammunition sources. D02 governs further automation. |
-| Field shots debit the satchel, road shots use a loaded quiver and range ammunition is temporary. [Expedition settlement](content/expedition.ts) refunds remaining stock. | Intentional specialization | Share equipment identity, source selection and spend checks. Pooling all arrows would leak free practice stock or refund spent arrows. |
+| [Expedition](content/expedition.ts) owns road checkpoints and party capacity. | Shared rules | No loading, refunds or ammunition balance. |
 | [Soma camp](content/somaCamp.ts) and cart share [activity validation, progress decoding and completion](content/expeditionCamp.ts). | Intentional specialization | Each mode checks its own site and lifecycle. Scheduled residents and permanent settlement remain separate. |
 | [Rail passenger talk](ui/RailPassengerConversation.tsx) reuses ConversationWindow and ambient topics with stranger defaults, a plains biome and limited lines. | Unconfirmed concern | Check repeat meetings and region-specific prose before extending the exploration relationship model. Do not invent familiarity or misidentify a passenger. |
 | [Happenings](ui/useHappenings.ts), discovery notices and passage cards reach different surfaces. Passenger diary entries deduplicate by passage ID. Caravan settlement owns its summary. | Unconfirmed concern | Exercise overlapping arrival and conversation before centralizing queues. One outcome may have a notice and a durable entry. Counting both as rewards would be wrong. |

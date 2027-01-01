@@ -1,23 +1,16 @@
 import { EAST_TRAIL_CLUE, SCAR_CLUE, WEST_TRAIL_CLUE } from '../content/meru';
-import { CargoFill } from './CargoFill';
-import { ExpeditionMembers, memberName } from './TravelParty';
-import { available } from '../content/provisions';
-import { duration } from "../game/worldTime";
+import { memberName } from './TravelParty';
 import { useEffect, useState } from 'react';
 import { somaOrders, type SomaFootView, type SomaOrder } from '../content/somaFoot';
 import { EventBus } from '../game/EventBus';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
-import { partySize, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
-import { requiredCargo } from '../content/expedition';
-import { somaPreparation, somaReady } from '../content/somaTransactions';
+import { type ExpeditionParty } from '../content/expeditionParty';
 import { rangePeople } from '../content/archeryPeople';
 import { type Satchel } from '../content/satchel';
-import { characterFor } from '../game/characters';
 import type { useSomaExpedition } from './useSomaExpedition';
 import { Modal } from './Modal';
 import { LedgerHeading, MenuSheet, SheetPanel } from './MenuSheet';
 import { TileActions, type TileAction } from './TileActions';
-import { mealShortfall } from '../content/expeditionCamp';
 import type { SomaCampAction } from '../content/somaCamp';
 import { JourneyCardControls } from './Journey';
 import { Artwork } from './Artwork';
@@ -132,12 +125,11 @@ export function SomaFieldwork({ soma, atCamp, habitat, onClose }: Pick<Props, 's
   </MenuSheet>;
 }
 
-export function SomaCampActivities({ soma, foot, total, onClose }: Pick<Props, 'soma' | 'foot'> & {
-  total: number; onClose: () => void;
+export function SomaCampActivities({ soma, foot, onClose }: Pick<Props, 'soma' | 'foot'> & {
+  onClose: () => void;
 }) {
   const trip = soma.trip;
   if (!trip?.camp) return null;
-  const shortage = mealShortfall(trip, total);
   const regroup = foot?.regrouped ? null : 'Bring the party together first.';
   const activity = (id: SomaCampAction, label: string, blocked = regroup): TileAction => ({
     id: `soma-camp-${id}`, label, mark: null, blocked, onDo: () => {
@@ -148,81 +140,26 @@ export function SomaCampActivities({ soma, foot, total, onClose }: Pick<Props, '
   return <MenuSheet compact title="Camp activities" onClose={onClose}>
     {trip.camp.ate && <p>Communal meal completed.</p>}
     <TileActions stone="lapis" label="Camp" actions={[
-      ...(!trip.camp.ate ? [activity('meal', 'Communal meal', shortage > 0 ? `${shortage} more prepared meals needed.` : regroup)] : []),
+      ...(!trip.camp.ate ? [activity('meal', 'Communal meal', regroup)] : []),
       activity('short-rest', 'Short rest'), activity('overnight', 'Rest until dawn'), activity('pack', 'Pack camp')
     ]} />
   </MenuSheet>;
 }
 
 export function SomaExpeditionPanel(props: Props) {
-  const { soma, party, seed, satchel, character, foot, atCamp } = props;
+  const { soma, foot } = props;
   if (soma.leg || soma.trip?.card === 'arrival') return <NarratedTransfer key={soma.trip?.revision} soma={soma} />;
   const trip = soma.trip;
   if (foot?.recovery && trip?.phase === 'arrived') return <Modal open label="Recover the foot party" onClose={() => {}}>
     <section className="diary expedition-prep soma-preparation folio folio-ledger notebook-settings" data-paper="ruled">
       <LedgerHeading seal="rhino">Recover the foot party</LedgerHeading>
-      <p>The saved positions are no longer reachable. Regroup at Base Camp to continue with your supplies and discoveries.</p>
+      <p>The saved positions are no longer reachable. Regroup at Base Camp to continue with your discoveries.</p>
       <button type="button" className="offer folio-stone" data-stone="lapis" onClick={() => EventBus.emitEvent('soma-foot-command', { type: 'recover' })}>Regroup at Base Camp</button>
     </section>
   </Modal>;
-  if (!trip || !soma.open) return null;
-  const preparing = trip.phase === 'preparing';
-  const total = party ? partySize(party) : EXPEDITION_WALKERS.length;
-  const ready = Boolean(somaReady(trip, party ? total : 0));
-  const camp = trip.camp;
-  const needs = requiredCargo(somaPreparation, total);
-  const trainees = party?.recruits.length ? rangePeople(seed) : [];
-  const details = <>
-    <p>{SOMA_EXPEDITION.origin.name} to {SOMA_EXPEDITION.destination.name} · on foot · {duration(somaPreparation.transfer.hours * 60)} each way</p>
-    <p>{preparing ? somaPreparation.objective.instruction : 'The party can follow, hold, regroup or withdraw to Base Camp.'}</p>
-    {party && <ExpeditionMembers party={party} trainees={trainees} />}
-    <table className="expedition-cargo">
-      <thead><tr><th scope="col">Supplies</th><th scope="col">Satchel</th><th scope="col">Committed</th></tr></thead>
-      <tbody>{somaPreparation.supplies.map(({ id, label }) => <tr key={id}>
-        <th scope="row">{label}</th><td>{available(satchel, id)}</td>
-        <td data-testid={id}>{available(trip.cargo, id)}{preparing && (needs[id] ? ` / ${needs[id]}` : ' · optional')}
-          {(preparing || atCamp && !camp) && <div className="archery-actions">
-            <button type="button" className="offer folio-stone" data-stone="lapis" aria-label={`Commit ${label.toLowerCase()}`} disabled={!available(satchel, id)}
-              onClick={() => soma.cargo(id, 1)}>Commit</button>
-            <button type="button" className="offer folio-stone" aria-label={`Uncommit ${label.toLowerCase()}`} disabled={!available(trip.cargo, id)}
-              onClick={() => soma.cargo(id, -1)}>Remove</button>
-          </div>}
-        </td>
-      </tr>)}</tbody>
-    </table>
-  </>;
-  if (trip.phase === 'arrived') return <MenuSheet compact seal="rhino" title="Soma expedition details" onClose={soma.postpone}>
-    <p>Return on foot from Base Camp, or pack camp and regroup at the station with the specimen for Soma boarding.</p>
-    {details}
-    {atCamp && <TileActions stone="lapis" label="Return journey" actions={[{
-      id: 'soma-return', label: 'Confirm return to The Rail-Head', mark: null,
-      blocked: camp ? 'Pack the foothill camp before returning.' : !foot?.regrouped ? 'Bring the party together at Base Camp before returning.' : null,
-      onDo: soma.confirm
-    }]} />}
-    {soma.error && <p role="alert">{soma.error}</p>}
+  if (!trip || !soma.open || trip.phase !== 'recovery') return null;
+  return <MenuSheet title="Recover journey" onClose={soma.postpone}>
+    <p>Resume at The Rail-Head. Earlier observations will be kept.</p>
+    <button type="button" className="offer" onClick={soma.cancel}>Resume here</button>
   </MenuSheet>;
-
-  return <Modal open label="The Soma Expedition" onClose={soma.postpone}>
-    <section className="diary expedition-prep soma-preparation folio folio-ledger notebook-settings" data-paper="ruled">
-      <LedgerHeading seal="rhino">The Soma Expedition</LedgerHeading>
-      {trip.phase === 'recovery' ? <>
-        <p>The saved expedition needs recovery. Reclaim the remaining supplies at The Rail-Head.</p>
-        <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.cancel}>Reclaim supplies</button>
-      </> : <>
-        {details}
-        {!trip.issued && <button type="button" className="offer folio-stone" data-stone="lapis" onClick={soma.issue}>Issue starter supplies</button>}
-        {party && !ready && <CargoFill definition={somaPreparation} members={total} cargo={trip.cargo} satchel={satchel} fill={soma.fill} />}
-        <p role="status">{ready ? 'The party is ready. Confirm to walk, or close this sheet and choose Soma boarding at the station.'
-          : 'Commit food for everyone and a water skin. Check the Workshop or a hearth for ways to prepare supplies.'}</p>
-        {character !== 'varuna' && character !== 'mithra' &&
-          <p>You’ll guide Varuna in Meru. You’ll return to {characterFor(character).name} at The Rail-Head.</p>}
-        <div className="archery-actions">
-          <button type="button" className="offer folio-stone" data-stone="lapis" disabled={!ready} onClick={soma.confirm}>Confirm departure</button>
-          <button type="button" className="offer folio-stone" data-stone="carnelian" onClick={soma.cancel}>Cancel preparation</button>
-        </div>
-      </>}
-      {soma.error && <p role="alert">{soma.error}</p>}
-      <button type="button" className="offer folio-stone" data-stone="slate" onClick={soma.postpone}>{preparing ? 'Postpone' : 'Close'}</button>
-    </section>
-  </Modal>;
 }

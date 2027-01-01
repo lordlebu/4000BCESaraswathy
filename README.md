@@ -30,16 +30,13 @@ What you learn and the relationships you build drive progress without experience
 
 Ride the ostrich tram between Harappa and Mohenjodaro. Take a coastal dhow or walk
 through the coaches of a passenger train to meet fellow travellers. Join a public
-Elephantbird caravan or load a private **Gorur Gari** for the road to North Dwarka.
+Elephantbird caravan or take a private **Gorur Gari** for the road to North Dwarka.
 
-For the **Soma expedition**, speak to Ila and prepare at the Rail-Head in Aravali.
-A public train ride to Meru alone won’t complete the expedition.
+For the **Soma expedition**, ask Ila about Meru, ride the passenger train and walk to Base Camp. Study both habitats and ask permission before taking a specimen.
 
 <h2 align="center">🏕️ Live</h2>
 
-Gather reeds, make rope and cook a meal for your companions. At a caravan halt,
-explore the clearing, make camp or rest until dawn. Earn local support to build a
-home in Lothal, North Dwarka or Narmada.
+Explore a clearing, make camp with your companions or rest until dawn. No supplies are required.
 
 <h2 align="center">🏹 Defend</h2>
 
@@ -47,8 +44,7 @@ Practise with Varuna or Mithra at regional archery grounds. In the field, **Bow 
 offers charging-target drills. You can also choose to approach a territorial Frilled
 Shringasaurus in Narmada or Aravali. Driving it off can record it in your collection.
 
-You can retreat. Spent field arrows stay spent, and a hit can cause injury.
-Food and medicine help you recover.
+Arrows are unlimited. You can retreat or rest to recover from an injury.
 
 <h2 align="center">Scenes from the journey</h2>
 

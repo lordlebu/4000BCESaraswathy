@@ -48,7 +48,7 @@ const drawn = (page: Page) =>
 
 test('Hasme is talked round, worry by worry, and agrees', async ({ page }) => {
   await seeded(page, {});
-  await building(page).getByRole('button', { name: 'Ask Hasme about building here', exact: true }).click();
+  await page.getByRole('button', { name: 'Ask Hasme about this place', exact: true }).click();
   const card = page.locator('.negotiation');
   await expect(card).toBeVisible();
   await expect(card).toContainText('It is poisoned.');
@@ -67,13 +67,10 @@ test('Hasme is talked round, worry by worry, and agrees', async ({ page }) => {
 
   await card.getByRole('button', { name: 'Answer in Kia' }).click();
   await expect(card).toContainText('Build it, then.');
-  await card.getByRole('button', { name: 'Go and build' }).click();
+  await card.getByRole('button', { name: 'Thank them' }).click();
   await expect(card).toBeHidden();
 
-  // Agreed: the place now offers the first stage, and says what it is short of.
-  await expect(building(page)).toContainText('0 of 3 stages stand.');
-  await expect(building(page).getByRole('button', { name: 'Lay the foundation', exact: true })).toBeDisabled();
-  await expect(building(page)).toContainText('Needs 4 river clay');
+  await expect(building(page)).toHaveCount(0);
 });
 
 // The owner, 28 September: on Drel's card "Show" did nothing. It did -- but the whole card
@@ -82,7 +79,7 @@ test('Hasme is talked round, worry by worry, and agrees', async ({ page }) => {
 test('the reply to the last answer is on screen, even on a phone with a long list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await seeded(page, { at: 'poi_silted_granary', satchel: { material_sandstone: 2, material_river_clay: 1, material_reed_fibre: 1 } });
-  await building(page).getByRole('button', { name: 'Ask Drel about building here', exact: true }).click();
+  await page.getByRole('button', { name: 'Ask Drel about this place', exact: true }).click();
   const card = page.locator('.negotiation');
   await expect(card).toBeVisible();
   const last = card.locator('.activity-choice:not(.ghost)').last();
@@ -97,23 +94,6 @@ test('the reply to the last answer is on screen, even on a phone with a long lis
   await expect(card.locator('.activity-choice.tried')).toHaveCount(1);
 });
 
-test('the foundation spends what it needs, has its card, and stands on the map', async ({ page }) => {
-  await seeded(page, { flags: AGREED, satchel: { material_river_clay: 4, material_reed_fibre: 3 } });
-  const lay = building(page).getByRole('button', { name: 'Lay the foundation', exact: true });
-  await expect(lay).toBeEnabled();
-  await lay.click();
-
-  const card = page.locator('.activity-card');
-  await expect(card.locator('h2')).toHaveText('Lay the foundation');
-  await expect(card.locator('img.activity-scene')).toHaveAttribute('src', /settle-ground/);
-  await card.getByRole('button', { name: 'Stand back and look at it' }).click();
-  await card.getByRole('button', { name: 'Go on' }).click();
-  await expect(card).toBeHidden();
-
-  await expect.poll(() => drawn(page), { timeout: 10_000 }).toEqual(['homestead:homestead-stage-1']);
-  await expect(building(page)).toContainText('1 of 3 stages stand.');
-});
-
 test('settled, the mill turns beside its greenhouse and the page is headed by the people moving in', async ({ page }) => {
   const built = ['foundation', 'tower', 'sails'].map((s) => `homestead:${MAP}:built:${s}`);
   await seeded(page, { flags: [...AGREED, ...built, `homestead:${MAP}:settled`] });
@@ -122,7 +102,7 @@ test('settled, the mill turns beside its greenhouse and the page is headed by th
     .poll(() => drawn(page), { timeout: 10_000 })
     .toEqual(['homestead:windmill', 'homestead:blades', 'homestead:homestead-greenhouse']);
 
-  await building(page).getByRole('button', { name: 'Read the settlement page', exact: true }).click();
+  await page.getByRole('button', { name: 'Read the settlement page', exact: true }).click();
   const ending = page.locator('.ending');
   await expect(ending.getByRole('heading', { name: 'The mill among the trees', exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(ending.locator('img.ending-picture')).toHaveAttribute('src', /settle-home/);

@@ -69,8 +69,8 @@
       "prose": "Somebody has dropped a little {material} at the side of the road. Fallen from a load, by the look of it, and not worth going back for.",
       "choices": {
         "take": {
-          "label": "Pick it up",
-          "line": "You pick up the {material}. Whoever dropped it was carrying more than they could keep hold of."
+          "label": "Look closer",
+          "line": "You study the marks beside the {material}. Whoever dropped it was carrying more than they could keep hold of."
         },
         "leave": {
           "label": "Leave it where it fell",
@@ -327,8 +327,8 @@
       "prose": "Under what you were taking, the ground gives up something else: a little {material}, turned up by the work.",
       "choices": {
         "keep": {
-          "label": "Keep it",
-          "line": "You keep the {material}. The ground is generous to anybody who bothers to look at it."
+          "label": "Study it",
+          "line": "You study the {material}. The ground is generous to anybody who bothers to look at it."
         },
         "back": {
           "label": "Put it back",

@@ -5,12 +5,6 @@ import { EXPEDITION_TRAINEES, EXPEDITION_WALKERS, type ExpeditionParty } from '.
 
 import { box, HARAPPA_RANGE, type Box, type GroundPoint, type Position, type RangeLayout, type TargetId } from './archeryLayout';
 
-import { quiverSize } from '../content/roadside';
-export const QUIVER = quiverSize;
-export interface PracticeStock {
-  quivers: Record<string, number>;
-  spend: (id: string) => boolean;
-}
 export const TICK = ENCOUNTER_TICK;
 export type { GroundPoint, TargetId } from './archeryLayout';
 const REPOSITION_OFFSETS = [
@@ -28,7 +22,7 @@ const shootingOrder = (order: Order | 'hold' | null): order is ShootingOrder =>
 export type ActorId = string;
 export type RangeCommand =
   | { type: 'move'; vector: GroundPoint }
-  | { type: 'stance' | 'prepare' | 'release' | 'replenish' | 'ceasefire' }
+  | { type: 'stance' | 'prepare' | 'release' | 'ceasefire' }
   | { type: 'select'; actorId: ActorId }
   | { type: 'select-group' | 'selected-ceasefire' | 'resume-training' }
   | { type: 'assign-target'; target: TargetId }
@@ -64,7 +58,6 @@ export interface Archer extends Position, Omit<ActorSpec, 'spawn'> {
   phase: Phase;
   prepared: boolean;
   age: number;
-  ammunition: number;
   target: TargetId;
   shots: number;
   blocked: boolean;
@@ -89,12 +82,10 @@ export interface RangeView {
   playerStatus: string;
   controlledId: ActorId;
   actors: readonly ActorView[];
-  arrows: number;
   crouching: boolean;
   preparing: boolean;
   canPrepare: boolean;
   canRelease: boolean;
-  canReplenish: boolean;
   selectedIds: readonly ActorId[];
   result: string;
   hits: number;
@@ -105,14 +96,13 @@ export interface ActorView {
   name: string;
   portraitId?: string;
   status: string;
-  ammunition: number;
   assignedTarget: TargetId | null;
   controllable: boolean;
   equipped: boolean;
   canTrain: boolean;
 }
 
-type Training = { mode: 'rest' | 'practice' | 'replenish'; remaining: number; stopAfter: number; home: GroundPoint };
+type Training = { mode: 'rest' | 'practice'; remaining: number; stopAfter: number; home: GroundPoint };
 
 export const PHASE_SECONDS = { nock: .32, aim: .30, draw: .48, release: .14, recover: .55 };
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
@@ -125,7 +115,7 @@ const facingFor = (vector: GroundPoint, fallback: Archer['facing']): Archer['fac
 };
 const makeArcher = ({ spawn, ...actor }: ActorSpec, target: TargetId): Archer => ({
   ...actor, ...spawn, z: 0, facing: 'down', crouching: false, moving: false, phase: 'ready',
-  prepared: false, age: 0, ammunition: actor.equipment ? QUIVER : 0, target, shots: 0, blocked: false,
+  prepared: false, age: 0, target, shots: 0, blocked: false,
   order: null, destination: null, waypoint: null, followAnchor: null, stopped: false, explicitTarget: false, pathBlocked: false
 });
 
@@ -184,7 +174,7 @@ export class ArcheryRange {
   private hits = 0;
 
   constructor(private readonly seed: string, readonly layout: RangeLayout = HARAPPA_RANGE,
-    extraActors: readonly ActorSpec[] = [], private readonly stock?: PracticeStock) {
+    extraActors: readonly ActorSpec[] = []) {
     const roster: readonly ActorSpec[] = [
       { id: 'varuna', name: 'Varuna', art: 'varuna', spawn: layout.spawns.varuna,
         controllable: true, equipment: 'practice-bow', competency: 3 },
@@ -195,8 +185,7 @@ export class ArcheryRange {
     const target = layout.defaultTarget;
     this.actors = roster.map(spec => makeArcher(spec, target));
     for (const actor of this.actors) {
-      if (stock) actor.ammunition = stock.quivers[actor.id] ?? 0;
-      else this.resumeTraining(actor);
+      this.resumeTraining(actor);
     }
     this.footprints = [...layout.solids.map(solid => solid.bounds), ...layout.targetFootprints].map(bounds => ({
       min: { x: bounds.min.x - 9, d: bounds.min.d - 7, z: 0 },
@@ -259,7 +248,7 @@ export class ArcheryRange {
   }
 
   private prepare(archer: Archer) {
-    if (!archer.equipment || archer.phase !== 'ready' || archer.moving || !archer.ammunition) return;
+    if (!archer.equipment || archer.phase !== 'ready' || archer.moving) return;
     archer.prepared = true;
     archer.phase = 'nock';
     archer.age = 0;
@@ -416,13 +405,11 @@ export class ArcheryRange {
     const flight = aimAt(archer, { x: target.x - delta.d * lateral, d: target.d + delta.x * lateral, z: target.z + roll(1) });
     const training = this.training.has(archer.id);
     const { x, d, z, facing, crouching } = archer;
-    if (this.stock && !this.stock.spend(archer.id)) return;
     this.arrows.push({
       id: this.nextArrow++, flight, owner: archer.id, launchPose: { x, d, z, facing, crouching, target: target.id },
       training, age: 0, point: flight.start, previous: flight.start
     });
     archer.shots++;
-    archer.ammunition--;
     archer.prepared = false;
     archer.phase = 'release';
     archer.age = 0;
@@ -526,7 +513,7 @@ export class ArcheryRange {
     const routine = this.training.get(actor.id);
     if (!routine) return;
     if (routine.mode === 'practice') {
-      if (actor.shots < routine.stopAfter && actor.ammunition > 0) return;
+      if (actor.shots < routine.stopAfter) return;
       actor.order = null;
       this.clearDestination(actor);
       routine.mode = 'rest';
@@ -537,29 +524,11 @@ export class ArcheryRange {
       if (actor.destination) return;
       routine.remaining -= TICK;
       if (routine.remaining > 0 || actor.phase !== 'ready') return;
-      if (actor.ammunition) {
         actor.target = actor.training!.target;
         actor.order = 'practise';
         routine.mode = 'practice';
         routine.stopAfter = actor.shots + 2;
         return;
-      }
-      routine.mode = 'replenish';
-    }
-    if (!actor.destination && this.atRack(actor)) {
-      if (this.stock) return;
-      actor.ammunition = QUIVER;
-      this.clearDestination(actor);
-      routine.mode = 'rest';
-      routine.remaining = 3;
-      this.setDestination(actor, routine.home);
-    } else if (!actor.destination) {
-      const { rack } = this.layout;
-      const slots = REPOSITION_OFFSETS.slice(0, 4)
-        .map(offset => ({ x: rack.x + offset.x * 28, d: rack.d + offset.d * 28 }))
-        .sort((a, b) => lengthOf(fromTo(actor, a)) - lengthOf(fromTo(actor, b)));
-      const slot = slots.find(point => this.available(actor, point));
-      if (slot) this.setDestination(actor, slot);
     }
   }
 
@@ -661,12 +630,6 @@ export class ArcheryRange {
           }
           break;
         }
-        case 'replenish':
-          if (!this.stock && !switched && this.atRack()) {
-            for (const actor of this.actors) if (actor.equipment) actor.ammunition = QUIVER;
-            this.result = 'Practice quivers refilled.';
-          }
-          break;
         case 'order':
         case 'expedition-order': {
           if (switched) break;
@@ -706,21 +669,16 @@ export class ArcheryRange {
     this.updateArrows();
   }
 
-  private atRack(actor = this.player) {
-    return lengthOf(fromTo(actor, this.layout.rack)) <= this.layout.rack.radius;
-  }
 
   view(): RangeView {
     const status = (archer: Archer) => {
       const routine = this.training.get(archer.id);
-      if (routine?.mode === 'replenish') return archer.pathBlocked ? 'Rack blocked' : 'Fetching arrows';
       if (archer.moving) return 'Moving';
       if (archer.blocked || archer.pathBlocked) return 'Blocked';
       if (archer.stopped) return 'Ceasefire acknowledged';
       if (archer.phase === 'recover') return 'Recovering';
       if (archer.phase === 'release') return 'Released';
       if (routine?.mode === 'rest') return 'Resting';
-      if (archer.equipment && !archer.ammunition) return 'Out of arrows';
       if (archer.phase === 'draw') return archer.age >= PHASE_SECONDS.draw ? 'Ready to release' : 'Drawing';
       if (archer.phase === 'aim') return 'Aiming';
       if (archer.phase === 'nock') return 'Nocking';
@@ -730,14 +688,13 @@ export class ArcheryRange {
     return {
       rangeId: this.layout.id, target: player.target, playerStatus: status(player), controlledId: player.id,
       actors: this.actors.map(actor => ({
-        id: actor.id, name: actor.name, portraitId: actor.portraitId, status: status(actor), ammunition: actor.ammunition,
+        id: actor.id, name: actor.name, portraitId: actor.portraitId, status: status(actor),
         assignedTarget: shootingOrder(actor.order) || actor.explicitTarget ? actor.target : null,
         controllable: actor.controllable, equipped: Boolean(actor.equipment), canTrain: Boolean(actor.training)
       })),
-      arrows: player.ammunition, crouching: player.crouching, preparing: player.prepared,
-      canPrepare: player.phase === 'ready' && lengthOf(this.movement) === 0 && player.ammunition > 0,
+      crouching: player.crouching, preparing: player.prepared,
+      canPrepare: player.phase === 'ready' && lengthOf(this.movement) === 0,
       canRelease: player.phase === 'draw' && player.age >= PHASE_SECONDS.draw && !player.blocked,
-      canReplenish: !this.stock && this.atRack() && this.actors.some(actor => actor.equipment && actor.ammunition < QUIVER),
       selectedIds: [...this.selectedIds], result: this.result, hits: this.hits
     };
   }

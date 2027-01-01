@@ -18,12 +18,10 @@
 
 import type { Progress } from '../journey';
 import type { Collection } from './collection';
-import type { Wanting } from './goals';
 import type { Guide } from './guide';
-import { agreed, homesteadOn, nextStage, stateOf } from './homestead';
+import { homesteadOn } from './homestead';
 import { fieldMap } from './places';
 import { discovery, fieldQuestion, word } from './knowledge';
-import { recipe } from './making';
 import { metSpecies } from './species';
 
 /** What the traveller knows, as the page reads it. */
@@ -40,8 +38,6 @@ export interface DayKnowledge {
 export interface DayReading {
   rungs: Record<string, number>;
   words: string[];
-  recipes: string[];
-  made: string[];
   answered: string[];
   questions: string[];
   species: string[];
@@ -53,8 +49,6 @@ export function readingOf(k: DayKnowledge): DayReading {
   return {
     rungs: { ...k.progress.rungs },
     words: [...k.progress.words],
-    recipes: [...k.progress.recipes],
-    made: [...k.progress.made],
     answered: Object.keys(k.progress.answered),
     questions: [...k.progress.questions],
     species: Object.keys(k.collection),
@@ -134,15 +128,6 @@ export function dayLines(before: DayReading, now: DayKnowledge): DayLine[] {
     .filter((w): w is NonNullable<ReturnType<typeof word>> => w !== null);
   for (const w of words) lines.push({ kind: 'word', text: `You learned the word ${w.word}: ${w.gloss}.` });
 
-  const taught = fresh(after.recipes, before.recipes)
-    .map((id) => recipe(id)?.name)
-    .filter((n): n is string => Boolean(n));
-  if (taught.length > 0) lines.push({ kind: 'taught', text: `Somebody showed you how to make ${listOf(taught.map((n) => n.toLowerCase()))}.` });
-
-  const made = fresh(after.made, before.made)
-    .map((id) => recipe(id)?.name)
-    .filter((n): n is string => Boolean(n));
-  if (made.length > 0) lines.push({ kind: 'made', text: `You made ${listOf(made.map((n) => n.toLowerCase()))} for the first time.` });
 
   const species = fresh(after.species, before.species)
     .map((id) => metSpecies(id)?.name)
@@ -169,11 +154,7 @@ export function dayLines(before: DayReading, now: DayKnowledge): DayLine[] {
  * The same two answers the dock already gives -- `goals.wanting` and `guide.nextStep` -- so the
  * night's page and the dock cannot disagree about what is next.
  */
-export function tomorrowLine(pinned: Wanting | null, guide: Guide | null): string | null {
-  if (pinned) {
-    if (pinned.wants.length === 0) return `${pinned.name}: ${pinned.other[0] ?? 'nothing left to gather'}.`;
-    return `${pinned.name}: ${pinned.wants.map((w) => w.label).join(', ')}.`;
-  }
+export function tomorrowLine(_pinned: null, guide: Guide | null): string | null {
   return guide?.line ?? null;
 }
 
@@ -198,22 +179,13 @@ export function diaryHolds(progress: Progress): string | null {
  */
 export function leftOffLines(f: {
   fieldMapId: string;
-  pinned: Wanting | null;
+  pinned: null;
   flags: readonly string[];
   progress: Progress;
 }): string[] {
   const lines: string[] = [];
   const map = fieldMap(f.fieldMapId);
   if (map) lines.push(`You were on ${map.name.replace(/^The /, 'the ')}.`);
-  let towards = tomorrowLine(f.pinned, null);
-  if (!towards) {
-    const home = homesteadOn(f.fieldMapId);
-    const state = stateOf(f.fieldMapId, f.flags);
-    const ground = home?.grounds.find((g) => g.id === state.ground);
-    const stage = home && ground && agreed(ground, state) && !state.settled ? nextStage(home, state) : null;
-    if (stage) towards = `Next: ${stage.name.toLowerCase()}.`;
-  }
-  if (towards) lines.push(towards);
   const holds = diaryHolds(f.progress);
   if (holds) lines.push(holds);
   return lines;

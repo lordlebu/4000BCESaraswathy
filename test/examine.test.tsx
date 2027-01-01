@@ -25,7 +25,7 @@ it('follows the recommended card in one dialog and returns to a direct continuat
     return (
       <PlacePanel poiId="poi_kavik_tower" presence={whoIsHere('poi_kavik_tower', 'field_map_lothal', 0, [])}
         progress={progress} firstVisit={false}
-        onTalkTo={() => {}} onOpenStation={null} onClose={() => {}}
+        onTalkTo={() => {}} onClose={() => {}}
         onLook={id => setProgress(value => advance(value, id))} onResolveEvent={resolve} />
     );
   }

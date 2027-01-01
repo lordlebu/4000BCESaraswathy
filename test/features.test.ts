@@ -7,12 +7,10 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURES, featureFrame } from '../src/game/frames';
 import { FEATURE_LAYOUT, featureNameAt } from '../src/world/features';
-import { planScene } from '../src/game/scenePlan';
-import { buildFieldMap } from '../src/world/fieldMap';
-import { fieldMaps as classicAndDistrictMaps } from '../src/content/places';
-import { yieldsAt } from '../src/content/gathering';
 import { tileHash } from '../src/world/rng';
 import type { BiomeId } from '../src/world/types';
+import { buildFieldMap } from '../src/world/fieldMap';
+import { fieldMaps as classicAndDistrictMaps } from '../src/content/places';
 
 // Original art/route contracts. District art, geometry and reachability are covered in twinCities.test.ts.
 const fieldMaps = classicAndDistrictMaps.filter(m => m.relief !== 'river_valley');
@@ -44,24 +42,4 @@ describe('the rules and the art agree about what a feature is', () => {
     }
     expect(drawn).toBeGreaterThan(50);
   });
-});
-
-describe('the log you see is the log you take', () => {
-  const GIVES: Record<number, string> = { 8: 'material_windfall_wood', 20: 'material_windfall_wood', 4: 'material_bamboo_cane', 5: 'material_bamboo_cane' };
-  for (const map of fieldMaps) {
-    it(`on ${map.id}, every drawn log, driftwood and bamboo gives what it is`, () => {
-      let checked = 0;
-      for (const seed of ['jambhudweepa-evening', 'a', 'b']) {
-        const built = buildFieldMap(map, { seed });
-        for (const p of planScene(built)) {
-          if (p.sheet !== 'features' || !(p.frame in GIVES)) continue;
-          const tile = built.world.tiles[p.y]![p.x]!;
-          checked++;
-          expect(yieldsAt(seed, tile, tile.biome).map((m) => m.id), `${p.x},${p.y} on ${tile.biome}`).toContain(GIVES[p.frame]);
-        }
-      }
-      // Dwarka has no forest; every other map draws plenty.
-      if (map.id !== 'field_map_dwarka') expect(checked).toBeGreaterThan(5);
-    });
-  }
 });

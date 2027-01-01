@@ -22,8 +22,7 @@ export interface ExpeditionDefinition {
     segments: readonly { name: string; profile: import('./roadside').RoadProfileId }[];
   };
   objective: { instruction: string; action: string; completed: string } &
-    ({ cargo: string; quantity: number } | { arrival: true });
-  supplies: readonly { id: string; label: string; quantity: number | 'party' }[];
+    ({ visit: true } | { arrival: true });
   camping: boolean;
   arrivalLabel?: string;
   destinationScenery?: 'workshop';
@@ -37,15 +36,9 @@ export const HARAPPA_WORKSHOP = {
   vehicles: ['vehicle_ox_cart'],
   mode: 'road',
   objective: {
-    cargo: 'material_river_clay', quantity: 1, instruction: 'Deliver a unit of clay to the workshop.',
-    action: 'Deliver clay', completed: 'Clay delivered'
+    visit: true, instruction: 'Meet the makers at the workshop.',
+    action: 'Speak to the makers', completed: 'Met the makers'
   },
-  supplies: [
-    { id: 'item_prepared_food', label: 'Prepared food', quantity: 'party' },
-    { id: 'item_water_skin', label: 'Water skin', quantity: 1 },
-    { id: 'item_reed_mat', label: 'Reed mat', quantity: 1 },
-    { id: 'material_river_clay', label: 'Delivery clay', quantity: 1 }
-  ],
   camping: true,
   arrivalLabel: 'At the workshop',
   destinationScenery: 'workshop'
@@ -59,8 +52,6 @@ export const SOMA_EXPEDITION = {
   mode: 'regional-transfer'
 } as const;
 
-// Arrows are optional cargo. Only the party meals, water skin and mat are required.
-const roadSupplies = [...HARAPPA_WORKSHOP.supplies.slice(0, 3), { id: 'item_practice_arrow', label: 'Spare arrows', quantity: 0 }] as const;
 const oldRiver = [
   { name: 'Dry country', profile: 'dry' },
   { name: 'The old river', profile: 'channel' },
@@ -79,7 +70,6 @@ function privateRoad(origin: ExpeditionPlace, destination: ExpeditionPlace): Exp
     origin, destination, vehicles: ['vehicle_ox_cart'], mode: 'road', camping: true,
     objective: { arrival: true, instruction: 'Follow the old river road. Halt at a clearing to explore or make camp.',
       action: 'Arrive', completed: 'Arrived' },
-    supplies: roadSupplies
   }];
 }
 
@@ -101,7 +91,7 @@ export const passengerRoads: ExpeditionDefinition[] = fieldMaps.flatMap(map => m
     origin: {map:map.id, poi:site.poi, name:poi(site.poi)!.name},
     destination: {map:road.to, poi:road.arrival_poi, name:poi(road.arrival_poi)!.name},
     corridor: {id:road.art, westbound:map.id > road.to, segments},
-    mode: 'road' as const, vehicles:[road.by], camping:true, supplies:roadSupplies,
+    mode: 'road' as const, vehicles:[road.by], camping:true,
     objective: { arrival:true as const, instruction:'Follow the road to the next stop.', action:'Arrive', completed:'Arrived' }
   }));
 }));

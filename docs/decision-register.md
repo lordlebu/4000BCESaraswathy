@@ -37,49 +37,15 @@ the following details. D01–D05 retain their original subjects.
 
 ### D02 — Preparation across journeys
 
-**High · Owner decision required · Moderate gameplay usability improvements · Judgment**
-
-- **Position and evidence.** [Travel traces](interaction-audit.md#travel-and-specialist-play)
-  cover individual loading. Eligible carts and Soma now share a missing-stock preview and explicit fill.
-  One issue per journey and partial reloads matter.
-- **Challenge.** Repeating the same food commitment scales with roster size without changing
-  the destination. No player evidence yet establishes that loading is the main obstacle.
-- **Alternatives.** Retain individual entry, offer a preview of missing essentials with
-  one explicit commit, or deduct supplies automatically at departure.
-- **Recommendation and impact.** Evaluate the preview first. Preserve manual adjustment,
-  optional cargo, cancellation and final confirmation. This saves repeated input while
-  keeping costs visible. Guard against stale rosters, duplicate deductions after reload
-  and consuming reserved meals. Keep distinct underlying trip rules.
+Approved. Check party and capacity only. Retire supplies, crafting, ammunition and economic gates.
 
 ### D03 — Railway and Soma settlement
 
-**Owner authorized · Option C · Qualified railway settlement**
-
-Choose **Board for Soma** to book a prepared expedition leg. The [booking and
-landing checks](../src/content/somaRail.ts) bind consent to an accepted expedition,
-its phase, revision, party, passage and timetable. Check the actual terminal before
-settling. The ordinary passenger button and previous saves retain passenger behaviour.
-[Narrated transfers](expeditions.md) remain available.
-
-The train supplies the clock and one passenger diary entry. Keep the real foothill
-landing, observations, specimen, return refund, reporting to Ila and vigil separate.
-Recovery and early exits grant no expedition credit. See [regressions](../test/somaRail.test.ts).
+Approved. Use ordinary rail. Validate the actual stop and preserve observations, permission and custody.
 
 ### D04 — Preparation grades and fatigue
 
-**Medium · Owner decision required · Moderate gameplay usability improvements · Judgment**
-
-- **Position and evidence.** [Activity rules](../src/content/activity.ts) distinguish clean,
-  fair and clumsy outcomes. Preparation can add yield. [Fatigue](../src/game/fatigue.ts)
-  is opted into with `?fatigue=1` by WorldScene. [Simplification phases 3–5](archive/a-lighter-game.md)
-  were never authorized as a package.
-- **Challenge.** A label may sound punitive even when the action succeeds. A hidden variant
-  costs maintenance and can distort comparisons with ordinary play.
-- **Alternatives.** Keep both, emphasize actual yield and retire the experiment separately,
-  or flatten all outcomes and make fatigue standard.
-- **Recommendation and impact.** Keep meaningful tool and timing effects. Evaluate outcome
-  wording first. Retire the flag only after checking dependencies and owner intent. Making it
-  universal adds routine upkeep. Flattening outcomes changes the economy.
+Approved. Rest without resources. Remove material yields and preparation grades.
 
 ### D05 — Passenger interactions and canon
 
@@ -97,6 +63,7 @@ Recovery and early exits grant no expedition credit. See [regressions](../test/s
 
 ### D13 — Exploration freedom
 
+Keep narrative and site conditions. Local aid replaces resource deliveries.
 **High · Approved · Guided sandbox**
 
 Keep continuous walking, detours and free return. A clue may suggest a direction.
@@ -240,6 +207,7 @@ The queue is unchanged. Browser focus after interruption remains a CI check.
 
 ### D16 — Adventure guidance in Records
 
+Retire material pins and recipe goals. Keep earned narrative leads.
 Owner direction for J1–J6. Present one curated thread over the existing seeded
 simulation, using railway and Gorur Gari pacing as references. Keep walking, detours,
 optional activities, developer tools and voluntary return. Any future restriction

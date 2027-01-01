@@ -170,8 +170,7 @@ export function ArcheryControls({ view, roadside, ...expedition }: Omit<Expediti
         <p className="archery-result" role="status">
           <strong>{player?.name ?? 'Archer'}</strong>
           <span data-testid={`${player?.id}-status`}>{view?.playerStatus ?? 'Entering'}</span>
-          <span data-testid={`${player?.id}-ammo`}>{view?.arrows ?? '–'} arrows</span>
-          {view?.arrows===0 && <span>No arrows remaining. {view.canReplenish ? "Replenish arrows here." : "Check training supplies."}</span>}
+          <span data-testid={`${player?.id}-ammo`}>Unlimited arrows</span>
           {view?.result && <span className="archery-outcome">{view.result}</span>}
         </p>
         <div className="archery-actions archery-practice" role="group" aria-label="Practice actions">
@@ -185,7 +184,6 @@ export function ArcheryControls({ view, roadside, ...expedition }: Omit<Expediti
           <button type="button" aria-label="Crouch / stand" aria-pressed={view?.crouching ?? false}
             onClick={() => send({ type: 'stance' })}>{view?.crouching ? 'Stand' : 'Crouch'}</button>
           {commandButton({ type: 'ceasefire' }, 'Global ceasefire')}
-          {view?.canReplenish && <button type="button" onClick={() => send({ type: 'replenish' })}>Replenish arrows</button>}
         </div>
         <div className="archery-roster" role="group" aria-label="Range actors">
           {others.map(actor => {
@@ -201,7 +199,7 @@ export function ArcheryControls({ view, roadside, ...expedition }: Omit<Expediti
                   }}>{actor.equipped ? actor.name : 'Instructor'}</button>
                 <p className="archery-result">
                   <span data-testid={`${actor.id}-status`}>{actor.status}</span>
-                  {actor.equipped && <span data-testid={`${actor.id}-ammo`}>{actor.ammunition} arrows</span>}
+                  {actor.equipped && <span data-testid={`${actor.id}-ammo`}>Unlimited arrows</span>}
                   {assigned && <span>{assigned.name}</span>}
                 </p>
               </section>

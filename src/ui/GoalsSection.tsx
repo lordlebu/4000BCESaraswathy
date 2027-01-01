@@ -26,11 +26,11 @@ export function GoalsSection({ rows, heading }: { rows: readonly GoalRow[]; head
         {rows.map((row) => (
           <li key={row.id} className="goal-row">
             <span className="goal-line">{row.line}</span>
-            {row.action && <button type="button" className="recipe-pin folio-stone" data-stone="sandstone" aria-label={`${row.action.label}: ${row.line}`} onClick={row.action.onDo}>{row.action.label}</button>}
+            {row.action && <button type="button" className="folio-stone" data-stone="sandstone" aria-label={`${row.action.label}: ${row.line}`} onClick={row.action.onDo}>{row.action.label}</button>}
             {row.pin && (
               <button
                 type="button"
-                className="recipe-pin folio-stone" data-stone="sandstone"
+                className="folio-stone" data-stone="sandstone"
                 aria-pressed={row.pin.on}
                 aria-label={`${row.pin.on ? 'Unpin' : 'Pin'} ${row.pin.label}`}
                 onClick={row.pin.toggle}

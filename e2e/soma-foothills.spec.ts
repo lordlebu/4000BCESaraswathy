@@ -1,4 +1,4 @@
-import { prepared, base, trip, recruit, seedClearing, seedBrokenFootParty } from './meru-fixture';
+import { base, trip, recruit, seedClearing, seedBrokenFootParty } from './meru-fixture';
 import { expeditionScreenshot } from './expedition-screenshot';
 import { expect, test } from '@playwright/test';
 import { journeyStorageKey, seedJourney } from './journey-fixture';
@@ -39,9 +39,9 @@ test('four-member foot party resumes away from Base Camp and settles a clearing 
   await expect(page.getByText('Communal meal completed.')).toBeVisible({ timeout: 15_000 });
   const afterMeal = await save();
   expect(afterMeal).toMatchObject({ travelled: beforeMeal.travelled + 75_000,
-    activeExpedition: { camp: { ate: true }, cargo: { item_water_skin: 1 } },
+    activeExpedition: { camp: { ate: true } },
     characterId: 'guyuk' });
-  expect(afterMeal.activeExpedition.cargo.item_prepared_food).toBeUndefined();
+  expect(afterMeal.activeExpedition.cargo).toBeUndefined();
   await activity('Short rest');
   await expect.poll(async () => (await save()).activeExpedition.revision).toBeGreaterThan(afterMeal.activeExpedition.revision);
   await expect.poll(async () => (await save()).activeExpedition.campHistory.rested, { timeout: 15_000 }).toBe(true);
@@ -78,7 +78,7 @@ test('four-member foot party resumes away from Base Camp and settles a clearing 
   expect(await save()).toMatchObject({ characterId: 'guyuk', activeExpedition: { foot: { controller: 'mithra' } } });
 });
 
-test('asks before replacing a corrupt checkpoint and preserves the expedition supplies', async ({ page }) => {
+test('asks before replacing a corrupt checkpoint and discards retired supplies', async ({ page }) => {
   const seed = 's3b-invalid-checkpoint';
   await seedBrokenFootParty(page, seed);
   const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), journeyStorageKey(seed));
@@ -89,7 +89,7 @@ test('asks before replacing a corrupt checkpoint and preserves the expedition su
   await recovery.getByRole('button', { name: 'Regroup at Base Camp' }).click();
   await expect(recovery).not.toBeVisible();
   expect(await saved()).toMatchObject({ travelled: 713, characterId: 'guyuk',
-    activeExpedition: { cargo: prepared, foot: { at: { x: 24, y: 28 } } } });
+    activeExpedition: { foot: { at: { x: 24, y: 28 } } } });
 });
 
 test.describe('portrait protected habitat', () => {
@@ -162,7 +162,6 @@ test.describe('portrait protected habitat', () => {
     expect(save.satchel.material_soma_stalk).toBe(1);
     expect(save.characterId).toBe('guyuk');
     await page.getByRole('dialog', { name: 'Soma fieldwork' }).getByRole('button', { name: 'Close', exact: true }).tap();
-    const icon = page.locator('.satchel-held img[src*="material_soma_stalk"]');
-    await expect.poll(() => icon.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(13);
+    await expect.poll(async () => (await read()).satchel.material_soma_stalk).toBe(1);
   });
 });

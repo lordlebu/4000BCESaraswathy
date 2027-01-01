@@ -12,7 +12,7 @@ const flags = [SOMA_PERMISSION, SOMA_COLLECTED, SOMA_FIELDWORK_RETURNED];
 const rungs = { discovery_meru_western_stalks: 0, discovery_meru_eastern_stalks: 0 };
 const returned = { fieldMapId: 'field_map_aravali', characterId: 'guyuk', flags,
   progress: { ...journeyFixture().progress, rungs }, travelled: 10 * DAY_MS,
-  satchel: { [SOMA_SPECIMEN]: 1, item_water_skin: 1 } };
+  satchel: { [SOMA_SPECIMEN]: 1, quest_letter: 1 } };
 const query = (seed: string, poi = 'poi_quiet_atelier') =>
   `/?seed=${seed}&map=field_map_aravali&at=${poi}&hour=10&door=open&title=skip&firsts=off&events=off`;
 
@@ -43,7 +43,7 @@ test('Ila’s vigil advances one day’s pressings and settles once across reloa
   await expect(vigil.getByRole('status')).toHaveText('Dawn');
   const dawn = (await save()).travelled;
   expect(await save()).toMatchObject({ travelled: dawn, somaVigil: { stage: 'dawn', dawn },
-    satchel: { item_water_skin: 1 }, characterId: 'guyuk' });
+    satchel: { quest_letter: 1 }, characterId: 'guyuk' });
   expect(dawn - returned.travelled).toBeGreaterThan(0);
   expect((await save()).satchel[SOMA_SPECIMEN]).toBeUndefined();
   await page.keyboard.press('ArrowRight');
@@ -72,7 +72,7 @@ test('Ila’s vigil advances one day’s pressings and settles once across reloa
 
 test('Ila can recover a malformed pressing without charging time or another specimen', async ({ page }) => {
   const seed = 'soma-vigil-recovery';
-  await seedJourney(page, seed, { ...returned, satchel: { item_water_skin: 1 },
+  await seedJourney(page, seed, { ...returned, satchel: { quest_letter: 1 },
     railArrival: 'station_aravali_rail_head', railClockOrigin: 0,
     somaVigil: { stage: 'noon', dawn: -1 } });
   const save = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}') as Journey, journeyStorageKey(seed));
@@ -90,7 +90,7 @@ test('Ila can recover a malformed pressing without charging time or another spec
   await vigil.getByRole('button', { name: 'Keep watch until dusk' }).click();
   await expect(vigil.getByRole('status')).toHaveText('Dusk');
   const done = await save();
-  expect(done).toMatchObject({ travelled: returned.travelled, satchel: { item_water_skin: 1 }, characterId: 'guyuk' });
+  expect(done).toMatchObject({ travelled: returned.travelled, satchel: { quest_letter: 1 }, characterId: 'guyuk' });
   expect(done.flags).toContain(SOMA_COLLECTED);
   expect(done.satchel[SOMA_SPECIMEN]).toBeUndefined();
   expect(done.diaryEvents?.filter(entry => entry.eventId === SOMA_VIGIL_ENTRY)).toHaveLength(1);

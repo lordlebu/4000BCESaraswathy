@@ -5,7 +5,6 @@ import { MERU_COACH_A, type RailAnchor, type RailInteriorPosition } from '../con
 import { travelRailCheckpoints, leaveRailJourney, MERU_RAIL_SERVICE, railProgress, railTimetable, railwayService } from '../content/railway';
 import { fieldMap } from '../content/places';
 import { everySheet, frameOf } from '../game/characters';
-import { exchangeWithRailVendor, railVendorOffers } from '../content/railVendor';
 import { passengerArt } from '../content/railPassengers';
 import { settleSomaRail } from '../content/somaRail';
 import { somaStationObjective } from '../content/somaTransactions';
@@ -87,9 +86,7 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
   const reachedTarget = !!target && progress?.current.event === 'arrival' && target.id === currentStation?.id;
   const intermediate = !!target && target.id !== progress?.terminal.station.id;
   const moving = progress?.current.event === 'departure';
-  const objective = !moving && progress && currentStation && (run.expeditionId?.startsWith('meru-soma/')
-    ? reachedTarget ? 'Leave the platform here to complete the booked Soma leg.' : 'Stay aboard for Soma. Leaving early ends the booking.'
-    : somaStationObjective(currentStation.id, journey));
+  const objective = !moving && progress && currentStation && somaStationObjective(currentStation.id, journey);
   const start = useMemo(() => performance.now(), [run.runId, run.checkpoint]);
   const sceneryPosition = sceneryStop?.runId === run.runId ? sceneryStop.position : undefined;
   const visualRide = useCallback((reduced: boolean) => moving && timeline && leg
@@ -161,8 +158,6 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
       ? { ...current.somaFog, [from]: [...new Set([...(current.somaFog?.[from] ?? []), ...current.discovered])] }
       : current.somaFog;
     const settlement = recover ? undefined : settleSomaRail(current, patch.arrival, DAY_MS);
-    if (!recover && current.railJourney?.expeditionId?.startsWith('meru-soma/') &&
-        current.passage?.to === map && !settlement) return;
     let activeExpedition = settlement?.activeExpedition ?? current.activeExpedition;
     if (map === MERU_MAP && from !== map && regionalExpedition(activeExpedition) && activeExpedition.phase === 'arrived') {
       const built = worldFor(fieldMap(map)!, seed);
@@ -173,7 +168,6 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
       const foot = current.expeditionParty && spots.length === companions.length ? {
         controller, at, companions: companions.map(({ id }, i) => ({ id, at: spots[i]!, order: 'follow' as const }))
       } : undefined;
-      if (settlement && !foot) return;
       activeExpedition = { ...activeExpedition, foot, footNeedsRecovery: undefined };
     }
     const outcome = passengerLanding(recover ? undefined : current.passage, map, railPlatform(map) ?? '',
@@ -191,10 +185,6 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
       if (railProgress(current, DAY_MS)?.current.event !== 'arrival' || !verified(run.lastStop, seed)) return;
       return { ...current, railJourney: { ...current.railJourney!, onPlatform: onPlatform || undefined } };
     });
-  }
-  function trade(id: string, quotedSold: number) {
-    const offer = railVendorOffers.find(candidate => candidate.id === id);
-    return !!offer && update(current => exchangeWithRailVendor(current, offer, quotedSold, DAY_MS));
   }
   function persistPosition(next: RailInteriorPosition) {
     return update(current => ({ ...current, railInterior: next }), false);
@@ -243,7 +233,7 @@ export default function PublicRail({ seed, initialJourney }: { seed: string; ini
     </> : run.onPlatform ? <>
       <RailPlatform objective={objective || undefined} service={service} station={currentStation} members={members} minute={Math.floor((timeline.firstMinute + progress.current.offset) % 1440)} boardedHere onReboard={() => platform(false)} leaveRegion={() => land()} />
     </> : <>
-      <RailCoach key={run.runId + run.checkpoint} satchel={journey.satchel} trade={trade} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
+      <RailCoach key={run.runId + run.checkpoint} turnover={turnover} onboard={progress.onboard} run={run} saved={journey.railInterior} members={members} canReturn={!moving}
         doorLabel="Step onto platform" stationNames={names} onReturn={() => platform(true)} getFrame={frame}
         outside={outside} persistPosition={persistPosition} onSkipArrival={montage && revealArrival} journeyActions={[
           railAction('rail-view', outside ? 'Coach view' : 'View exterior', () => setOutside(!outside)),

@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgress, type Progress } from '../src/journey';
 import { dayLines, diaryHolds, leftOffLines, listOf, readingOf, tomorrowLine, type DayKnowledge } from '../src/content/daybook';
 import { discoveries, fieldQuestions, vocabulary } from '../src/content/knowledge';
-import { recipes } from '../src/content/making';
 import { homesteads } from '../src/content/homestead';
 import { creatures } from '../src/content/species';
-import type { Wanting } from '../src/content/goals';
 
 const knowing = (p: Partial<Progress> = {}, rest: Partial<DayKnowledge> = {}): DayKnowledge => ({
   progress: { ...emptyProgress(), ...p },
@@ -58,10 +56,10 @@ describe('the day behind you', () => {
   it('puts what changed the map before what was only noticed', () => {
     const home = homesteads[0]!;
     const k = knowing(
-      { rungs: { [discoveries[0]!.id]: 0 }, made: [recipes[0]!.id] },
+      { rungs: { [discoveries[0]!.id]: 0 } },
       { flags: [`homestead:${home.fieldMapId}:built:${home.stages[0]!.id}`], collection: { [creatures[0]!.id]: { id: creatures[0]!.id, kind: 'creature' } }, met: ['someone'] }
     );
-    expect(dayLines(readingOf(knowing()), k).map((l) => l.kind)).toEqual(['built', 'entry', 'made', 'species', 'stranger']);
+    expect(dayLines(readingOf(knowing()), k).map((l) => l.kind)).toEqual(['built', 'entry', 'species', 'stranger']);
   });
 
   it('says a question settled, and does not also call it a question to settle', () => {
@@ -85,22 +83,6 @@ describe('the day behind you', () => {
 });
 
 describe('tomorrow', () => {
-  const wanting = (wants: string[], other: string[] = []): Wanting => ({
-    name: 'Carry basket',
-    wants: wants.map((label) => ({ id: null, tag: 'fibre', more: 2, label })),
-    other,
-    ready: wants.length === 0
-  });
-
-  it('names the pin and what it still wants', () => {
-    expect(tomorrowLine(wanting(['2 more any fibre']), null)).toBe('Carry basket: 2 more any fibre.');
-  });
-
-  it('says a pin is ready when nothing is left to gather', () => {
-    expect(tomorrowLine(wanting([]), null)).toBe('Carry basket: nothing left to gather.');
-    expect(tomorrowLine(wanting([], ['at a kiln']), null)).toBe('Carry basket: at a kiln.');
-  });
-
   it('falls back to the next step, and to nothing', () => {
     expect(tomorrowLine(null, { line: 'You have not seen the ford yet.', action: null })).toBe('You have not seen the ford yet.');
     expect(tomorrowLine(null, null)).toBeNull();
@@ -125,26 +107,15 @@ describe('the diary, in a breath', () => {
 });
 
 describe('where you left off', () => {
-  it('says the map, what was pinned and what the diary holds', () => {
+  it('says the map, what the diary holds', () => {
     const lines = leftOffLines({
-      fieldMapId: 'field_map_narmada',
-      pinned: { name: 'Carry basket', wants: [{ id: null, tag: 'fibre', more: 2, label: '2 more any fibre' }], other: [], ready: false },
+      fieldMapId: 'field_map_narmada', pinned: null,
       flags: [],
       progress: { ...emptyProgress(), words: [vocabulary[0]!.id] }
     });
-    expect(lines).toEqual(['You were on the Narmada Plateau.', 'Carry basket: 2 more any fibre.', 'Your diary holds 1 word.']);
+    expect(lines).toEqual(['You were on the Narmada Plateau.', 'Your diary holds 1 word.']);
   });
 
-  it('names the next building stage when nothing is pinned and the ground is agreed', () => {
-    const home = homesteads.find((h) => h.grounds.some((g) => g.worries.length > 0))!;
-    const ground = home.grounds[0]!;
-    const flags = [
-      `homestead:${home.fieldMapId}:ground:${ground.id}`,
-      ...ground.worries.map((w) => `homestead:${home.fieldMapId}:eased:${w.id}`)
-    ];
-    const lines = leftOffLines({ fieldMapId: home.fieldMapId, pinned: null, flags, progress: emptyProgress() });
-    expect(lines[1]).toBe(`Next: ${home.stages[0]!.name.toLowerCase()}.`);
-  });
 
   it('says only where you were on a walk that has done nothing yet', () => {
     expect(leftOffLines({ fieldMapId: 'field_map_lothal', pinned: null, flags: [], progress: emptyProgress() })).toEqual([

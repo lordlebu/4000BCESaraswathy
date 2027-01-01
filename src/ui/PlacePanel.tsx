@@ -1,4 +1,3 @@
-import { meruField } from '../content/meru';
 // Standing in an authored place.
 //
 // This is where the diary gets written. Everything the player can actually *do* to advance —
@@ -24,8 +23,6 @@ import { awayLine, type Presence } from '../content/presence';
 import { PlacePeople } from './PlacePeople';
 import { placeCandidates } from './places';
 import { Artwork } from './Artwork';
-import { StationBoard } from './StationBoard';
-import { stationsAt, stationsMissing, type Station } from '../content/stations';
 import { discoveryEvent, subLocationEvent } from '../content/contextEvents';
 import type { Choice, GameEvent } from '../content/events';
 import type { ArtSelection } from './art';
@@ -67,7 +64,6 @@ export interface PlacePanelProps {
    * Building here, when this place is a homestead's ground -- asked of `content/homestead.ts` by
    * App, which holds the journey's flags. Null at every other place.
    */
-  settling?: SettlingView | null;
   progress: Progress;
   /** True the first time this place is entered in a session — the long prose goes up once. */
   firstVisit: boolean;
@@ -87,14 +83,12 @@ export interface PlacePanelProps {
    * Null at `peek`: a pressable mark owes the 44px touch floor where a readout owes 26, and the
    * dock has measured that difference in chips falling off a landscape phone.
    */
-  onOpenStation: ((station: Station) => void) | null;
   onClose: () => void;
 }
 
 export function PlacePanel({
   poiId,
   presence,
-  settling = null,
   progress,
   firstVisit,
   updatedDiscoveries = [],
@@ -103,7 +97,6 @@ export function PlacePanel({
   hasSeenEvent,
   onExamineOpen,
   onTalkTo,
-  onOpenStation,
   onClose
 }: PlacePanelProps) {
   const [openSub, setOpenSub] = useState<string | null>(null);
@@ -124,7 +117,6 @@ export function PlacePanel({
 
   // Asked of canon's two lists together -- see `offeredAt` for the eighteen the place's own missed.
   const offered = offeredAt(place.id, place.discoveries);
-  const facilities = stationsAt(place);
   const people = presence?.here ?? [];
   const away = presence ? awayLine(presence) : null;
   const sub = openSub ? place.subLocations.find((s) => s.id === openSub) : null;
@@ -240,50 +232,6 @@ export function PlacePanel({
           </div>}
         </section>
 
-        {/* What this place can work, before the prose rather than after it: a player who has
-            walked in to use a bench should not have to read a paragraph to find out there is one.
-            `stations.ts` derives it from who is standing here — see that file, and
-            `docs/activity-boards-plan.md`. */}
-        {/* **Building here**, at a homestead's ground: what it is, and the one thing to do next. A
-            refusal is a sentence, as the action rail's are -- it is how settling is taught. */}
-        {settling && !sub && (
-          <section className="place-section settling">
-            <h3>Building here</h3>
-            <h4 className="settling-title">{settling.title}</h4>
-            {settling.lines.map((line) => (
-              <p key={line} className="settling-line">
-                {line}
-              </p>
-            ))}
-            {settling.action && (
-              <div className="look">
-                <div className="look-text">
-                  {settling.action.blocked && <p className="muted">{settling.action.blocked}</p>}
-                </div>
-                <button type="button" data-stone="lapis" onClick={settling.action.onDo} disabled={settling.action.blocked !== null}>
-                  {settling.action.label}
-                </button>
-                {settling.pin && (
-                  <button
-                    type="button"
-                    className="recipe-pin"
-                    aria-pressed={settling.pin.on}
-                    aria-label={settling.pin.on ? `Unpin ${settling.action.label}` : `Pin ${settling.action.label}`}
-                    onClick={settling.pin.toggle}
-                  >
-                    {settling.pin.on ? 'Unpin' : 'Pin'}
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-
-        {facilities.length > 0 && <StationBoard
-          here={facilities}
-          missing={meruField(place.fieldMap) ? [] : stationsMissing(place)}
-          onOpen={onOpenStation}
-        />}
 
         {/* Arrival prose is the writing the place exists for, so it gets room — but only the
             first time. Afterwards the shorter line is the honest thing to show. */}
@@ -298,7 +246,7 @@ export function PlacePanel({
         {card && (
           <ExamineWindow
             event={card}
-            holds={[...progress.words, ...Object.keys(progress.rungs), ...progress.recipes]}
+            holds={[...progress.words, ...Object.keys(progress.rungs), ...(progress.lessons ?? [])]}
             next={Boolean(next)}
             alternatives={cards.filter(candidate => candidate.id !== card.id)}
             blocked={blocked}

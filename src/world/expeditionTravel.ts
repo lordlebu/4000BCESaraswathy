@@ -205,7 +205,7 @@ export class ExpeditionTravel {
       case 'roadside': {
         if (!this.campsite?.atStop || !this.formedUp) break;
         const result = roadside(this.trip, command.action);
-        if (result) this.publish(result, null, command.action.type === 'transfer' || command.action.type === 'spend' ? 0 : 10);
+        if (result) this.publish(result, null, 10);
         break;
       }
       case 'continue':

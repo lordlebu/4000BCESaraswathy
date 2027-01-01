@@ -1,7 +1,7 @@
 import { actionPalette, actionPose, arrowFrame, drawingArmFor, PracticeImpactArt, projectedAim,
   weaponAnchors, weaponGeometry } from '../src/game/archeryPresentation';
 import { describe, expect, it } from 'vitest';
-import { ArcheryRange, PHASE_SECONDS, QUIVER, type ActorSpec, type Impact, type RangeCommand } from '../src/world/archery';
+import { ArcheryRange, PHASE_SECONDS, type ActorSpec, type Impact, type RangeCommand } from '../src/world/archery';
 
 import { rangePeople, trainingDrills } from '../src/content/archeryPeople';
 import { EXPEDITION_TRAINEES, type ExpeditionParty } from '../src/content/expeditionParty';
@@ -152,13 +152,12 @@ describe('Twin Cities practice archery', () => {
     expect(other.order).toBe('follow');
   });
 
-  it('paces each shot through the full cycle and consumes only one arrow under repeated release', () => {
+  it('paces each shot through the full cycle and fires only once under repeated release', () => {
     const range = new ArcheryRange('shots');
     expect(range.player.phase).toBe('ready');
     send(range, { type: 'prepare' });
     expect(range.player.phase).toBe('nock');
     send(range, { type: 'release' });
-    expect(range.player.ammunition).toBe(QUIVER);
     tick(range, 19);
     expect(range.player.phase).toBe('aim');
     tick(range, 20);
@@ -168,14 +167,12 @@ describe('Twin Cities practice archery', () => {
     for (let i = 0; i < 6; i++) range.command({ type: 'release' });
     tick(range);
     expect(range.player.phase).toBe('release');
-    expect(range.player.ammunition).toBe(QUIVER - 1);
     tick(range, 10);
     expect(range.player.phase).toBe('recover');
     send(range, { type: 'prepare' });
     send(range, { type: 'release' });
     tick(range, 40);
     expect(range.player.phase).toBe('ready');
-    expect(range.player.ammunition).toBe(QUIVER - 1);
   });
 
   it.each([
@@ -188,7 +185,6 @@ describe('Twin Cities practice archery', () => {
     range.command({ type: 'release' });
     range.command(interruption);
     tick(range);
-    expect(range.player.ammunition).toBe(QUIVER);
     expect(range.arrows).toHaveLength(0);
   });
 
@@ -263,18 +259,17 @@ describe('Twin Cities practice archery', () => {
     send(range, { type: 'order', order: 'ready' });
     tick(range, 73);
     expect(mithraView(range).status).toBe('Blocked');
-    expect(mithra(range).ammunition).toBe(QUIVER);
     send(range, { type: 'order', order: 'practise' });
     send(range, { type: 'select', actorId: 'mithra' });
     send(range, { type: 'target', target: 'north' });
     expect(mithraView(range).assignedTarget).toBe('east');
     tick(range, 145);
     expect(mithra(range).d).not.toBe(256);
-    expect(mithra(range).ammunition).toBeLessThan(QUIVER);
+    expect(mithra(range).shots).toBeGreaterThan(0);
     send(range, { type: 'ceasefire' });
-    const left = mithra(range).ammunition;
+    const left = mithra(range).shots;
     tick(range, 120);
-    expect(mithra(range).ammunition).toBe(left);
+    expect(mithra(range).shots).toBe(left);
     expect(mithraView(range).status).toBe('Ceasefire acknowledged');
     expect(mithraView(range).assignedTarget).toBeNull();
   });
@@ -288,14 +283,12 @@ describe('Twin Cities practice archery', () => {
     expect(range.arrows).toHaveLength(0);
     expect(range.impacts[0]?.kind).toBe('friendly');
     expect(range.view().result).toBe('A practice arrow dropped harmlessly.');
-    expect(mithra(range).ammunition).toBe(QUIVER);
   });
 
   it('switches the controller without transferring gear, orders, ammunition or stale inputs', () => {
     const range = new ArcheryRange('control');
     const varuna = range.player;
     const companion = mithra(range);
-    varuna.ammunition = 2;
     send(range, { type: 'select', actorId: companion.id });
     send(range, { type: 'order', order: 'ready' });
     draw(range);
@@ -307,8 +300,8 @@ describe('Twin Cities practice archery', () => {
     range.command({ type: 'control', actorId: companion.id });
     tick(range, 3);
     expect(range.player).toBe(companion);
-    expect(companion).toMatchObject({ ...before, equipment: 'practice-bow', ammunition: QUIVER, order: null, prepared: false });
-    expect(varuna).toMatchObject({ ammunition: 2, order: null, prepared: false });
+    expect(companion).toMatchObject({ ...before, equipment: 'practice-bow', order: null, prepared: false });
+    expect(varuna).toMatchObject({ order: null, prepared: false });
     expect(range.arrows).toHaveLength(0);
     send(range, { type: 'control', actorId: varuna.id });
     expect(range.player).toBe(varuna);
@@ -320,7 +313,6 @@ describe('Twin Cities practice archery', () => {
     send(range, { type: 'move', vector: { x: 1, d: 0 } });
     tick(range, 35);
     expect(range.player.x).toBeLessThan(RACK.x - 16);
-    expect(range.view().canReplenish).toBe(false);
     send(range, { type: 'move', vector: { x: 0, d: 0 } });
     send(range, { type: 'target', target: 'east' });
     draw(range);
@@ -338,16 +330,15 @@ describe('Twin Cities practice archery', () => {
     send(range, { type: 'assign-target', target: 'east' });
     send(range, { type: 'order', order: 'ready' });
     tick(range, 90);
-    expect(range.actors.every(actor => actor.ammunition === QUIVER)).toBe(true);
     expect(range.view().actors.find(actor => actor.id === 'blocked')?.status).toBe('Blocked');
     send(range, { type: 'order', order: 'fire' });
     expect(range.arrows.map(arrow => arrow.owner)).toEqual(['mithra', 'clear']);
-    expect(range.actors.find(actor => actor.id === 'blocked')?.ammunition).toBe(QUIVER);
+    expect(range.actors.find(actor => actor.id === 'blocked')?.shots).toBe(0);
     send(range, { type: 'select-group' });
     range.command({ type: 'order', order: 'fire' });
     range.command({ type: 'ceasefire' });
     tick(range, 180);
-    expect(range.actors.map(actor => actor.ammunition)).toEqual([5, 4, 4, 5]);
+    expect(range.actors.map(actor => actor.shots)).toEqual([0, 1, 1, 0]);
     expect(range.actors.every(actor => !actor.prepared && actor.order === null)).toBe(true);
   });
 
@@ -394,25 +385,19 @@ describe('Twin Cities practice archery', () => {
     expect(range.impacts[0]?.kind).toBe('target');
   });
 
-  it('lets a trainee practise, rest, visit the rack and return independently', () => {
+  it('lets a trainee practise, rest, and resume independently', () => {
     const spec = rangePeople('self-directed')[1]!.actor;
     const range = new ArcheryRange('self-directed', HARAPPA_RANGE, [spec]);
     const trainee = range.actors.find(actor => actor.id === spec.id)!;
     const state = () => range.view().actors.find(actor => actor.id === spec.id)!.status;
 
     for (let i = 0; i < 420 && trainee.shots < 2; i++) tick(range);
-    expect(trainee.ammunition).toBe(QUIVER - 2);
+    expect(trainee.shots).toBe(2);
     tick(range, 45);
     expect(state()).toBe('Resting');
-    trainee.ammunition = 0;
-    for (let i = 0; i < 240 && state() !== 'Fetching arrows'; i++) tick(range);
-    expect(state()).toBe('Fetching arrows');
-    for (let i = 0; i < 420 && trainee.ammunition === 0; i++) tick(range);
-    expect(trainee.ammunition).toBe(QUIVER);
-    expect(Math.hypot(trainee.x - RACK.x, trainee.d - RACK.d)).toBeLessThanOrEqual(RACK.radius);
-    tick(range, 150);
+    tick(range, 1800);
+    expect(trainee.shots).toBeGreaterThan(5);
     expect(trainee).toMatchObject(spec.spawn);
-    expect(range.player.ammunition).toBe(QUIVER);
   });
 
   it('keeps player orders and ceasefire ahead of a trainee routine until explicitly resumed', () => {
@@ -434,17 +419,6 @@ describe('Twin Cities practice archery', () => {
     expect(range.view().actors.find(actor => actor.id === spec.id)?.status).toBe('Ceasefire acknowledged');
   });
 
-  it('only refills empty practice quivers at the rack', () => {
-    const range = new ArcheryRange('rack');
-    range.player.ammunition = 0;
-    mithra(range).ammunition = 0;
-    send(range, { type: 'replenish' });
-    expect(range.view().arrows).toBe(0);
-    Object.assign(range.player, RACK);
-    send(range, { type: 'replenish' });
-    expect(range.view().arrows).toBe(QUIVER);
-    expect(mithraView(range).ammunition).toBe(QUIVER);
-  });
 });
 
 it('keeps the fixed grip while the drawing hand, string and arrow move together', () => {

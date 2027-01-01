@@ -4,7 +4,7 @@
 
 1. Choose a destination or objective from a valid origin.
 2. Compare eligible routes, elapsed time, availability and blocked reasons.
-3. Prepare only if needed. Show missing essentials, optional equipment and companions.
+3. Check route availability, party and capacity.
 4. Board or depart after confirming consequential costs.
 5. Travel with the vehicle’s own timetable, controls and scenery.
 6. Offer optional local activities such as conversation or observation.
@@ -44,9 +44,7 @@ on day three. Travellers boarding at Plateau have 22 hours remaining toward Meru
 
 ## Coach and station
 
-Ordinary boarding leaves expedition cargo and objectives intact. [Board for Soma](expeditions.md) books a qualified end-to-end leg. For an existing Soma
-trip, consult the journey sheet at a stop. The Rail-Head and Meru foothills supply
-different next steps. Narmada remains a transfer stop.
+Use ordinary rail for [Soma](expeditions.md). Only verified endpoints settle a leg. Narmada remains a transfer stop.
 
 A platform surface of at least 800 × 512 CSS pixels follows the walker at 4×.
 Smaller surfaces use 3×. The door action still walks the ground path. Station
@@ -102,17 +100,14 @@ are linked by coastal dhow.
 ## Taking the cart
 
 At either camp choose **Travel from here**. Choose a destination and, where offered,
-public Elephantbird or private Gorur Gari. **Load provisions** fills only the missing supplies. Varuna and Mithra can set out
-alone together or take their existing Harappa recruits. Load one prepared
-meal per person, a water skin and a reed mat. The shared starter issue
-can be collected once. Spare arrows are optional.
+public Elephantbird or private Gorur Gari. Choose **Review route**, check the party and **Depart**.
 
 Choose **Depart** and **Begin journey** after loading. At a road halt use
 **Continue journey** to move on. **Halt at campsite** goes to the clearing. Use the party
 roster to walk beside the cart or regroup. Explore the clearing before
 pitching camp. Wildlife observations and traveller meetings leave diary
-entries. The central station has one bundle of five arrows for the party.
-Fill Varuna’s quiver from cargo and choose **Target practice** at the halted cart.
+entries.
+Choose **Target practice** at a halted cart.
 A charging target uses an open lane in that clearing. Eligible plateau clearings also offer a separate [territorial encounter](archery.md#territorial-wildlife). Resolve it or retreat before continuing.
 
 **Make camp** starts the existing living camp routine. Share a meal, take
@@ -121,5 +116,5 @@ tiles and completed activities. The arrival step adds no second fare.
 Confirm **Turn back** at a safe halt to retrace the same road. **Enter** with the region name unpacks the cart at the
 destination. A later trip from there starts a new journey.
 
-For cargo transactions, arrival recovery and approved scenery see the
+For historical transactions, arrival recovery and approved scenery see the
 [caravan implementation record](archive/interregional-caravans.md). See [open decisions](decision-register.md).

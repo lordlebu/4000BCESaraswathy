@@ -1,7 +1,7 @@
 import { useSomaVigil } from './SomaVigilPanel';
 import { protectedSomaHabitat } from '../content/somaFieldwork';
 import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react';
-import { partySize, EXPEDITION_WALKERS, type ExpeditionParty } from '../content/expeditionParty';
+import { type ExpeditionParty } from '../content/expeditionParty';
 import { regionalExpedition } from '../content/somaExpedition';
 import type { SomaFootView } from '../content/somaFoot';
 import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
@@ -82,8 +82,8 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
         stone: id === 'soma-camp-cancel' ? 'carnelian' : id === 'soma-camp-pitch' ? 'lapis' : undefined });
     if (canShareNotes) {
       offer('soma-vigil', 'Arrange the vigil with Ila', () => shareNotes.current?.());
-    } else if (atOrigin && accepted && text && phase !== 'recovery') {
-      offer('soma-preparation', phase === 'preparing' ? 'Resume Soma preparation' : 'Prepare the Soma expedition', () => live.current.prepare());
+    } else if (atCamp && text && (!phase || phase === 'preparing' || phase === 'returned') && !soma.reported) {
+      offer('soma-fieldwork', accepted ? 'Begin fieldwork' : 'Accept Ila’s dispatch and begin fieldwork', () => live.current.beginFieldwork());
     } else if (exploring) {
       if (camp && (camp.stage !== 'established' || camp.activity)) {
         offer('soma-camp-cancel', 'Cancel unfinished activity', () => live.current.campAction('cancel'));
@@ -101,7 +101,7 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
           setOrdersOpen(open => !open);
         }
       });
-      offer('soma-expedition', 'Expedition details', () => live.current.headquarters());
+
     }
     report({
       actions: choices,
@@ -157,6 +157,6 @@ export function SomaSession({ scope, ready, party, satchel, actions, report, wor
       : exploring && fieldSheet === 'fieldwork' && (atCamp || habitat) ? <SomaFieldwork soma={soma}
         atCamp={atCamp} habitat={habitat} onClose={() => setFieldSheet(undefined)} />
       : exploring && fieldSheet === 'camp' && canUseCamp ? <SomaCampActivities soma={soma} foot={foot}
-        total={party ? partySize(party) : EXPEDITION_WALKERS.length} onClose={() => setFieldSheet(undefined)} /> : null}
+        onClose={() => setFieldSheet(undefined)} /> : null}
   </>;
 }

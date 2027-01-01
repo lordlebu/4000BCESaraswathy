@@ -1,0 +1,497 @@
+[
+  {
+    "id": "homestead_dwarka",
+    "name": "The pump on the long way",
+    "fieldMapId": "field_map_dwarka",
+    "settled": "They came up from the market at evening -- growers, a driver or two, somebody's grandmother -- and nobody said it was a place yet. The vanes turned. The still dripped. By dark there was a lamp in the glasshouse and a queue at the well, and Jarro was taking nothing from anybody, and pretending he was.",
+    "grounds": [
+      {
+        "id": "ground_orchard_dry_end",
+        "at": "poi_salt_orchard",
+        "name": "The orchard's dry end",
+        "prose": "The landward rows of the salt orchard, on firm ground above the crust, where the trees are still doing well and the wind comes in off the basin without anything in its way. Ushi waters them from this end, always, and does not intend to stop.",
+        "worries": [
+          {
+            "id": "dying",
+            "says": "The trees are dying from the sea end. You are going to tell me it is the salt. Everybody from up the coast tells me it is the salt.",
+            "hint": "She is not asking to be told. She knows it is not the salt, and she is waiting to see whether you have looked at what is doing well where the trees are not.",
+            "eased": "Fever-root. Taking the ground a finger at a time, and making it no good for anything else. -- I said it was not the salt. Nobody listens to the one who does the watering.",
+            "notThat": "That is the salt answer again, in better words.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_fever_root_spread",
+                "word": null,
+                "person": null
+              }
+            ]
+          },
+          {
+            "id": "again",
+            "says": "And the sea will not be back. It has left before and it will leave again, and a thing built for it coming back is a thing that will be wrong in my lifetime.",
+            "hint": "She is not frightened of the sea going. She wants to know you have understood that it goes -- the midden says so, or anybody who picks it.",
+            "eased": "Yes. Layer on layer of it, and a word for it, and a place for the bones. You have read it. Good.",
+            "notThat": "That does not tell me you know what happens here.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_midden_layers",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_sura",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "stranger",
+            "says": "And you are from the plateau, or from the delta, or somewhere they measure things. The orchard does not need measuring.",
+            "hint": "She wants you to have learned something here rather than brought it: a word of the market's, or somebody of Dwarka's to speak for you.",
+            "eased": "You have been listening, then. That is rarer than you would think.",
+            "notThat": "That is where you are from. I asked what you have learned here.",
+            "metBy": [
+              {
+                "approach": "tongue",
+                "word": null,
+                "discovery": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_pell",
+                "word": null,
+                "discovery": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_sura",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          }
+        ],
+        "agrees": "Put it at the dry end, then, and turn the pump to the landward well -- the old one, the one my grandmother used. And pull the fever-root on your way past. Every time.",
+        "heldBy": "npc_ushi"
+      },
+      {
+        "id": "ground_caravan_rise",
+        "at": "poi_caravan_camp",
+        "name": "The caravan rise",
+        "prose": "A low rise above the Caravan Ground, where the road stops for the night beside a well older than the road. The flagstones round the well ring hollow if you strike them, and every stall on the rise pays Jarro for the water.",
+        "worries": [
+          {
+            "id": "long_way",
+            "says": "The road goes the long way round the basin. You want to build on the long way. Tell me why it is long, and I will tell you whether you can.",
+            "hint": "He knows why. He is not asking you to find out; he is asking whether you already have. Somebody who had walked the road as it goes would know what it goes round.",
+            "eased": "Water. It goes where the water was, and the water was here. -- Nobody needs to be told that twice.",
+            "notThat": "That is a University answer. They draw a straight line and come back the long way.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_road_follows_water",
+                "word": null,
+                "person": null
+              }
+            ]
+          },
+          {
+            "id": "sea",
+            "says": "And a pump. For what -- the harbour? There is no harbour. The sea is not coming back, whatever they tell each other in the gate court.",
+            "hint": "He wants to know you have stopped waiting for the sea. The walls could tell you that, or the market's slates, or the man who keeps them.",
+            "eased": "Later every year. It is on the slates, and the walls say it, and you have read them both. Then you are pumping from the well, like a sensible person.",
+            "notThat": "You are still building for the sea. It has gone.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_seawall_courses",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "show",
+                "discovery": "discovery_market_ledger",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_pell",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "toll",
+            "says": "And the rise pays the well. Every stall pays. A pump on my rise pays as well, or the drivers ask why they do.",
+            "hint": "He does not want paying so much as he wants to be seen to be paid. Anything the road would trade for, shown to him, would do.",
+            "eased": "That will do. Keep it -- I only wanted it said in front of the drivers that you would.",
+            "notThat": "That is not something a driver would take for water.",
+            "metBy": [
+              {
+                "approach": "offer",
+                "word": null,
+                "discovery": null,
+                "person": null
+              },
+              {
+                "approach": "offer",
+                "word": null,
+                "discovery": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_ushi",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          }
+        ],
+        "agrees": "Build it by the well, then. Where the flag rings. And when it turns, the first skin is the well's -- which is to say mine.",
+        "heldBy": "npc_jarro"
+      }
+    ],
+    "stages": [
+      {
+        "id": "foundation",
+        "name": "Lay the footing"
+      },
+      {
+        "id": "tower",
+        "name": "Raise the tower"
+      },
+      {
+        "id": "sails",
+        "name": "Hang the vanes, and fill the still"
+      }
+    ]
+  },
+  {
+    "id": "homestead_lothal",
+    "name": "The mill among the trees",
+    "fieldMapId": "field_map_lothal",
+    "settled": "They came along the path at evening with bundles and a rolled mat, and lit the lamps. Nobody made a speech. The mill turned over the trees, and the glasshouse was warm inside, and it was, without anybody deciding it, a place people lived.",
+    "grounds": [
+      {
+        "id": "ground_eastern_field",
+        "at": "poi_eastern_field",
+        "name": "The Eastern Field",
+        "prose": "Eight acres of good silt beside permanent water, trees standing close around three sides, and nothing growing on it but a white crust after a dry week. Hasme keeps it. Nobody has asked her for it in a generation, because nobody has wanted it.",
+        "worries": [
+          {
+            "id": "poisoned",
+            "says": "It is poisoned. My mother sowed it and my aunts sowed it, and it took every seed and gave back salt. You want to build on ground that eats what you put in it.",
+            "hint": "She is not frightened of the field. She is frightened of being told again that it will grow, by somebody who has not looked at why it did not.",
+            "eased": "Salt. Coming up from underneath. -- And the red rice on the granary walls does not mind it. Nobody told me that in forty years. Go on.",
+            "notThat": "That is a fine thing, and it is not the field. Tell me about the field.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_poisoned_ground",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "show",
+                "discovery": "discovery_red_rice_survival",
+                "word": null,
+                "person": null
+              }
+            ]
+          },
+          {
+            "id": "moving",
+            "says": "And then the camp moves. Every third winter we move, because the stores run out before the spring does. Nobody builds for a camp that leaves.",
+            "hint": "She is counting winters the way Bekh counts stores. Somebody who knew why the camp moves could tell her whether it still has to.",
+            "eased": "Not moving in the spring. Bekh said so, and I did not believe her, and now you have it written down.",
+            "notThat": "That does not keep anybody fed in the fourth month.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_winter_line",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_bekh",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "stranger",
+            "says": "And you are not of the delta. I do not say that against you. I say it because the field will still be here when you have gone on.",
+            "hint": "She wants to know you will be spoken for when you are not standing here: by the delta's own words, or by one of the delta's own people.",
+            "eased": "Well. Somebody here will answer for you, then. That is all I wanted.",
+            "notThat": "That is yours. I asked what is ours.",
+            "metBy": [
+              {
+                "approach": "tongue",
+                "word": null,
+                "discovery": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_thrali",
+                "word": null,
+                "discovery": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_uma",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          }
+        ],
+        "agrees": "Build it, then. Put the mill where the trees are, so the wind comes over them clean, and sow the red rice first. If it does nothing for three years I shall say I told you so, and I shall help you cut it anyway.",
+        "heldBy": "npc_hasme"
+      },
+      {
+        "id": "ground_granary_edge",
+        "at": "poi_silted_granary",
+        "name": "The granary's edge",
+        "prose": "Dry ground along the granary's north wall, above the silt, where the stone channel comes in. Drel cuts the red rice off the walls every autumn and has come to think of the whole building as his.",
+        "worries": [
+          {
+            "id": "rice",
+            "says": "This rice is mine to cut. I cut it every autumn. You build here and every fool in the camp comes to help themselves.",
+            "hint": "He is not greedy so much as afraid of there being too little. Somebody who knew where else it would grow would take the fear out of it.",
+            "eased": "It will grow in the eastern field? In salt? -- Then there is enough for the fools as well. Fine.",
+            "notThat": "That does not put rice in my basket.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_red_rice_survival",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_bekh",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "walls",
+            "says": "And the walls. The granary came down once. Put a mill against it and it comes down again, on top of my rice.",
+            "hint": "He thinks the granary fell. Somebody who had followed the old channel through it would know what actually stopped.",
+            "eased": "It did not fall. It silted. -- The channel still runs. I have heard it and thought it was the marsh. Build your mill, then, and clear the north chamber while you are about it.",
+            "notThat": "Walls do not care about that.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_granary_fall",
+                "word": null,
+                "person": null
+              }
+            ]
+          }
+        ],
+        "agrees": "Go on, then. Where the channel comes in. And the first sack off the new mill is mine.",
+        "heldBy": "npc_drel"
+      }
+    ],
+    "stages": [
+      {
+        "id": "foundation",
+        "name": "Lay the foundation"
+      },
+      {
+        "id": "tower",
+        "name": "Raise the tower"
+      },
+      {
+        "id": "sails",
+        "name": "Hang the sails, and sow the rice"
+      }
+    ]
+  },
+  {
+    "id": "homestead_narmada",
+    "name": "The mill at the edge of the survey",
+    "fieldMapId": "field_map_narmada",
+    "settled": "They came up from the halls and down from the grazing at the same hour, which has not happened on the plateau in living memory, and stood about in the lamplight not quite knowing who should speak first. Nobody did. The mill turned on the lift. Somebody wrote it down.",
+    "grounds": [
+      {
+        "id": "ground_university_east",
+        "at": "poi_narmada_university",
+        "name": "The yard's east edge",
+        "prose": "Level ground past the ninth hall, where the University's yard runs out into grass and the scarp wind comes across unbroken. It is in the survey as empty, has been for four hundred years, and Ardhi keeps it that way.",
+        "worries": [
+          {
+            "id": "no_record",
+            "says": "There is no record of anything standing on the east edge. Four hundred years and not a post-hole. Nothing goes up where the record says nothing was.",
+            "hint": "She trusts the archive the way other people trust ground. Somebody who knew where the record begins could show her what it cannot have seen.",
+            "eased": "It starts at the wound. -- Then 'nothing was here' only ever meant 'nothing was here after'. Very well. I shall have to write that down somewhere I will see it.",
+            "notThat": "That is not in the record, so I cannot weigh it.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_archive_baseline",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_vessa",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "water",
+            "says": "And a glasshouse wants water, and the survey puts the spring a mile from the east edge. It has not moved in four hundred years.",
+            "hint": "The survey is exact about where the spring was on one day. Somebody who had followed the dead stonework up the hill would know where it is now.",
+            "eased": "Three moves. And the survey caught it on the day of the second. -- It is closer than a mile, then. I shall not be the one to tell the archive.",
+            "notThat": "The spring is where the survey says. Everything is.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_moving_spring",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_marn",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "nothing_built",
+            "says": "And nobody on the plateau builds. Everything above the scarp was already here. We measure it. That is what the University is for.",
+            "hint": "She says it as if it were a law of the ground. The terraces would argue, if anybody could read them, or if anybody had asked what they water.",
+            "eased": "Construction records. On the unread shelf. -- Then somebody built all of it, and we have been measuring their work and calling it the weather.",
+            "notThat": "That is a thing somebody found. I said built.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_terrace_script",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "show",
+                "discovery": "discovery_terrace_water",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_okhi",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          }
+        ],
+        "agrees": "Build it on the east edge. I shall enter it in the ground book on the day it goes up, which will make it the first thing in four hundred years the University has watched being built rather than found.",
+        "heldBy": "npc_ardhi"
+      },
+      {
+        "id": "ground_top_terrace",
+        "at": "poi_herders_terraces",
+        "name": "The top terrace",
+        "prose": "The highest step of the terraces, flat and dry, with the scarp dropping away beyond it and the whole plateau below. The goats graze it in the dry months. The wind comes over the edge hard enough to lean on.",
+        "worries": [
+          {
+            "id": "grazing",
+            "says": "The top step is the goats' in the dry months. Build on it and they go without. I will not have that.",
+            "hint": "He is counting fodder. Somebody who knew what else grows up here -- a thing the University's lists call poison -- would take the count off his mind.",
+            "eased": "The millet. The bitter one. -- Soak it, you say, and it is food. The goats have been telling me that for years and I have been pulling them off it.",
+            "notThat": "That does not feed a goat.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_bitter_millet",
+                "word": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_marn",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          },
+          {
+            "id": "wind",
+            "says": "And the wind. It comes over the edge like a hand. It took my father's tent. You want to hang sails in that?",
+            "hint": "He thinks of the wind only as the thing that takes. Somebody who had stood in it on purpose, and learned how it stands, would know what it could turn.",
+            "eased": "Lift. It does not blow across, it stands up the scarp. -- Then it will turn a mill all year and never take it. Fine. Fine.",
+            "notThat": "The wind does not care about that.",
+            "metBy": [
+              {
+                "approach": "show",
+                "discovery": "discovery_escarpment_wind",
+                "word": null,
+                "person": null
+              }
+            ]
+          },
+          {
+            "id": "stranger",
+            "says": "And you are down from somewhere. Everybody up here is from up here, even the University, even if it will not say so.",
+            "hint": "He wants you spoken for up here: in the herders' own words, or by somebody the plateau owes.",
+            "eased": "Somebody up here will answer for you. Then you are from up here, as far as the goats are concerned.",
+            "notThat": "That is yours. I asked what is ours.",
+            "metBy": [
+              {
+                "approach": "tongue",
+                "word": null,
+                "discovery": null,
+                "person": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_marn",
+                "word": null,
+                "discovery": null
+              },
+              {
+                "approach": "vouch",
+                "person": "npc_asura_princess",
+                "word": null,
+                "discovery": null
+              }
+            ]
+          }
+        ],
+        "agrees": "The top step, then, with its back to the edge. Sow the bitter millet on the step below it, and the first flour off the mill is the goats'. They were here first.",
+        "heldBy": "npc_tolla"
+      }
+    ],
+    "stages": [
+      {
+        "id": "foundation",
+        "name": "Lay the footing"
+      },
+      {
+        "id": "tower",
+        "name": "Raise the tower"
+      },
+      {
+        "id": "sails",
+        "name": "Hang the sails, and sow the millet"
+      }
+    ]
+  }
+]

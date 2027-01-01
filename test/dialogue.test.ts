@@ -257,6 +257,6 @@ describe('the gifts canon actually authors', () => {
       expect(person.lines.filter((l) => l.costs).length, person.name).toBeLessThanOrEqual(1);
     }
     const n = allNpcs().reduce((c, p) => c + p.lines.filter((l) => l.costs).length, 0);
-    expect(n).toBe(3);
+    expect(n).toBe(0);
   });
 });

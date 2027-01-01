@@ -24,7 +24,6 @@ const holdings: Holdings = {
   words: ['word_kia_ossu'],
   finished: ['discovery_kiln_draught', 'discovery_tower_collapse'],
   helped: ['npc_thrali'],
-  carried: { material_sandstone: 2 }
 };
 
 function Card() {
@@ -100,7 +99,7 @@ describe('talking a holder round', () => {
   it('says plainly when nothing you have answers the worry', () => {
     renderCard();
     expect(text()).not.toContain('Nothing you have answers this yet');
-    for (const name of [/Answer in Kia/, /Will Fire a Kiln/, /How the Tower Sat Down/, /Thrali speaks/, /Offer: sandstone/]) {
+    for (const name of [/Answer in Kia/, /Will Fire a Kiln/, /How the Tower Sat Down/, /Thrali speaks/]) {
       press(name);
     }
     expect(text()).toContain('Nothing you have answers this yet');

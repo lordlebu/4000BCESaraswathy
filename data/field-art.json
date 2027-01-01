@@ -1,0 +1,1807 @@
+{
+  "items": [
+    {
+      "id": "item_cordage",
+      "name": "Cordage",
+      "kind": "tool"
+    },
+    {
+      "id": "item_woven_ware",
+      "name": "Woven ware",
+      "kind": "textile"
+    },
+    {
+      "id": "item_blade",
+      "name": "Blade",
+      "kind": "tool"
+    },
+    {
+      "id": "item_hafted_tool",
+      "name": "Hafted tool",
+      "kind": "tool"
+    },
+    {
+      "id": "item_vessel_ware",
+      "name": "Vessel",
+      "kind": "container"
+    },
+    {
+      "id": "item_prepared_food",
+      "name": "Prepared food",
+      "kind": "food"
+    },
+    {
+      "id": "item_reed_rope",
+      "name": "Reed rope",
+      "kind": "tool"
+    },
+    {
+      "id": "item_husk_hawser",
+      "name": "Husk hawser",
+      "kind": "tool"
+    },
+    {
+      "id": "item_sinew_lashing",
+      "name": "Sinew lashing",
+      "kind": "tool"
+    },
+    {
+      "id": "item_reed_mat",
+      "name": "Reed mat",
+      "kind": "textile"
+    },
+    {
+      "id": "item_carry_basket",
+      "name": "Carry basket",
+      "kind": "textile"
+    },
+    {
+      "id": "item_fish_weir",
+      "name": "Fish weir",
+      "kind": "textile"
+    },
+    {
+      "id": "item_goat_hair_blanket",
+      "name": "Goat-hair blanket",
+      "kind": "textile"
+    },
+    {
+      "id": "item_indigo_cloth",
+      "name": "Indigo cloth",
+      "kind": "textile"
+    },
+    {
+      "id": "item_sail_cloth",
+      "name": "Sail cloth",
+      "kind": "textile"
+    },
+    {
+      "id": "item_flint_knife",
+      "name": "Flint knife",
+      "kind": "tool"
+    },
+    {
+      "id": "item_glass_lancet",
+      "name": "Glass lancet",
+      "kind": "tool"
+    },
+    {
+      "id": "item_bronze_knife",
+      "name": "Bronze knife",
+      "kind": "tool"
+    },
+    {
+      "id": "item_stone_adze",
+      "name": "Stone adze",
+      "kind": "tool"
+    },
+    {
+      "id": "item_antler_pick",
+      "name": "Antler pick",
+      "kind": "tool"
+    },
+    {
+      "id": "item_bronze_chisel",
+      "name": "Bronze chisel",
+      "kind": "tool"
+    },
+    {
+      "id": "item_bone_awl",
+      "name": "Bone awl",
+      "kind": "tool"
+    },
+    {
+      "id": "item_grinding_quern",
+      "name": "Quern",
+      "kind": "tool"
+    },
+    {
+      "id": "item_bow_drill",
+      "name": "Bow drill",
+      "kind": "tool"
+    },
+    {
+      "id": "item_loom_frame",
+      "name": "Loom frame",
+      "kind": "tool"
+    },
+    {
+      "id": "item_bone_harpoon",
+      "name": "Bone harpoon",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_reed_spear",
+      "name": "Reed spear",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_boar_spear",
+      "name": "Boar spear",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_bronze_spearhead",
+      "name": "Bronze spearhead",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_hunting_sling",
+      "name": "Sling",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_fire_rattle",
+      "name": "Fire rattle",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_storage_jar",
+      "name": "Storage jar",
+      "kind": "container"
+    },
+    {
+      "id": "item_cooking_pot",
+      "name": "Cooking pot",
+      "kind": "container"
+    },
+    {
+      "id": "item_practice_arrow",
+      "name": "Practice arrow",
+      "kind": "tool"
+    },
+    {
+      "id": "item_water_skin",
+      "name": "Water skin",
+      "kind": "container"
+    },
+    {
+      "id": "item_salt_box",
+      "name": "Salt box",
+      "kind": "container"
+    },
+    {
+      "id": "item_resin_flask",
+      "name": "Resin flask",
+      "kind": "container"
+    },
+    {
+      "id": "item_grain_bin",
+      "name": "Grain bin",
+      "kind": "container"
+    },
+    {
+      "id": "item_oil_lamp",
+      "name": "Oil lamp",
+      "kind": "light"
+    },
+    {
+      "id": "item_reed_torch",
+      "name": "Reed torch",
+      "kind": "light"
+    },
+    {
+      "id": "item_tinder_bundle",
+      "name": "Tinder bundle",
+      "kind": "light"
+    },
+    {
+      "id": "item_charcoal_brazier",
+      "name": "Brazier",
+      "kind": "light"
+    },
+    {
+      "id": "item_reed_stylus",
+      "name": "Reed stylus",
+      "kind": "record"
+    },
+    {
+      "id": "item_ink_cake",
+      "name": "Ink cake",
+      "kind": "record"
+    },
+    {
+      "id": "item_palm_leaf_sheet",
+      "name": "Palm-leaf sheet",
+      "kind": "record"
+    },
+    {
+      "id": "item_field_diary",
+      "name": "Field diary",
+      "kind": "record"
+    },
+    {
+      "id": "item_tally_stick",
+      "name": "Tally stick",
+      "kind": "record"
+    },
+    {
+      "id": "item_clay_seal",
+      "name": "Clay seal",
+      "kind": "record"
+    },
+    {
+      "id": "item_flood_bread",
+      "name": "Flood bread",
+      "kind": "food"
+    },
+    {
+      "id": "item_dried_fish",
+      "name": "Dried fish",
+      "kind": "food"
+    },
+    {
+      "id": "item_date_block",
+      "name": "Date block",
+      "kind": "food"
+    },
+    {
+      "id": "item_tamarind_paste",
+      "name": "Tamarind paste",
+      "kind": "food"
+    },
+    {
+      "id": "item_salt_fish_stew",
+      "name": "Salt-fish stew",
+      "kind": "food"
+    },
+    {
+      "id": "item_spiced_rice",
+      "name": "Spiced rice",
+      "kind": "food"
+    },
+    {
+      "id": "item_travel_cake",
+      "name": "Travel cake",
+      "kind": "food"
+    },
+    {
+      "id": "item_mahua_liquor",
+      "name": "Mahua liquor",
+      "kind": "food"
+    },
+    {
+      "id": "item_neem_salve",
+      "name": "Neem salve",
+      "kind": "physic"
+    },
+    {
+      "id": "item_myrrh_poultice",
+      "name": "Myrrh poultice",
+      "kind": "physic"
+    },
+    {
+      "id": "item_shilajit_tonic",
+      "name": "Shilajit tonic",
+      "kind": "physic"
+    },
+    {
+      "id": "item_bedroll",
+      "name": "Bedroll",
+      "kind": "shelter"
+    },
+    {
+      "id": "item_hide_tent",
+      "name": "Hide tent",
+      "kind": "shelter"
+    },
+    {
+      "id": "item_walking_staff",
+      "name": "Walking staff",
+      "kind": "tool"
+    },
+    {
+      "id": "item_mud_shoes",
+      "name": "Mud shoes",
+      "kind": "tool"
+    },
+    {
+      "id": "item_rope_span",
+      "name": "Rope span",
+      "kind": "tool"
+    },
+    {
+      "id": "item_shell_bead",
+      "name": "Shell bead",
+      "kind": "ornament"
+    },
+    {
+      "id": "item_ammonite_pendant",
+      "name": "Ammonite pendant",
+      "kind": "ornament"
+    },
+    {
+      "id": "item_sandalwood_comb",
+      "name": "Sandalwood comb",
+      "kind": "ornament"
+    },
+    {
+      "id": "item_choddo_shak",
+      "name": "The Fourteen",
+      "kind": "food"
+    },
+    {
+      "id": "item_green_mango_sour",
+      "name": "Green mango sour",
+      "kind": "food"
+    },
+    {
+      "id": "item_spiced_oil",
+      "name": "Tempered oil",
+      "kind": "food"
+    },
+    {
+      "id": "item_jackfruit_curry",
+      "name": "Green jackfruit pot",
+      "kind": "food"
+    },
+    {
+      "id": "item_kuchla_grain",
+      "name": "A grain of kuchla",
+      "kind": "physic"
+    },
+    {
+      "id": "item_ashwagandha_tonic",
+      "name": "Ashwagandha tonic",
+      "kind": "physic"
+    },
+    {
+      "id": "item_haritaki_powder",
+      "name": "Haritaki powder",
+      "kind": "physic"
+    },
+    {
+      "id": "item_guggul_pill",
+      "name": "Guggul pill",
+      "kind": "physic"
+    },
+    {
+      "id": "item_sinew_bow",
+      "name": "Sinew-backed bow",
+      "kind": "weapon"
+    },
+    {
+      "id": "item_reed_flute",
+      "name": "Reed flute",
+      "kind": "instrument"
+    },
+    {
+      "id": "item_cane_chime",
+      "name": "Bamboomer",
+      "kind": "instrument"
+    },
+    {
+      "id": "item_sitar",
+      "name": "Sitar",
+      "kind": "instrument"
+    },
+    {
+      "id": "item_hill_curd",
+      "name": "Hill curd",
+      "kind": "food"
+    },
+    {
+      "id": "item_antivenin",
+      "name": "Drawn antivenin",
+      "kind": "physic"
+    },
+    {
+      "id": "item_serpent_mantle",
+      "name": "Serpent mantle",
+      "kind": "textile"
+    },
+    {
+      "id": "item_root_tea",
+      "name": "Root tea",
+      "kind": "physic"
+    },
+    {
+      "id": "item_fibre_cord",
+      "name": "Fibre cord",
+      "kind": "tool"
+    },
+    {
+      "id": "item_seed_ball",
+      "name": "Seed ball",
+      "kind": "food"
+    },
+    {
+      "id": "item_kulfi",
+      "name": "Kulfi",
+      "kind": "food"
+    }
+  ],
+  "materials": [
+    {
+      "id": "material_soma_stalk",
+      "name": "Soma specimen",
+      "classes": [
+        "physic"
+      ],
+      "won_from": [
+        "flora_soma"
+      ],
+      "found_in": [
+        "mountains",
+        "hills"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_reed_fibre",
+      "name": "Reed fibre",
+      "classes": [
+        "fibre"
+      ],
+      "won_from": [
+        "flora_saraswati_reed",
+        "flora_saltreed"
+      ],
+      "found_in": [
+        "wetland",
+        "river",
+        "coast"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_palm_husk",
+      "name": "Palm husk",
+      "classes": [
+        "fibre"
+      ],
+      "won_from": [
+        "flora_date_palm",
+        "flora_oasis_date_palm",
+        "flora_palmyra_palm"
+      ],
+      "found_in": [
+        "desert",
+        "settlement",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_goat_hair",
+      "name": "Cliff-goat hair",
+      "classes": [
+        "fibre"
+      ],
+      "won_from": [
+        "fauna_vindhya_cliff_goat",
+        "fauna_plateau_ibex"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_bark_bast",
+      "name": "Bast",
+      "classes": [
+        "fibre"
+      ],
+      "won_from": [
+        "flora_neem",
+        "flora_tamarind"
+      ],
+      "found_in": [
+        "plains",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_teak_timber",
+      "name": "Iron-teak timber",
+      "classes": [
+        "timber"
+      ],
+      "won_from": [
+        "flora_iron_teak"
+      ],
+      "found_in": [
+        "forest",
+        "hills",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_mangrove_pole",
+      "name": "Mangrove pole",
+      "classes": [
+        "timber"
+      ],
+      "won_from": [
+        "flora_bonewood_mangrove",
+        "flora_iron_root_mangrove"
+      ],
+      "found_in": [
+        "coast",
+        "forest",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_bamboo_cane",
+      "name": "Bamboo cane",
+      "classes": [
+        "timber",
+        "fibre"
+      ],
+      "won_from": [
+        "flora_bamboo_grove",
+        "flora_jungle_crested_bamboo"
+      ],
+      "found_in": [
+        "forest",
+        "river"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_sandalwood_billet",
+      "name": "Sandalwood billet",
+      "classes": [
+        "timber",
+        "physic"
+      ],
+      "won_from": [
+        "flora_sandalwood"
+      ],
+      "found_in": [
+        "forest",
+        "landmark"
+      ],
+      "rarity": "rare",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_leviathan_bone",
+      "name": "Leviathan bone",
+      "classes": [
+        "bone"
+      ],
+      "won_from": [
+        "fauna_abyssal_blue_leviathan",
+        "fauna_tethys_leviathan_calf"
+      ],
+      "found_in": [
+        "coast",
+        "sea"
+      ],
+      "rarity": "mythic",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_deer_antler",
+      "name": "Antler",
+      "classes": [
+        "bone"
+      ],
+      "won_from": [
+        "fauna_painted_deer"
+      ],
+      "found_in": [
+        "forest",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_boar_tusk",
+      "name": "Boar tusk",
+      "classes": [
+        "bone"
+      ],
+      "won_from": [
+        "fauna_mountain_forest_boar"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_fish_bone",
+      "name": "Fish bone",
+      "classes": [
+        "bone"
+      ],
+      "won_from": [
+        "fauna_estuary_sawfish",
+        "fauna_deep_river_bronze",
+        "fauna_narmada_mud_eel",
+        "fauna_estuary_archer_fish"
+      ],
+      "found_in": [
+        "river",
+        "coast"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_goat_hide",
+      "name": "Goat hide",
+      "classes": [
+        "hide"
+      ],
+      "won_from": [
+        "fauna_vindhya_cliff_goat",
+        "fauna_plateau_ibex"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_croc_hide",
+      "name": "Croc hide",
+      "classes": [
+        "hide"
+      ],
+      "won_from": [
+        "fauna_sleek_dromedary_croc",
+        "fauna_woolly_bactrian_croc"
+      ],
+      "found_in": [
+        "desert",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_sinew",
+      "name": "Sinew",
+      "classes": [
+        "hide",
+        "fibre"
+      ],
+      "won_from": [
+        "fauna_painted_deer",
+        "fauna_mountain_forest_boar",
+        "fauna_plateau_ibex"
+      ],
+      "found_in": [
+        "forest",
+        "hills",
+        "mountains",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_oyster_shell",
+      "name": "Oyster shell",
+      "classes": [
+        "shell"
+      ],
+      "won_from": [
+        "fauna_shattered_sea_oyster"
+      ],
+      "found_in": [
+        "coast",
+        "sea"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_ammonite_shell",
+      "name": "Ammonite shell",
+      "classes": [
+        "shell"
+      ],
+      "found_in": [
+        "lava_field",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_crayfish_carapace",
+      "name": "Crayfish carapace",
+      "classes": [
+        "shell"
+      ],
+      "won_from": [
+        "fauna_tethyan_blue_crayfish"
+      ],
+      "found_in": [
+        "river"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_frankincense",
+      "name": "Frankincense",
+      "classes": [
+        "resin"
+      ],
+      "won_from": [
+        "flora_frankincense_scrub"
+      ],
+      "found_in": [
+        "desert"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_myrrh_gum",
+      "name": "Myrrh gum",
+      "classes": [
+        "resin",
+        "physic"
+      ],
+      "won_from": [
+        "flora_myrrh_thorn"
+      ],
+      "found_in": [
+        "desert"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_tree_pitch",
+      "name": "Pitch",
+      "classes": [
+        "resin",
+        "fuel"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_river_clay",
+      "name": "River clay",
+      "classes": [
+        "clay"
+      ],
+      "found_in": [
+        "river",
+        "wetland",
+        "coast"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_potters_grog",
+      "name": "Grog",
+      "classes": [
+        "clay"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_flint",
+      "name": "Flint",
+      "classes": [
+        "stone"
+      ],
+      "found_in": [
+        "hills",
+        "plains",
+        "coast"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_basalt",
+      "name": "Basalt",
+      "classes": [
+        "stone"
+      ],
+      "found_in": [
+        "mountains",
+        "lava_field",
+        "hills"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_sandstone",
+      "name": "Sandstone",
+      "classes": [
+        "stone"
+      ],
+      "found_in": [
+        "desert",
+        "hills",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_magma_glass",
+      "name": "Magma-glass",
+      "classes": [
+        "glass"
+      ],
+      "found_in": [
+        "lava_field",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_scar_glass",
+      "name": "Scar glass",
+      "classes": [
+        "glass"
+      ],
+      "found_in": [
+        "desert",
+        "coast"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_native_copper",
+      "name": "Native copper",
+      "classes": [
+        "metal"
+      ],
+      "found_in": [
+        "hills",
+        "mountains",
+        "desert"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_tin_ore",
+      "name": "Tin ore",
+      "classes": [
+        "metal"
+      ],
+      "found_in": [
+        "mountains",
+        "hills"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_bronze",
+      "name": "Bronze",
+      "classes": [
+        "metal"
+      ],
+      "rarity": "rare",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_salt_crust",
+      "name": "Salt crust",
+      "classes": [
+        "salt"
+      ],
+      "won_from": [
+        "flora_desert_saltbush"
+      ],
+      "found_in": [
+        "coast",
+        "desert"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_natron",
+      "name": "Natron",
+      "classes": [
+        "salt"
+      ],
+      "found_in": [
+        "desert"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_indigo_dye",
+      "name": "Indigo",
+      "classes": [
+        "pigment"
+      ],
+      "won_from": [
+        "flora_indigo_wild",
+        "flora_sweet_indigo"
+      ],
+      "found_in": [
+        "forest",
+        "hills",
+        "plains",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_red_ochre",
+      "name": "Red ochre",
+      "classes": [
+        "pigment"
+      ],
+      "found_in": [
+        "hills",
+        "desert",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_lamp_black",
+      "name": "Lamp black",
+      "classes": [
+        "pigment"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_delta_rice",
+      "name": "Red delta rice",
+      "classes": [
+        "grain",
+        "produce"
+      ],
+      "won_from": [
+        "flora_red_delta_rice"
+      ],
+      "found_in": [
+        "settlement",
+        "wetland"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_taro_root",
+      "name": "Lotus-root taro",
+      "classes": [
+        "produce"
+      ],
+      "won_from": [
+        "flora_lotus_root_taro"
+      ],
+      "found_in": [
+        "settlement",
+        "wetland"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_date_fruit",
+      "name": "Dates",
+      "classes": [
+        "produce"
+      ],
+      "won_from": [
+        "flora_date_palm",
+        "flora_oasis_date_palm"
+      ],
+      "found_in": [
+        "desert",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_tamarind_pulp",
+      "name": "Tamarind pulp",
+      "classes": [
+        "produce"
+      ],
+      "won_from": [
+        "flora_tamarind"
+      ],
+      "found_in": [
+        "plains",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_river_fish",
+      "name": "River fish",
+      "classes": [
+        "flesh"
+      ],
+      "won_from": [
+        "fauna_deep_river_bronze",
+        "fauna_narmada_mud_eel",
+        "fauna_estuary_archer_fish"
+      ],
+      "found_in": [
+        "coast",
+        "river"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_mahua_oil",
+      "name": "Mahua oil",
+      "classes": [
+        "oil",
+        "produce"
+      ],
+      "won_from": [
+        "flora_mahua",
+        "flora_sweet_nectar_mahua",
+        "flora_highland_bitter_mahua"
+      ],
+      "found_in": [
+        "forest",
+        "plains",
+        "hills",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_charcoal",
+      "name": "Charcoal",
+      "classes": [
+        "fuel"
+      ],
+      "won_from": [
+        "flora_ghost_mangrove"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_dung_cake",
+      "name": "Dung cake",
+      "classes": [
+        "fuel"
+      ],
+      "found_in": [
+        "plains",
+        "settlement",
+        "desert"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_neem_bark",
+      "name": "Neem bark",
+      "classes": [
+        "physic"
+      ],
+      "won_from": [
+        "flora_neem"
+      ],
+      "found_in": [
+        "plains",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_shilajit",
+      "name": "Shilajit",
+      "classes": [
+        "physic"
+      ],
+      "won_from": [
+        "flora_shilajit_creeper"
+      ],
+      "found_in": [
+        "mountains",
+        "hills"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_bitter_greens",
+      "name": "Bitter greens",
+      "classes": [
+        "physic",
+        "produce"
+      ],
+      "won_from": [
+        "flora_ol_yam",
+        "flora_bethua",
+        "flora_kalkasunde",
+        "flora_neem",
+        "flora_hinche",
+        "flora_shushni",
+        "flora_jayanti",
+        "flora_guloncho",
+        "flora_palta_gourd",
+        "flora_shulfa",
+        "flora_shaluk_lily",
+        "flora_ghentu",
+        "flora_kemuk",
+        "flora_keot_taro"
+      ],
+      "found_in": [
+        "forest",
+        "plains",
+        "river",
+        "settlement",
+        "wetland"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_ginger_root",
+      "name": "Ginger",
+      "classes": [
+        "spice",
+        "physic"
+      ],
+      "won_from": [
+        "flora_ginger"
+      ],
+      "found_in": [
+        "forest",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_mustard_seed",
+      "name": "Mustard seed",
+      "classes": [
+        "oil",
+        "spice",
+        "grain"
+      ],
+      "won_from": [
+        "flora_mustard"
+      ],
+      "found_in": [
+        "plains",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_cardamom_pod",
+      "name": "Cardamom",
+      "classes": [
+        "spice",
+        "physic"
+      ],
+      "won_from": [
+        "flora_cardamom"
+      ],
+      "found_in": [
+        "forest",
+        "hills"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_mango_fruit",
+      "name": "Mango",
+      "classes": [
+        "produce"
+      ],
+      "won_from": [
+        "flora_mango"
+      ],
+      "found_in": [
+        "settlement",
+        "plains",
+        "forest"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_jackfruit_flesh",
+      "name": "Jackfruit",
+      "classes": [
+        "produce"
+      ],
+      "won_from": [
+        "flora_jackfruit"
+      ],
+      "found_in": [
+        "settlement",
+        "forest"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_kuchla_seed",
+      "name": "Kuchla seed",
+      "classes": [
+        "poison"
+      ],
+      "won_from": [
+        "flora_nux_vomica"
+      ],
+      "found_in": [
+        "forest",
+        "plains"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_purified_kuchla",
+      "name": "Purified kuchla",
+      "classes": [
+        "physic"
+      ],
+      "won_from": [
+        "flora_nux_vomica"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_datura_seed",
+      "name": "Dhatura seed",
+      "classes": [
+        "poison"
+      ],
+      "won_from": [
+        "flora_datura"
+      ],
+      "found_in": [
+        "plains",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_aconite_root",
+      "name": "Aconite root",
+      "classes": [
+        "poison"
+      ],
+      "won_from": [
+        "flora_vatsanabha"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_ashwagandha_root",
+      "name": "Ashwagandha root",
+      "classes": [
+        "physic"
+      ],
+      "won_from": [
+        "flora_ashwagandha"
+      ],
+      "found_in": [
+        "plains",
+        "desert",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_brahmi_leaf",
+      "name": "Brahmi",
+      "classes": [
+        "physic"
+      ],
+      "won_from": [
+        "flora_brahmi"
+      ],
+      "found_in": [
+        "wetland",
+        "river"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_haritaki_fruit",
+      "name": "Haritaki",
+      "classes": [
+        "physic",
+        "pigment"
+      ],
+      "won_from": [
+        "flora_haritaki"
+      ],
+      "found_in": [
+        "forest",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_guggul_resin",
+      "name": "Guggul",
+      "classes": [
+        "resin",
+        "physic"
+      ],
+      "won_from": [
+        "flora_guggul"
+      ],
+      "found_in": [
+        "desert",
+        "hills"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_pippali",
+      "name": "Pippali",
+      "classes": [
+        "spice",
+        "physic"
+      ],
+      "won_from": [
+        "flora_long_pepper"
+      ],
+      "found_in": [
+        "forest",
+        "settlement"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_beedu_bladder_oil",
+      "name": "Beedu bladder oil",
+      "classes": [
+        "oil",
+        "fuel"
+      ],
+      "won_from": [
+        "fauna_beedu"
+      ],
+      "found_in": [
+        "desert"
+      ],
+      "rarity": "rare",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_lodestone_grit",
+      "name": "Lodestone grit",
+      "classes": [
+        "stone",
+        "metal"
+      ],
+      "found_in": [
+        "sky_island",
+        "sky_underside"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_prana_pollen",
+      "name": "Prana-pollen",
+      "classes": [
+        "physic",
+        "pigment"
+      ],
+      "won_from": [
+        "flora_prana_lotus"
+      ],
+      "found_in": [
+        "sky_island"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_sky_moss",
+      "name": "Lodestone moss",
+      "classes": [
+        "fibre",
+        "physic"
+      ],
+      "won_from": [
+        "flora_lodestone_moss"
+      ],
+      "found_in": [
+        "sky_island",
+        "sky_underside"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_gourd_shell",
+      "name": "Sky-balloon shell",
+      "classes": [
+        "fibre",
+        "fuel"
+      ],
+      "won_from": [
+        "flora_levitation_gourd_sky_balloon"
+      ],
+      "found_in": [
+        "sky_island"
+      ],
+      "rarity": "rare",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_aero_bark",
+      "name": "Aero-mangrove bark",
+      "classes": [
+        "timber",
+        "resin"
+      ],
+      "won_from": [
+        "flora_aero_mangrove_vayu_vriksha"
+      ],
+      "found_in": [
+        "sky_island"
+      ],
+      "rarity": "rare",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_static_sap",
+      "name": "Static sap",
+      "classes": [
+        "resin",
+        "fuel"
+      ],
+      "won_from": [
+        "flora_static_charged_bramble"
+      ],
+      "found_in": [
+        "sky_island"
+      ],
+      "rarity": "rare",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_sivatherium_milk",
+      "name": "Sivatherium milk",
+      "classes": [
+        "milk"
+      ],
+      "won_from": [
+        "fauna_sivatherium"
+      ],
+      "found_in": [
+        "hills",
+        "forest"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_shed_snakeskin",
+      "name": "Shed snakeskin",
+      "classes": [
+        "hide"
+      ],
+      "won_from": [
+        "fauna_vasuki_indicus"
+      ],
+      "found_in": [
+        "desert",
+        "hills"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_viper_venom",
+      "name": "Viper venom",
+      "classes": [
+        "poison"
+      ],
+      "won_from": [
+        "fauna_glass_scaled_viper",
+        "fauna_crimson_eyed_adder",
+        "fauna_dune_viper",
+        "fauna_taklamakan_sand_viper"
+      ],
+      "found_in": [
+        "desert"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_pine_resin",
+      "name": "Pine resin",
+      "classes": [
+        "resin",
+        "fuel"
+      ],
+      "won_from": [
+        "flora_vindhya_pine"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_wild_honey",
+      "name": "Wild honey",
+      "classes": [
+        "produce",
+        "physic"
+      ],
+      "won_from": [
+        "fauna_golden_honey_goliath",
+        "fauna_black_striped_siege_bee"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_mountain_tea",
+      "name": "Mountain tea",
+      "classes": [
+        "produce",
+        "physic"
+      ],
+      "won_from": [
+        "flora_black_ash_tea",
+        "flora_golden_ember_leaf"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_snow_moss",
+      "name": "Snow moss",
+      "classes": [
+        "fibre"
+      ],
+      "won_from": [
+        "flora_snow_looming_moss"
+      ],
+      "found_in": [
+        "snow",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_hare_pelt",
+      "name": "Snow hare pelt",
+      "classes": [
+        "hide"
+      ],
+      "won_from": [
+        "fauna_glacial_snow_hare"
+      ],
+      "found_in": [
+        "snow",
+        "mountains"
+      ],
+      "rarity": "rare",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_sea_salt",
+      "name": "Sea salt",
+      "classes": [
+        "salt"
+      ],
+      "found_in": [
+        "coast"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_deer_hide",
+      "name": "Deer hide",
+      "classes": [
+        "hide"
+      ],
+      "won_from": [
+        "fauna_painted_deer"
+      ],
+      "found_in": [
+        "forest",
+        "plains"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_windfall_wood",
+      "name": "Windfall wood",
+      "classes": [
+        "timber",
+        "fuel"
+      ],
+      "won_from": [
+        "flora_aero_mangrove_vayu_vriksha",
+        "flora_bonewood_mangrove",
+        "flora_crimson_leaved_ash_banyan",
+        "flora_date_palm",
+        "flora_ghost_mangrove",
+        "flora_giant_mangrove_palm",
+        "flora_haritaki",
+        "flora_highland_bitter_mahua",
+        "flora_iron_root_mangrove",
+        "flora_iron_teak",
+        "flora_ivory_coastal_bonewood",
+        "flora_jackfruit",
+        "flora_mahua",
+        "flora_mango",
+        "flora_mappa_mundi_banyan",
+        "flora_neem",
+        "flora_nux_vomica",
+        "flora_oasis_date_palm",
+        "flora_palmyra_palm",
+        "flora_plunging_fire_siege_tree",
+        "flora_root_anchored_artillery_tree",
+        "flora_sandalwood",
+        "flora_silver_leaved_oracle_fig",
+        "flora_spiny_acacia",
+        "flora_sweet_nectar_mahua",
+        "flora_tamarind",
+        "flora_vindhya_pine",
+        "flora_weeping_charcoal_tree",
+        "flora_whisper_fig"
+      ],
+      "found_in": [
+        "forest",
+        "coast",
+        "hills",
+        "mountains",
+        "plains",
+        "river",
+        "wetland",
+        "settlement",
+        "desert",
+        "sky_island"
+      ],
+      "rarity": "common",
+      "regrows": "quick"
+    },
+    {
+      "id": "material_goat_milk",
+      "name": "Goat milk",
+      "classes": [
+        "milk"
+      ],
+      "won_from": [
+        "fauna_vindhya_cliff_goat"
+      ],
+      "found_in": [
+        "hills",
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    },
+    {
+      "id": "material_rock_salt",
+      "name": "Rock salt",
+      "classes": [
+        "salt"
+      ],
+      "found_in": [
+        "mountains"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_glacier_ice",
+      "name": "Glacier ice",
+      "classes": [
+        "ice"
+      ],
+      "found_in": [
+        "snow"
+      ],
+      "rarity": "common",
+      "regrows": "steady"
+    },
+    {
+      "id": "material_zebu_milk",
+      "name": "Zebu milk",
+      "classes": [
+        "milk"
+      ],
+      "won_from": [
+        "fauna_zebu"
+      ],
+      "found_in": [
+        "plains",
+        "settlement",
+        "hills"
+      ],
+      "rarity": "common",
+      "regrows": "slow"
+    }
+  ]
+}

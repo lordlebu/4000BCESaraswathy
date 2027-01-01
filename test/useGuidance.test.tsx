@@ -7,21 +7,19 @@ import { useGuidance } from '../src/ui/useGuidance';
 import { buildFieldMap } from '../src/world/fieldMap';
 import { fieldMap, fieldMaps } from '../src/content/places';
 import { emptyProgress } from '../src/journey';
-import { noNodes } from '../src/content/nodes';
 import { COACH } from '../src/content/coach';
 import { pointKey } from '../src/world/pathfind';
 type Props = Parameters<typeof useGuidance>[0];
 const built = buildFieldMap(fieldMaps.find(m => m.id === 'field_map_lothal')!, {});
 function props(): Props {
   return {
-    world: built.world, arrival: { at: built.world.start, day: 0 }, pinned: null, setPinned: vi.fn(),
-    satchel: {}, bench: { kind: null, fieldMapId: 'field_map_lothal' }, nodes: noNodes(), homeTick: 0,
+    world: built.world, arrival: { at: built.world.start, day: 0 },
     journeyFlags: { current: [] }, discovered: { current: built.world.tiles.flat().map(pointKey) },
     fieldPlaced: { current: built.placed.map(p => ({ poiId: p.poi.id, at: p.at })) },
-    latest: { current: {} } as Props['latest'], fieldMapId: 'field_map_lothal', hints: true,
-    coach: COACH.find(s => s.id === 'knife')!, peopleOfMap: [], progress: emptyProgress(), road: null,
-    navigation: { boat: false, afloat: false }, seenRevision: 0, reported: [], nearby: [], knows: () => true,
-    onWorkshop: vi.fn(), onPlace: vi.fn(), onReveal: vi.fn()
+    fieldMapId: 'field_map_lothal', hints: true,
+    coach: COACH.find(s => s.id === 'uma')!, peopleOfMap: [], progress: emptyProgress(),
+    navigation: { boat: false, afloat: false }, seenRevision: 0, reported: [], nearby: [],
+    onPlace: vi.fn(), onReveal: vi.fn()
   };
 }
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -36,7 +34,7 @@ it('keeps an explicit first-morning marker when Hints is turned off, then clears
   rerender({ ...initial, hints: false });
   expect(result.current.coachGuide).toBeNull();
   expect(lastMark()).toEqual(marked);
-  rerender({ ...initial, hints: false, satchel: { material_flint: 2 } });
+  rerender({ ...initial, hints: false, coach: null });
   expect(lastMark()).toMatchObject({ at: null });
   rerender({ ...initial, hints: false });
   expect(lastMark()).toMatchObject({ at: null });
@@ -47,7 +45,7 @@ it('switches a selected marker off on map replacement and does not reveal unknow
   act(() => result.current.coachGuide!.action!.onDo());
   rerender({ ...initial, world: { ...built.world }, discovered: { current: [] }, seenRevision: 1 });
   expect(lastMark()).toMatchObject({ at: null });
-  expect(result.current.coachGuide?.action?.label).toBe('Open workshop');
+  expect(result.current.coachGuide?.action?.label).not.toBe('Show me');
 });
 
 it('keeps located foothill sites on the survey when the route closes and only marks known passable paths', () => {

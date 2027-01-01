@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MERU_COACH_A, MERU_COACH_B, type RailInteriorPosition, type RailJourney } from '../content/railJourneyState';
-import { railVendorOffers } from '../content/railVendor';
-import { nameOf } from '../content/making';
-import { affording, count, type Satchel } from '../content/satchel';
 import type { Point } from '../world/types';
 import { passengerArt } from '../content/railPassengers';
 import { RailWalkingGame } from '../game/RailPlatformGame';
@@ -52,11 +49,10 @@ export interface PassengerTurnover {
 }
 
 export function RailCoach({ run, saved, members, canReturn, stationNames, onReturn, persistPosition, getFrame,
-  outside, children, doorLabel, onboard, turnover, satchel, trade, journeyActions = [], journeyMenu, onSkipArrival }: {
+  outside, children, doorLabel, onboard, turnover, journeyActions = [], journeyMenu, onSkipArrival }: {
   run: RailJourney; saved?: RailInteriorPosition; members: readonly StationMember[];
   canReturn: boolean; stationNames: Readonly<Record<string, string>>; onReturn: () => void;
   persistPosition: (next: RailInteriorPosition) => boolean; getFrame: () => RailPreviewFrame;
-  satchel?: Satchel; trade?: (id: string, sold: number) => boolean;
   onboard?: RailJourney['manifest']; turnover?: PassengerTurnover;
   outside: boolean; children?: React.ReactNode; doorLabel: string; journeyActions?: readonly TileAction[];
   journeyMenu?: (close: () => void) => ReactNode;
@@ -182,10 +178,6 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
       setActivity(canReturn ? `From the window you can see ${stationNames[run.lastStop.id]}.` :
         `The landscape passes in the ${railPreviewLight(getFrame().minute).sky.label} light on the line from ${stationNames[run.lastStop.id]}.`);
     }));
-    if (near?.table && satchel) actions.push(railAction('rail-provisions', 'Check personal provisions', () => {
-      const provisions = [...new Set([...affording(satchel, 'eat'), ...(count(satchel, 'item_water_skin') ? ['item_water_skin'] : [])])];
-      setActivity(provisions.length ? provisions.map(id => `${nameOf(id)} × ${count(satchel, id)}`).join(' · ') : 'Your satchel holds no provisions.');
-    }));
     if (neighbour) actions.push(railAction('rail-talk', neighbour.role === 'vendor' ? 'Speak to travelling vendor' :
       'Speak to fellow traveller', () => setTalkingTo(neighbour.id)));
   }
@@ -220,18 +212,6 @@ export function RailCoach({ run, saved, members, canReturn, stationNames, onRetu
     {children}
     {!outside && neighbour?.id === talkingTo && neighbour && <RailPassengerConversation passenger={neighbour}
       origin={stationNames[neighbour.boardAt]!} destination={stationNames[neighbour.destination]!} day={Math.floor(getFrame().minute / 1440)} onClose={() => setTalkingTo(undefined)}>
-      {neighbour.role === 'vendor' && trade && satchel && run.vendorSales !== null && railVendorOffers.map(offer => {
-        const sold = run.vendorSales?.[offer.id] ?? 0;
-        return <button key={offer.id} className="activity-choice folio-stone" data-stone="lapis"
-          disabled={sold >= offer.limit || count(satchel, offer.payment.id) < offer.payment.quantity}
-          onClick={() => {
-            if (trade(offer.id, sold)) {
-              setEntry(position.current);
-              setTalkingTo(undefined);
-              setActivity(`Received ${offer.goods.quantity} × ${nameOf(offer.goods.id)}.`);
-            }
-          }}>Give {offer.payment.quantity} × {nameOf(offer.payment.id)} for {offer.goods.quantity} × {nameOf(offer.goods.id)} ({offer.limit - sold} left)</button>;
-      })}
     </RailPassengerConversation>}
   </div>;
 }

@@ -22,10 +22,7 @@ import {
   word
 } from './content/knowledge';
 import { type Line, npc, npcs, poi } from './content/places';
-import { recipe } from './content/making';
-import { type Satchel, count, emptySatchel, remove } from './content/satchel';
-import { type Bench, openGround } from './content/crafting';
-import { type Step, plan, runPlan } from './content/making-chain';
+import { type Satchel, emptySatchel } from './content/satchel';
 
 /** Where the world is, when a rung asks for a particular night or weather. */
 export interface WorldMoment {
@@ -42,6 +39,7 @@ export interface WorldMoment {
 export interface Progress {
   rungs: Record<string, number>;
   words: string[];
+  lessons?: string[];
   /**
    * Recipes somebody showed the player how to make.
    *
@@ -73,6 +71,7 @@ export interface Progress {
 export const emptyProgress = (): Progress => ({
   rungs: {},
   words: [],
+  lessons: [],
   recipes: [],
   made: [],
   answered: {},
@@ -88,89 +87,6 @@ export function knowsWord(progress: Progress, id: string): boolean {
   return progress.words.includes(id);
 }
 
-/**
- * Whether the player can make this.
- *
- * True for anything common — canon says a recipe with no teacher is known from the first
- * step — and for anything somebody has since shown them. Note which way round the default
- * runs: silence in canon means *known* here, which is the opposite of how `requires` reads
- * and is deliberate. A making panel that starts empty teaches nobody that making exists.
- */
-export function knowsRecipe(progress: Progress, id: string): boolean {
-  const r = recipe(id);
-  if (!r) return false;
-  return r.taughtBy.length === 0 || progress.recipes.includes(id);
-}
-
-/** Whether the player has ever made this, whether or not they still hold it. */
-export function hasMade(progress: Progress, recipeId: string): boolean {
-  return progress.made.includes(recipeId);
-}
-
-export interface Crafted {
-  progress: Progress;
-  satchel: Satchel;
-  /** The recipe performed, or null when nothing was. */
-  made: string | null;
-  /**
-   * Every rung the chain ran, in order, ending with the one asked for.
-   *
-   * Empty when nothing was made. This is what the workshop prints -- *smelted the ore, poured
-   * the ingot, cast the blade* -- and it is what keeps one click honest rather than magic: a
-   * chain that silently consumes four materials is indistinguishable from a cheat, and one that
-   * says what it did teaches the process it just spared you.
-   */
-  steps: Step[];
-}
-
-/**
- * Make something, and remember having made it.
- *
- * Both halves in one call, on the same reasoning as `hear`: `content/crafting.ts` owns whether
- * a recipe is possible and what it costs, and it must not learn what a `Progress` is — but a
- * caller left to record the making separately is a caller that will one day forget, and the
- * keepsake would quietly lose the object. So the composition lives here, where knowing and
- * carrying already meet.
- *
- * Refuses a recipe the player has not been shown, which `make` alone cannot check.
- */
-export function craft(
-  progress: Progress,
-  satchel: Satchel,
-  recipeId: string,
-  bench: Bench = openGround()
-): Crafted {
-  // **The chain, not just the recipe.** Thirty-eight of eighty-two recipes need something else
-  // made first, and asking a player to click each rung is the tedium that makes crafting a chore.
-  // `plan` refuses a run it cannot finish whole, so this either does everything or nothing --
-  // a half-made chain would spend materials and produce nothing, which is the worst outcome
-  // available and has no undo.
-  const run = plan(satchel, recipeId, bench, (id) => knowsRecipe(progress, id));
-  if (run.blocked !== null || run.steps.length === 0) {
-    return { progress, satchel, made: null, steps: [] };
-  }
-
-  // Every rung counts as made. The keepsake at the end lists what the player built, and a
-  // chain that recorded only its last step would forget the four things it made on the way.
-  let made = progress.made;
-  for (const step of run.steps) {
-    if (!made.includes(step.recipeId)) made = [...made, step.recipeId];
-  }
-
-  return {
-    progress: made === progress.made ? progress : { ...progress, made },
-    satchel: runPlan(satchel, run.steps, bench),
-    made: recipeId,
-    steps: run.steps
-  };
-}
-
-/** Learn a recipe. Idempotent, and refuses one canon says nobody needs to teach. */
-export function learnRecipe(progress: Progress, id: string): Progress {
-  const r = recipe(id);
-  if (!r || r.taughtBy.length === 0 || progress.recipes.includes(id)) return progress;
-  return { ...progress, recipes: [...progress.recipes, id] };
-}
 
 /**
  * Whether a requirement is satisfied.
@@ -277,8 +193,10 @@ export function receiveAll(progress: Progress, ids: readonly string[]): Progress
 }
 
 function receive(progress: Progress, id: string): Progress {
+  if (id.startsWith('lesson:')) return progress.lessons?.includes(id) ? progress :
+    { ...progress, lessons: [...(progress.lessons ?? []), id] };
   if (id.startsWith('word_')) return learn(progress, id);
-  if (id.startsWith('recipe_')) return learnRecipe(progress, id);
+  if (id.startsWith('recipe_')) return receive(progress, 'lesson:' + id.slice(7));
   if (fieldQuestion(id)) {
     if (knowsQuestion(progress, id)) return progress;
     return { ...progress, questions: [...progress.questions, id] };
@@ -299,7 +217,7 @@ function receive(progress: Progress, id: string): Progress {
 export function linesFor(
   progress: Progress,
   npcId: string,
-  carrying: Satchel = emptySatchel(),
+  _carrying: Satchel = emptySatchel(),
   flags: readonly string[] = []
 ): Line[] {
   const who = npc(npcId);
@@ -308,10 +226,7 @@ export function linesFor(
     (l) =>
       l.requires.every((r) => observed(progress, r)) &&
       (l.requiresFlags ?? []).every(f => flags.includes(f)) &&
-      (l.excludesFlags ?? []).every(f => !flags.includes(f)) &&
-      // A line with a price is not offered until it can be paid. Showing it greyed out would
-      // be a shop; a person who has not been given anything simply has nothing to say yet.
-      (l.costs === null || count(carrying, l.costs) > 0)
+      (l.excludesFlags ?? []).every(f => !flags.includes(f))
   );
 }
 
@@ -343,8 +258,8 @@ export function hear(
   // player keeps is worse than one they never gave, because it looks like it worked.
   return {
     progress: line.gives.reduce(receive, progress),
-    satchel: line.costs ? remove(carrying, line.costs, 1) : carrying,
-    paid: line.costs
+    satchel: carrying,
+    paid: null
   };
 }
 

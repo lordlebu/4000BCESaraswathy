@@ -2,10 +2,8 @@ import { ManuscriptSpine, Ornament } from './Ornament';
 import { useRef, type ReactNode } from 'react';
 import { Modal } from './Modal';
 import { GoalsSection, type GoalRow } from './GoalsSection';
-import { SettlingSection } from './SettlingSection';
-import type { SettlingRoad } from '../content/settlingRoad';
 
-export function GoalsPanel({ open, rows, journey, returning, track, immediate, bearing, onRelated, road, canEnd, tabs, onEnding, onClose }: {
+export function GoalsPanel({ open, rows, journey, returning, track, immediate, bearing, onRelated, canEnd, tabs, onEnding, onClose }: {
   open: boolean;
   returning?: boolean;
   journey?: ReturnType<typeof import('../content/adventures').adventures>;
@@ -14,7 +12,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
   bearing?: string;
   onRelated?: (id: string) => void;
   rows: readonly GoalRow[];
-  road: SettlingRoad | null;
   canEnd: boolean;
   tabs?: ReactNode;
   onEnding: () => void;
@@ -63,9 +60,6 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
         </div>)}
         <GoalsSection rows={travel} heading="Travel" />
       </details>}
-      {current && road ? <details><summary>Settlement history and plans</summary>
-        <SettlingSection road={road} />
-      </details> : <SettlingSection road={road} />}
       {canEnd && <section className="diary-section"><h3>If you stopped here</h3>
         <button type="button" className="ending-open folio-stone" data-stone="sandstone" onClick={onEnding}>See who would come</button>
       </section>}

@@ -19,14 +19,14 @@ export interface BowSite {
   clear:(worldX:number,worldY:number)=>boolean;
   move:(dx:number,dy:number)=>void;
   moving:()=>boolean;
-  road?:{ ammo:()=>number; spend:()=>boolean };
+  road?:boolean;
   close:()=>void;
 }
-export function mountChallenge(site:BowSite, injured:boolean, report:(phase:string)=>void, stocked:()=>boolean) {
+export function mountChallenge(site:BowSite, injured:boolean, report:(phase:string)=>void) {
   const {scene,actor,scale} = site;
   const origin={x:actor.x,y:actor.y};
   const clear=(p:{x:number;d:number})=>site.clear(origin.x+p.x*scale,origin.y+p.d*scale);
-  const poseScale=site.road ? actor.scaleY : scale;
+  const poseScale=actor.scaleY;
   const row = poseRow(actor.texture.key);
   // Pick an open ray in the current clearing. Keep the cart and party fixed.
   const view = scene.cameras.main.worldView;
@@ -67,7 +67,7 @@ export function mountChallenge(site:BowSite, injured:boolean, report:(phase:stri
     const dummy=scene.add.image(x,y,subject,0).setOrigin(.5,1).setScale(scale).setDepth(depth);
     dummy.setInteractive().on('pointerup',(pointer:Phaser.Input.Pointer)=>{
       if(pointer.getDistance()>12)return;
-      if(!site.moving() && stocked()){sync();run.aim();report(run.phase);}
+      if(!site.moving()){sync();run.aim();report(run.phase);}
     });
     const archer=scene.add.image(x,y,'local-poses').setScale(poseScale).setDepth(depth)
       .setOrigin(anchors.foot[0]!/anchors.cell[0]!,anchors.foot[1]!/anchors.cell[1]!);

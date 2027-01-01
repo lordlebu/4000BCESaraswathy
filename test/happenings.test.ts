@@ -46,13 +46,10 @@ describe('the three rulings', () => {
     }
   });
 
-  it('gives only materials that exist, one at a time', () => {
+  it('never awards inventory', () => {
     for (const { event } of sampled) {
       for (const choice of event.choices) {
-        for (const g of choice.gives ?? []) {
-          expect(material(g.id), `${event.id} gives ${g.id}, which is not a material`).not.toBeNull();
-          expect(g.n).toBe(1);
-        }
+        expect(choice.gives).toBeUndefined();
       }
     }
   });
@@ -330,8 +327,7 @@ describe('one event leads to another', () => {
     const [gift] = road(room.sets!);
     expect(gift, 'the kindness was never returned').toBeTruthy();
     const accept = gift!.choices.find((c) => c.id === 'accept')!;
-    expect(accept.gives?.length).toBe(1);
-    expect(material(accept.gives![0]!.id), 'the gift is not a canon material').not.toBeNull();
+    expect(accept.gives).toBeUndefined();
   });
 
   it('gives each people something of their own, from canon', () => {

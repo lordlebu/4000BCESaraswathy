@@ -268,11 +268,8 @@ test('the overworld joins the two field maps, from where the cart leaves', async
 
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await capture('Kunch at the camp');
-  await button('Load caravan').click();
-  await button('Issue starter supplies').click();
-  for (const label of ['prepared food', 'prepared food', 'water skin', 'reed mat'])
-    await button('Load ' + label).click();
-  await capture('Elephantbird provisions');
+  await button('Review route').click();
+  await capture('Elephantbird route');
   await button('Depart').click();
   const departure = page.getByRole('dialog', { name: 'Setting out' });
   await expect(departure).toContainText('Up the scarp');

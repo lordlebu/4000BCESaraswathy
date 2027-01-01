@@ -10,11 +10,7 @@ async function depart(page: Page, reverse = false, hour = 6) {
   const start = reverse ? 'field_map_dwarka&at=poi_caravan_camp' : 'field_map_lothal&at=poi_lothal_camp';
   await page.goto('?seed=' + seed + '&map=' + start + '&hour=' + hour + '&door=open&title=skip&events=off&firsts=off');
   await button(page,'Travel from here').click();
-  await button(page, 'Load caravan').click();
-  await button(page,'Issue starter supplies').click();
-  for (const label of ['prepared food','prepared food','water skin','reed mat','spare arrows']) {
-    await button(page,'Load ' + label).click();
-  }
+  await button(page, 'Review route').click();
   await button(page,'Depart').click();
   await button(page, 'Begin journey').click();
   await expect(page.getByTestId('cart-state')).toHaveText('Halted',{timeout:15000});
@@ -42,11 +38,10 @@ test.describe('Private caravan', () => {
     await button(page,'Explore clearing').click();
     await button(page,'Look for wildlife').click();
     await button(page,'Meet a traveller').click();
-    await page.getByRole('button',{name:/Fill Varuna/}).click();
     await button(page,'Target practice').click();
     await button(page,'Prepare Shot').click();
     await button(page,'Release').click();
-    await expect.poll(async()=> (await saved(page)).activeExpedition.caravan.quivers.varuna).toBe(0);
+    await expect.poll(async()=> (await saved(page)).activeExpedition.caravan.quivers).toBeUndefined();
     await expect(page.locator('.stage')).not.toHaveAttribute('data-archery','true');
     await expeditionScreenshot(page,info,'road-challenge.png');
     await button(page,'Back to journey').click();
@@ -71,8 +66,7 @@ test.describe('Private caravan', () => {
         await button(page,'Halt at campsite').click();
         await expect(camp).toContainText('Halted at campsite',{timeout:45000});
         await button(page,'Explore clearing').click();
-        await button(page,'Collect five practice arrows').click();
-        await expect(button(page,'Collect five practice arrows')).toBeDisabled();
+        await expect(button(page,'Collect five practice arrows')).toHaveCount(0);
         await page.keyboard.press('Escape');
       }
     }
@@ -83,8 +77,8 @@ test.describe('Private caravan', () => {
     await expect.poll(async()=> (await saved(page)).fieldMapId,{timeout:30000}).toBe('field_map_dwarka');
     const end = await saved(page);
     expect(end.activeExpedition.phase).toBe('returned');
-    expect(end.satchel.item_practice_arrow).toBe(14);
-    expect(end.activeExpedition.cargo).toEqual({});
+    expect(end.satchel.item_practice_arrow).toBeUndefined();
+    expect(end.activeExpedition.cargo).toBeUndefined();
     // Loading the approved atlas once must suffice across both scene restarts.
     for (const ext of ['.json', '.png']) expect(atlasLoads.filter(path => path.endsWith(ext))).toHaveLength(1);
     expect(errors).toEqual([]);
@@ -116,7 +110,7 @@ test.describe('Caravan in portrait', () => {
     await expect.poll(async()=> (await saved(page)).activeExpedition.phase,{timeout:60000}).toBe('returned');
     const home = await saved(page);
     expect(home.fieldMapId).toBe('field_map_dwarka');
-    expect(home.satchel.item_practice_arrow).toBe(10);
+    expect(home.satchel.item_practice_arrow).toBeUndefined();
     expect(home.travelled).toBeGreaterThan(before.travelled);
   });
 });
@@ -132,18 +126,13 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   // The 13.5-hour crossing reaches Kunch at the camp at dawn.
   await page.goto('?seed=' + seed + '&map=field_map_dwarka&at=poi_caravan_camp&hour=17&door=open&title=skip&events=off&firsts=off');
   await button(page, 'Travel from here').click();
-  await button(page, 'Load caravan').click();
-  await button(page, 'Issue starter supplies').click();
+  await button(page, 'Review route').click();
   const original = await saved(page);
   async function loadCart() {
-    for (const label of [...Array(4).fill('prepared food'), 'water skin', 'reed mat'])
-      await button(page, 'Load ' + label).click();
     await button(page, 'Depart').click();
     await button(page, 'Begin journey').click();
     await expect(page.getByTestId('cart-state')).toHaveText('Halted', { timeout: 15000 });
-    expect((await saved(page)).activeExpedition.cargo).toEqual({
-      item_prepared_food: 4, item_water_skin: 1, item_reed_mat: 1
-    });
+    expect((await saved(page)).activeExpedition.cargo).toBeUndefined();
   }
   await loadCart();
   await button(page, 'Party and orders').click();
@@ -201,7 +190,7 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   expect(landed.expeditionParty).toEqual(expeditionParty);
   expect(landed.travelled).toBe(edge.travelled);
   expect(landed.satchel).toEqual(original.satchel);
-  expect(landed.activeExpedition).toMatchObject({ phase:'returned', cargo:{} });
+  expect(landed.activeExpedition).toMatchObject({ phase:'returned' });
   expect(landed.diaryEvents).toEqual([...edge.diaryEvents, expect.objectContaining({
     choiceId:'arrived', fieldMapId:'field_map_lothal', poiId:'poi_lothal_camp'
   })]);
@@ -215,7 +204,7 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
   for (const key of ['expeditionParty','activeExpedition','satchel','travelled','diaryEvents','fieldMapId'])
     expect(restored[key]).toEqual(landed[key]);
   await button(page,'Travel from here').click();
-  await expect(button(page,'Load caravan')).toBeVisible();
+  await expect(button(page,'Review route')).toBeVisible();
   if (await button(page,'Wait for Kunch').isVisible()) {
     await button(page,'Wait for Kunch').click();
     await page.getByRole('dialog',{name:/Waiting at/}).getByRole('button',{name:'Wait for Kunch'}).click();
@@ -225,13 +214,13 @@ test('Four travellers reach Lothal without ammunition and can depart again @slow
     expect((await saved(page)).passage).toBeUndefined();
     expect((await saved(page)).satchel).toEqual(restored.satchel);
   }
-  await button(page, 'Load caravan').click();
+  await button(page, 'Review route').click();
   await expect(button(page,'Issue starter supplies')).toHaveCount(0);
   await loadCart();
   const next = (await saved(page)).activeExpedition;
   expect(next.origin).toBe('poi_lothal_camp');
   expect(next.caravan.seed).not.toBe(edge.activeExpedition.caravan.seed);
-  expect(next.caravan).toMatchObject({ segment:0, visited:[], quivers:{} });
+  expect(next.caravan).toMatchObject({ segment:0, visited:[] });
 });
 
 test('Kunch can send a fed company out again after packing and turning back @slow',async({page},info)=>{

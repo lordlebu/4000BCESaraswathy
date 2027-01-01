@@ -1,13 +1,11 @@
 import { resolveExpedition } from './expeditionDefinitions';
-import { add, count, remove } from './satchel';
 import type { ActiveExpedition } from './expedition';
 import { habitatFor } from '../world/habitat';
 import { creatureFor } from './species';
 import { travellersOn, isGeneratedTraveller } from './travellers';
 
 export type RoadsideAction =
-  | { type: 'transfer' | 'spend'; actor: string }
-  | { type: 'observe' | 'visit' | 'supplies' };
+  | { type: 'observe' | 'visit' };
 
 
 interface RoadProfile {
@@ -22,8 +20,8 @@ interface RoadProfile {
 function approach(map: string, biome: RoadProfile['biome'], observation: string): RoadProfile {
   return { map, biome, observation, greeting: '“There is room to rest here.”',
     party: { scouting: '“I can see the next bend.”', leadership: '“Wait for everyone here.”',
-      archery: '“The path is clear.”', supplies: '“Check the water before we go.”' },
-    activities: ['observe','visit','transfer','practice','spend'] };
+      archery: '“The path is clear.”', supplies: '“I’ll keep watch until we leave.”' },
+    activities: ['observe','visit','practice'] };
 }
 
 const profiles = {
@@ -40,7 +38,7 @@ const profiles = {
       archery: '“The wind carries dust right across the targets.”',
       supplies: '“I can see shade on the far side of the road.”'
     },
-    activities: ['observe', 'visit', 'transfer', 'practice', 'spend']
+    activities: ['observe', 'visit', 'practice']
   },
   channel: {
     map: 'field_map_dwarka', biome: 'plains',
@@ -50,9 +48,9 @@ const profiles = {
       scouting: '“See how the track bends away from the old bank?”',
       leadership: '“We can follow the channel even without the water.”',
       archery: '“There are spare arrows at this stop.”',
-      supplies: '“We should count what is left before we pack.”'
+      supplies: '“I’ll look back along the trail.”'
     },
-    activities: ['observe', 'visit', 'transfer', 'practice', 'spend', 'supplies']
+    activities: ['observe', 'visit', 'practice']
   },
   delta: {
     map: 'field_map_lothal', biome: 'wetland',
@@ -62,9 +60,9 @@ const profiles = {
       scouting: '“The white line on the reeds is where the water stood.”',
       leadership: '“Let them drink before we go on.”',
       archery: '“Someone has bound the reeds into practice targets.”',
-      supplies: '“Keep the mats above the damp.”'
+      supplies: '“The high ground is dry.”'
     },
-    activities: ['observe', 'visit', 'transfer', 'practice', 'spend']
+    activities: ['observe', 'visit', 'practice']
   },
 } satisfies Record<string, RoadProfile>;
 export type RoadProfileId = keyof typeof profiles;
@@ -77,27 +75,13 @@ export function roadProfile(trip: ActiveExpedition): RoadProfile | undefined {
   return stop && profiles[stop.profile];
 }
 
-export const reserveId = 'item_practice_arrow';
-export const quiverSize = 5;
 
 export function roadside(trip: ActiveExpedition, action: RoadsideAction) {
   const c = trip.caravan;
   if (!c || !roadProfile(trip)?.activities.includes(action.type) || trip.camp || !['outbound','returning'].includes(trip.phase)) return;
-  const { cargo } = trip;
-  if ('actor' in action) {
-    const id = action.actor;
-    if (id !== 'varuna' && id !== 'mithra') return;
-    const n = c.quivers[id] ?? 0;
-    const amount = action.type === 'spend' ? -1 : Math.min(quiverSize - n, count(cargo,reserveId));
-    if (!amount || n + amount < 0 || n + amount > quiverSize) return;
-    return { ...trip, cargo: amount > 0 ? remove(cargo,reserveId,amount) : cargo,
-      caravan: { ...c, quivers: { ...c.quivers, [id]: n + amount } } };
-  }
   const key = c.segment + '/' + action.type;
   if (c.visited.includes(key)) return;
-  const claim = action.type === 'supplies';
-  if (claim && !Number.isSafeInteger(count(cargo,reserveId) + quiverSize)) return;
-  return { ...trip, cargo: claim ? add(cargo,reserveId,quiverSize) : cargo,
+  return { ...trip,
     caravan: { ...c, visited: [...c.visited, key] } };
 }
 

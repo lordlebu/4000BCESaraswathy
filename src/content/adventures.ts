@@ -5,12 +5,11 @@ import { nameOf } from './making';
 import { discovery, offeredAt } from './knowledge';
 import { fieldMap, poi, pointsOfInterest } from './places';
 import { ASCENT_MAP, MERU_BASE_CAMP, MERU_MAP, meruField, meruVisit } from './meru';
-import { assessment, nextTask, prepareAscent, register, type Commission } from './meruCommission';
+import { assessment, nextTask, register, type Commission } from './meruCommission';
 import { resolveExpedition, SOMA_EXPEDITION } from './expeditionDefinitions';
-import { partySize, type ExpeditionParty } from './expeditionParty';
-import { regionalExpedition, SOMA_ACCEPTED, SOMA_INCOMPLETE, type ExpeditionRecord } from './somaExpedition';
+import { type ExpeditionParty } from './expeditionParty';
+import { regionalExpedition, SOMA_ACCEPTED, type ExpeditionRecord } from './somaExpedition';
 import { canReturnWithSoma, somaFieldwork, somaHabitatNotes } from './somaFieldwork';
-import { somaReady } from './somaTransactions';
 import { SOMA_FIELDWORK_RETURNED, SOMA_VIGIL_ENTRY, type SomaVigil } from './somaVigilState';
 import type { Satchel } from './satchel';
 import type { DiaryEventEntry } from './diaryEvents';
@@ -46,7 +45,7 @@ export function related(t: Thread, e: DiaryEventEntry) {
 }
 
 function fieldwork(f: AdventureFacts): Thread | undefined {
-  const { flags, map, here, party } = f;
+  const { flags, map, here } = f;
   const trip = regionalExpedition(f.trip) ? f.trip : undefined;
   const accepted = flags.includes(SOMA_ACCEPTED);
   const step = (phase: string, line: string, target?: string, action?: string): Thread => ({
@@ -60,15 +59,11 @@ function fieldwork(f: AdventureFacts): Thread | undefined {
   if (trip?.phase === 'outbound' || trip?.phase === 'returning')
     return step('In transit', trip.phase === 'outbound' ? 'Complete the journey to Meru Foothills.' : 'Complete the return to The Rail-Head.');
   if (trip?.phase !== 'arrived') {
-    if (map === MERU_MAP) return step('Passenger arrival',
-      'Return to The Rail-Head. Passenger travel alone cannot start fieldwork. ' +
-      (accepted ? 'Prepare there and choose Board for Soma.' : 'Ask Ila about the expedition.'), 'poi_station_meru_foothills');
+    if (map === MERU_MAP) return step('Base Camp', accepted ? 'Begin fieldwork at Base Camp.' :
+      'Read Ila’s dispatch at Base Camp to begin fieldwork.', base, here === base ? 'soma-fieldwork' : undefined);
     if (!accepted) return isFirstMeeting(f.progress, 'npc_ila') ? undefined :
       step('Invitation', 'Speak to Ila at The Quiet Atelier or The Rail-Head about Soma.', 'poi_quiet_atelier');
-    if (trip && somaReady(trip, party ? partySize(party) : 0))
-      return step('Ready to depart', 'At The Rail-Head choose Board for Soma to Meru or depart on foot.', rail, 'soma-preparation');
-    return step(flags.includes(SOMA_INCOMPLETE) ? 'Incomplete return' : 'Preparation',
-      'At The Rail-Head prepare the party, food and water for Meru.', rail, 'soma-preparation');
+    return step('Travel', 'Take the train to Meru Foothills and visit Base Camp.', rail);
   }
   if (map !== MERU_MAP) return step('Return to the party', 'Travel back to Meru Foothills to resume fieldwork.');
   if (trip.camp) return step('Camp', 'Finish camp activities and pack camp before moving on.', undefined, 'soma-camp');
@@ -84,9 +79,8 @@ function fieldwork(f: AdventureFacts): Thread | undefined {
   }
   if (!w.permitted) return step('Permission', 'Both habitats recorded. Acknowledge permission in Soma fieldwork at Base Camp.', base, 'soma-fieldwork');
   if (!w.collected) return step('Collection', 'Open Soma fieldwork at either habitat and collect one stalk.', here === east ? east : west, 'soma-fieldwork');
-  if (!canReturnWithSoma(f.progress, flags, f.pack)) return step('Specimen missing', 'Check the satchel. Return incomplete from Base Camp if necessary.', base, 'soma-expedition');
-  if (!f.regrouped) return step('Regroup', 'Bring the party together before returning with the specimen.', undefined, 'soma-quick-orders');
-  return step('Return', 'Board for Soma at Meru Foothills Station or return on foot from Base Camp.', here === base ? base : 'poi_station_meru_foothills', here === base ? 'soma-expedition' : undefined);
+  if (!canReturnWithSoma(f.progress, flags, f.pack)) return step('Specimen missing', 'Check the satchel. You can return and resume later.', base, 'soma-expedition');
+  return step('Return', 'Take the train to The Rail-Head to report to Ila.', 'poi_station_meru_foothills');
 }
 
 function ascent(f: AdventureFacts): Thread | undefined {
@@ -99,8 +93,6 @@ function ascent(f: AdventureFacts): Thread | undefined {
   if (!f.commission) {
     if (f.trip && f.trip.phase !== 'returned') return { ...t, phase: 'Expedition unresolved',
       line: 'Settle the current expedition before starting the commission.', target: undefined, action: undefined };
-    if (f.here === base && !prepareAscent(f.party, f.pack)) return { ...t, phase: 'Preparation',
-      line: 'Open the commission. Form a party and bring a water skin and one prepared meal per traveller.' };
     return t;
   }
   const { log, at } = f.commission;
@@ -124,8 +116,8 @@ export function adventures(f: AdventureFacts, tracking?: Tracking) {
   const vehicle = trip && !regionalExpedition(trip) && trip.phase !== 'returned' ? resolveExpedition(trip)?.definition : undefined;
   if (vehicle && trip && !regionalExpedition(trip)) {
     threads.push({ id: vehicle.id, title: vehicle.name, clues: [], phase: 'Expedition',
-      line: trip.phase === 'preparing' ? 'Resume preparation at ' + vehicle.origin.name + '.' :
-        trip.phase === 'recovery' ? 'Resume expedition recovery.' : trip.phase === 'arrived' && !trip.delivered && 'cargo' in vehicle.objective ?
+      line: trip.phase === 'preparing' ? 'Review the route at ' + vehicle.origin.name + '.' :
+        trip.phase === 'recovery' ? 'Resume expedition recovery.' : trip.phase === 'arrived' && !trip.delivered && 'visit' in vehicle.objective ?
           vehicle.objective.instruction : trip.phase === 'outbound' ? 'Continue to ' + vehicle.destination.name + '.' :
           'Return to ' + vehicle.origin.name + '.' });
   }
@@ -137,7 +129,7 @@ export function adventures(f: AdventureFacts, tracking?: Tracking) {
     const events = arc.beats.map(b => beatFlag(arc, b));
     const clues = arc.beats.flatMap(b => b.requires).filter(id => (f.progress.rungs[id] ?? -1) >= 0);
     const missing = beat.requires.find(id => !(id.startsWith('discovery_') ? isComplete(f.progress, id)
-      : f.progress.words.includes(id) || f.progress.recipes.includes(id) || f.flags.includes(id)));
+      : f.progress.words.includes(id) || f.progress.lessons?.includes(id) || f.flags.includes(id)));
     const stock = beat.asks.find(a => (f.pack[a.id] ?? 0) < a.count);
     const region = fieldMap(arc.fieldMapId)?.name ?? 'the region';
     const place = beat.at && poi(beat.at);

@@ -75,7 +75,7 @@ describe('current journeys', () => {
     expect(changeExpeditionParty(dismissed, { type: 'assign', id, duty: 'scouting' })).toBe(dismissed);
   });
 
-  it('round trips a travel checkpoint and keeps cargo available for recovery if its route is invalid', () => {
+  it('round trips a travel checkpoint and drops retired cargo if its route is invalid', () => {
     const before = { ...loadJourney(SEED), characterId: 'mithra', travelled: 15, discovered: ['19,17'],
       satchel: { material_reed_fibre: 3 }, flags: [ENKIDU_JOINED, ENKIDU_FOLLOWS] };
     expect(before.activeExpedition).toBeUndefined();
@@ -84,10 +84,10 @@ describe('current journeys', () => {
       phase: 'returning' as const, checkpoint: 1, issued: true, cargo: { item_reed_mat: 1, item_date_block: 2, item_old_keepsake: 1 }
     };
     saveJourney(SEED, { ...before, activeExpedition });
-    expect(loadJourney(SEED)).toMatchObject({ ...before, activeExpedition });
+    expect(loadJourney(SEED)).toMatchObject({ ...before, satchel: {}, activeExpedition: { ...activeExpedition, issued: false, cargo: {} } });
     writeRaw({ ...before, activeExpedition: { ...activeExpedition, checkpoint: 11 } });
     expect(loadJourney(SEED).activeExpedition).toMatchObject({
-      phase: 'returning', route: [], checkpoint: 0, issued: true, cargo: { item_reed_mat: 1 }
+      phase: 'returning', route: [], checkpoint: 0, issued: true, cargo: {}
     });
   });
 
@@ -153,7 +153,7 @@ describe('current journeys', () => {
       }
     };
     saveJourney(SEED, journey);
-    expect(loadJourney(SEED)).toEqual(journey);
+    expect(loadJourney(SEED)).toEqual({ ...journey, nodesByMap: {}, satchel: {}, pinned: undefined });
     expect(hasBegun(loadJourney(SEED))).toBe(true);
   });
 
@@ -230,12 +230,12 @@ it('retains the active v22 road, diary and protected stock through repeated boot
     diaryEvents:[{id:'camp',eventId:'camp',origin:'happening',title:'Camp',prose:'Reeds.',choiceId:'watch',
       choiceLabel:'Watch',outcome:'It passes.',day:0,fieldMapId:map}],
     activeExpedition:{...trip,phase:'outbound',issued:true,checkpoint:2,route:parts[0]!.route,
-      cargo:{item_date_block:2,item_water_skin:1,item_reed_mat:1},
-      caravan:{version:1,seed:SEED,segment:0,signatures:parts.map(r=>r.signature),visited:['0/observe'],quivers:{varuna:1}}}};
+      cargo:{item_date_block:2,item_water_skin:1,item_reed_mat:1,quest_letter:1,item_old_relic:1,material_soma_stalk:1},
+      caravan:{version:1,seed:SEED,segment:0,signatures:parts.map(r=>r.signature),visited:['0/observe']}}};
   writeRaw(saved);
   for(let i=0;i<3;i++){
     const loaded=loadJourney(SEED);
-    expect(loaded).toMatchObject(saved);
+    expect(loaded).toMatchObject({ ...saved, satchel: {item_old_relic:1,quest_letter:1}, activeExpedition: { ...saved.activeExpedition, issued: i === 0, cargo: {} } });
     expect(readShowing()).toEqual(prefs);
     saveJourney(SEED,loaded);
   }

@@ -1,15 +1,11 @@
 import { ascentSites, onSlope } from '../world/ascentGround';
 import type { Point } from '../world/types';
-import { holds, remove, type Satchel } from './satchel';
-import { partySize, type ExpeditionParty } from './expeditionParty';
 import { occurrenceId, type DiaryEventEntry } from './diaryEvents';
 import { MERU_BASE_CAMP, MERU_MAP } from './meru';
 
 export const register = 'meru-second-commission';
 export interface Commission { at: Point; log: string[] }
-export function prepareAscent(party: ExpeditionParty | undefined, pack: Satchel) {
-  if (!party || !holds(pack, 'item_water_skin') || !holds(pack, 'item_prepared_food', partySize(party))) return;
-  return { pack: remove(pack, 'item_prepared_food', partySize(party)),
+export function prepareAscent() { return {
     trip: { at: { ...ascentSites.woodland }, log: [] } as Commission };
 }
 

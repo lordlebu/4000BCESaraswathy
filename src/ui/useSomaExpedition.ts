@@ -4,7 +4,7 @@ import { canReturnWithSoma, collectSomaSample, protectedSomaHabitat, somaFieldwo
 import type { Progress } from '../journey';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
-  cancelSomaLeg, confirmSomaLeg, finishSomaLeg, fillSomaSupplies, issueSomaSupplies, prepareSoma, settleSoma, somaLeg, somaPreparation, transferSomaSupplies
+  cancelSomaLeg, finishSomaLeg, prepareSoma, settleSoma, somaLeg
 } from '../content/somaTransactions';
 import {
   regionalExpedition, somaController, SOMA_ACCEPTED, SOMA_INCOMPLETE,
@@ -16,7 +16,6 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { partySize, type ExpeditionParty } from '../content/expeditionParty';
 import { npc } from '../content/places';
 import type { Satchel } from '../content/satchel';
-import { DAY_MS } from '../game/dayNight';
 import { EventBus, type GameToUi, type RegionalCrossing } from '../game/EventBus';
 
 type Ref<T> = RefObject<T>;
@@ -152,30 +151,6 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
     flush.current();
   }, [record, flush]);
 
-  const confirmation = () => {
-    const current = record.current;
-    if (!regionalExpedition(current)) return;
-    if (current.phase === 'arrived' && current.camp) {
-      setError('Pack the foothill camp before returning.');
-      return;
-    }
-    if (current.phase === 'arrived' && !foot?.regrouped) {
-      setError('Bring the party together at Base Camp before returning.');
-      return;
-    }
-    const next = confirmSomaLeg(current, latest.current.fieldMapId, latest.current.poiId, members(),
-      DAY_MS * somaPreparation.transfer.hours / 24);
-    if (!next) return;
-    if (next.phase === 'returning' && !settleSoma(next, latest.current.satchel)) {
-      setError('There is too much of a supply in the satchel. Make room before returning.');
-      return;
-    }
-    setError('');
-    crossing.current = true;
-    commit({ ...next, card: 'departure' });
-    setOpen(false);
-  };
-
   function travel() {
     const current = record.current;
     if (!regionalExpedition(current) || inFlight.current) return;
@@ -183,10 +158,6 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
     if (!route) return;
     if (!at(route.from)) {
       setError('Rejoin the party at the departure point before continuing.');
-      return;
-    }
-    if (current.phase === 'returning' && !settleSoma(current, latest.current.satchel)) {
-      setError('There is too much of a supply in the satchel. Make room before returning.');
       return;
     }
     const protagonist = live.current.characterId;
@@ -232,21 +203,18 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       setAccepted(true);
       flush.current();
     },
-    prepare() {
-      if (!text || !accepted || !at(origin)) return;
+    reported: flags.current.includes(SOMA_FIELDWORK_RETURNED),
+    beginFieldwork() {
+      if (!text || !at(destination) || flags.current.includes(SOMA_FIELDWORK_RETURNED)) return;
       const next = prepareSoma(record.current);
-      if (!next) {
-        scope.onFailure('Settle the current expedition before preparing for Meru.');
-        return;
-      }
+      if (!next) return scope.onFailure('Finish your current journey before starting fieldwork.');
       if (!party.current) scope.formParty();
-      commit(next);
-      setError('');
-      setOpen(true);
+      addFlag(SOMA_ACCEPTED);
+      setAccepted(true);
+      commit({ ...next, phase: 'arrived', cargo: {}, revision: next.revision + 1 });
     },
-    headquarters() { if (latest.current.fieldMapId === destination.map) setOpen(true); },
     postpone() { setOpen(false); },
-    confirm: confirmation, travel,
+    travel,
     acknowledgeCard() {
       const current = record.current;
       if (!regionalExpedition(current) || current.revision !== trip?.revision || inFlight.current) return;
@@ -261,24 +229,6 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
       setError('');
       setOpen(true);
     },
-    cargo(id: string, amount: number) {
-      const current = record.current;
-      if (!regionalExpedition(current) || (current.phase === 'preparing' ? !at(origin) : !at(destination)) || current.camp) return;
-      const result = transferSomaSupplies(current, latest.current.satchel, id, amount);
-      if (result) commit(result.trip, result.satchel);
-    },
-    fill() {
-      const current = record.current;
-      if (!regionalExpedition(current) || !at(origin)) return;
-      const result = fillSomaSupplies(current, latest.current.satchel, members());
-      if (result && result.trip !== current) commit(result.trip, result.satchel);
-    },
-    issue() {
-      const current = record.current;
-      if (!regionalExpedition(current) || !at(origin)) return;
-      const result = issueSomaSupplies(current, latest.current.satchel, members());
-      if (result) commit(result.trip, result.satchel);
-    },
     cancel() {
       const current = record.current;
       if (!regionalExpedition(current) || current.phase !== 'preparing' && current.phase !== 'recovery' || !at(origin)) return;
@@ -287,7 +237,7 @@ export function useSomaExpedition(scope: SomaScope, foot?: SomaFootView) {
         commit(result.trip, result.satchel);
         setOpen(false);
         setError('');
-      } else setError('Make room in the satchel before reclaiming the party supplies.');
+      }
     },
     recover() { if (at(origin)) setOpen(true); }
   };

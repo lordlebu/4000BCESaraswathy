@@ -29,7 +29,7 @@ for (const [from, to] of [['lothal', 'narmada'], ['dwarka', 'lothal']]) {
     const members = (['leadership','scouting','supplies','archery'] as const).map(duty =>
       ({ id: duty, duty, name: duty, art: '' }));
     let trip = { ...draft, route: road[0]!.route, phase: 'outbound' as const,
-      caravan: { version: 1 as const, segment: 0, seed, signatures: road.map(s => s.signature), visited: [], quivers: {} }
+      caravan: { version: 1 as const, segment: 0, seed, signatures: road.map(s => s.signature), visited: [] }
     } as typeof draft;
     for (const stretch of road) {
       const { world, route } = stretch;

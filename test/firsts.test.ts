@@ -69,15 +69,11 @@ describe('the boat on Lothal is lent, not carried', () => {
 });
 
 describe('asking Thrali for it', () => {
-  it('is "not yet" before the third day, in canon\'s words', () => {
-    expect(LEND_FROM_DAY).toBe(2);
-    const early = ask({ day: 0 });
-    expect(early?.kind).toBe('not-yet');
-    expect(early && early.kind === 'not-yet' ? early.line : '').toBe(fieldMap(LOTHAL)!.firsts[0]!.notYet);
-    expect(ask({ day: LEND_FROM_DAY - 1 })?.kind).toBe('not-yet');
+  it('lends a boat immediately at a valid meeting', () => {
+    expect(ask({day:0})?.kind).toBe('lend');
   });
 
-  it('lends it from the third day, at either place', () => {
+  it('lends it on later days, at either place', () => {
     expect(ask()?.kind).toBe('lend');
     expect(ask({ poiId: 'poi_drowned_dockyard' })?.kind).toBe('lend');
   });

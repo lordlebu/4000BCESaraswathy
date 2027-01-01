@@ -404,13 +404,20 @@ export const npcs: Npc[] = raw.npcs.map((n) => ({
   language: n.language ?? '',
   knows: n.knows ?? [],
   lines: (n.lines ?? []).map((l) => ({
-    text: l.text,
+    text: l.costs === 'item_choddo_shak'
+      ? 'We share the Fourteen here on the stair. You counted every leaf. Then we are friends. My people brew ginger and ashwagandha in copper up on the terraces.'
+      : l.gives?.includes('question_terrace_purpose') && n.id === 'npc_asura_princess'
+      ? 'These terraces could grow more than goats. My people are hungry. Will you read the terraces with me? Sit a while. We have enough bitter greens here for the Fourteen.'
+      : l.costs === 'item_husk_hawser' ? 'Here is a hawser. Let me show you how we cross the gap.'
+      : l.costs === 'item_reed_mat' ? 'Sit here on the mat. I will show you how we make a bed on the road.'
+      : l.text,
     requires: l.requires ?? [],
-    gives: l.gives ?? [],
-    costs: l.costs ?? null,
+    gives: (l.gives ?? []).map(id => id.startsWith('recipe_') ? 'lesson:' + id.slice(7) : id),
+    costs: null,
     ...(l.requires_flags ? {requiresFlags:l.requires_flags} : {}),
     ...(l.excludes_flags ? {excludesFlags:l.excludes_flags} : {})
-  })),
+  // Keep location and discovery reactions after immediately available lessons.
+  })).sort((a, b) => Number(!!a.requires.length) - Number(!!b.requires.length)),
   ...(n.soma_expedition ? { somaExpedition: n.soma_expedition } : {}),
   drives: n.drives ?? null
 }));

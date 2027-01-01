@@ -11,7 +11,7 @@ import { orthogonalNeighbours } from '../src/world/rivers';
 import { campPropTile, somaCampSite } from '../src/world/somaCampLayout';
 import { clearSomaFoot } from '../src/world/somaFoot';
 
-const arrived: RegionalExpedition = { ...prepareSoma()!, phase: 'arrived', cargo: { item_prepared_food: 4 } };
+const arrived: RegionalExpedition = { ...prepareSoma()!, phase: 'arrived', cargo: {} };
 
 describe('foot camp', () => {
   it.each(['foothill-a', 'foothill-b'])('fits work, watch and four sleeping positions in both clearings with seed %s', seed => {
@@ -52,7 +52,7 @@ describe('foot camp', () => {
     expect(changeSomaCamp(meal, site, 'cancel', 3)?.cargo).toEqual(arrived.cargo);
     expect(settleSomaCamp(meal, meal.revision - 1, 3)).toBeUndefined();
     const fed = settleSomaCamp(meal, meal.revision, 3)!;
-    expect(fed).toMatchObject({ time: 30, trip: { cargo: { item_prepared_food: 1 }, campHistory: { ate: true } } });
+    expect(fed).toMatchObject({ time: 30, trip: { cargo: {}, campHistory: { ate: true } } });
     expect(settleSomaCamp(fed.trip, meal.revision, 3)).toBeUndefined();
     const rest = changeSomaCamp(fed.trip, site, 'overnight', 3)!;
     const rested = settleSomaCamp(rest, rest.revision, 3)!;
