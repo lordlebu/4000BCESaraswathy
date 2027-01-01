@@ -1,10 +1,10 @@
-import { ascentSites, onSlope } from '../world/ascentGround';
+import { ascentSites, onSlope, protectedBed } from '../world/ascentGround';
 import type { Point } from '../world/types';
 import { occurrenceId, type DiaryEventEntry } from './diaryEvents';
-import { MERU_BASE_CAMP, MERU_MAP } from './meru';
+import { ASCENT_MAP, MERU_BASE_CAMP, MERU_MAP } from './meru';
 
 export const register = 'meru-second-commission';
-export interface Commission { at: Point; log: string[] }
+export interface Commission { at: Point; log: string[]; foothills?: 'accepted' | 'descended' }
 export function prepareAscent() { return {
     trip: { at: { ...ascentSites.woodland }, log: [] } as Commission };
 }
@@ -44,13 +44,13 @@ export function nextTask(log: readonly string[]) {
   switch (log.length) {
     case 0: return task('halt','The stream fork','Hoofprints disappear in the torrent. Across the bend the same tracks continue on a gravel shelf.', {
       wet:'Ford here · wet boots', dry:'Trace the bank upstream to the gravel' });
-    case 1: return task('alpine','One meal apiece','Mithra divides the travelling ration. The shelter is dry. Above, snow streams from the crest.', {
-      rest:'Dry the wraps and eat under cover', rush:'Eat on the march · lose warmth' });
+    case 1: return task('alpine','Shelter from the wind','Mithra tests the lashings. The shelter is dry. Above, snow streams from the crest.', {
+      rest:'Dry the wraps under cover', rush:'Press on through the wind · lose warmth' });
     case 2: return task('ridge','A white plume','Wind strips the crest. A line of bare stones winds below it on the sheltered side.', {
       lee:'Follow the stones in the lee', crest:'Cross the exposed crest · lose warmth' });
     case 3: return task('high_cave','The abandoned offering','Carvings and empty vessels lie under a dry overhang. A damp breath crosses the light. Mithra asks whether this is Prāṇa Vāyu.', {
       omen:'Record the movement as proof', compare:'Watch the light change and record the draught separately' });
-    case 4: return task('threshold','At the mist passage','The Gandharvas, kin to the Yakshas, sing the terms so the next watch can repeat them. The sentinel offers passage to the hearth. The beds remain closed.', {
+    case 4: return task('threshold','At the mist passage','The Gandharvas, kin to the Yakshas, sing the terms so the next watch can repeat them. The sentinel offers passage to the hearth. The beds remain closed. “If you like archery, meet our watch in the clearing southeast of the lake for a friendly match.”', {
       pledge:'Repeat the limits of passage', trespass:'Claim access to the beds · lose permission' },'passage');
     case 5: return task('lake','The gardener’s reach','Red cones rise above green joints. The keeper of this reach can refuse even a guest of the terrace. Fallen stones choke the outlet.', {
       clear:'Lift loose stones from the dry bank with leave', observe:'Leave the work to the gardeners and sketch from the path' },'reeds');
@@ -73,15 +73,18 @@ export function nextTask(log: readonly string[]) {
 
 export function answer(trip: Commission, id: string, rungs: Record<string, number>) {
   const step = nextTask(trip.log);
-  if (!step || step.at.x !== trip.at.x || step.at.y !== trip.at.y ||
+  if (trip.foothills || !step || step.at.x !== trip.at.x || step.at.y !== trip.at.y ||
       !Object.hasOwn(step.choices, id) || (step.lesson && (rungs['discovery_meru_' + step.lesson] ?? -1) < 0)) return;
   return { at: trip.at, log: [...trip.log, id] };
 }
 
 export function readCommission(value: unknown, rungs: Record<string, number>): Commission | undefined {
   const raw = value as Partial<Commission> | null;
-  const at = raw?.at;
-  if (!at || !Number.isInteger(at.x) || !Number.isInteger(at.y) || !onSlope(at) ||
+  // Before the closed beds acquired footprints, a journey could stop on one.
+  // Move to its adjacent open bank without changing any choice or custody.
+  const prior = raw?.at;
+  const at = prior && protectedBed(prior) ? { x: prior.x, y: prior.y - 1 } : prior;
+  if (!raw || !at || !Number.isInteger(at.x) || !Number.isInteger(at.y) || !onSlope(at) ||
       !Array.isArray(raw.log) || raw.log.length > 14) return;
   let trip: Commission = { at, log: [] };
   for (const id of raw.log) {
@@ -92,10 +95,16 @@ export function readCommission(value: unknown, rungs: Record<string, number>): C
     trip = next;
   }
   const { north, south } = assessment(trip.log);
+  if (raw.foothills !== undefined) {
+    if (at.x !== ascentSites.woodland.x || at.y !== ascentSites.woodland.y || south < at.y) return;
+    if (raw.foothills !== 'descended' && !(raw.foothills === 'accepted' && !trip.log.length)) return;
+    return { ...trip, foothills: raw.foothills };
+  }
   if (at.y >= north && at.y <= south) return { at: { x: at.x, y: at.y }, log: trip.log };
 }
 
-export function account(trip: Commission, entries: readonly DiaryEventEntry[], day: number): DiaryEventEntry | undefined {
+export function account(trip: Commission, entries: readonly DiaryEventEntry[], day: number, place?: string | null): DiaryEventEntry | undefined {
+  if (place !== MERU_BASE_CAMP || trip.foothills !== 'descended') return;
   if (trip.at.x !== ascentSites.woodland.x || trip.at.y !== ascentSites.woodland.y ||
       entries.some(entry => entry.eventId === register)) return;
   const a = assessment(trip.log);
@@ -113,4 +122,15 @@ export function account(trip: Commission, entries: readonly DiaryEventEntry[], d
     prose: 'At Base Camp we rested, checked the roll and dispatched the field book without bearings. ' +
       (trip.log.includes('compare') ? 'The moving light and damp air admit several readings. ' : '') +
       (trip.log.includes('clear') || trip.log.includes('observe') ? 'True Soma survives above. The continuity of its descent remains unknown.' : ''), outcome };
+}
+
+export const watchSite = { x: 20, y: 11 };
+export const watchId = 'meru-friendly-watch';
+export function greeting(entries: readonly DiaryEventEntry[], day: number): DiaryEventEntry | undefined {
+  if (entries.some(e => e.eventId === watchId)) return;
+  return { id: occurrenceId(watchId, entries), eventId: watchId, day, fieldMapId: ASCENT_MAP,
+    origin: 'woven', title: 'A greeting between archers', art: null,
+    prose: 'We practised three exchanges with the Gandharva watch in the clearing.',
+    choiceId: 'greeting', choiceLabel: 'Lower bows',
+    outcome: 'At the captain’s call we lowered our bows and clasped hands. The watch returned to its rounds.' };
 }

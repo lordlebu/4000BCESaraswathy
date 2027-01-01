@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { lakeRadius, onSlope, section } from '../world/meruAscent';
+import { forkDistance, lakeRadius, onSlope, section } from '../world/meruAscent';
 import { tileHash } from '../world/rng';
 import type { World } from '../world/types';
 import { depthFor, ROW_SLOT } from './frames';
@@ -51,9 +51,9 @@ export function ascentTerrain(scene: Phaser.Scene, world: World) {
       const stone = clamp((52 - rise) * .42) * clamp((rise - 14) * .48);
       const exposure = Math.sin(gy * 2.4 + gx * .9 + n) * .21 + .64 * n + .17 * grit;
       const snow = clamp(Math.min(rise - 15, 41 - rise) * .46) * clamp(.96 + exposure - cliff * .93);
-      const shore = lakeRadius(gx, gy) + .08 * n + .03 * grit;
+      const shore = Math.min(lakeRadius(gx, gy), forkDistance(gx, gy) * 1.6) + .08 * n + .03 * grit;
       const wet = clamp((1.04 - shore) * 10);
-      const deep = clamp((1 - shore) * 1.6);
+      const deep = clamp((1 - shore) * .55);
       const apron = Math.min(((gx - 24) / 3.9) ** 2 + ((gy - 5) / 1.7) ** 2,
         ((gx - 11) / 2.4) ** 2 + ((gy - 44) / 1.35) ** 2);
       const worn = clamp(.81 - apron * .65 + n * .21 + grit * .09);
@@ -88,9 +88,12 @@ export function ascentScenery(world: World) {
       frame: local ? prop : MERU_PROP_FRAMES.indexOf(prop), depth: depthFor(y, ROW_SLOT.undergrowth),
       name: 'meru:upper-' + prop, twinShadow });
   }
+  place('steps', 17, 66, 1.1, 'contact');
+  place('moss-ledge', 16, 66, 1.42, 'outcrop');
+  place('pale-ledge', 18, 66, 1.33, 'outcrop');
   place(0, 15, 64, 3.5, 'tree');
-  place('hearth', 24, 57, 1, 'contact');
-  place('shelter', 24, 56, 2.6, 'wall');
+  place('hearth', 24, 57, .65, 'contact');
+  place(1, 24, 56, 2.6, 'wall');
   place(1, 11, 44, 3.5, 'wall');
   place('bench', 14, 45, 1.3, 'contact');
   // A continuous shoulder of the ridge, with broken rock below the snow.

@@ -38,3 +38,16 @@ travel back to Meru. An active commission owns its map, fog and position on relo
 Ignore the earlier expedition anchor while that commission is active. Verified by
 reopening the same Valley Lake save during custody and by the Woodland Passage
 regression in `e2e/adventure-records.spec.ts`.
+
+### Meru passage and practice
+
+- F0. Restoring an older foothill bake opens the two approach tiles. On upper
+  Meru, a valid older position inside a newly protected bed moves one step
+  north. The choice log still has to pass all permission and travel checks.
+  Covered by `meruCommission.test.ts` and `meru-passage.spec.ts`.
+- F0. A practice exchange has no persistent shots or scores. Interruption
+  resumes walking on the saved clearing tile. Only finishing the greeting
+  adds a Diary entry. See `watchDuel.test.ts` and `meru-watch.spec.ts`.
+- F1. New painted cards and character studies await owner selection. The
+  current build shows text for these events and uses existing custodians
+  and animated road figures for the watch. No unrelated plate is substituted.

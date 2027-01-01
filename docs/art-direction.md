@@ -483,3 +483,11 @@ coach over the rails. The native perimeter atlas paints one continuous teak rear
 existing window frames, enclosed stock on the same gauge, and separate tyres, spokes and suspension.
 Keep the panelling and bodies fixed in carriage space. Commission additional station-specific painting
 through the owner art review.
+
+## Foreground visibility on foot
+
+Use the Port Lothal foreground reveal rule for tall objects. Register only the
+occluding sprite. Check depth and head overlap on arrival, reduce covering
+foreground to 55% of its native opacity and restore that opacity when clear.
+Keep fog, contact shadows, collision and selection independent. Match the
+walking profile's visible body and foot anchor for road travellers.

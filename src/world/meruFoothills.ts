@@ -42,6 +42,15 @@ export function reserveMeruStation(world: World): boolean {
   return changed;
 }
 
+export function openMeruApproach(world: World) {
+  for (let y = base.y - 2; y < base.y; y++) {
+    const approach = atTile(world, { x: base.x, y });
+    approach.biome = 'plains';
+    approach.elevation = THRESHOLDS.HILLS - .07;
+    approach.road = true;
+  }
+}
+
 export const MERU_PROFILE = {
   id: MERU_MAP, generation: 1, width: 48, height: 36, palette: 'sage',
   anchors: {
@@ -118,6 +127,7 @@ function linkFoothills({ world }: FieldMapWorld): boolean {
     }
   }
   stampCamp(world, base, tile => tile.biome === 'plains' && !tile.road && !inMeruStationReserve(tile));
+  openMeruApproach(world);
   reserveMeruStation(world);
   return true;
 }

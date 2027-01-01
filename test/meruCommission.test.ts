@@ -50,17 +50,26 @@ describe('the second commission', () => {
       }
       const next = answer(trip, id, progress.rungs)!;
       expect(next).toBeDefined();
-      expect(account(next, [], 1)).toBeUndefined();
+      expect(account(next, [], 1, 'poi_meru_base_camp')).toBeUndefined();
       const restored = save(next, progress);
       expect(restored.commission).toEqual(next);
       expect(restored.satchel).toEqual({});
       trip = restored.commission!;
     }
     walk(ascentSites.woodland);
-    const report = account(trip, [], 3)!;
+    trip = { ...trip, foothills: 'descended' };
+    const report = account(trip, [], 3, 'poi_meru_base_camp')!;
+    expect(account(trip, [], 3, 'poi_meru_north_scar')).toBeUndefined();
     expect(report.choiceId).toBe(outcome);
     expect(report.outcome.includes('one sealed gift')).toBe(path === full);
-    expect(account(trip, [report], 3)).toBeUndefined();
+    expect(account(trip, [report], 3, 'poi_meru_base_camp')).toBeUndefined();
+  });
+
+  it.each([[16, 7], [17, 7], [14, 10]])('moves legacy walkers off protected beds at %i,%i', (x, y) => {
+    const log = full.split(' ').slice(0, 5);
+    const rungs = { discovery_meru_passage: 0 };
+    expect(readCommission({ at: { x, y }, log }, rungs)).toEqual({ at: { x, y: y - 1 }, log });
+    expect(readCommission({ at: { x, y }, log }, {})).toBeUndefined();
   });
 
   it('rejects out-of-order gifts, remote answers and crossing locked passages', () => {

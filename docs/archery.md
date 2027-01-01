@@ -62,9 +62,18 @@ never enables attack. Do not expose a permanent combat bar during ordinary trave
   position, camera, input focus and pending objective. Suspend competing actions.
 - Keep the threat, escape path, usable ground and relevant companions in reach without
   demanding a regional walk. Respect terrain, occlusion, fog, keyboard and touch.
-- Debit the correct stock on release. Preserve injury and recovery across supported
+- Keep arrows unlimited. Preserve injury and recovery across supported
   exits. On resolution, retreat or interruption restore control and the preceding
   context without advancing the route or duplicating an encounter reward.
 
 Compare bounded camera and dedicated scene approaches under [D14](decision-register.md#d14--encounter-presentation).
 A focused experience is approved. Its technical implementation remains open.
+
+## The Gandharva watch
+
+Accept at the clearing. Choose the active party member and their target,
+prepare, reposition with the arrows and release. The watch aims at the positions
+held when the draw began. Each side has two archers and each archer shoots once
+per round. After three rounds the captain calls a halt. A touch scores one point.
+A tie stands. Ceasefire cancels both teams' shots and orders immediately.
+Practice has no access to injury, loot, ammunition or quest progression.

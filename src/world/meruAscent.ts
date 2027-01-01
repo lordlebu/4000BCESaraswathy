@@ -3,7 +3,7 @@ import type { FieldMapWorld } from './fieldMap';
 import { generateWorld } from './generate';
 import type { Point } from './types';
 
-import { ascentSites, onSlope, section, lake } from './ascentGround';
+import { ascentSites, onSlope, section, lake, forkDistance } from './ascentGround';
 export * from './ascentGround';
 export function buildAscent(fieldMap: FieldMap, seed: string, places: readonly PointOfInterest[]): FieldMapWorld {
   const world = generateWorld({ seed, width: 36, height: 70, relief: fieldMap.relief, palette: fieldMap.seedBiomes });
@@ -20,7 +20,9 @@ export function buildAscent(fieldMap: FieldMap, seed: string, places: readonly P
   for (const row of world.tiles) for (const tile of row) {
     const { x, y } = tile;
     delete tile.road;
-    tile.biome = lake(tile) ? 'river' : !onSlope(tile) ? 'mountains' :
+    const wet = lake(tile) || forkDistance(x, y) < .5;
+    tile.ford = wet;
+    tile.biome = !onSlope(tile) ? 'mountains' : wet ? 'river' :
       y < 16 ? 'plains' : y < 39 ? 'snow' : y < 52 ? 'hills' : 'forest';
     tile.elevation = tile.biome === 'mountains' ? .98 : y < 16 || y >= 52 ? .58 : y < 39 ? .88 : .73;
     if (onSlope(tile) && y >= 6 && y <= 65) {

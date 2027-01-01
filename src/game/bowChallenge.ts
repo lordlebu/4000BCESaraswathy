@@ -11,6 +11,8 @@ import { box } from '../world/archeryLayout';
 import { groundY } from './groundContact';
 
 export interface BowSite {
+  watchShadows?: (Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse)[];
+  watch?: Phaser.GameObjects.Sprite[];
   territorial?:boolean;
   scene:Phaser.Scene;
   actor:Phaser.GameObjects.Sprite;

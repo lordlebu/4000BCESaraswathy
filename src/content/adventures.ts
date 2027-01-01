@@ -17,6 +17,7 @@ import type { DiaryEventEntry } from './diaryEvents';
 export interface Tracking { id: string; paused?: boolean }
 export interface Thread {
   id: string; title: string; phase: string; line: string;
+  decisions?: string[];
   clues: readonly string[]; events?: readonly string[];
   target?: string; action?: string;
 }
@@ -86,7 +87,7 @@ function fieldwork(f: AdventureFacts): Thread | undefined {
 function ascent(f: AdventureFacts): Thread | undefined {
   if (!f.invited && !f.commission) return;
   const t: Thread = { id: register, title: 'Second commission · Mountain ascent', phase: 'University invitation',
-    clues: [...habitats, ...ascentNotes], events: [register], target: base, action: 'commission',
+    clues: [...habitats, ...ascentNotes], events: [register, 'meru-friendly-watch'], target: base, action: 'commission',
     line: f.map === MERU_MAP ? 'Open the University commission at Base Camp, north of the station.' :
       'Take the Meru train and walk north to Base Camp for the University commission.' };
   if (f.vigil) return { ...t, phase: 'Vigil', line: 'Finish the Three Pressings with Ila before departure.', target: 'poi_quiet_atelier', action: undefined };
@@ -95,6 +96,18 @@ function ascent(f: AdventureFacts): Thread | undefined {
       line: 'Settle the current expedition before starting the commission.', target: undefined, action: undefined };
     return t;
   }
+  const logSoFar: string[] = [];
+  t.decisions = f.commission.log.map(id => {
+    const step = nextTask(logSoFar)!;
+    logSoFar.push(id);
+    return step.title + ' · ' + step.choices[id];
+  });
+  if (f.commission.foothills) {
+    if (f.map !== MERU_MAP) return { ...t, line: 'Take the ordinary train back to Meru Foothills.' };
+    return f.commission.foothills === 'descended'
+      ? { ...t, phase: 'Report', line: 'File the field book at Base Camp.' }
+      : { ...t, phase: 'Woodland passage', target: undefined, line: 'Follow the woodland trail two steps north of Base Camp.' };
+  }
   const { log, at } = f.commission;
   const a = assessment(log), task = nextTask(log);
   if (!task) return { ...t, target: undefined, line: 'Review the commission log before proceeding.' };
@@ -102,10 +115,10 @@ function ascent(f: AdventureFacts): Thread | undefined {
   const direction = [task.at.y < at.y ? 'north' : task.at.y > at.y ? 'south' : '',
     task.at.x < at.x ? 'west' : task.at.x > at.x ? 'east' : ''].join('');
   const phase = a.failed ? 'Retreat under escort' : a.gift ? 'Descent · Sealed gift in custody' : a.returning ? 'Descent' : 'Ascent';
-  const line = !here ? 'Follow the trail ' + direction + '. Check the University commission for directions.' :
+  const line = !here ? 'Follow the trail ' + direction + '. Look for the ' + task.site.replace(/_/g, ' ') + '.' :
     task.lesson && (f.progress.rungs['discovery_meru_' + task.lesson] ?? -1) < 0 ? 'Speak to the custodian here first.' :
-    !Object.keys(task.choices).length ? 'Open the commission to return to Base Camp and file the report.' :
-    task.title + ' · Review the decision in the University commission.';
+    !Object.keys(task.choices).length ? 'Take the woodland passage back to Base Camp.' :
+    task.title + ' · Choose your next step here.';
   return { ...t, phase, line, target: task.poi };
 }
 

@@ -283,7 +283,8 @@ export interface GameToUi {
  * sketch recorded an otter.
  */
 export interface UiToGame {
-  'field-challenge': 'territory' | undefined;
+  'valley-dialogue': boolean;
+  'field-challenge': 'watch' | 'territory' | undefined;
   'enter-expedition': { seed: string; trip: ActiveExpedition; party: ExpeditionParty; session: number; travelled: number };
   'exit-expedition': { travelled: number };
   'expedition-command': TravelCommand;

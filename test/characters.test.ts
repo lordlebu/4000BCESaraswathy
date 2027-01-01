@@ -21,7 +21,7 @@ import {
   NAMED_ART
 } from '../src/game/characters';
 import { trailView } from '../src/game/fieldView';
-import { PLAYER_FRAME, TRAVELLER_SHRINK, figureScale, travellerScale } from '../src/game/player';
+import { PLAYER_FRAME, figureScale, travellerScale } from '../src/game/player';
 
 describe('the cast', () => {
   it('holds every traveller the build makes a sheet for', () => {
@@ -104,18 +104,10 @@ describe('how big a figure is drawn', () => {
     expect(figureScale(32)).toBe(1);
   });
 
-  it('draws everybody else at half that, and never smaller', () => {
-    // **The requirement, stated as the ratio rather than the pixels**: a traveller is half the
-    // player so there is room to draw the mount they are riding. At the 128 grid that is 52x80
-    // against 104x160.
-    expect(travellerScale(128, trailView.figureScale)).toBe(trailView.figureScale / TRAVELLER_SHRINK);
-    expect(travellerScale(128)).toBe(figureScale(128) / TRAVELLER_SHRINK);
-    expect(PLAYER_FRAME.width * travellerScale(128)).toBe(52);
-    expect(PLAYER_FRAME.height * travellerScale(128)).toBe(80);
-
-    // A quarter was the other end of what was asked for and is not reachable by halving twice:
-    // 1x is the art at native size, 26 pixels across a 128 tile, and the floor stops it going
-    // below that on any grid.
+  it('matches the leader on the road and keeps an integer scale', () => {
+    expect(travellerScale(128)).toBe(figureScale(128));
+    expect(PLAYER_FRAME.width * travellerScale(128, trailView.figureScale)).toBe(52);
+    expect(PLAYER_FRAME.height * travellerScale(128, trailView.figureScale)).toBe(80);
     for (const tile of [32, 48, 64, 96, 128]) {
       const scale = travellerScale(tile);
       expect(Number.isInteger(scale), `tile ${tile} scales a traveller by a fraction`).toBe(true);

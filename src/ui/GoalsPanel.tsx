@@ -38,6 +38,10 @@ export function GoalsPanel({ open, rows, journey, returning, track, immediate, b
         <strong>{current.title}</strong>
         <p>{current.phase} · {current.line}</p>
         {bearing && <p>{bearing}</p>}
+        {!!current.decisions?.length && <details>
+          <summary>Field decisions ({current.decisions.length})</summary>
+          <ol>{current.decisions.map((decision,i) => <li key={i}>{decision}</li>)}</ol>
+        </details>}
         {immediate && <button className="folio-stone" onClick={immediate.onDo}>{immediate.label}</button>}
         <button className="folio-stone" ref={relatedButton} onClick={() => onRelated?.(current.id)}>Related diary</button>
         {!lock && <button className="folio-stone" onClick={() => track?.({ id: current.id, paused: true })}>Pause tracking</button>}

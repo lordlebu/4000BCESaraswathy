@@ -51,17 +51,9 @@ export function figureScale(tileSize: number): number {
   return Math.max(1, Math.floor(tileSize / FIGURE_CELL));
 }
 
-/**
- * How much smaller everybody else on the road is drawn than the person you are.
- *
- * Leave room for the conveyance. A 4x leader leaves a 2x rider,
- * while the walking profile's 2x leader leaves the native 1x rider.
- */
-export const TRAVELLER_SHRINK = 2;
-
-/** The scale everybody else on the road is drawn at. Whole, for `figureScale`'s reason. */
+// The road renderer supplies the same profile as the walking protagonist.
 export function travellerScale(tileSize: number, leaderScale = figureScale(tileSize)): number {
-  return Math.max(1, Math.floor(leaderScale / TRAVELLER_SHRINK));
+  return leaderScale;
 }
 
 /**

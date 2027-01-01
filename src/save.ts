@@ -295,8 +295,9 @@ export function decodeJourney(raw: string, scope?: StorageScope): Journey | unde
     const progress = readProgress(parsed.progress);
     const party = readExpeditionParty(parsed.expeditionParty);
     const upper = parsed.fieldMapId === ASCENT_MAP;
-    const commission = upper && party && flags.includes(SOMA_FIELDWORK_RETURNED) &&
+    const decodedTrip = party && flags.includes(SOMA_FIELDWORK_RETURNED) &&
       !diaryEvents.some(e => e.eventId === register) ? readCommission(parsed.commission, progress.rungs) : undefined;
+    const commission = decodedTrip && (upper ? !decodedTrip.foothills : !!decodedTrip.foothills) ? decodedTrip : undefined;
     const evacuate = upper && !commission;
     const railJourney = readRailJourney(parsed.railJourney);
     const activeExpedition = readExpeditionRecord(parsed.activeExpedition);

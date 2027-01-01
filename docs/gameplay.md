@@ -84,3 +84,13 @@ acknowledge permission at Base Camp and collect one stalk. Take the passenger tr
 The qualified return with the specimen unlocks the second commission. The optional
 vigil must finish if started. Take the train back to Meru and open the University
 commission at Base Camp. Follow its decisions through descent and file there.
+
+Acceptance leaves you by the hearth. Follow the trail two steps north and
+choose Enter upper woodland. At each landmark, use its local action. Speak
+to the sentinel, gardener and Mariçi when their knowledge is needed. Streams
+and the Sacred Lake are shallow enough to wade. Respect the closed beds.
+
+After the sentinel admits you, the watch practises in the clearing east of the
+lake. Its friendly challenge is optional. Return through the woodland passage
+after the descent or voluntary withdrawal. Walk south to Base Camp and file
+the field book there.

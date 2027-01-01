@@ -12,8 +12,8 @@ export default function CommissionSheet({ trip, party, rungs, onClose, form, cho
       Leave the Scar alone. Follow the woodland passage here and bring the whole party back to report.</p>
     {party ? <>
       <p>{partyMembers(party).map(m => m.id + ' · ' + EXPEDITION_DUTIES[m.duty]).join(' / ')}</p>
-      <button className="offer folio-stone" onClick={() => choose('depart')}>
-        Enter the woodland</button>
+      <button className="offer folio-stone" onClick={() => choose('accept')}>
+        Accept and stay at Base Camp</button>
     </> : <button className="offer folio-stone" onClick={form}>Form the party with Mithra</button>}
   </MenuSheet>;
   const a = assessment(trip.log), step = nextTask(trip.log)!;
@@ -30,10 +30,10 @@ export default function CommissionSheet({ trip, party, rungs, onClose, form, cho
         <p>Close this page and speak to the custodian here first.</p> :
         Object.entries(step.choices).map(([id, label]) =>
           <button className="offer folio-stone" key={id} onClick={() => choose(id)}>{label}</button>)}
-    </> : <p>Follow the trail {direction} towards the {step.site.replace('_',' ')}. Open the commission there.</p>}
+    </> : <p>Follow the trail {direction} towards the {step.site.replace('_',' ')}. Look for the landmark there.</p>}
     {x === ascentSites.woodland.x && y === ascentSites.woodland.y ?
       <button className="offer folio-stone" onClick={() => choose('return')}>
-        {a.returning ? 'Return to Base Camp, recover and file the report' : 'Withdraw and report at Base Camp'}</button> :
+        {a.returning ? 'Return through the woodland passage' : 'Withdraw through the woodland passage'}</button> :
       !a.returning && <p>To withdraw, retrace the path south to the woodland entrance.</p>}
   </MenuSheet>;
 }

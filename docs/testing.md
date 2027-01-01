@@ -371,3 +371,11 @@ events, firsts and chatter. Use the full journey specs for those behaviours.
 Append `--check` to stop headlessly at the entry condition or run
 `npm run lab -- all --check` for every entry in sequence. These are setup
 checks. Use the regression suite to verify outcomes.
+
+## Meru walking checkpoints
+
+Use `npm test -- meruCommission meruAscent meruFoothills watchDuel somaFoot`
+for decisions, travel bounds and harmless scoring. Run
+`npm run test:e2e -- meru-passage.spec.ts meru-watch.spec.ts` for the physical
+return and touch controls. The watch fixture begins after the sentinel's
+permission. Verify the full approach separately before shipping.

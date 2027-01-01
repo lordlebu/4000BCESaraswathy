@@ -1,4 +1,4 @@
-import { MERU_BASE_CAMP } from '../content/meru';
+import { MERU_GATE, MERU_BASE_CAMP } from '../content/meru';
 import { band } from '../world/classify';
 import { inMeruStationReserve, MERU_CLEARINGS, MERU_PROFILE } from '../world/meruFoothills';
 import { findPath, pointKey } from '../world/pathfind';
@@ -119,7 +119,7 @@ export function planMeruRelief(world: World): Placement[] {
 // Site compositions use the approved foothill atlas. Coordinates are art feet
 // within Meru's protected map. Every anchor is rechecked against the loaded bake's road.
 const sites: Spec[] = [
-  ['hall', 24.94, 27.82, 3.08], ['store', 27.06, 26.61, 1.34], ['bench', 27.83, 27.72, 1.34],
+  ['hall', 26.58, 27.92, 2.84], ['store', 28.56, 26.61, 1.34], ['bench', 28.63, 27.72, 1.34],
   ['shelter', 21.55, 28.35, 1.32], ['hearth', 25.82, 29.46, .63], ['juniper', 20.85, 27.33, 1.53],
   ['shade-tree', 29.28, 26.77, 1.68], ['verge', 21.15, 26.23, .47], ['verge', 28.83, 29.01, .56],
   ['talus', 7.58, 14.03, 1.02], ['boulders', 10.65, 13.5, .97], ['boulders', 7.1, 15.78, 1.22],
@@ -248,6 +248,11 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
       twinShadow: sheet === 'meruKitchen' || sheet === 'meruTent' ? 'wall' : 'contact' });
     occupied.add(pointKey(tile));
   }
+  // Use the existing local stone steps and flanking ledges for the pass.
+  out.push({ ...piece('steps', MERU_GATE.x + .5, MERU_GATE.y + .85, 1.1),
+    depth: depthFor(MERU_GATE.y, ROW_SLOT.underfoot), name: 'meru:passage' },
+    piece('moss-ledge', MERU_GATE.x - .72, MERU_GATE.y + .8, 1.7),
+    piece('pale-ledge', MERU_GATE.x + 1.73, MERU_GATE.y + .6, 1.76));
   // A loading edge facing the platform, then the cook's working side and
   // drying rack. Keep the camp entrance and the line to the platform open.
   support('meruCargo', station.x + 1.23, station.y + .91, .45);

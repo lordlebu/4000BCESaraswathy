@@ -1,3 +1,4 @@
+import { onSlope } from "./ascentGround";
 import { ASCENT_MAP, MERU_MAP } from '../content/meru';
 import type { FieldMapWorld } from './fieldMap';
 import { isWalkable } from './generate';
@@ -17,7 +18,7 @@ export function somaGatheringSpots(built: FieldMapWorld, poi: string, player: Po
   const distance = (at: Point) => Math.abs(at.x - centre.x) + Math.abs(at.y - centre.y);
   const usable = (at: Point) => {
     const tile = world.tiles[at.y]?.[at.x];
-    return Boolean(tile && distance(at) <= 4 && isWalkable(tile) && !tile.track && tile.biome !== 'river' && tile.biome !== 'sea' &&
+    return Boolean(tile && (built.fieldMap.id !== ASCENT_MAP || onSlope(at)) && distance(at) <= 4 && isWalkable(tile) && !tile.track && tile.biome !== 'river' && tile.biome !== 'sea' &&
       (!meru || !inMeruStationReserve(tile)) && !scenery.has(pointKey(at)));
   };
   const reach = routeDistances(world.tiles, world.width, world.height, centre, usable, undefined,

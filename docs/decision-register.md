@@ -214,3 +214,16 @@ optional activities, developer tools and voluntary return. Any future restrictio
 of exploration needs a separate decision. Tracking expresses intent only. Existing
 activity owners control permissions, transactions and outcomes. See
 [Diary and Goals](diary-and-events.md#adventure-links).
+
+### D17 — Walking the mountain
+
+Owner decision for R0–R5. Accept the University commission at Base Camp and
+walk to a separate woodland mouth. D13 keeps North Scar a viewpoint. Preserve
+fog, local decisions, passage permission, custody and an explicit report at camp.
+Use knee-deep water on the playable Meru surface. Keep the beds closed. Blue
+lotus belongs in shallow pools and Brahmakamalam on damp rocky margins.
+Apply Lothal foreground fading to new regions, starting with Meru.
+
+The watch offers an optional friendly archery match after the sentinel grants
+passage. Three exchanges are a gameplay default. Results have no bearing on
+the gardeners' consent, Mariçi's inherited charge or the commission report.

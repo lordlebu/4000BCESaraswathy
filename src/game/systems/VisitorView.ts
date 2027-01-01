@@ -1,3 +1,4 @@
+import { trailView } from "../fieldView";
 import { fieldFoot } from '../groundContact';
 // People who walk up to the traveller: somebody who appears a few tiles off on ground that joins,
 // walks over and stands beside you, and then React opens what they have to say.
@@ -69,7 +70,7 @@ export class VisitorView {
       return;
     }
     const frame = frameOf(sheet);
-    const scale = travellerScale(TILE_SIZE);
+    const scale = travellerScale(TILE_SIZE, trailView.figureScale);
     const start = route[0]!;
     const sprite = this.scene.add
       .sprite(visitorX(start), visitorY(start), sheet, 0)
