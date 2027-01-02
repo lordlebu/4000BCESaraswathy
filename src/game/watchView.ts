@@ -1,3 +1,4 @@
+import { trailContact } from './groundContact';
 import { weaponAnchors, weaponGeometry } from './archeryPresentation';
 import { ExpeditionClock } from './expeditionClock';
 import { animFor } from './player';
@@ -34,6 +35,8 @@ export function mountWatch(site: BowSite, run: WatchDuel, refresh: ()=>void) {
     figure.play(anim.key).setFlipX(anim.flipX);
     return figure;
   });
+  const contacts = cast.map(figure => trailContact(scene).setDepth(depth - 1)
+    .setPosition(figure.x, figure.y));
   const drawing=scene.add.graphics().setDepth(depth+1);
   const clock = new ExpeditionClock();
   let prior='', greeting=0, elapsed=0;
@@ -69,7 +72,7 @@ export function mountWatch(site: BowSite, run: WatchDuel, refresh: ()=>void) {
         figure.play(anim.key,true).setFlipX(anim.flipX);
       }
       figure.setPosition(figure.x+(x-figure.x)*elapsed,figure.y+(y-figure.y)*elapsed);
-      drawing.fillStyle(0x251815,.23).fillEllipse(figure.x,figure.y,32,10);
+      contacts[i]!.setPosition(figure.x, figure.y);
       // The watch sheets carry their own bows. Only the party uses the range overlay.
       if (i >= 2 || elapsed < 1) return;
       if (end) {
@@ -98,6 +101,7 @@ export function mountWatch(site: BowSite, run: WatchDuel, refresh: ()=>void) {
     document.removeEventListener('visibilitychange', suspend);
     scene.events.off('update',tick);
     drawing.destroy();
+    contacts.forEach(contact => contact.destroy());
     cast.forEach(s=>s.destroy());
     originals.forEach((s,i)=>{if(s.active)s.setVisible(hidden[i]!);});
   };

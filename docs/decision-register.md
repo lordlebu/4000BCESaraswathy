@@ -14,8 +14,13 @@ Soma’s role, threat-only focused combat and presentation references. It supers
 conflicting early constraints. It does not choose a storage architecture or settle
 the following details. D01–D05 retain their original subjects.
 
-The [visual guide](art-direction.md) governs new art. Meru C01–C12, the passage,
-blue lotus and corrected Brahmakamalam are approved. The owner approved the six revised
+The [visual guide](art-direction.md) governs new art. Retain Meru C01–C12 and approved snow.
+The previously approved passage, blue lotus and Brahmakamalam remain in the game
+while the [Meru brief](Meru-JRPG-Art-Transformation.md) guides their redesign.
+The owner selected elevated orthographic composition and organic stepped terrain
+for the complete overworld pass. [Clearing B](art-studies/meru/README.md) awaits
+selection. No batch until selection. Use hosted CI for E2E and manual hosted
+play for artistic acceptance. The owner approved the six revised
 Gandharvas alongside Varuna and Mithra for directional animation. S01, S02
 and their archery frames remain rejected.
 

@@ -7,7 +7,7 @@ import scarpUrl from '../../../assets/escarpments.png?no-inline';
 const rimMode=coastReview ? new URLSearchParams(location.search).get('rims') : null;
 const scarpMaps = new Set(['field_map_lothal','field_map_dwarka','field_map_twins','field_map_narmada','field_map_aravali']);
 const RIM_KEY='review:regional-rims';
-import { approachFoot, seatedAt, uprightFoot } from '../groundContact';
+import { approachFoot, seatedAt, traceContact, trailContact, uprightFoot } from '../groundContact';
 import { revealForeground } from '../foreground';
 import { COAST_ATLAS, loadDistricts, showDistricts } from '../coastArt';
 import { DELTA, BASIN } from '../../world/saltAndSilt';
@@ -102,7 +102,7 @@ import {
   DECOR_SHEET,
   TRACK_SHEET,
   CARRIAGE_IMAGE,
-  SHADOW_TEXTURE, trailContact,
+  SHADOW_TEXTURE,
   cloudTextureKey,
   skyWaterTileKey,
   waterfallTextureKey,
@@ -1221,6 +1221,7 @@ export class WorldScene extends Phaser.Scene {
     this.solidSomaScenery = somaSceneryFootprint(scenery);
     this.precinct = this.coast ? showDistricts(this, this.coast.plan,
       (sprite, x, y) => this.tileOwned.push({ sprite, x, y })) : null;
+    if (this.precinct) this.foreground.push(...this.precinct.foreground);
     if (this.coast?.sown) this.precinct?.plant();
     for (const item of scenery) {
       if (item.name && this.precinct?.replaced.has(item.name)) continue;
@@ -1429,8 +1430,7 @@ export class WorldScene extends Phaser.Scene {
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
         sprite.setDisplaySize(width, item.heightTiles === undefined ? width * sprite.frame.height / sprite.frame.width
           : item.heightTiles * TILE_SIZE).setVertexRoundMode('full');
-        if (landscape) sprite.texture.setFilter(item.sheet === 'meruBrahma'
-          ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST);
+        if (landscape) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         if (item.sheet === 'meruSoma') {
           sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
           // Sanctuary beds are scenery under fog. Never register them as
@@ -1476,7 +1476,7 @@ export class WorldScene extends Phaser.Scene {
       }
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
-      if (meruField(this.fieldMapId) && foothill && sprite.displayHeight >= TILE_SIZE * .6 &&
+      if (meruField(this.fieldMapId) && foothill && !landscape && sprite.displayHeight >= TILE_SIZE * .6 &&
           item.sheet !== 'meruSoma') this.foreground.push(sprite);
       const fieldPiece = this.fieldMapId === ASCENT_MAP || (this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma');
       if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru|approach):/.test(item.name)) {
@@ -3205,6 +3205,11 @@ export class WorldScene extends Phaser.Scene {
   update(): void {
     this.cullToCamera();
     this.moveShadow();
+    if (this.foreground.length) {
+      const walkers = this.somaGathering?.visibleWalkers() ?? [];
+      if (this.player.visible) walkers.push(this.player);
+      revealForeground(this.foreground, walkers);
+    }
     if(this.challenge){if(!this.moving)this.updateAnimation();return;}
     // Before the movement guard: the light keeps changing while the player stands still, and it
     // keeps changing mid-step too.
@@ -3285,6 +3290,8 @@ export class WorldScene extends Phaser.Scene {
         this.walkEdge && !this.walkEdge(this.world.tiles[this.at.y]![this.at.x]!, tile)) return;
 
     this.faceTowards(target.x - this.at.x, target.y - this.at.y);
+    const departure = this.world.tiles[this.at.y]![this.at.x]!;
+    if (!this.afloat && !this.riding && !departure.bridge) this.leaveTrace(departure.biome);
 
     // Wetland and hills take longer to cross than open plains. `travelCost` sat unread in
     // data/biomes.json until now; this is the friction the design asks for — slower, never unsafe.
@@ -3307,7 +3314,6 @@ export class WorldScene extends Phaser.Scene {
     // unwalkable and never reaches `canAdvance` -- see the invariants at the top of fatigue.ts.
     const pace = this.fatigueOn ? paceFor(this.fatigue()) : 1;
     const duration = STEP_MS * cost * pace;
-    this.leaveTrace(this.at, tile.biome);
     this.moving = true;
     this.at = target;
     // One stride per tile, however long this tile takes to cross.
@@ -3360,12 +3366,14 @@ export class WorldScene extends Phaser.Scene {
    * It fades and destroys itself. Keeping a handle on every mark a long walk leaves would be a
    * slow leak of sprites nothing ever reads again.
    */
-  private leaveTrace(from: Point, biome: Tile['biome']): void {
+  private leaveTrace(biome: Tile['biome']): void {
     const frame = traceFrameFor(biome);
     if (frame === null) return;
+    const contact = traceContact(biome, this.facing);
     const mark = this.add
-      .image(from.x * TILE_SIZE + TILE_SIZE / 2, from.y * TILE_SIZE + TILE_SIZE / 2, OVERDRAW_SHEET, frame)
-      .setDepth(depthFor(from.y, ROW_SLOT.underfoot))
+      .image(this.player.x, this.player.y, OVERDRAW_SHEET, frame)
+      .setOrigin(contact.x, contact.y).setAngle(contact.angle)
+      .setDepth(depthFor(rowAtFoot(this.player.y), ROW_SLOT.underfoot))
       .setAlpha(0.7);
     this.tweens.add({
       targets: mark,
@@ -3426,7 +3434,6 @@ export class WorldScene extends Phaser.Scene {
     this.visible = nowVisible;
     this.culled = null;
     this.softFog?.flush(at);
-    this.precinct?.reveal(at.x, at.y);
     for (const { key, sprite } of this.somaPlants) sprite.setVisible(this.discovered.has(key));
 
     // A camp is drawn for the day it is, and shown once its tile is known.
@@ -3441,7 +3448,6 @@ export class WorldScene extends Phaser.Scene {
     this.placePlayer(at);
     this.revealAround(at);
     this.somaGathering?.arrive();
-    if (this.foreground.length) revealForeground(this.foreground, [at, ...(this.somaGathering?.positions() ?? [])], true);
 
     const tile: Tile = this.world.tiles[at.y]![at.x]!;
     const atLandmark = this.fieldMapId !== ASCENT_MAP && at.x === this.world.landmark.x && at.y === this.world.landmark.y;

@@ -1,5 +1,5 @@
 import { ASCENT_MAP } from '../../content/meru';
-import { fieldFoot } from '../groundContact';
+import { fieldFoot, trailContact } from '../groundContact';
 import Phaser from 'phaser';
 import { rangePeople } from '../../content/archeryPeople';
 import type { CampTime, CampTrip } from '../../content/expeditionCamp';
@@ -17,11 +17,11 @@ import { railStationOn } from '../../world/railStation';
 import { MERU_STATION_RESERVE } from '../../world/meruFoothills';
 import type { Point, Tile } from '../../world/types';
 import { trailView } from '../fieldView';
-import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
+import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkingSize, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
 import { wadeFor } from '../wading';
-import { rippleKey, trailContact, TILE_SIZE } from '../tileTextures';
+import { rippleKey, TILE_SIZE } from '../tileTextures';
 
 const PACE_MS = 330;
 type Member = { ripple: Phaser.GameObjects.Image; id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; at: Point; order: SomaOrder; facing: Facing };
@@ -104,7 +104,8 @@ export class SomaGathering {
   }
 
   private add({ id, art }: { id: string; art: string }, at: Point, order: SomaOrder) {
-    const sprite = this.scene.add.sprite(0, 0, art, 0).setOrigin(.5, 1).setScale(this.walking ? trailView.figureScale : figureScale(TILE_SIZE))
+    const size = walkingSize(art, frameOf(art), this.walking ? trailView.figureScale : figureScale(TILE_SIZE));
+    const sprite = this.scene.add.sprite(0, 0, art, 0).setOrigin(.5, size.foot).setDisplaySize(size.width, size.height)
       .setName(`soma-member:${id}`);
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setVertexRoundMode('full');
@@ -132,14 +133,14 @@ export class SomaGathering {
   shadows() { return this.members.map(m => m.shadow); }
   archers() { return this.members.map(m => m.sprite); }
 
-  positions() { return this.members.filter(m => m.sprite.visible).map(m => m.at); }
+  visibleWalkers() { return this.members.filter(m => m.sprite.visible).map(m => m.sprite); }
 
   private water({sprite, at, shadow, ripple}: Member) {
     const wade = wadeFor(this.built.world.tiles[at.y]?.[at.x]);
     const depth = wade.kind === 'cut' ? wade.depth : 0;
     if (depth) sprite.setCrop(0, 0, sprite.frame.width, Math.round(sprite.frame.height * (1 - depth)));
     else sprite.setCrop();
-    shadow.setVisible(sprite.visible && !depth);
+    shadow.setVisible(sprite.visible && wade.kind === 'dry');
     ripple.setVisible(sprite.visible && !!depth).setPosition(sprite.x, sprite.y - sprite.displayHeight * depth).setDepth(sprite.depth + 1);
   }
 

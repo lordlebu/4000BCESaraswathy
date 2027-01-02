@@ -3,8 +3,7 @@ import { ascentCustodians } from './ascentArt';
 import { trailView } from './fieldView';
 import { GRID, depthFor, ROW_SLOT } from './frames';
 import { animFor, createCharacterAnimations, loadCharacterSheet, PLAYER_FRAME } from './player';
-import { fieldFoot } from './groundContact';
-import { trailContact } from './tileTextures';
+import { fieldFoot, trailContact } from './groundContact';
 import { onSlope } from '../world/ascentGround';
 import type { Point } from '../world/types';
 
@@ -34,8 +33,18 @@ export function loadValleyPeople(scene: Phaser.Scene) {
 export function valleyPeople(scene: Phaser.Scene, seen: Set<string>, leader: () => Point) {
   const people = patrols.map(([id,x,y],i) => {
     const key = 'meru:' + id;
+    // All sixteen gardener cells have two empty rows at the top. Keep the
+    // bottom fixed and measure the body without touching the archived sheet.
+    const texture = scene.textures.get(key);
+    if (id === 'gardener' && texture.has('15')) {
+      for (let i = 0; i < 16; i++) {
+        const frame = texture.get(i);
+        frame.setSize(PLAYER_FRAME.width, 38, frame.cutX, 2);
+      }
+    }
     createCharacterAnimations(scene, key, false);
-    const sprite = scene.add.sprite(0, 0, key, 0).setOrigin(.5, 1).setName(key).setScale(trailView.figureScale);
+    const sprite = scene.add.sprite(0, 0, key, 0).setOrigin(.5, 1).setName(key);
+    sprite.setScale(PLAYER_FRAME.height * trailView.figureScale / sprite.frame.height);
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     const shadow = trailContact(scene);
     const dx = [-1,1,1,1,1,-1][i]!;

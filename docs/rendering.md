@@ -1,5 +1,21 @@
 # Rendering — how the map gets drawn, and what it costs
 
+## Walking contact and Meru layers
+
+WorldScene uses world coordinates before camera zoom. A field cell is 128 units.
+The 32-pixel Meru ground bake samples seeded material patches and masks. Continue
+to derive visual variants from stable coordinates without gameplay random draws.
+Keep snow and terrain classes intact. Use nearest sampling for the passage and both
+flowers. The clearing study has no runtime loader.
+
+On Meru and the coast, compare foreground depth against visible walkers during
+movement. Intersect display bounds, then sample nontransparent frame pixels using
+the atlas cut, trim and facing. Cache masks by frame. Restore native opacity after
+the last overlap ends. Keep 55% of native opacity during overlap. Fog owns
+visibility. Contact shadows and ground-level beds remain independent. A single
+existing building sprite fades as a unit until approved split roofs are available.
+Preserve the independent [collision and entrance rules](art-placement.md).
+
 For future work compare the travel scenery and [cutaway](transport.md#dynamic-train-cutaway)
 with the same region on foot. Preserve sightlines, pixel alignment, foreground occlusion,
 fog and camera projection. A scenic backdrop cannot imply an unreachable path is walkable.

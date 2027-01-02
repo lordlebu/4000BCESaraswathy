@@ -1,5 +1,14 @@
 # Art handover
 
+## Meru intake in review
+
+The [ledger, frame measurements and static composition recipe](art-studies/meru/README.md)
+cover the [first comparison](art-studies/meru/comparison.png). The source, baseline
+and native study are review files only. Retain the current runtime art, crop history
+and kept manifest. Obtain one selection on the clearing before batching. Group rail
+and botanical samples in the next review before production. Verify each approved
+texture through its active caller and hosted checks before marking it delivered.
+
 > **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 The twin-city pass now supports preferred painted editions while retaining original files

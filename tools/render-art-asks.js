@@ -91,6 +91,8 @@ const RULING_GROUPS = [
 // ---------------------------------------------------------------------------------------------
 // The brief
 
+const studyPrompt = c => [c.style, c.frame, 'Subject: ' + c.subject].join('\n\n');
+
 function brief() {
   const m = asks.measured;
   const out = [];
@@ -111,6 +113,9 @@ function brief() {
   out.push('moment it is built. Save the raw where the card says (or anywhere in `assets/source/dump/`), then');
   out.push('`node tools/build-plates.js` for plates or `--scenes` for scenes.');
   out.push('');
+  const study = asks.meruStudy;
+  out.push('## Meru overworld study', '', study.why, '', 'Save as `' + study.save + '`.', '',
+    studyPrompt(study), '', '[Review the comparison](art-studies/meru/README.md)', '');
   out.push('## Plate style block');
   out.push('');
   out.push('> ' + PLATE_STYLE);
@@ -183,13 +188,13 @@ const esc = (s) =>
 
 function card(c, kind) {
   const id = `${kind}-${c.file}`;
-  const save = kind === 'plate' ? plateSave(c) : sceneSave(c);
-  const prompt = kind === 'plate' ? platePrompt(c) : scenePrompt(c);
+  const save = kind === 'study' ? c.save : kind === 'plate' ? plateSave(c) : sceneSave(c);
+  const prompt = kind === 'study' ? studyPrompt(c) : kind === 'plate' ? platePrompt(c) : scenePrompt(c);
   const head =
     kind === 'plate'
       ? `<p class="card-subject"><b>${esc(c.name)}.</b> ${esc(c.why)}</p>`
       : `<p class="card-subject">${esc(c.why)}</p>`;
-  const here = arrived(kind === 'plate' ? 'plates' : 'scenes', c.file);
+  const here = kind === 'study' ? fs.existsSync(path.join(ROOT, c.save)) : arrived(kind === 'plate' ? 'plates' : 'scenes', c.file);
   const chip =
     (here ? '<span class="chip arrived">Arrived</span>' : '') +
     (kind === 'plate' ? `<span class="chip ${esc(c.rarity)}">${esc(c.rarity)}</span>` : '');
@@ -381,6 +386,11 @@ ${rows}
       <div><b>What gets a painting sent back</b><p>Only a technical fault: text, a watermark over the subject, a painted frame, a broken file. Never a style choice. Framing is fixed with a crop.</p></div>
       <div><b>Painted boxes</b><p>Tick <em>Painted</em> on a card to keep your own place. It is saved in this browser only.</p></div>
     </div>
+  </section>
+
+  <section id="meru">
+    <div class="section-head"><h2>Meru overworld study · pending selection</h2></div>
+    ${card(asks.meruStudy, 'study')}
   </section>
 
   <section id="plates">

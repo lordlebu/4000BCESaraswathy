@@ -10,7 +10,7 @@ import { fieldFoot } from '../groundContact';
 import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
 import { TILE_SIZE } from '../tileTextures';
-import { ROW_SLOT, depthFor } from '../frames';
+import { ROW_SLOT, depthFor, rowAtFoot } from '../frames';
 import { animFor, facingFromStep, frameOf, travellerScale, walkingSize } from '../player';
 import { findPath } from '../../world/pathfind';
 import { isWalkable } from '../../world/generate';
@@ -22,7 +22,7 @@ import type { Point, World } from '../../world/types';
  */
 const VISITOR_STEP_MS = 360;
 
-/** Where a visitor stands on a tile: centred, feet two pixels up from its bottom edge, as travellers do. */
+/** Where a visitor stands on a tile: feet at the shared field contact, as travellers do. */
 const visitorX = (p: Point): number => p.x * TILE_SIZE + TILE_SIZE / 2;
 const visitorY = (p: Point): number => fieldFoot(p.y, TILE_SIZE);
 
@@ -127,12 +127,12 @@ export class VisitorView {
         visitorX(from) + (visitorX(to) - visitorX(from)) * t,
         visitorY(from) + (visitorY(to) - visitorY(from)) * t
       );
+      visitor.sprite.setDepth(depthFor(rowAtFoot(visitor.sprite.y), ROW_SLOT.walker));
       if (leg !== walk.leg) {
-        // A new leg: turn to face it, and sort into the row being walked into.
+        // Turn once per leg. Depth follows the moving foot.
         walk.leg = leg;
         const { key, flipX } = animFor(visitor.sheet, facingFromStep(to.x - from.x, to.y - from.y, 'down'), 'walk');
         visitor.sprite.play(key, true).setFlipX(flipX);
-        visitor.sprite.setDepth(depthFor(Math.max(from.y, to.y), ROW_SLOT.walker));
       }
     }
   }

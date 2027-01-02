@@ -11,6 +11,20 @@ Nothing here is a blocker. Every slot already draws something, and each file tak
 moment it is built. Save the raw where the card says (or anywhere in `assets/source/dump/`), then
 `node tools/build-plates.js` for plates or `--scenes` for scenes.
 
+## Meru overworld study
+
+Base Camp to Woodland Passage. One background study for selection only. Hold all production.
+
+Save as `docs/art-studies/meru/clearing.png`.
+
+Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point.
+
+One 3:2 landscape background at 1536 × 1024. Keep the centre open for the existing northbound actor. No characters, labels, UI or border.
+
+Subject: Meru Foothills. A worn ochre clearing narrows to broad flat stones between pines at the north edge. Place a golden canvas field kitchen with red trim east of the path, a low log bench and cold fire ring to the west. Let fern clusters, mossy boulders and small ivory flowers interrupt the meadow. Light from upper left. No new water or snow.
+
+[Review the comparison](art-studies/meru/README.md)
+
 ## Plate style block
 
 > Watercolour natural-history plate from a field naturalist's notebook, ancient South Asia, 4000 BCE. Painted with visible brush and pigment granulation on off-cream paper. Solarpunk light: clean, bright, sunlit colour, saturated where the light falls, with warm bounce light in the shadows rather than flat grey — luminous pigment, never neon and never glowing. Soft gradients within each shape and gentle ambient shading where the animal meets the ground. Warm near-black for the darks, never pure black. Living greens — the colour of a thing growing, not drying. One animal, seen side-on or three-quarter, filling most of the frame, with only a suggestion of its habitat behind it — a few strokes, not a landscape. Where the habitat is water, paint it moving: ripples, flow lines, a curl of spray, light broken on a moving surface — water in motion rather than a flat wash. Calm and unhurried; there is no threat in this world and nothing is snarling or hunting. Square image, 1024×1024. Not photographic: no lens blur, no specular highlights, no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature, no grid, no colour swatches.

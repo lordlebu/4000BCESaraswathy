@@ -1,5 +1,20 @@
 # South of Tethys visual style guide
 
+## Meru overworld direction
+
+Apply the [owner brief](Meru-JRPG-Art-Transformation.md) to the entire walkable landscape.
+Use the six route studies in 44021 for pacing and negative space and the six activity
+studies in 44022 for scale. Keep an elevated orthographic view, level roof ridges,
+short visible walls and constant scale across the screen. Avoid isometric grids,
+front elevations and converging paths. Judge doors, steps and platforms against an
+80-unit adult. Use consistent pixel clusters, upper-left light and short cast shadows
+for the [proposed clearing](art-studies/meru/README.md).
+
+Blend grass through thinner turf and worn earth, woodland through litter and low
+shrubs, and alpine rock through cool, sparse plants. Break edges into irregular
+pixel clusters. Preserve approved snow. The Meru entries below still document the
+shipped art while replacement designs await selection. Watercolors remain separate.
+
 This is the production authority for artwork, including code-drawn assets. Apply the owner's latest explicit decisions. Older prompts and delivery notes document provenance.
 
 1. **Look first.** Identify the category, role, region and final display size. Open the actual approved images below and the character's existing art. Supply those files as visual references when generating. Reuse approved work.

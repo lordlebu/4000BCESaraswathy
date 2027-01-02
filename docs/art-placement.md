@@ -1,5 +1,16 @@
 # Art placement
 
+## Field feet and entrances
+
+Locate walkers at the tile centre plus any authored forecourt offset. At Base Camp
+the foot sits 7/32 of a tile south of centre. Keep the door and passage walkable
+at their original anchors. Use visible standing height and one stable ground point
+for every pose. Keep archery margins outside body measurements. Centre the contact
+shadow and departing trace on that point. Hide contacts while riding or wading.
+Sort by the row containing the moving foot. Use the actual rendered party for
+[foreground overlap](rendering.md). Visual bounds never enlarge collision.
+See the [measurements and scene registration](art-studies/meru/README.md).
+
 ## Passenger railway and crossings
 
 The three station grounds, depth-sorted props and day/night landscape strips in
