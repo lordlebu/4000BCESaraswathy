@@ -12,8 +12,11 @@ On Meru and the coast, compare foreground depth against visible walkers during
 movement. Intersect display bounds, then sample nontransparent frame pixels using
 the atlas cut, trim and facing. Cache masks by frame. Restore native opacity after
 the last overlap ends. Keep 55% of native opacity during overlap. Fog owns
-visibility. Contact shadows and ground-level beds remain independent. A single
-existing building sprite fades as a unit until approved split roofs are available.
+visibility. Contact shadows and ground-level beds remain independent. The generated field atlas retains the original material frames.
+Seeded masks use quarter steps through worn grass, earth, moss and stone.
+Project the full shadow before splitting each crown or roof from its base at the
+shared pixel boundary. Both pieces belong to the same fog tile. Fade the top
+independently. Keep the original snow mixture wherever snow coverage is positive.
 Preserve the independent [collision and entrance rules](art-placement.md).
 
 For future work compare the travel scenery and [cutaway](transport.md#dynamic-train-cutaway)

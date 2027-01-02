@@ -41,9 +41,9 @@ regression in `e2e/adventure-records.spec.ts`.
 
 ### Meru passage and practice
 
-- F0. Keep the shipped landscape while [the clearing](art-studies/meru/README.md)
-  awaits artistic selection. The study has no runtime key or fallback. Existing
-  fog, water and vehicle visibility rules remain authoritative.
+- F0. The approved atlas retains original material frames for other maps. Meru
+  explicitly selects new named cuts. Study collages have no runtime fallback.
+  Keep the eastern fire when the western site is unsuitable on another seed.
 - Resolved. Departure marks now use the actual departing biome and measured
   footprint origin. Foreground overlap follows visible moving party frames
   instead of estimating contact from the last arrival tile.

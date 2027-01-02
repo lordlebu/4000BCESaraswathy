@@ -23,10 +23,7 @@ import { onSlope } from '../../world/meruAscent';
 import { MERU_PASSAGE, MERU_GATE, MERU_BASE_CAMP, ASCENT_MAP, meruField, overnightAllowed, MERU_MAP } from '../../content/meru';
 import { meruEdgeAllowed } from '../../world/meruTraversal';
 import { createFieldFog, FIELD_FOG_TEXTURE } from '../fieldFog';
-import { westernRunoff, MERU_PROP_FRAMES } from '../meruScenery';
-import trailMouth from '../../../assets/meru/passage.png?no-inline';
-import lotus from '../../../assets/meru/blue-lotus.png?no-inline';
-import brahma from '../../../assets/meru/brahmakamalam.png?no-inline';
+import { fieldFrame, westernRunoff, MERU_PROP_FRAMES } from '../meruScenery';
 import { bakeMeruTerrain, loadGroundProps, loadFoothillAtlas, loadMeruArt, MERU_SITES, MERU_ATLAS, MERU_SOMA_PLANT } from '../meruTerrain';
 import { resolveExpedition } from '../../content/expeditionDefinitions';
 import type { ActiveExpedition } from '../../content/expedition';
@@ -169,12 +166,12 @@ const SHEET_KEY: Record<
   twinCourtyard: TWIN_KEYS.courtyard,
   twinNesLandmarks: 'twins-nes-landmarks',
   ...MERU_SITES,
-  meruTent: campKey('adventurers', 1),
+  meruTent: MERU_ATLAS,
   meruCargo: campKey('adventurers', 2),
   meruRack: campKey('adventurers', 3),
   ascentArt: ASCENT_ART, meruArt: MERU_ATLAS,
   meruSoma: MERU_SOMA_PLANT,
-  meruPassage: 'meru:passage', meruLotus: 'meru:blue-lotus', meruBrahma: 'meru:brahmakamalam',
+  meruKitchen: MERU_ATLAS, meruPlatform: MERU_ATLAS, meruLotus: MERU_ATLAS, meruBrahma: MERU_ATLAS,
   twinSurfaces: 'twins-surfaces',
   twinEnvironment: 'twins-environment',
   twinHomesPainted: 'twins-homes-painted',
@@ -859,15 +856,10 @@ export class WorldScene extends Phaser.Scene {
     if (!this.textures.exists('passenger-stations'))
       this.load.spritesheet('passenger-stations', stationsUrl, { frameWidth: 164, frameHeight: 90 });
     if (this.fieldMapId === TWIN_MAP) loadTwinArt(this);
-    if (this.fieldMapId === MERU_MAP) {
-      loadMeruArt(this);
-      if (!this.textures.exists(SHEET_KEY.meruPassage)) this.load.image(SHEET_KEY.meruPassage, trailMouth);
-    }
+    if (this.fieldMapId === MERU_MAP) loadMeruArt(this);
     if (this.fieldMapId === 'field_map_narmada' || this.fieldMapId === 'field_map_aravali') loadGroundProps(this);
     if (this.fieldMapId === ASCENT_MAP) {
       loadFoothillAtlas(this);
-      if (!this.textures.exists(SHEET_KEY.meruLotus)) this.load.image(SHEET_KEY.meruLotus, lotus);
-      if (!this.textures.exists(SHEET_KEY.meruBrahma)) this.load.image(SHEET_KEY.meruBrahma, brahma);
       loadValleyPeople(this);
       if (!this.textures.exists(ASCENT_ART)) this.load.image(ASCENT_ART, ascentAtlas);
     }
@@ -1380,9 +1372,10 @@ export class WorldScene extends Phaser.Scene {
       // into the one above; ground cover fills its cell.
       // Bottom-anchored: a tower, a hut, a landmark and now a tree all stand *on* their tile and
       // rise into the one above, rather than filling a cell the way ground cover does.
-      const site = item.sheet === 'ascentArt' || item.sheet === 'meruTent' || item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack';
-      const landscape = item.sheet === 'meruPassage' || item.sheet === 'meruLotus' || item.sheet === 'meruBrahma';
-      const foothill = landscape || site || item.sheet === 'meruArt' || item.sheet === 'meruSoma';
+      const field = meruField(this.fieldMapId) ? fieldFrame(item) : undefined;
+      const landscape = item.sheet === 'meruLotus' || item.sheet === 'meruBrahma';
+      const foothill = field !== undefined || item.sheet === 'ascentArt' || item.sheet === 'meruArt' ||
+        item.sheet in MERU_SITES || item.sheet === 'meruCargo' || item.sheet === 'meruRack' || item.sheet === 'meruSoma';
       const anchored =
         foothill || item.sheet === 'twinNesLandmarks' || item.sheet === 'twinHomesPainted' ||
         item.sheet === 'twinStories' ||
@@ -1409,8 +1402,8 @@ export class WorldScene extends Phaser.Scene {
         item.sheet === 'trees' ||
         item.sheet === 'lamp';
       const sprite = this.add
-        .image(cx, anchored ? (item.y + 1) * TILE_SIZE + (item.sheet === 'places' ? jy : 0) : cy, SHEET_KEY[item.sheet],
-          item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill && item.sheet !== 'ascentArt' ? undefined : item.frame)
+        .image(cx, anchored ? (item.y + 1) * TILE_SIZE + (item.sheet === 'places' ? jy : 0) : cy, field ? MERU_ATLAS : SHEET_KEY[item.sheet],
+          field ?? (item.sheet === 'meruArt' ? MERU_PROP_FRAMES[item.frame] : foothill && item.sheet !== 'ascentArt' ? undefined : item.frame))
         .setDepth(item.depth);
       // The silhouette follows the same seeded band or corner. Keep it below
       // the entire face layer so joins never darken neighbouring stone.
@@ -1424,15 +1417,13 @@ export class WorldScene extends Phaser.Scene {
       if (item.sheet === 'stations' || foothill) {
         // Keep the native frame through camera zoom. Only the projected
         // shadow needs a terrain-resolution mask.
-        if (item.sheet === 'meruArt' || (site && item.sheet !== 'ascentArt')) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        if (foothill && (field || item.sheet !== 'ascentArt')) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const width = (item.spanTiles ?? 1) * TILE_SIZE;
         sprite.setPosition(Math.round(cx),
           Math.round((item.y + 1 + (item.offset?.y ?? 0)) * TILE_SIZE));
         sprite.setDisplaySize(width, item.heightTiles === undefined ? width * sprite.frame.height / sprite.frame.width
           : item.heightTiles * TILE_SIZE).setVertexRoundMode('full');
-        if (landscape) sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         if (item.sheet === 'meruSoma') {
-          sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
           // Sanctuary beds are scenery under fog. Never register them as
           // specimen targets in the first fieldwork transaction.
           if (this.fieldMapId === MERU_MAP) sprite.setVisible(false);
@@ -1476,8 +1467,21 @@ export class WorldScene extends Phaser.Scene {
       }
       // Markers are found by name for the fog reveal and must stay in the list; everything else
       // that belongs to one tile can be hidden with it.
-      if (meruField(this.fieldMapId) && foothill && !landscape && sprite.displayHeight >= TILE_SIZE * .6 &&
-          item.sheet !== 'meruSoma') this.foreground.push(sprite);
+      if (field && sprite.texture.has(field + '-top')) {
+        // Project the complete silhouette above, then separate the roof from
+        // the doorway. Snap the shared seam once to avoid daylight between cuts.
+        const width = sprite.displayWidth, height = Math.round(sprite.displayHeight);
+        const top = this.add.image(sprite.x, sprite.y - height, MERU_ATLAS, field + '-top')
+          .setOrigin(.5, 0).setDepth(item.depth + .01).setVertexRoundMode('full');
+        const cut = Math.round(height * top.frame.height / sprite.frame.height);
+        top.setDisplaySize(width, cut);
+        sprite.setFrame(field + '-base').setDisplaySize(width, height - cut);
+        this.tileOwned.push({ sprite: top, x: item.x, y: item.y });
+        this.foreground.push(top);
+      } else if (meruField(this.fieldMapId) && foothill && !landscape &&
+          sprite.displayHeight >= TILE_SIZE * .6 && item.sheet !== 'meruSoma' && field !== 'tread') {
+        this.foreground.push(sprite);
+      }
       const fieldPiece = this.fieldMapId === ASCENT_MAP || (this.fieldMapId === MERU_MAP && item.sheet !== 'meruSoma');
       if (fieldPiece || !item.name || /^(cave|highland|road|rail|twin-site|meru|approach):/.test(item.name)) {
         this.tileOwned.push({ sprite, x: item.x, y: item.y });
@@ -2931,6 +2935,10 @@ export class WorldScene extends Phaser.Scene {
         terrainRounding:this.tileSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
         fogRounding:this.softFog?.sprite.vertexRoundMode,
         filter:this.tileSprites[this.at.y]?.[this.at.x]?.texture.source[0]?.scaleMode}:null,
+      meruFrames: meruField(this.fieldMapId) ? [...new Set(this.children.list.flatMap(child => {
+        const image = child as Phaser.GameObjects.Image;
+        return image.texture?.key === MERU_ATLAS ? [image.frame.name] : [];
+      }))] : undefined,
       gandharvas: this.valley?.people.map(({ sprite }) => ({
         key: sprite.texture.key, height: sprite.displayHeight, frame: Number(sprite.frame.name)
       })),

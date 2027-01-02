@@ -42,7 +42,7 @@ outcomes separately from preferences. Never count fixture setup as player effort
   then Yamantaka and Mirlepa at their own sites. Check idle, stride, seat, facing,
   snow tracks, wading, embarkation, watch draw, release and greeting.
 - Compare daytime and dusk on normal and small screens. Record defects against
-  the build SHA. [Clearing B](../docs/art-studies/meru/README.md) is review-only.
-- After approved integration, check route readability, banks, woodland and alpine
+  the build SHA. Compare the [production assembly](../docs/art-studies/meru/production.png).
+- On the hosted build, check route readability, banks, woodland and alpine
   transitions, preserved snow, station gauge, boarding and doors. Confirm lotus,
   Brahmakamalam and Soma remain distinct and existing protections still apply.

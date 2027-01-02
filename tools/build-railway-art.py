@@ -54,10 +54,36 @@ def rolling_stock(train, outline, bounds):
     return sprite
 
 
+def meru_crop(bounds, size):
+    with Image.open(SOURCE.with_name("meru-rail-plants.png")) as kit:
+        return kit.convert("RGBA").crop(bounds).resize(size, Image.Resampling.NEAREST)
+
+
+def meru_stock(original, bounds, seam):
+    # Keep the entire native running gear, couplers, steps and wheel phase.
+    result = Image.new("RGBA", original.size)
+    result.alpha_composite(meru_crop(bounds, (original.width, seam)), (0, 0))
+    result.paste(original.crop((0, seam, original.width, original.height)), (0, seam))
+    return result
+
+
 def station_plate(name):
     # The revised grounds share the original walk grid and railway gauge.
     with Image.open(SOURCE.with_name(f"railway-{name}.webp")) as source:
-        return source.convert("RGB").resize((288, 271), Image.Resampling.LANCZOS)
+        plate = source.convert("RGB").resize((288, 271), Image.Resampling.LANCZOS)
+    if name == "foothills":
+        # Clear the old shelter with neighbouring turf. Its replacement lives
+        # only in the depth-sorted foreground, including during departures.
+        yard = plate.crop((46, 151, 137, 216))
+        turf = plate.crop((37, 76, 128, 86))
+        # Carry the meadow down to a ragged line behind the portico.
+        for i in range(4):
+            yard.paste(ImageOps.flip(turf) if i % 2 == 0 else turf, (0, i * 10))
+        mask = Image.new("L", yard.size)
+        ImageDraw.Draw(mask).polygon([(1, 0), (90, 0), (90, 31), (85, 39),
+                                     (86, 63), (5, 63), (5, 36), (0, 28)], fill=255)
+        plate.paste(yard, (46, 86), mask)
+    return plate
 
 
 def artwork(sheet):
@@ -66,7 +92,13 @@ def artwork(sheet):
         name = layout["asset"]
         plate = station_plate(name)
         yield name, plate
-        yield f"{name}-foreground", masked(plate, [prop["outline"] for prop in layout["props"]])
+        props = layout["props"]
+        if name == "foothills":
+            foreground = masked(plate, [prop["outline"] for prop in props[1:]])
+            foreground.alpha_composite(meru_crop((300, 42, 956, 502), (91, 65)), (46, 86))
+        else:
+            foreground = masked(plate, [prop["outline"] for prop in props])
+        yield f"{name}-foreground", foreground
     # Two adjacent four-sleeper tiles on ballast. Their joint stays on the approved gauge.
     yield "ground-track", native(sheet, CROPS["rail-head"]).crop((0, 36, 116, 76))
     train = native(sheet, (10, 608, 1766, 844))
@@ -78,8 +110,8 @@ def artwork(sheet):
     coach = [[290,68],[291,24],[293,17],[304,16],[304,12],[535,12],[536,16],[546,16],[548,37],
              [546,71],[552,72],[552,81],[546,82],[538,89],[311,89],[300,84],[292,83],[289,79]]
     yield "passenger-train", train
-    yield "locomotive", rolling_stock(train, engine, (74, 4, 291, 90))
-    yield "coach", rolling_stock(train, coach, (289, 11, 553, 90))
+    yield "locomotive", meru_stock(rolling_stock(train, engine, (74, 4, 291, 90)), (29, 579, 495, 782), 62)
+    yield "coach", meru_stock(rolling_stock(train, coach, (289, 11, 553, 90)), (540, 586, 1230, 778), 61)
 
 
 def coach_artwork(sheet):
@@ -105,7 +137,13 @@ def coach_artwork(sheet):
             # Replace the middle of the partition with the neighbouring approved floorboards.
             floor = plate.crop((x + width, y, x + 2 * width, y + height))
             plate.paste(floor, (x, y))
-        yield f"{name}-foreground", masked(plate, [prop["outline"] for prop in layout["props"]])
+        props = layout["props"]
+        if name == "foothills":
+            foreground = masked(plate, [prop["outline"] for prop in props[1:]])
+            foreground.alpha_composite(meru_crop((300, 42, 956, 502), (91, 65)), (46, 86))
+        else:
+            foreground = masked(plate, [prop["outline"] for prop in props])
+        yield f"{name}-foreground", foreground
         frames = Image.new("RGBA", COACH_SIZE)
         panes = Image.new("RGBA", COACH_SIZE)
         for x, y, width, height in layout["windows"]:
@@ -248,7 +286,9 @@ def exterior_planes(sheet):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify committed runtime plates")
-    check = parser.parse_args().check
+    parser.add_argument("--meru", action="store_true", help="only the foothill station and passenger stock")
+    args = parser.parse_args()
+    check = args.check
     with Image.open(SOURCE) as sheet, Image.open(COACH_SOURCE) as coaches, Image.open(LANDSCAPE_SOURCE) as landscapes:
         if sheet.size != (1774, 887):
             raise SystemExit(f"Unexpected railway source dimensions: {sheet.size}")
@@ -259,9 +299,22 @@ def main():
         if not check:
             OUTPUT.mkdir(parents=True, exist_ok=True)
         stock = dict(artwork(sheet))
-        interiors = dict(coach_artwork(coaches))
-        cutaway = cutaway_artwork()
-        for name, plate in (*stock.items(), *interiors.items(), *cutaway, *preview_platforms(sheet), *landscape_artwork(landscapes)):
+        stock.update(preview_platforms(sheet))
+        # The still platform and the arriving train share the very same coach.
+        # Align its central door to the registered boarding cell.
+        layout = json.loads(LAYOUTS.read_text())["station_meru_foothills"]
+        door = layout["boarding"][0] * 8 + 4
+        plate = stock["foothills-animation"].crop((0, STATION_HEADROOM, 288, STATION_HEADROOM + 271))
+        coach = stock["coach"]
+        plate.paste(coach, (door - 128, 67 - coach.height), coach)
+        stock["foothills"] = plate
+        if args.meru:
+            selected = ((key, stock[key]) for key in
+                        ("foothills", "foothills-foreground", "foothills-animation", "locomotive", "coach"))
+        else:
+            selected = (*stock.items(), *coach_artwork(coaches), *cutaway_artwork(),
+                        *landscape_artwork(landscapes))
+        for name, plate in selected:
             target = OUTPUT / f"{name}.webp"
             if check:
                 with Image.open(target) as stored:

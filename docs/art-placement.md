@@ -23,8 +23,10 @@ departure view and route painting when there is no specific arrival edition.
 The owner authorized the [Rail-Head portico](../assets/source/railway-rail-head.webp)
 for the feature branch. The [plateau](../assets/source/railway-plateau.webp) pairs
 the tiled shelter with grass and weathered masonry. The [foothills](../assets/source/railway-foothills.webp)
-use a slate roof, meadow and granite. All three ImageGen editions derive from the
-corresponding station grounds. Rendered artwork awaits review.
+retain the original meadow, lamp and boarding grid. The new teal portico occupies
+the foreground at (46,86). Align the coach door at x=252 and running gear at y=67.
+The [field atlas](../assets/meru/field.png) supplies separate station roof and base
+cuts on the walking map. Keep the clear approach east of the station.
 
 Run `python3 tools/build-railway-art.py` to extract 288 × 271 grounds, foreground
 masks and train-free animation backgrounds. Append `--check` to verify pixel parity.

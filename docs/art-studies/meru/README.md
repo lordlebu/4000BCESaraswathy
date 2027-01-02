@@ -1,6 +1,31 @@
 # Meru · The clearing below Woodland Passage
 
-**Review pending.** [Compare A and B](comparison.png) · [Native study](study.png) · [Current scenery](baseline.png) · [Source](clearing.png)
+**Direction selected. Hosted playtest pending.** [Production assembly](production.png) · [Rail and flora selection](selection.png) · [First comparison](comparison.png)
+
+## Production ledger
+
+The owner selected B with simpler clusters, higher roofs and cooler greens, then
+approved rail A, lotus B and bracts C. The production image uses the real
+woodland-walk terrain bake and scene placements at the study scale. This static
+assembly omits live shadows, fog, lighting and animation. No scene plate ships.
+
+Run `node tools/build-meru-field.js` from the root. Original ImageGen sheets
+in assets/source are meru-clearing-kit.png, meru-verges.png and meru-rail-plants.png.
+The builder records exact nearest crops, alpha and split points. It appends 21
+sprites and eight top/base pairs to the original foothills materials in
+assets/meru/field.png and field.json. WorldScene selects meru:foothills-art via
+fieldFrame. The passage uses tread, pine, fir, moss-rock and low growth. Lodge,
+kitchen, canvas, storehouse, counter and station use separate roofs. The upper
+beds use lotus and bracts. Soma, snow, actors and illustrations retain their sources.
+
+Run `python3 tools/build-railway-art.py --meru` and repeat with `--check`.
+RailPlatformScene and railExteriorView consume assets/railway/foothills.webp,
+foothills-foreground.webp, foothills-animation.webp, locomotive.webp and coach.webp.
+Both travel directions use the same stock. The original running gear stays below
+rows 62 and 61 respectively. Retain the original station and train inputs.
+Earlier runtime cuts are recorded in commit 2090de7. No interior changes.
+
+## Initial comparison and audit history
 
 A northbound traveller should see the way out of camp before reaching its centre.
 In A, a horizontal track runs into a miniature landscape whose steps narrow toward a horizon.
@@ -41,12 +66,12 @@ at 52 × 80, feet (576,480), above the shared contact ellipse. Both views show
 the step halfway between camp and the next tile. The board uses half-size overviews
 and three 384 × 368 native crops at (380,150), (733,147) and (10,390).
 Neither owner collage belongs in the runtime. The [art plan](../../art-asks.md)
-records the study direction. No production asks are released.
+records the study direction. The approved production sheets now have their own cards.
 
-## Asset ledger
+## Pre-production asset ledger
 
 Paths below are relative to assets/meru unless specified. Decisions concern new
-overworld work. Retain all existing files pending selection.
+overworld work. The production ledger above supersedes this initial assessment.
 
 | Decision | Source and actual caller | Finding |
 | --- | --- | --- |

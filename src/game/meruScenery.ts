@@ -10,10 +10,34 @@ import type { Placement } from './scenePlan';
 
 export const MERU_PROP_FRAMES = [
   'hall', 'store', 'bench', 'shelter', 'hearth', 'juniper', 'verge', 'boulders', 'shade-tree',
-  'pale-ledge', 'scar-ledge', 'moss-ledge', 'steps', 'talus', 'scar-corner'
+  'pale-ledge', 'scar-ledge', 'moss-ledge', 'steps', 'talus', 'scar-corner', 'tread', 'log', 'fronds', 'pink', 'pebbles'
 ] as const;
 type Prop = typeof MERU_PROP_FRAMES[number];
 type Spec = [prop: Prop, x: number, y: number, width: number];
+// The ground atlas is shared with other regions. Select the new silhouettes
+// only for Meru, leaving the saved placement and collision keys untouched.
+const fieldFrames: Partial<Record<Prop, string>> = {
+  hall: 'lodge', store: 'storehouse', bench: 'counter', steps: 'stairs',
+  'moss-ledge': 'shelf', talus: 'shards', shelter: 'canvas', hearth: 'fire', juniper: 'fir',
+  'shade-tree': 'pine', boulders: 'moss-rock'
+};
+export function fieldFrame(item: Placement) {
+  if (item.sheet === 'meruPlatform') return 'station';
+  if (item.sheet === 'meruLotus') return 'lotus';
+  if (item.sheet === 'meruBrahma') return 'bracts';
+  if (item.sheet === 'meruKitchen') return 'kitchen';
+  if (item.sheet === 'meruTent') return 'canvas';
+  if (item.sheet === 'ascentArt') {
+    if (item.frame === 0) return 'pine';
+    if (item.frame === 1) return 'canvas';
+    if (item.frame === 5) return 'lodge';
+  }
+  if (item.sheet !== 'meruArt') return;
+  const prop = MERU_PROP_FRAMES[item.frame]!;
+  if (prop === 'verge') return ['fern', 'fronds', 'pink', 'pebbles'][(item.x + 3 * item.y) % 4];
+  return fieldFrames[prop] ?? prop;
+}
+
 const bases = MERU_PROFILE.anchors;
 const base = bases[MERU_BASE_CAMP];
 
@@ -248,14 +272,38 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
       twinShadow: sheet === 'meruKitchen' || sheet === 'meruTent' ? 'wall' : 'contact' });
     occupied.add(pointKey(tile));
   }
-  // The stairs in the painting meet the actual crossing at its lower centre.
-  out.push({ ...MERU_GATE, sheet: 'meruPassage', frame: 0, spanTiles: 2.75,
-    depth: depthFor(MERU_GATE.y, ROW_SLOT.underfoot), name: 'meru:passage' });
+  // The grade change reads as a continuous stone tread. Dress the two
+  // shoulders separately so the walker can pass between the crowns.
+  const mouth = MERU_GATE.x + .5;
+  for (const [i, dx] of [0, -.18].entries()) {
+    const row = MERU_GATE.y + i;
+    out.push({ ...piece('tread', mouth + dx, row + .98, i ? .51 : .59),
+      name: i === 0 ? 'meru:passage' : 'meru:approach', depth: depthFor(row, ROW_SLOT.underfoot) });
+  }
+  const fringe: Spec[] = [
+    ['shade-tree', 21.13, 25.47, 1.68], ['juniper', 22.93, 25.05, 1.14],
+    ['juniper', 22.14, 26.13, 1.37], ['shade-tree', 23.26, 26.72, 1.67],
+    ['juniper', 25.48, 25.89, 1.25], ['shade-tree', 26.64, 25.45, 1.44],
+    ['boulders', 22.63, 27.05, .85], ['verge', 23.32, 27.19, .47],
+    ['verge', 25.27, 26.16, .49], ['verge', 22.08, 27.33, .34],
+    ['fronds', 22.24, 27.16, .61], ['pebbles', 23.52, 27.57, .36],
+    ['verge', 25.34, 28.04, .46], ['verge', 21.49, 28.1, .52],
+    ['fronds', 22.75, 26.81, .63], ['pink', 23.63, 26.72, .33],
+    ['verge', 27.74, 27.94, .44], ['boulders', 21.22, 27.59, .7]
+  ];
+  for (const [prop,x,y,span] of fringe) {
+    const item = piece(prop,x,y,span);
+    if (!clearance(world.tiles[item.y]?.[item.x]) || wet.has(pointKey(item)) ||
+        forecourt.has(pointKey(item))) continue;
+    // Decorative overhangs do not own solid gathering keys.
+    out.push({ ...item, name: 'meru:fringe-' + prop,
+      twinShadow: prop === 'shade-tree' || prop === 'juniper' ? 'wall' : 'contact' });
+  }
   // A loading edge facing the platform, then the cook's working side and
   // drying rack. Keep the camp entrance and the line to the platform open.
   support('meruCargo', station.x + 1.23, station.y + .91, .45);
-  support('meruKitchen', base.x + 3.06, base.y + 1.94, 1.65);
-  support('meruRack', base.x + 4.11, base.y + 1.5, .72);
+  support('meruKitchen', base.x + 3.06, base.y + 1.94, 1.85);
+  support('meruRack', base.x + 4.48, base.y + 1.5, .66);
   for (const [dx, dy] of [[-3.02, 1.74], [-2.22, -.44], [-3.28, -.38]] as const) {
     const x = base.x + dx, y = base.y + dy;
     const tile = world.tiles[Math.floor(y)]?.[Math.floor(x)];
@@ -313,6 +361,42 @@ export function planMeruScenery(world: World, forecourt: ReadonlySet<string>): P
     const side = end || dx < 0 ? -1 : 1;
     const offset = side * .68 / Math.hypot(dx, dy);
     cluster(tile.x + .5 + dy * offset, tile.y + .48 - dx * offset, end || bend, .84, side);
+  }
+  // Keep the tool counter below the storehouse sill. Preserve the
+  // original occupied tile and depth for every alternate court layout.
+  for (const item of out) {
+    if (item.name === 'meru:workbench') item.spanTiles = 1.04;
+    if (item.name === 'meru:shade-tree' && item.x === 29 && item.y === 26) {
+      item.offset = { x: .42, y: -.25 };
+      item.spanTiles = 1.31;
+    }
+  }
+  // Dress the west lip after resolving the old solid sites. Keep the
+  // authored fire in the east if a different bake puts a road on the lip.
+  const hearth = out.find(p => p.name === 'meru:hearth' && p.x === 25 && p.y === 29);
+  if (hearth) {
+    const west = piece('hearth', 22.66, 27.98, .64);
+    const seat = piece('log', 21.88, 27.91, .81);
+    if (clearance(world.tiles[seat.y]?.[seat.x]) && !wet.has(pointKey(seat)) &&
+        clearance(world.tiles[west.y]?.[west.x]) && !wet.has(pointKey(west)) &&
+        !out.some(p => p.x === west.x && p.y === west.y && p.twinShadow === 'house')) {
+      Object.assign(hearth, west);
+      out.push({ ...seat, twinShadow: 'contact' });
+    }
+  }
+
+  // Small groups follow the existing trees, never extending their blocking
+  // footprint. A seeded choice of understory keeps the two camps distinct.
+  for (const tree of accents.filter(p => p.twinShadow === 'tree')) {
+    const { x, y } = tree;
+    const roll = tileHash(world.seed, x, y, 'meru-fern-bank');
+    const side = roll % 2 ? 1 : -1;
+    for (const [i, prop] of (['fronds', roll % 3 ? 'pebbles' : 'pink'] as const).entries()) {
+      const bank = piece(prop, x + .5 + side * (.41 + i * .43), y + .9 + i * .16, i ? .34 : .64);
+      if (!clearance(world.tiles[bank.y]?.[bank.x]) || forecourt.has(pointKey(bank)) ||
+          wet.has(pointKey(bank)) || (occupied.has(pointKey(bank)) && pointKey(bank) !== pointKey(tree))) continue;
+      out.push({ ...bank, depth: depthFor(bank.y, ROW_SLOT.underfoot) });
+    }
   }
   return out;
 }

@@ -113,9 +113,10 @@ function brief() {
   out.push('moment it is built. Save the raw where the card says (or anywhere in `assets/source/dump/`), then');
   out.push('`node tools/build-plates.js` for plates or `--scenes` for scenes.');
   out.push('');
-  const study = asks.meruStudy;
-  out.push('## Meru overworld study', '', study.why, '', 'Save as `' + study.save + '`.', '',
-    studyPrompt(study), '', '[Review the comparison](art-studies/meru/README.md)', '');
+
+  out.push('## Meru production and reference', '');
+  for (const study of asks.meruArt) out.push(study.why, '', 'Save as `' + study.save + '`.', '',
+    studyPrompt(study), '');
   out.push('## Plate style block');
   out.push('');
   out.push('> ' + PLATE_STYLE);
@@ -389,8 +390,8 @@ ${rows}
   </section>
 
   <section id="meru">
-    <div class="section-head"><h2>Meru overworld study · pending selection</h2></div>
-    ${card(asks.meruStudy, 'study')}
+    <div class="section-head"><h2>Meru production and reference</h2></div>
+    ${asks.meruArt.map(c => card(c, 'study')).join('')}
   </section>
 
   <section id="plates">

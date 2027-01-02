@@ -15,12 +15,12 @@ conflicting early constraints. It does not choose a storage architecture or sett
 the following details. D01–D05 retain their original subjects.
 
 The [visual guide](art-direction.md) governs new art. Retain Meru C01–C12 and approved snow.
-The previously approved passage, blue lotus and Brahmakamalam remain in the game
-while the [Meru brief](Meru-JRPG-Art-Transformation.md) guides their redesign.
-The owner selected elevated orthographic composition and organic stepped terrain
-for the complete overworld pass. [Clearing B](art-studies/meru/README.md) awaits
-selection. No batch until selection. Use hosted CI for E2E and manual hosted
-play for artistic acceptance. The owner approved the six revised
+The owner approved [clearing B](art-studies/meru/README.md) with simpler details,
+a steeper roof view, cooler greens and independent layers. The owner also selected
+[rail A and flora B/C](art-studies/meru/selection.png) for integration. This replaces
+the earlier passage and botanical direction. Keep all gameplay anchors, proportions
+and accepted snow. Hosted CI covers E2E. Final acceptance requires hosted play.
+The owner approved the six revised
 Gandharvas alongside Varuna and Mithra for directional animation. S01, S02
 and their archery frames remain rejected.
 

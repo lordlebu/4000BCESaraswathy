@@ -11,9 +11,9 @@ Nothing here is a blocker. Every slot already draws something, and each file tak
 moment it is built. Save the raw where the card says (or anywhere in `assets/source/dump/`), then
 `node tools/build-plates.js` for plates or `--scenes` for scenes.
 
-## Meru overworld study
+## Meru production and reference
 
-Base Camp to Woodland Passage. One background study for selection only. Hold all production.
+Selected composition reference only. Keep separate from runtime artwork.
 
 Save as `docs/art-studies/meru/clearing.png`.
 
@@ -23,7 +23,35 @@ One 3:2 landscape background at 1536 × 1024. Keep the centre open for the exist
 
 Subject: Meru Foothills. A worn ochre clearing narrows to broad flat stones between pines at the north edge. Place a golden canvas field kitchen with red trim east of the path, a low log bench and cold fire ring to the west. Let fern clusters, mossy boulders and small ivory flowers interrupt the meadow. Light from upper left. No new water or snow.
 
-[Review the comparison](art-studies/meru/README.md)
+Meru production source for independent field layers.
+
+Save as `assets/source/meru-clearing-kit.png`.
+
+Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point. Simple cute handheld sprites, chunky clusters, cool green and teal shadows, upper-left light, broad roofs and short walls. Preserve existing character scale.
+
+Transparent 1254 × 1254 PNG. Isolated sprites with clear gutters, no lettering, actors or ground. Three equal rows of three sprites each.
+
+Subject: Teal lodge, striped kitchen, olive tent. Rounded pine, cool fir, moss rocks. Ferns with white flowers, stone fire ring, four irregular flat stepping stones.
+
+Meru production source for independent field layers.
+
+Save as `assets/source/meru-verges.png`.
+
+Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point. Simple cute handheld sprites, chunky clusters, cool green and teal shadows, upper-left light, broad roofs and short walls. Preserve existing character scale.
+
+Transparent 1254 × 1254 PNG. Isolated sprites with clear gutters, no lettering, actors or ground. Three equal rows of three sprites each.
+
+Subject: Slate storehouse, sage work counter, log with red blanket. Yellow fronds, pink alpine flowers, pebbles. Moss shelf, slate boulders, three stone steps.
+
+Meru production source for independent field layers.
+
+Save as `assets/source/meru-rail-plants.png`.
+
+Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point. Simple cute handheld sprites, chunky clusters, cool green and teal shadows, upper-left light, broad roofs and short walls. Preserve existing character scale.
+
+Transparent 1254 × 1254 PNG. Isolated sprites with clear gutters, no lettering, actors or ground. Three bands with one, two and two sprites.
+
+Subject: Top row teal hipped station and portico. Middle row left-facing green locomotive and separate teak passenger coach with silver-blue roof and central door. Bottom row notched pads with small blue blooms and separate compact cream Brahmakamalam bracts nestled in low green foliage and stone.
 
 ## Plate style block
 

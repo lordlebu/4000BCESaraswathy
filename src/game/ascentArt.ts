@@ -4,7 +4,7 @@ import { tileHash } from '../world/rng';
 import type { World } from '../world/types';
 import { depthFor, ROW_SLOT } from './frames';
 import { MERU_PROP_FRAMES } from './meruScenery';
-import { frameTerrain, mirror, noiseField, sampleMaterials } from './meruTerrain';
+import { frameTerrain, groundStep, meadowShift, mirror, noiseField, sampleMaterials } from './meruTerrain';
 import { pathMask } from './pathMask';
 import type { Placement } from './scenePlan';
 
@@ -60,10 +60,13 @@ export function ascentTerrain(scene: Phaser.Scene, world: World) {
       const path = paths[at + 3]! / 255;
       const grass = clamp(.48 + n * .71 + grit * .27 + clamp(1.7 - shore));
       const rock = Math.max(stone, cliff, clamp((1.28 - shore) * 3));
+      const green = groundStep(grass);
       const drift = 1 - cliff * .2 + exposure * .12;
       for (let c = 0; c < 3; c++) {
         const i = grain + c;
-        const greens = patches[0]![i]! * (1 - grass) + patches[1]![i]! * grass;
+        // Retain the exact snow blend, including partially covered pixels.
+        const greens = snow > 0 ? patches[0]![i]! * (1 - grass) + patches[1]![i]! * grass
+          : patches[0]![i]! * (1 - green) + patches[1]![i]! * green + meadowShift(c, green, green) * .68;
         const scree = patches[2]![i]! * (1 - cliff) + patches[3]![i]! * cliff;
         const ground = greens + (scree - greens) * rock;
         const frost = scree * .39 + 142 + c * 12;
