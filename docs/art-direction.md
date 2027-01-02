@@ -1,5 +1,18 @@
 # South of Tethys visual style guide
 
+## Meru overworld direction
+
+Apply the [owner brief](Meru-JRPG-Art-Transformation.md) to the entire walkable landscape.
+Use the six route studies in 44021 for pacing and negative space and the six activity
+studies in 44022 for scale. Keep an elevated orthographic view, level roof ridges,
+short visible walls and constant scale across the screen. Avoid isometric grids,
+front elevations and converging paths. Judge doors, steps and platforms against an
+80-unit adult. Use consistent pixel clusters, upper-left light and short cast shadows
+for the [selected clearing](art-studies/meru/production.png). Use simplified rounded
+clusters, a higher roof view, sage meadow, jade canopies and cool fir shadows.
+Keep Varuna unchanged. Break grass, worn earth and stone edges into irregular
+steps and small groups of plants. Preserve the snow bake and separate watercolors.
+
 This is the production authority for artwork, including code-drawn assets. Apply the owner's latest explicit decisions. Older prompts and delivery notes document provenance.
 
 1. **Look first.** Identify the category, role, region and final display size. Open the actual approved images below and the character's existing art. Supply those files as visual references when generating. Reuse approved work.
@@ -28,9 +41,9 @@ Standard adults use 100% of protagonist standing height, Yamantaka 110% and Mirl
 | Small vehicles | <img src="../assets/twins/tram-walk.png" width="150" alt="Ostrich tram"> | Same phrase, visible harness, wheels and stride |
 | Cave props and shrubs | <img src="../assets/twins/cave-props-nes-jrpg.png" width="120" alt="Cave props"> <img src="../assets/twins/shrubs-nes-jrpg.png" width="90" alt="Shrubs"> | Same phrase, simple 32px states, established grass and covered clay lamps |
 | Terrain and formations | <img src="../assets/twins/highland-ground-nes-jrpg.png" width="100" alt="Sage terrain"> <img src="../assets/meru/ascent.png" width="150" alt="Mountain sites"> | Simple NES clusters, muted sage highlands, sparse strata, visible water edges |
-| Buildings and crossings | <img src="../assets/twins/rail-bridge-jrpg.png" width="130" alt="Rail bridge"> <img src="../assets/meru/passage.png" width="120" alt="Woodland passage"> | Keep approved building mixtures, lower road bridge and rail bridge shadow. Align entrances to walkable anchors |
-| Railway | <img src="../assets/railway/passenger-train.webp" width="165" alt="Passenger train"> | Preserve native coach detail, gauge, undercarriage and fixed windows |
-| Mountain flora | <img src="../assets/meru/blue-lotus.png" width="82" alt="Blue lotus"> <img src="../assets/meru/brahmakamalam.png" width="95" alt="Brahmakamalam"> | Blue lotus in shallows, Saussurea obvallata on moist rocky banks and alpine margins. Keep Soma distinct |
+| Buildings and crossings | <img src="../assets/twins/rail-bridge-jrpg.png" width="130" alt="Rail bridge"> <img src="art-studies/meru/production.png" width="120" alt="Woodland passage"> | Keep approved building mixtures, lower road bridge and rail bridge shadow. Align entrances to walkable anchors |
+| Railway | <img src="../assets/railway/locomotive.webp" width="165" alt="Passenger train"> | Preserve native coach detail, gauge, undercarriage and fixed windows |
+| Mountain flora | [Approved B and C](art-studies/meru/selection.png) | Blue blooms among notched pads in open water. Compact ivory bracts on rocky banks. Keep Soma distinct. |
 | Named exceptions | <img src="../assets/twins/beedu-nes.png" width="110" alt="Beedu"> <img src="../assets/source/twins/kang-bust-nes-jrpg.png" width="120" alt="Kang statue"> | Only Beedu retains small SNES creature styling. Kang's three plinth stages stay sandstone. Preserve Yamantaka's three heads |
 
 ### Illustrations and interface

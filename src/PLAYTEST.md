@@ -32,3 +32,17 @@ Use the [audit](../docs/interaction-audit.md) as a scenario guide. Check a detou
 a declined commitment, an interruption and resumption. Ask the player where they
 are, what changed, what they spent and what they can do next. Capture unexpected
 outcomes separately from preferences. Never count fixture setup as player effort.
+
+## Hosted Meru art review
+
+- Walk from Meru station (24,30) to Base Camp (24,28). Accept the University
+  commission, stay, walk north twice, enter upper woodland and return. Reload.
+- Approach roofs and canopies from each side and graze their corners. Separate the
+  party and check that the last walker clears the fade. Inspect Varuna and Mithra,
+  then Yamantaka and Mirlepa at their own sites. Check idle, stride, seat, facing,
+  snow tracks, wading, embarkation, watch draw, release and greeting.
+- Compare daytime and dusk on normal and small screens. Record defects against
+  the build SHA. Compare the [production assembly](../docs/art-studies/meru/production.png).
+- On the hosted build, check route readability, banks, woodland and alpine
+  transitions, preserved snow, station gauge, boarding and doors. Confirm lotus,
+  Brahmakamalam and Soma remain distinct and existing protections still apply.

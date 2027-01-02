@@ -1,4 +1,3 @@
-import { revealForeground } from './foreground';
 import Phaser from 'phaser';
 import atlas from '../../assets/coast/districts.png?no-inline';
 import type { CoastCell } from './coastPlan';
@@ -79,9 +78,6 @@ export function showDistricts(scene: Phaser.Scene, plan: CoastCell[][],
   return {
     replaced,
     plant() { sluice?.setFrame(22); },
-    // Only fade the foreground that covers the walker's head, on tile arrival.
-    reveal(x: number, y: number) {
-      revealForeground(foreground, [{ x, y }]);
-    }
+    foreground
   };
 }

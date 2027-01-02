@@ -194,13 +194,6 @@ export const ROAD_SHEET = 'road';
 /** The soft ellipse the traveller stands on. See `createTileTextures`. */
 export const SHADOW_TEXTURE = 'shadow:contact';
 
-/** Same contact geometry as the railway walkers, scaled to regional cells.
- * Shape rendering keeps the corners clear even on software canvas. */
-export function trailContact(scene: Phaser.Scene) {
-  return scene.add.ellipse(0, 0, TILE_SIZE * .4, TILE_SIZE * .13, 0x302318, .24);
-}
-
-
 /**
  * Sheets that failed to load, by key, in the order they failed.
  *

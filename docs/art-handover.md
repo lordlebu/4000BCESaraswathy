@@ -1,6 +1,11 @@
 # Art handover
 
-> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
+## Meru production
+
+See the [production ledger](art-studies/meru/README.md) for the owner-selected
+redesign exception to the retention rule below. Preserve the earlier source sheets
+and watercolor inventory. Field sprites use the generated atlas, separate from UI art.
+The [generated prompts](art-asks.md) cover all three new source sheets.
 
 The twin-city pass now supports preferred painted editions while retaining original files
 as fallbacks. See [the current naming and selection policy](art-placement.md#twin-city-painted-editions-17-november-2026)

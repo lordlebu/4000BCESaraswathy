@@ -14,8 +14,13 @@ Soma’s role, threat-only focused combat and presentation references. It supers
 conflicting early constraints. It does not choose a storage architecture or settle
 the following details. D01–D05 retain their original subjects.
 
-The [visual guide](art-direction.md) governs new art. Meru C01–C12, the passage,
-blue lotus and corrected Brahmakamalam are approved. The owner approved the six revised
+The [visual guide](art-direction.md) governs new art. Retain Meru C01–C12 and approved snow.
+The owner approved [clearing B](art-studies/meru/README.md) with simpler details,
+a steeper roof view, cooler greens and independent layers. The owner also selected
+[rail A and flora B/C](art-studies/meru/selection.png) for integration. This replaces
+the earlier passage and botanical direction. Keep all gameplay anchors, proportions
+and accepted snow. Hosted CI covers E2E. Final acceptance requires hosted play.
+The owner approved the six revised
 Gandharvas alongside Varuna and Mithra for directional animation. S01, S02
 and their archery frames remain rejected.
 

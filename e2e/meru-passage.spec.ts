@@ -27,6 +27,9 @@ test('accept in camp, walk both ways and file one withdrawal', async ({page}, in
   await expect(button('Enter upper woodland')).toBeVisible();
   await button('Enter upper woodland').click();
   await expect(page.locator('.place h2')).toContainText('Woodland Passage',{timeout:25000});
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __walker?: () => { meruFrames?: string[] } }).__walker?.().meruFrames
+  )).toEqual(expect.arrayContaining(['lotus', 'bracts', 'pine-top', 'canvas-base']));
   await button('Woodland passage').click();
   await button('Withdraw through the woodland passage').click();
   await expect.poll(async()=>(await read()).commission?.foothills).toBe('descended');

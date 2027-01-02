@@ -1,5 +1,7 @@
 # Field diary documentation
 
+Active art work · [Meru brief](Meru-JRPG-Art-Transformation.md) · [Visual audit and approval board](art-studies/meru/README.md)
+
 [Play and install](../README.md) · [Mandatory policy](../AGENTS.md) · [Orientation](../CLAUDE.md)
 
 ## Start with the task

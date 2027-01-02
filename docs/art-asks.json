@@ -1,5 +1,39 @@
 {
   "note": "The art plan: plates and scenes to paint, and species canon cannot yet describe. Rendered to docs/art-asks.md and the published plan page by tools/render-art-asks.js.",
+  "meruArt": [
+    {
+      "file": "clearing.png",
+      "save": "docs/art-studies/meru/clearing.png",
+      "why": "Selected composition reference only. Keep separate from runtime artwork.",
+      "style": "Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point.",
+      "frame": "One 3:2 landscape background at 1536 \u00d7 1024. Keep the centre open for the existing northbound actor. No characters, labels, UI or border.",
+      "subject": "Meru Foothills. A worn ochre clearing narrows to broad flat stones between pines at the north edge. Place a golden canvas field kitchen with red trim east of the path, a low log bench and cold fire ring to the west. Let fern clusters, mossy boulders and small ivory flowers interrupt the meadow. Light from upper left. No new water or snow."
+    },
+    {
+      "file": "meru-clearing-kit.png",
+      "save": "assets/source/meru-clearing-kit.png",
+      "why": "Meru production source for independent field layers.",
+      "style": "Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point. Simple cute handheld sprites, chunky clusters, cool green and teal shadows, upper-left light, broad roofs and short walls. Preserve existing character scale.",
+      "frame": "Transparent 1254 \u00d7 1254 PNG. Isolated sprites with clear gutters, no lettering, actors or ground. Three equal rows of three sprites each.",
+      "subject": "Teal lodge, striped kitchen, olive tent. Rounded pine, cool fir, moss rocks. Ferns with white flowers, stone fire ring, four irregular flat stepping stones."
+    },
+    {
+      "file": "meru-verges.png",
+      "save": "assets/source/meru-verges.png",
+      "why": "Meru production source for independent field layers.",
+      "style": "Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point. Simple cute handheld sprites, chunky clusters, cool green and teal shadows, upper-left light, broad roofs and short walls. Preserve existing character scale.",
+      "frame": "Transparent 1254 \u00d7 1254 PNG. Isolated sprites with clear gutters, no lettering, actors or ground. Three equal rows of three sprites each.",
+      "subject": "Slate storehouse, sage work counter, log with red blanket. Yellow fronds, pink alpine flowers, pebbles. Moss shelf, slate boulders, three stone steps."
+    },
+    {
+      "file": "meru-rail-plants.png",
+      "save": "assets/source/meru-rail-plants.png",
+      "why": "Meru production source for independent field layers.",
+      "style": "Elevated orthographic top-down JRPG pixel art. Use a fixed north-up camera, deliberate pixel clusters, restrained contours, visible roofs and short walls. No isometric grid, frontal elevation, horizon or vanishing point. Simple cute handheld sprites, chunky clusters, cool green and teal shadows, upper-left light, broad roofs and short walls. Preserve existing character scale.",
+      "frame": "Transparent 1254 \u00d7 1254 PNG. Isolated sprites with clear gutters, no lettering, actors or ground. Three bands with one, two and two sprites.",
+      "subject": "Top row teal hipped station and portico. Middle row left-facing green locomotive and separate teak passenger coach with silver-blue roof and central door. Bottom row notched pads with small blue blooms and separate compact cream Brahmakamalam bracts nestled in low green foliage and stone."
+    }
+  ],
   "measured": {
     "fauna_tiles": 12760,
     "painted_share": 38.8,

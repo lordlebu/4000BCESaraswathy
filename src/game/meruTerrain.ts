@@ -1,13 +1,11 @@
 import type Phaser from 'phaser';
-import station from '../../assets/meru/station.png?no-inline';
-import kitchen from '../../assets/meru/camp.png?no-inline';
 import brook from '../../assets/meru/woodland.png?no-inline';
 import shelf from '../../assets/meru/granite.png?no-inline';
 import meadowBank from '../../assets/railway/foothills.webp?no-inline';
-import atlas from '../../assets/meru/foothills.png';
-import frames from '../../assets/meru/foothills.json?url';
+import atlas from '../../assets/meru/field.png';
+import frames from '../../assets/meru/field.json?url';
 import somaPlant from '../../assets/meru/soma-plant.png?url&no-inline';
-import { MERU_BASE_CAMP } from '../content/meru';
+import { MERU_BASE_CAMP, MERU_GATE } from '../content/meru';
 import { band } from '../world/classify';
 import { MERU_CLEARINGS, MERU_PROFILE } from '../world/meruFoothills';
 import { tileHash } from '../world/rng';
@@ -18,7 +16,7 @@ import { pathMask } from './pathMask';
 export const MERU_ATLAS = 'meru:foothills-art';
 export const MERU_SOMA_PLANT = 'meru:soma-plant';
 export const MERU_SITES = {
-  meruPlatform: 'meru:platform', meruKitchen: 'meru:kitchen', meruShelf: 'meru:shelf'
+  meruShelf: 'meru:shelf'
 } as const;
 const BROOK = 'meru:brook';
 const BANK = 'meru:station-meadow';
@@ -48,11 +46,7 @@ export function loadGroundProps(scene: Phaser.Scene): void {
 
 export function loadMeruArt(scene: Phaser.Scene): void {
   loadFoothillAtlas(scene);
-  const images = { meruPlatform: station, meruKitchen: kitchen, meruShelf: shelf };
-  for (const key of Object.keys(images) as (keyof typeof images)[]) {
-    const texture = MERU_SITES[key];
-    if (!scene.textures.exists(texture)) scene.load.image(texture, images[key]);
-  }
+  if (!scene.textures.exists(MERU_SITES.meruShelf)) scene.load.image(MERU_SITES.meruShelf, shelf);
   if (!scene.textures.exists(BROOK)) scene.load.image(BROOK, brook);
   if (!scene.textures.exists(BANK)) scene.load.image(BANK, meadowBank);
 }
@@ -119,7 +113,17 @@ function groundMargins(world: World, width: number, height: number) {
   return { brook, rim };
 }
 
-/** Connects the authored material patches over the actual road and elevation grid at native pixel scale. */
+// Discrete intermediate pigments on the native 32px grid. No random draws.
+export function groundStep(weight: number) {
+  return Math.round(clamp(weight) * 4) / 4;
+}
+
+export function meadowShift(channel: number, green: number, shade: number) {
+  if (channel === 0) return -12 - green * 23 - shade * 9;
+  if (channel === 1) return 18 + green * 12;
+  return 6 + green * 24 + shade * 17;
+}
+
 export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
   const width = world.width * CELL, height = world.height * CELL;
   const texture = scene.textures.createCanvas(GROUND, width, height)!;
@@ -128,7 +132,7 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
   // Worn ground, not a new road. The reserved station apron stays open to foot traffic.
   const station = MERU_PROFILE.anchors.poi_station_meru_foothills;
   const paths = pathMask(world, width, height, 1.32, tile => Boolean(tile.road) ||
-    (tile.x === station.x && tile.y <= station.y && tile.y >= MERU_PROFILE.anchors[MERU_BASE_CAMP].y));
+    (tile.x === station.x && tile.y <= station.y && tile.y >= MERU_GATE.y));
   // Sample only grass and flowers below the railway path. Mirror the swath
   // into the drier foothill meadow, leaving the trail and rock faces exposed.
   const bankImage = scene.textures.get(BANK).getSourceImage() as CanvasImageSource;
@@ -169,12 +173,17 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const shale = ease(1.15 - ((wx - west.x) / 8.2) ** 2 - ((wy - west.y) / 6.4) ** 2 + wave * .24);
       // The sheltered catchment follows the east trail down to its clearing.
       const hollow = ease(1.18 - ((wx - east.x + 2.1) / 6.4) ** 2 - ((wy - east.y - 7) / 7.5) ** 2 + wave * .3);
-      const moss = Math.max(hollow * .88, ease(1.1 - ((wx - east.x) / 9.4) ** 2 - ((wy - east.y) / 8.1) ** 2 + wave * .22));
+      // A shaded funnel above camp opens onto the warmer working yard.
+      const woodland = ease(1.34 - ((wx - MERU_GATE.x - .32) / 4.5) ** 2
+        - ((wy - MERU_GATE.y + .54) / 2.18) ** 2 + wave * .28 + detail * .16);
+      const moss = Math.max(woodland, hollow * .88, ease(1.1 - ((wx - east.x) / 9.4) ** 2 - ((wy - east.y) / 8.1) ** 2 + wave * .22));
       const strata = ease((rise - 1.14) * 1.65 + wave * .19 + detail * .1);
       const scar = ease(1 - ((wx - lookout.x - 1.2) / 7) ** 2 - ((wy - lookout.y + 1) / 3.5) ** 2);
       const rubble = scar * ease(.8 + wave * .42 + detail * .28);
-      const court = ease(1.85 * (1 - Math.hypot((wx - base.x - 1.7) / 3.5, (wy - base.y) / 1.75)
-        + wave * .18 + detail * .11)) * Math.max(ease((wx - base.x - .75) / .65), ease((base.y + 1.88 - wy) / .8));
+      const hearthYard = ease(1.85 * (1 - Math.hypot((wx - base.x + 1.03) / 2.27,
+        (wy - base.y - .24) / 1.18) + wave * .21 + detail * .14));
+      const court = Math.max(hearthYard, ease(1.85 * (1 - Math.hypot((wx - base.x - 1.7) / 3.5, (wy - base.y) / 1.75)
+        + wave * .18 + detail * .11)) * Math.max(ease((wx - base.x - .75) / .65), ease((base.y + 1.88 - wy) / .8)));
       let clearing = 0;
       for (const site of MERU_CLEARINGS) {
         clearing = Math.max(clearing, ease(1.65 * (1 - Math.hypot(
@@ -202,7 +211,8 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       // a cell so the visible path stays on its original traversable tiles.
       const winding = curve(x, y);
       const verge = (1 - Math.max(court, apron, service)) * (1 - rim[y * width + x]! / 255);
-      const sway = verge * (8 * winding + 5 * wave + 1.5 * detail);
+      const sway = verge * (7 * winding + 4 * wave + 3 * detail)
+        + (1 - verge) * (1.9 * wave + 2 * detail);
       const sx = Math.min(width - 1, Math.max(0, Math.round(x + sway)));
       const sy = Math.min(height - 1, Math.max(0, Math.round(y - sway)));
       const crossing = paths[pixel + 3]! / 255;
@@ -217,20 +227,27 @@ export function bakeMeruTerrain(scene: Phaser.Scene, world: World) {
       const water = wet ? ease((wet - .675 + .07 * wave + .043 * detail - crossing * .04) * 7) : 0;
       const ripple = wet ? grain(x * .78, mirror(Math.floor(y * 2.4))) : 0;
       const line = Math.max(spur * .8, paths[(sy * width + sx) * 4 + 3]! / 255);
-      const trail = ease(line * (1.1 + detail * .36 + wave * .14));
+      const trail = groundStep(line * (1.12 + detail * .42 + wave * .16));
+      const grassBand = groundStep(.54 + wave * .42 + detail * .27 + moss * .25);
+      const shade = groundStep(moss * .93);
+      const wear = groundStep(Math.max(court, clearing * (.4 - hollow * .2), apron * .86, service * .72));
+      const gravel = groundStep(Math.max(strata * .94, scree * .93, rubble));
+      const edge = groundStep(Math.max(clearing * .74, line * (1.7 - trail), wear * .92));
+      const shaleBand = groundStep(shale * .88);
       const slope = lerp(at(tx, ty + 1) - at(tx, ty), at(tx + 1, ty + 1) - at(tx + 1, ty), u);
       // A cool shadow under the granite lip grades into a sunlit stone bench.
       const lip = ease(-slope) * v * (1 - v) * 4 * Math.max(shale, moss, scar, scree);
       const tone = 1 - scree * (.23 - detail * .13) - lip * .24 + .11 * wave + .16 * slope * v * (1 - v) * 4 - .1 * moss - .15 * strata * scar;
       for (let layer = 0; layer < patches.length; layer++) index[layer] = xs[layer]![x]! + ys[layer]![y]!;
       for (let channel = 0; channel < 3; channel++) {
-        const turf = lerp(meadow![index[0]! + channel]!, bank[blade + channel]!, grass);
-        const ground = lerp(lerp(lerp(turf, darkGrass![index[1]! + channel]!, moss * .92),
-          stone![index[2]! + channel]!, shale * .88), rock![index[3]! + channel]!, Math.max(strata * .94, scree * .93, rubble));
+        const turf = lerp(meadow![index[0]! + channel]!, bank[blade + channel]!, grass * .28)
+          + meadowShift(channel, grassBand, shade);
+        const ground = lerp(lerp(lerp(turf, darkGrass![index[1]! + channel]!, shade * .64),
+          stone![index[2]! + channel]!, shaleBand), rock![index[3]! + channel]!, gravel);
         const earth = soil![index[4]! + channel]!;
-        const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, clearing * (.76 - hollow * .36)), earth, Math.max(court, clearing * (.4 - hollow * .2), apron * .86, service * .72));
+        const yard = lerp(lerp(ground, wornGrass![index[5]! + channel]!, edge * .74), earth, wear);
         const track = lerp(earth, stone![index[2]! + channel]!, clamp(.09 + rise * .21 + rubble * .38 + wave * .14 + detail * .12));
-        const dry = lerp(yard * (1 - line * .24), track * (1.18 - moss * .18 + .08 * detail), trail);
+        const dry = lerp(yard * (1 - line * .10), track * (1.11 - moss * .16 + .06 * detail), trail * (1 - wear * .65));
         if (!wet) {
           image.data[pixel + channel] = dry * tone;
           continue;

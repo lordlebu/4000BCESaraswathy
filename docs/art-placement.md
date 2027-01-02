@@ -1,5 +1,16 @@
 # Art placement
 
+## Field feet and entrances
+
+Locate walkers at the tile centre plus any authored forecourt offset. At Base Camp
+the foot sits 7/32 of a tile south of centre. Keep the door and passage walkable
+at their original anchors. Use visible standing height and one stable ground point
+for every pose. Keep archery margins outside body measurements. Centre the contact
+shadow and departing trace on that point. Hide contacts while riding or wading.
+Sort by the row containing the moving foot. Use the actual rendered party for
+[foreground overlap](rendering.md). Visual bounds never enlarge collision.
+See the [measurements and scene registration](art-studies/meru/README.md).
+
 ## Passenger railway and crossings
 
 The three station grounds, depth-sorted props and day/night landscape strips in
@@ -12,8 +23,10 @@ departure view and route painting when there is no specific arrival edition.
 The owner authorized the [Rail-Head portico](../assets/source/railway-rail-head.webp)
 for the feature branch. The [plateau](../assets/source/railway-plateau.webp) pairs
 the tiled shelter with grass and weathered masonry. The [foothills](../assets/source/railway-foothills.webp)
-use a slate roof, meadow and granite. All three ImageGen editions derive from the
-corresponding station grounds. Rendered artwork awaits review.
+retain the original meadow, lamp and boarding grid. The new teal portico occupies
+the foreground at (46,86). Align the coach door at x=252 and running gear at y=67.
+The [field atlas](../assets/meru/field.png) supplies separate station roof and base
+cuts on the walking map. Keep the clear approach east of the station.
 
 Run `python3 tools/build-railway-art.py` to extract 288 × 271 grounds, foreground
 masks and train-free animation backgrounds. Append `--check` to verify pixel parity.

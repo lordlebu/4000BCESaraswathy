@@ -1,5 +1,10 @@
 # Testing the field diary
 
+For the [Meru art milestone](art-studies/meru/README.md), inspect static PNGs and
+run typecheck, diff checks and focused grounding, foreground and watch tests locally.
+Keep browser, production-art and full regression checks on GitHub Actions. Record
+the owner's [hosted artistic review](../src/PLAYTEST.md) separately from CI.
+
 Use [AGENTS](../AGENTS.md) for required gates. Read the [diagnostic history](archive/testing-evidence.md) for sharding measurements, component traps, timing budgets, freeze investigations and incident traces. Recheck workflow settings before using historical numbers.
 
 ## Codex verification policy

@@ -41,6 +41,13 @@ regression in `e2e/adventure-records.spec.ts`.
 
 ### Meru passage and practice
 
+- F0. The approved atlas retains original material frames for other maps. Meru
+  explicitly selects new named cuts. Study collages have no runtime fallback.
+  Keep the eastern fire when the western site is unsuitable on another seed.
+- Resolved. Departure marks now use the actual departing biome and measured
+  footprint origin. Foreground overlap follows visible moving party frames
+  instead of estimating contact from the last arrival tile.
+
 - F0. Restoring an older foothill bake opens the two approach tiles. On upper
   Meru, a valid older position inside a newly protected bed moves one step
   north. The choice log still has to pass all permission and travel checks.

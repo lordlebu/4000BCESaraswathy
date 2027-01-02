@@ -46,7 +46,9 @@ test('Meru review keeps the headquarters, habitat notes and ordinary journey sep
   await seedJourney(page, seed, { characterId: 'mithra', satchel: { item_reed_mat: 2 } });
   await page.goto(`${setup}&hour=10`);
   await expect(place(page)).toHaveText('Mount Meru Base Camp', { timeout: 25_000 });
-  await expect.poll(() => walker(page)).toMatchObject({ meru: { terrain: 'meru-foothill-terrain', fogImages: 1,
+  await expect.poll(() => walker(page)).toMatchObject({
+    meruFrames: expect.arrayContaining(['lodge-base', 'lodge-top', 'station-top', 'kitchen-base', 'tread']),
+    meru: { terrain: 'meru-foothill-terrain', fogImages: 1,
     headquarters: 'meru:headquarters', art: 'meru:foothills-art' } });
   await expeditionScreenshot(page, info, 'base-camp.png');
   const ordinarySave = await read(page, ordinaryKey);
