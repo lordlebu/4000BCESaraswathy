@@ -232,6 +232,7 @@ const SHORE_ANCHOR: Record<Edge, { x: number; y: number }> = {
 };
 import {
   PLAYER_FRAME,
+  walkingSize,
   actionFor,
   CHARACTERS,
   animFor,
@@ -1508,10 +1509,10 @@ export class WorldScene extends Phaser.Scene {
       if(image.texture?.key==='twins-cave-props')image.setFrame(frames[Number(image.frame.name)%3]!);
     }
     this.residentSprites = residents.map(resident => {
-      const frame = frameOf(resident.art), scale = trailView.figureScale*(resident.npcId==='npc_yamantaka'?2:1);
+      const size = walkingSize(resident.art, frameOf(resident.art), trailView.figureScale);
       const sprite = this.add.image((resident.x + .5) * TILE_SIZE,
         (resident.y + 1) * TILE_SIZE - 2, resident.art, resident.frame)
-        .setOrigin(.5, 1).setDisplaySize(frame.width * scale, frame.height * scale)
+        .setOrigin(.5, size.foot).setDisplaySize(size.width, size.height)
         .setDepth(depthFor(resident.y, ROW_SLOT.walker)).setName(`resident:${resident.npcId}`);
       sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       const owned={ sprite, x: resident.x, y: resident.y };
@@ -2955,8 +2956,10 @@ export class WorldScene extends Phaser.Scene {
         }),
       caveScenery:this.children.list.filter(sprite=>sprite.name.startsWith('cave:')||sprite.name==='poi:poi_northwest_cave_camp')
         .map(sprite=>({name:sprite.name,width:(sprite as Phaser.GameObjects.Image).displayWidth,height:(sprite as Phaser.GameObjects.Image).displayHeight})),
+      playerHeight: this.player.displayHeight,
       residents: this.residentSprites.map(({npcId,sprite}) => ({npcId,sheet:sprite.texture.key,x:sprite.x,y:sprite.y,
-        width:sprite.displayWidth,height:sprite.displayHeight,frame:Number(sprite.frame.name)})),
+        width:sprite.displayWidth,height:sprite.displayHeight,frame:Number(sprite.frame.name),
+        foot:sprite.originY,nearest:sprite.texture.source[0]?.scaleMode===Phaser.Textures.FilterMode.NEAREST})),
       // The rail the carriage is crossing on this ride, for the spec that nobody is drawn on it.
       rideLine: this.ride?.line ?? [],
       rideDurationMs: this.ride?.ms ?? null,

@@ -1,6 +1,6 @@
 # Activity scene prompts
 
-> **Cave/roads follow-up:** Yamantaka doubles in map scale; cave/cooker proportions, Maru cook reuse, sparse highland trees and masonry roads follow the simple NES direction. Cave-specific watercolor meal/sleep scenes show the traveller with both residents every night. [Exact delivery and prompts](archive/twin-cave-roads-phase.md).
+> **Cave/roads follow-up:** Cave residents use the [standing scale rules](art-direction.md#overworld-humanoids); cave/cooker proportions, Maru cook reuse, sparse highland trees and masonry roads follow the simple NES direction. Cave-specific watercolor meal/sleep scenes show the traveller with both residents every night. [Exact delivery and prompts](archive/twin-cave-roads-phase.md).
 
 > **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 

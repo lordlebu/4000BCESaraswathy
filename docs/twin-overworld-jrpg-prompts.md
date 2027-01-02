@@ -1,6 +1,6 @@
 # Approved NES JRPG overworld prompts
 
-> **Cave follow-up:** Yamantaka now draws at double map scale in both poses. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](archive/twin-cave-roads-phase.md).
+> **Cave follow-up:** Both cave residents follow the [standing scale rules](art-direction.md#overworld-humanoids) in every pose. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](archive/twin-cave-roads-phase.md).
 
 > **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](archive/twin-terrain-softening.md) override earlier dated counts and production instructions below.
 

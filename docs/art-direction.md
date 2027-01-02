@@ -13,6 +13,8 @@ Use each row only for its own category. Carry identities across categories witho
 
 ### Overworld humanoids
 
+Standard adults use 100% of protagonist standing height, Yamantaka 110% and Mirlepa 90%. Exclude transparent padding and retain each scale when seated.
+
 ![Varuna, original runtime frames](../assets/varuna-overworld.png)
 ![Mithra, original runtime frames](../assets/mithra-overworld.png)
 
@@ -29,7 +31,7 @@ Use each row only for its own category. Carry identities across categories witho
 | Buildings and crossings | <img src="../assets/twins/rail-bridge-jrpg.png" width="130" alt="Rail bridge"> <img src="../assets/meru/passage.png" width="120" alt="Woodland passage"> | Keep approved building mixtures, lower road bridge and rail bridge shadow. Align entrances to walkable anchors |
 | Railway | <img src="../assets/railway/passenger-train.webp" width="165" alt="Passenger train"> | Preserve native coach detail, gauge, undercarriage and fixed windows |
 | Mountain flora | <img src="../assets/meru/blue-lotus.png" width="82" alt="Blue lotus"> <img src="../assets/meru/brahmakamalam.png" width="95" alt="Brahmakamalam"> | Blue lotus in shallows, Saussurea obvallata on moist rocky banks and alpine margins. Keep Soma distinct |
-| Named exceptions | <img src="../assets/twins/beedu-nes.png" width="110" alt="Beedu"> <img src="../assets/source/twins/kang-bust-nes-jrpg.png" width="120" alt="Kang statue"> | Only Beedu retains small SNES creature styling. Kang's three plinth stages stay sandstone. Preserve Yamantaka's three heads and double display scale |
+| Named exceptions | <img src="../assets/twins/beedu-nes.png" width="110" alt="Beedu"> <img src="../assets/source/twins/kang-bust-nes-jrpg.png" width="120" alt="Kang statue"> | Only Beedu retains small SNES creature styling. Kang's three plinth stages stay sandstone. Preserve Yamantaka's three heads |
 
 ### Illustrations and interface
 

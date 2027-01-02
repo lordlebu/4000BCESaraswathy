@@ -18,7 +18,7 @@ import { trailView } from '../fieldView';
 import { TILE_SIZE } from '../tileTextures';
 import { ROW_SLOT, depthFor } from '../frames';
 import { DAY_MS, phaseAt } from '../dayNight';
-import { animFor, dyeSheet, facingFromStep, forgetSheet, frameOf, travellerScale } from '../player';
+import { animFor, dyeSheet, facingFromStep, forgetSheet, frameOf, travellerScale, walkingSize } from '../player';
 import { WADE_ALPHA, wadeFor } from '../wading';
 import { PIP_NEWS, PIP_RING } from '../marks';
 import {
@@ -211,12 +211,13 @@ export class TravellerView {
 
       const body = traveller.art;
       const frame = frameOf(body);
+      const size = walkingSize(body, frame, scale);
       const key =
         traveller.look ? dyeSheet(this.scene, body, traveller.look, frame) : body;
       const sprite = this.scene.add
         .sprite(0, 0, key, 0)
-        .setOrigin(0.5, 1)
-        .setDisplaySize(frame.width * scale, frame.height * scale);
+        .setOrigin(0.5, size.foot)
+        .setDisplaySize(size.width, size.height);
       sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       sprite.setName(`traveller:${traveller.id}`);
       this.list.push({ traveller, circuit, stops, sprite });

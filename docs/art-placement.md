@@ -22,7 +22,7 @@ track clearances remain fixed. The exterior draws foregrounds above moving stock
 
 The interface prefers the assigned subject and edition, followed by compatible contextual and approved generic artwork. Failed image loads advance through those same candidates. When none loads, the card uses its text layout. Diary entries keep the collection, key, and seeded take that displayed. Wandering sprites require their authored directional views. The older placement recipes below record delivery history.
 
-> **Cave/roads follow-up:** Yamantaka doubles in map scale; cave/cooker proportions, the earlier Maru cook, sparse highland trees and masonry roads follow the simple NES direction. Cave-specific watercolor meal/sleep scenes show the traveller with both residents every night. [Exact delivery and prompts](archive/twin-cave-roads-phase.md).
+> **Cave/roads follow-up:** Cave residents use the [standing scale rules](art-direction.md#overworld-humanoids); cave/cooker proportions, the earlier Maru cook, sparse highland trees and masonry roads follow the simple NES direction. Cave-specific watercolor meal/sleep scenes show the traveller with both residents every night. [Exact delivery and prompts](archive/twin-cave-roads-phase.md).
 
 > **18 November place-art delivery:** all 16 twin-valley stops now have individual preferred watercolor views. The 15 new panels are full-colour 512?224 PNGs, crop/resize only; the accepted courtyard stays unchanged. [Prompts, sources and delivery ledger](archive/twin-place-views-phase.md).
 

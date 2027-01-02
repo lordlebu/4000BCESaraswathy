@@ -22,7 +22,7 @@ import {
   NAMED_ART
 } from '../src/game/characters';
 import { trailView } from '../src/game/fieldView';
-import { PLAYER_FRAME, figureScale, travellerScale } from '../src/game/player';
+import { PLAYER_FRAME, figureScale, travellerScale, walkingSize } from '../src/game/player';
 
 describe('the cast', () => {
   it('holds every traveller the build makes a sheet for', () => {
@@ -269,3 +269,36 @@ it.each(['sentinel', 'gardener', 'keeper', 'captain', 'east', 'west'])(
     expect(poses.size).toBe(frames);
   }
 );
+
+it.each([['varuna', 80], ['mithra', 80], ['yamantaka', 88], ['mirlepa', 72]] as const)(
+  'grounds %s at the shared foot line through walking and seated poses', (id, expected) => {
+    const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js');
+    const sheet = decodePng(join(process.cwd(), 'assets', id + '-overworld.png'));
+    const frame = frameOf(id);
+    const size = walkingSize(id, frame, trailView.figureScale);
+    expect(size.width % 2).toBe(0);
+    const heights = [];
+    for (let pose = 0; pose < 20; pose++) {
+      let head = sheet.height, foot = 0;
+      for (let y = 0; y < frame.height; y++) for (let x = 0; x < frame.width; x++) {
+        if (!sheet.data[4 * (y * sheet.width + pose * frame.width + x) + 3]) continue;
+        head = Math.min(head, y);
+        foot = y + 1;
+      }
+      expect(foot / frame.height, 'pose ' + pose).toBe(size.foot);
+      heights.push(Math.round((foot - head) * size.height / frame.height));
+    }
+    expect(heights[0]).toBe(expected);
+    expect(heights.slice(0, 16).sort((a, b) => a - b)[8]).toBe(expected);
+    if (id === 'mirlepa' || id === 'yamantaka') expect(Math.max(...heights.slice(16))).toBeLessThan(expected);
+  }
+);
+
+it('retains the original field dimensions for every other sheet', () => {
+  for (const { key } of everySheet()) {
+    if (key === 'yamantaka' || key === 'mirlepa') continue;
+    const frame = frameOf(key);
+    const scale = trailView.figureScale;
+    expect(walkingSize(key, frame, scale)).toEqual({width: frame.width * scale, height: frame.height * scale, foot: 1});
+  }
+});
