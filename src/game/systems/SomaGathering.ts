@@ -20,10 +20,11 @@ import { trailView } from '../fieldView';
 import { animFor, dyeSheet, facingFromStep, figureScale, forgetSheet, frameOf, walkTimeScale, type Facing } from '../player';
 import { SomaCampView } from './SomaCampView';
 import { depthFor, rowAtFoot, ROW_SLOT } from '../frames';
-import { trailContact, TILE_SIZE } from '../tileTextures';
+import { wadeFor } from '../wading';
+import { rippleKey, trailContact, TILE_SIZE } from '../tileTextures';
 
 const PACE_MS = 330;
-type Member = { id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; at: Point; order: SomaOrder; facing: Facing };
+type Member = { ripple: Phaser.GameObjects.Image; id: string; art: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; at: Point; order: SomaOrder; facing: Facing };
 type Host = {
   leader(): Point;
   moving(): boolean;
@@ -108,7 +109,8 @@ export class SomaGathering {
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setVertexRoundMode('full');
     const shadow = trailContact(this.scene);
-    const member: Member = { id, art, at, order, sprite, shadow, facing: 'down' };
+    const ripple = this.scene.add.image(0, 0, rippleKey(this.scene)).setDisplaySize(TILE_SIZE * .62, TILE_SIZE * .19).setVisible(false);
+    const member: Member = { ripple, id, art, at, order, sprite, shadow, facing: 'down' };
     this.members.push(member);
     this.place(member);
     this.animate(member);
@@ -125,6 +127,20 @@ export class SomaGathering {
     member.sprite.setFlipX(flipX);
     member.sprite.anims.timeScale = walking ? walkTimeScale(PACE_MS) : 1;
     if (this.scene.anims.exists(key)) member.sprite.play(key, true);
+  }
+
+  shadows() { return this.members.map(m => m.shadow); }
+  archers() { return this.members.map(m => m.sprite); }
+
+  positions() { return this.members.filter(m => m.sprite.visible).map(m => m.at); }
+
+  private water({sprite, at, shadow, ripple}: Member) {
+    const wade = wadeFor(this.built.world.tiles[at.y]?.[at.x]);
+    const depth = wade.kind === 'cut' ? wade.depth : 0;
+    if (depth) sprite.setCrop(0, 0, sprite.frame.width, Math.round(sprite.frame.height * (1 - depth)));
+    else sprite.setCrop();
+    shadow.setVisible(sprite.visible && !depth);
+    ripple.setVisible(sprite.visible && !!depth).setPosition(sprite.x, sprite.y - sprite.displayHeight * depth).setDepth(sprite.depth + 1);
   }
 
   arrive() {
@@ -146,7 +162,7 @@ export class SomaGathering {
     }
     for (const member of this.members) {
       member.sprite.setVisible(this.host.seen().has(pointKey(member.at)));
-      member.shadow.setVisible(member.sprite.visible);
+      this.water(member);
     }
     this.drawCamp();
     if (!this.busy) this.report();
@@ -198,6 +214,7 @@ export class SomaGathering {
       if (!next) return;
       const old = this.roster.find(member => member.id === this.controller)!;
       const at = this.host.leader();
+      next.ripple.destroy();
       next.shadow.destroy();
       next.sprite.destroy();
       this.members = this.members.filter(member => member !== next);
@@ -314,7 +331,8 @@ export class SomaGathering {
   destroy() {
     this.scene.events.off('update', this.tick);
     this.campView?.destroy();
-    for (const { sprite, shadow } of this.members) {
+    for (const { sprite, shadow, ripple } of this.members) {
+      ripple.destroy();
       shadow.destroy();
       this.scene.tweens.killTweensOf(sprite);
       sprite.destroy();

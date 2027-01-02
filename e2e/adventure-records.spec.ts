@@ -39,7 +39,7 @@ test('a saved commission takes precedence over the previous foot return at The R
   });
   await page.goto('/?seed=' + seed + '&door=open&title=skip&firsts=off&events=off');
   await expect(page.locator('.place h2')).toContainText('Woodland Passage', { timeout: 25_000 });
-  await page.getByRole('button', { name: 'University commission', exact: true }).tap();
+  await page.getByRole('button', { name: 'Woodland passage', exact: true }).tap();
   await expect(page.getByText('The stream fork', { exact: true })).toBeVisible();
 });
 

@@ -124,7 +124,8 @@ it('keeps one passenger journey through prior notes, permission, return and Univ
     expect(trip).toBeDefined();
   }
   trip.at = ascentSites.woodland;
-  const report = account(trip, again.diaryEvents ?? [], 7)!;
+  trip = { ...trip, foothills: 'descended' };
+  const report = account(trip, again.diaryEvents ?? [], 7, 'poi_meru_base_camp')!;
   expect(report.outcome).toContain('one sealed gift');
-  expect(account(trip, [report], 7)).toBeUndefined();
+  expect(account(trip, [report], 7, 'poi_meru_base_camp')).toBeUndefined();
 });

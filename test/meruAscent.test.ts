@@ -54,7 +54,15 @@ it('keeps the trail clear of architecture and the lake beds separate from specim
   const { world } = buildFieldMap(map, { seed: 'shore' });
   const art = ascentScenery(world);
   expect(art.filter(p => p.sheet === 'meruSoma')).toHaveLength(3);
+  expect(art.filter(p => p.sheet === 'meruLotus')).toHaveLength(3);
+  expect(art.filter(p => p.sheet === 'meruBrahma')).toHaveLength(4);
   for (const prop of art) {
+    if (prop.sheet === 'meruLotus' || prop.sheet === 'meruBrahma') {
+      const tile = world.tiles[prop.y]![prop.x]!;
+      expect(tile.ford).toBe(prop.sheet === 'meruLotus');
+      expect(onSlope(tile)).toBe(true);
+      expect(tile.road).not.toBe(true);
+    }
     expect(prop.heightTiles).toBeUndefined();
     if (prop.sheet !== 'meruSoma' && prop.twinShadow !== 'house' && prop.twinShadow !== 'wall') continue;
     expect(prop.name).not.toMatch(/^poi:/);

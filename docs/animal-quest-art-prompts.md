@@ -1,6 +1,6 @@
-# Art for the wandering animals — ready to paste
+# Art for the wandering animals
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 Every image the four animal quests want, with the prompt for each. Companion to
 [`plate-prompts.md`](plate-prompts.md), which owns the species-plate style block and the
@@ -92,9 +92,8 @@ and Vasuki. Full spec in [`assets/wanderers/README.md`](../assets/wanderers/READ
 
 ### What the next one should ask for
 
-> **Style:** Small pixel-art sprite for a top-down 2D game, side view. Painterly pixel art with
-> soft dithering, not hard-edged 8-bit. Warm naturalistic colour, readable as a silhouette at a
-> glance. Fully transparent background — no ground, no scenery, no border. No text, no watermark,
+> **Style:** nes jrpg sprite. Use compact shapes, warm outlines, simple clusters and a clear silhouette.
+> Match the category reference. After approval supply four views. Fully transparent background — no ground, no scenery, no border. No text, no watermark,
 > no signature.
 >
 > **Subject:** Four views of the same animal in one image, evenly spaced and not overlapping:
@@ -150,9 +149,8 @@ Engine id **`sinauli-wagon`**. Drop one sheet of four views as `assets/source/du
 It is drawn a tile and a quarter long side-on, on the owner's word (`SHORTER` in
 `src/game/frames.ts`), which stands it 1.11 tiles high.
 
-> **Style:** Small pixel-art sprite for a top-down 2D game, side view. Painterly pixel art with
-> soft dithering, not hard-edged 8-bit. Warm naturalistic colour, readable as a silhouette at a
-> glance. Fully transparent background - no ground, no scenery, no border, no shadow. No text, no
+> **Style:** nes jrpg sprite. Use compact shapes, warm outlines, simple clusters and a clear silhouette.
+> Match the category reference. After approval supply four views. Fully transparent background - no ground, no scenery, no border, no shadow. No text, no
 > watermark, no signature.
 >
 > **Subject:** Four views of the same ox-drawn war car in one image, evenly spaced and not

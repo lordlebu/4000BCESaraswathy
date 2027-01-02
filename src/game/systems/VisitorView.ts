@@ -1,3 +1,4 @@
+import { trailView } from "../fieldView";
 import { fieldFoot } from '../groundContact';
 // People who walk up to the traveller: somebody who appears a few tiles off on ground that joins,
 // walks over and stands beside you, and then React opens what they have to say.
@@ -10,7 +11,7 @@ import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
 import { TILE_SIZE } from '../tileTextures';
 import { ROW_SLOT, depthFor } from '../frames';
-import { animFor, facingFromStep, frameOf, travellerScale } from '../player';
+import { animFor, facingFromStep, frameOf, travellerScale, walkingSize } from '../player';
 import { findPath } from '../../world/pathfind';
 import { isWalkable } from '../../world/generate';
 import type { Point, World } from '../../world/types';
@@ -69,12 +70,13 @@ export class VisitorView {
       return;
     }
     const frame = frameOf(sheet);
-    const scale = travellerScale(TILE_SIZE);
+    const scale = travellerScale(TILE_SIZE, trailView.figureScale);
+    const size = walkingSize(sheet, frame, scale);
     const start = route[0]!;
     const sprite = this.scene.add
       .sprite(visitorX(start), visitorY(start), sheet, 0)
-      .setOrigin(0.5, 1)
-      .setDisplaySize(frame.width * scale, frame.height * scale)
+      .setOrigin(0.5, size.foot)
+      .setDisplaySize(size.width, size.height)
       .setDepth(depthFor(start.y, ROW_SLOT.walker));
     sprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     sprite.setName(`visitor:${npcId}`);

@@ -2,7 +2,7 @@ import { seedJourney } from './journey-fixture';
 import {test,expect} from '@playwright/test';
 const base='?map=field_map_twins&seed=twin-art-review&door=open&title=skip&firsts=off&events=off&chatter=off';
 
-test('the enlarged cave household and smaller cooker use their real display sizes',async({page},info)=>{
+test('cave residents keep their standing scale and ground contact beside the cooker',async({page},info)=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(/has no frame|Texture.*not found/i.test(m.text()))errors.push(m.text());});
   const assets=Promise.all(['highland-life.png','roads-masonry.png'].map(name=>page.waitForResponse(r=>r.url().includes(name)&&r.ok())));
@@ -12,7 +12,13 @@ test('the enlarged cave household and smaller cooker use their real display size
   await assets;
   const mir=state.residents.find((p:any)=>p.npcId==='npc_mirlepa');
   const yam=state.residents.find((p:any)=>p.npcId==='npc_yamantaka');
-  expect(yam.height).toBeCloseTo(mir.height*2);
+  // Count painted rows, excluding the transparent headroom and bottom row.
+  expect(Math.round(yam.height * 29 / 40)).toBe(Math.round(state.playerHeight * 1.1));
+  expect(Math.round(mir.height * 36 / 40)).toBe(Math.round(state.playerHeight * .9));
+  for (const resident of [yam, mir]) {
+    expect(resident.foot).toBeCloseTo(39 / 40);
+    expect(resident.nearest).toBe(true);
+  }
   expect(state.caveScenery.find((p:any)=>p.name==='poi:poi_northwest_cave_camp').width).toBe(192);
   expect(state.caveScenery.find((p:any)=>p.name==='cave:cooker').width).toBe(96);
   await page.keyboard.press('Escape');

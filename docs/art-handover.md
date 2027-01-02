@@ -1,8 +1,6 @@
 # Art handover
 
-> **Mixed-art owner rule (18 November):** Inspect the element and approved references; ask if uncertain, and show new/replacement samples for selection before applying them, including code-native art. Preserve accepted exceptions. Current choices: JRPG rail bridge with proper shadow; lower road bridge retained; object shrubs/old grass; covered clay lamps. [Current delivery ledger](archive/twin-walkway-phase.md).
-
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 The twin-city pass now supports preferred painted editions while retaining original files
 as fallbacks. See [the current naming and selection policy](art-placement.md#twin-city-painted-editions-17-november-2026)
@@ -222,8 +220,8 @@ hand beats a perfect one that does not exist.
 All four use the shared style block. Copy it once, then append one subject line.
 
 > Watercolour illustration from a field naturalist's notebook, ancient South Asia, 4000 BCE.
-> Painted with visible brush and pigment granulation on off-cream paper. Muted, low-saturation
-> colour — nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient
+> Painted with visible brush and pigment granulation on off-cream paper. Varied natural hues, realistic proportions
+> and loose fine ink — nothing neon, nothing that glows. Soft gradients within each shape and gentle ambient
 > shading. Warm near-black for the darks, never pure black. Unhurried and calm; there is no threat
 > in this world and nothing is in danger. Not photographic: no lens blur, no specular highlights,
 > no 3D render. No text, no caption, no label, no border, no frame, no watermark, no signature.
@@ -497,7 +495,10 @@ The staggered cut separates the ends of the brook and granite without repainting
 ### Upper Meru
 
 `assets/meru/ascent.png` retains the approved environmental rows at source resolution
-(1254×794). Frame bounds live in `src/game/ascentArt.ts`. The owner also approved
-the three studies. Native transparent crops in `assets/meru/{sentinel,gardener,keeper}.png`
-represent the passage watch, the lake gardener and the current Mariçi respectively.
+(1254×794). Frame bounds live in `src/game/ascentArt.ts`. The six approved Gandharvas
+use `assets/meru/{sentinel,gardener,keeper,captain,east,west}-walk.png`. Frame zero
+preserves each approved study. Mariçi carries the glass flask. The first 16 frames
+use the protagonist layout. East and west add 12 transparent pixels per side for
+weapon clearance and poses 16–20 for nock, raise, aim, release and greeting.
+The original static custodian crops remain as references only.
 The office passes between custodians. Appearance establishes no genealogy.

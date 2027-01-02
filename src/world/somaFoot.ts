@@ -8,7 +8,7 @@ import type { Point, Tile, World } from './types';
 export const footDistance = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 export function clearSomaFoot(tile: Tile, scenery: ReadonlySet<string>): boolean {
-  return isWalkable(tile) && !tile.track && tile.biome !== 'river' && tile.biome !== 'sea' &&
+  return isWalkable(tile) && !tile.track && (tile.biome !== 'river' || !!tile.ford) && tile.biome !== 'sea' &&
     !inMeruStationReserve(tile) && !scenery.has(pointKey(tile));
 }
 

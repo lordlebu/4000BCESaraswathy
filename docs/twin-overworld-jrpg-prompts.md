@@ -1,6 +1,6 @@
 # Approved NES JRPG overworld prompts
 
-> **Cave follow-up:** Yamantaka now draws at double map scale in both poses. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](archive/twin-cave-roads-phase.md).
+> **Cave follow-up:** Both cave residents follow the [standing scale rules](art-direction.md#overworld-humanoids) in every pose. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](archive/twin-cave-roads-phase.md).
 
 > **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](archive/twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
@@ -17,7 +17,7 @@ illustrations at that historical checkpoint: 36 (19 happenings, 15 place views, 
 The two generated cave residents now alternate short local walks and seated rests; both use
 their existing twenty-pose sheets. See [cave props and schedule](twin-cave-jrpg-prompts.md).
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 Built-in imagegen, transparent-background requests. Owner approved the three initial previews.
 No paid API fallback was used. Raw PNGs remain unchanged in ignored desktop storage. Only compact
@@ -26,7 +26,7 @@ RGBA source atlases and runtime strips are tracked; no review screenshots are co
 ## Shared sheet prompt
 
 ```text
-Use case: stylized-concept. Primary request: nes jrpg sprite. Make a production sprite sheet for this EXACT approved cute character in reference image 1. Keep the same face, skin, hair, hat, costume, palette and charm. Simple chunky 8-bit NES JRPG pixel art, big round chibi head and very small body, short limbs, few flat colours, clear facial expression. No extra texture or tiny details. Reference image 2 is the carrier sheet for proportion and animation clarity only.
+Use case: stylized-concept. Primary request: nes jrpg sprite. Make a production sprite sheet for this EXACT approved cute character in reference image 1. Keep the same face, skin, hair, hat, costume, palette and charm. Simple chunky 8-bit NES JRPG pixel art, big round chibi head and very small body, short limbs, few flat colours, clear facial expression. No extra texture or tiny details. References 2 and 3 are the original Varuna and Mithra sheets. Match their proportions, scale, pixel density and foot anchors even when the weapon frame extends.
 
 LAYOUT: EXACTLY 20 separate complete figures in a strict evenly spaced grid, FOUR COLUMNS and FIVE ROWS. Each cell contains ONE complete figure. Transparent gaps between all cells. All standing figures have the SAME height and a matching baseline inside their cell. Each sprite should be framed as if it will be 26x40 pixels (34x40 for the three-headed character); generate chunky pixels from the start. Compose the canvas to fit the whole 4-column, 5-row sheet without clipping.
 
@@ -46,7 +46,7 @@ Character: Nemi, adult Harappan gardener. Her seed pouch, green wrap, hair bun a
 ```
 
 Reference 1: approved preview `exec-5e2909a0-8551-4a11-be67-6a8b01a8c7ce.png`.
-Reference 2: `assets/traveller-carrier-overworld.png`.
+References 2 and 3: `assets/varuna-overworld.png` and `assets/mithra-overworld.png`.
 Generated sheet: `exec-7be746dd-d0e7-4f0a-ada4-e6dd17d38d3b.png`.
 Ignored raw: `dump/twin-city-art-review/nes-jrpg-previews/twin-gardener-raw.png`.
 Tracked normalized source: `assets/source/twins/people/twin-gardener-nes-jrpg.png`.
@@ -58,7 +58,7 @@ Character: Mirlepa, clearly adult fair Tibetan-inspired Denisovan meditator with
 ```
 
 Reference 1: approved preview `exec-7dee2232-eb3c-4cae-9721-4ab297aac3be.png`.
-Reference 2: `assets/traveller-carrier-overworld.png`.
+References 2 and 3: `assets/varuna-overworld.png` and `assets/mithra-overworld.png`.
 Generated sheet: `exec-c08eae41-9b93-458f-8d65-8af5e5d19c1f.png`.
 Ignored raw: `dump/twin-city-art-review/nes-jrpg-previews/mirlepa-raw.png`.
 Tracked normalized source: `assets/source/twins/people/mirlepa-nes-jrpg.png`.
@@ -70,7 +70,7 @@ Character: Yamantaka, clearly adult fair Tibetan-inspired Denisovan guardian wit
 ```
 
 Reference 1: approved preview `exec-d6b0853e-1cbc-43c3-89ae-d477b157fdcb.png`.
-Reference 2: `assets/traveller-carrier-overworld.png`.
+References 2 and 3: `assets/varuna-overworld.png` and `assets/mithra-overworld.png`.
 Generated sheet: `exec-177ef435-ea00-420d-af8e-2114ad603a52.png`.
 Ignored raw: `dump/twin-city-art-review/nes-jrpg-previews/yamantaka-raw.png`.
 Tracked normalized source: `assets/source/twins/people/yamantaka-nes-jrpg.png`.

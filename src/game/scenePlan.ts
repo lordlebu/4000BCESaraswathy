@@ -84,7 +84,7 @@ import type { CliffTurn, Edge } from './frames';
 /** Which sheet a placement draws from. `marker` is the fallback glyph, which has no sheet. */
 export type PlacementSheet =
   | 'twinObjects' | 'twinRoutes'
-  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruTent' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'ascentArt' | 'meruArt' | 'meruSoma' | 'twinNesLandmarks'
+  | 'stations' | 'meruPlatform' | 'meruKitchen' | 'meruTent' | 'meruCargo' | 'meruRack' | 'meruShelf' | 'ascentArt' | 'meruArt' | 'meruSoma' | 'meruPassage' | 'meruLotus' | 'meruBrahma' | 'twinNesLandmarks'
   | 'terrain'
   | 'huts'
   | 'twinHouses'

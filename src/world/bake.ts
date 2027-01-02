@@ -31,7 +31,7 @@ import { worldStorageKey as key, type StorageScope } from '../storageKeys';
 import { THRESHOLDS, band } from './classify';
 import { applyHabitat } from './habitat';
 import { buildFieldMap, type FieldMapWorld, type PlacedPoi } from './fieldMap';
-import { reserveMeruStation } from './meruFoothills';
+import { openMeruApproach, reserveMeruStation } from './meruFoothills';
 import type { BiomeId, LandmarkTerrain, Point, River, Tile, World } from './types';
 import { TWIN_MAP, twinWorldSeed } from './twinGeneration';
 
@@ -330,6 +330,7 @@ export function restoreWorld(baked: BakedWorld, fieldMap: FieldMap): FieldMapWor
         placePlatform({fieldMap, world, placed, unplaced}, platform)) assigned.add(id);
   }
   if (assigned.size !== known.size) return null;
+  if (fieldMap.id === MERU_MAP) openMeruApproach(world);
   applyHabitat(world, fieldMap.id);
 
   return { fieldMap, world, placed, unplaced };

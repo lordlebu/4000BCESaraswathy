@@ -1,5 +1,7 @@
 import { adventures, type Tracking, type Thread } from '../content/adventures';
-import { answer as commissionAnswer, account, assessment, prepareAscent, register } from '../content/meruCommission';
+import { watchSite, greeting as watchGreeting, watchId } from '../content/meruCommission';
+import { MenuSheet } from './MenuSheet';
+import { answer as commissionAnswer, account, assessment, nextTask, prepareAscent, register } from '../content/meruCommission';
 import { SOMA_FIELDWORK_RETURNED } from '../content/somaVigilState';
 import { closure, practiceOpen } from '../game/worldTime';
 
@@ -14,7 +16,7 @@ import { SOMA_EXPEDITION } from '../content/expeditionDefinitions';
 import { regionalExpedition, somaController, somaResumePlace, type ExpeditionRecord } from '../content/somaExpedition';
 import type { SomaActions, SomaView } from './SomaSession';
 import type { RegionalCrossing } from '../game/EventBus';
-import { ASCENT_MAP, MERU_BASE_AT, MERU_BASE_CAMP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit, surveyVisit } from '../content/meru';
+import { ASCENT_MAP, MERU_PASSAGE, MERU_GATE, MERU_BASE_CAMP, custodialGround, overnightAllowed, meruField, MERU_MAP, meruReviewSeed, meruVisit, surveyVisit } from '../content/meru';
 import { expeditionLocksParty, underway } from '../content/expedition';
 import { expeditionAt, journeyRoad, resolveExpedition } from '../content/expeditionDefinitions';
 import { useExpedition } from './useExpedition';
@@ -37,7 +39,9 @@ import { SHELTER_LABEL } from './shelterLabels';
 import type { TileAction } from './TileActions';
 import { diaryCount } from '../content/discoveryChanges';
 const Negotiation = lazy(() => import('./Negotiation').then(m => ({ default: m.Negotiation })));
+const MeruPainting = lazy(() => import('./MeruPainting').then(m => ({ default: m.MeruPainting })));
 const CommissionSheet = lazy(() => import('./CommissionSheet'));
+const WatchChallenge = lazy(()=>import('./WatchChallenge'));
 const BowChallenge = lazy(()=>import('./BowChallenge'));
 const WOUND = 'bow-injury';
 const WaitCard = lazy(() => import('./WaitCard').then(m => ({default:m.WaitCard})));
@@ -225,6 +229,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   }, [stationOpen]);
   const [archeryView, setArcheryView] = useState<RangeView | null>(null);
   const commission = useRef(initialJourney.current.commission);
+  const [invitation, setInvitation] = useState(false);
   const [briefing, setBriefing] = useState(false);
   const expedition = useRef(initialJourney.current.expeditionParty);
   const activeExpedition = useRef<ExpeditionRecord | undefined>(initialJourney.current.activeExpedition);
@@ -296,7 +301,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const [collection, setCollection] = useState<Collection>(initialJourney.current.collection);
   const [memory, setMemory] = useState('');
   const [diaryEvents, setDiaryEventState] = useState<DiaryEventEntry[]>(initialJourney.current.diaryEvents ?? []);
-  const [arrivalPage, setArrivalPage] = useState<GameToUi['landmark-reached'] | null>(null);
+  const [arrivalPage, setArrivalPage] = useState<(GameToUi['landmark-reached'] & { painting?: 'report' | 'custody' }) | null>(null);
   useEffect(() => {
     pageOpenRef.current = arrivalPage !== null;
   }, [arrivalPage]);
@@ -494,7 +499,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   // A completed foot return can retain the Rail-Head anchor during the later ascent.
   const bootSoma = useRef(commission.current || meruReviewEnabled() ? undefined : somaVigilResume(somaVigil.current) ??
     (railArrival.current ? undefined : somaResumePlace(bootExpedition)));
-  const bootFieldMap = useRef((commission.current && ASCENT_MAP) || caravanOrigin.current?.map || (passage.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
+  const bootFieldMap = useRef((commission.current && !commission.current.foothills && ASCENT_MAP) || caravanOrigin.current?.map || (passage.current && initialJourney.current.fieldMapId) || bootSoma.current?.map || (railArrival.current && initialJourney.current.fieldMapId) || fieldMapFromUrl(initialJourney.current.fieldMapId));
   const bootSomaParty = bootSoma.current?.map === MERU_MAP || (bootFieldMap.current === MERU_MAP &&
     regionalExpedition(bootExpedition) && bootExpedition.phase === 'arrived');
   const [fieldMapId, setFieldMap] = useState(bootFieldMap.current);
@@ -575,7 +580,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const regionReady = Boolean(fieldSession && scene.current?.seed === seed && scene.current.fieldMapId === fieldMapId &&
     matchingTile(scene.current, arrival) && scene.current.world === world && encounters.current?.map === fieldMapId);
   const encountersBlocked = useRef(false);
-  const activityBlocked = Boolean(briefing || inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
+  const activityBlocked = Boolean(invitation || briefing || inquiry || pending && pending.phase !== 'active' || !regionReady || riding || stationOpen || archeryOpen || soma?.encounterBlocked ||
     expeditionTravel.open || expeditionTravel.preparing || atTheDoor || titleUp || opening || arrivalPage || firstCard ||
     talkingTo || Object.values(interrupts).some(Boolean));
   const presentationBlocked = activityBlocked || (surface !== null && surface !== 'here');
@@ -1464,30 +1469,80 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
   const invited = journeyFlags.current.includes(SOMA_FIELDWORK_RETURNED) && !diaryEvents.some(e => e.eventId === register);
   const commissionNotice = regionReady && invited && atPassengerEntrance && !meruReviewEnabled() &&
     (stationLanding.current?.id === 'station_narmada_plateau' || fieldMapId === MERU_MAP);
-  const canCommission = regionReady && !meruReviewEnabled() && (fieldMapId === ASCENT_MAP ? !!commission.current :
-    fieldMapId === MERU_MAP && standingOn === MERU_BASE_CAMP && invited && !pending && !railJourney.current && !somaVigil.current
-    && (!activeExpedition.current || activeExpedition.current.phase === 'returned'));
+  const trip = commission.current;
+  const upper = fieldMapId === ASCENT_MAP && trip && !trip.foothills;
+  const task = upper && nextTask(trip.log);
+  const canMeetWatch = upper && trip.log.includes('pledge') && !assessment(trip.log).returning &&
+    !diaryEvents.some(e=>e.eventId===watchId) && arrival?.at.x===watchSite.x && arrival.at.y===watchSite.y;
+  useEffect(()=>{
+    if(fieldMapId===ASCENT_MAP) EventBus.emitEvent('valley-dialogue',Boolean(talkingTo || briefing || invitation));
+  },[fieldMapId,talkingTo,briefing,invitation]);
+  const atGate = arrival?.at.x === MERU_GATE.x && arrival.at.y === MERU_GATE.y;
+  const atBase = standingOn === MERU_BASE_CAMP;
+  const localTask = task && task.poi === standingOn ? task : undefined;
+  const missingLesson = localTask?.lesson && (progress.rungs['discovery_meru_' + localTask.lesson] ?? -1) < 0;
+  const custodian = localTask?.lesson && missingLesson ? {
+    passage: 'sentinel', reeds: 'gardener', charge: 'keeper'
+  }[localTask.lesson] : undefined;
+  const commissionLabel = upper
+    ? standingOn === 'poi_meru_woodland' ? 'Woodland passage'
+      : custodian ? 'Speak to ' + (custodian === 'keeper' ? 'Mariçi' : 'the ' + custodian)
+      : localTask && (trip.log.length > 5 ? localTask.title : {
+          halt: 'Examine the crossing', alpine: 'Shelter from the wind', ridge: 'Assess the ridge',
+          high_cave: 'Investigate the cave', threshold: 'Consider the terms', lake: 'Examine the outlet',
+          terrace: 'Answer Mariçi', woodland: 'Woodland passage'
+        }[localTask.site])
+    : fieldMapId !== MERU_MAP || !invited || pending || railJourney.current || somaVigil.current ||
+        (activeExpedition.current && activeExpedition.current.phase !== 'returned') ? undefined
+      : trip?.foothills === 'accepted' ? atGate ? 'Enter upper woodland' : undefined
+      : atBase ? trip?.foothills === 'descended' ? 'File the field book' : 'Accept University commission' : undefined;
+  const canCommission = regionReady && !meruReviewEnabled() && !!commissionLabel;
   const takeCommission = (id: string) => {
-    if (!canCommission || scene.current?.fieldMapId !== fieldMapId || somaInFlight.current) return;
-    const old = commission.current;
+    if (!canCommission || scene.current?.fieldMapId !== fieldMapId || somaInFlight.current ||
+        trip !== commission.current) return;
     const before = latest.current;
-    const pack = before.satchel, entries = before.diaryEvents;
-    if (old && id !== 'return') {
-      const next = commissionAnswer(old, id, before.progress.rungs);
-      if (!next) return;
+    const entries = before.diaryEvents;
+    if (id !== 'enter' && id !== 'return') {
+      const report = trip && id === 'report' && fieldMapId === MERU_MAP
+        ? account(trip, entries, arrival?.day ?? 0, standingOn) : undefined;
+      const next = !trip && id === 'accept' && atBase && expedition.current
+        ? { ...prepareAscent().trip, foothills: 'accepted' as const }
+        : trip && localTask ? commissionAnswer(trip, id, before.progress.rungs) : undefined;
+      if (!next && !report) return;
+      const station = railArrival.current, walked = railWalkAt.current;
+      if (id === 'accept') {
+        railArrival.current = 'station_meru_foothills';
+        railWalkAt.current = arrival?.at;
+      }
       commission.current = next;
+      if (report) before.diaryEvents = [...entries, report];
       if (!flushJourney.current()) {
-        commission.current = old;
+        commission.current = trip;
+        railArrival.current = station;
+        railWalkAt.current = walked;
+        before.diaryEvents = entries;
         setMemory('Make room in the diary and try again.');
-      } else {
-        EventBus.emitEvent('ascent-bounds', assessment(next.log));
+        return;
+      }
+      if (report) {
+        setDiaryEvents([...before.diaryEvents]);
+        setArrivalPage({ painting: 'report', title: report.title, body: report.prose, closing: report.outcome });
+      } else if (next && upper) {
+        const state = assessment(next.log);
+        EventBus.emitEvent('ascent-bounds', state);
+        if (id === 'seal' && state.gift) setArrivalPage({
+          painting: 'custody', title: 'A gift before witnesses',
+          body: 'The gardener places the sealed vessel in our keeping.',
+          closing: 'We will carry it unopened to the University.'
+        });
       }
       setBriefing(false);
       return;
     }
-    const ready = old ? undefined : prepareAscent();
-    const report = old && account(old, entries, arrival?.day ?? 0);
-    if (old ? !report : !ready || id !== 'depart') return;
+    if (!trip) return;
+    const old = id === 'return';
+    if (old ? !upper || standingOn !== 'poi_meru_woodland' || assessment(trip.log).south < 65 :
+        !atGate || fieldMapId !== MERU_MAP || trip.foothills !== 'accepted') return;
     const field = old ? MERU_MAP : ASCENT_MAP;
     const station = railArrival.current, walked = railWalkAt.current;
     const seen = discovered.current, fog = somaFog.current;
@@ -1495,24 +1550,23 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
     const woodland = 'poi_meru_woodland';
     const shared = { characterId, travelled: travelledRef.current };
     EventBus.emitEvent('travel-to', { seed, fieldMapId: field,
-      regional: { ...shared, fieldMapId: field, arrivalPoi: old ? MERU_BASE_CAMP : woodland,
+      regional: { ...shared, fieldMapId: field, arrivalPoi: old ? MERU_PASSAGE : woodland,
         discovered: restore, revision: -1, from: { ...shared, fieldMapId, discovered: seen,
-          arrivalPoi: old ? woodland : MERU_BASE_CAMP } },
+          arrivalPoi: old ? woodland : MERU_PASSAGE } },
       beforeCrossing: () => {
         // Commit location and custody together before retiring this scene.
-        commission.current = ready?.trip;
-        if (ready) {
+        if (commission.current !== trip) return false;
+        commission.current = old ? { ...trip, foothills: 'descended' } : prepareAscent().trip;
+        if (!old) {
           somaFog.current = { field_map_narmada: [], field_map_aravali: [], ...fog, field_map_meru_foothills: seen };
         }
-        if (report) before.diaryEvents = [...entries, report];
         committedMap.current = field;
         discovered.current = restore;
         railArrival.current = old ? 'station_meru_foothills' : undefined;
-        railWalkAt.current = old ? MERU_BASE_AT : undefined;
+        railWalkAt.current = old ? MERU_GATE : undefined;
         if (!flushJourney.current()) {
-          before.satchel = pack;
           before.diaryEvents = entries;
-          commission.current = old;
+          commission.current = trip;
           committedMap.current = fieldMapId;
           discovered.current = seen;
           somaFog.current = fog;
@@ -1521,11 +1575,6 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           setMemory('Make room in the diary and try again.');
           setBriefing(false);
           return false;
-        }
-        setSatchel(before.satchel);
-        if (report) {
-          setDiaryEvents([...before.diaryEvents]);
-          setArrivalPage({ title: report.title, body: report.prose, closing: report.outcome });
         }
         setBriefing(false);
         setFieldMapId(field);
@@ -1594,8 +1643,17 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         id: 'local-concerns', label: 'Ask ' + npc(ground.heldBy)?.name + ' about this place',
         mark: null, blocked: ask.ok ? null : ask.why, onDo: () => setTalkingAbout(ground.id)
       }] : []),
-      ...(canCommission ? [{ id: 'commission', label: 'University commission', mark: '✦',
-        blocked: null, onDo: () => setBriefing(true) }] : []),
+      ...(canMeetWatch ? [{ id:'watch', label:'Challenge the watch', mark:'➶', blocked:null,
+        onDo:()=>setInvitation(true) }] : []),
+      ...(canCommission ? [{ id: 'commission', label: commissionLabel!, mark: '✦',
+        blocked: null, onDo: () => {
+          if (custodian) {
+            dispatch({ type: 'show', surface: 'here' });
+            if (!placeOpen) dispatch({ type: 'toggle-place' });
+            dispatch({ type: 'talk-to', npcId: 'npc_meru_' + custodian });
+          } else if (trip?.foothills) takeCommission(trip.foothills === 'accepted' ? 'enter' : 'report');
+          else setBriefing(true);
+        } }] : []),
       ...(soma?.actions ?? []),
       ...(commissionNotice ? [{ id: 'commission-notice', label: 'University dispatch', mark: '✦', blocked: null,
         onDo: () => setArrivalPage({ title: 'A second commission',
@@ -1728,7 +1786,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         : [])
     ];
   }, [
-    commissionNotice, canCommission, protectedSite, ask, ground, homeState.settled, homeState.ground,
+    placeOpen, canMeetWatch, commissionNotice, canCommission, commissionLabel, trip, custodian, protectedSite, ask, ground, homeState.settled, homeState.ground,
     standingOn,
     seed,
     arrival,
@@ -2124,6 +2182,15 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
         />
       )}
       {challenge && <Suspense fallback={<p role="status">Preparing the bow…</p>}>
+        {challenge.watch ? <WatchChallenge site={challenge}
+          complete={()=>{
+            const previous=latest.current.diaryEvents;
+            const entry=watchGreeting(previous,arrival?.day??0);
+            if(!entry)return;
+            setDiaryEvents([...previous,entry]);
+            if(!flushJourney.current())setMemory('The greeting is in memory. Make room to save the Diary.');
+          }}
+          close={()=>{challenge.close();setChallenge(undefined);}} /> :
         <BowChallenge site={challenge} recorded={!!collection[frilled.id]}
           record={observeFrill} injured={journeyFlags.current.includes(WOUND)}
           hurt={()=>{
@@ -2132,8 +2199,18 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
               flushJourney.current();
             }
           }}
-          close={()=>{challenge.close();setChallenge(undefined);}} />
+          close={()=>{challenge.close();setChallenge(undefined);}} />}
       </Suspense>}
+      {invitation && canMeetWatch && <MenuSheet compact title="Challenge the watch" onClose={()=>setInvitation(false)}>
+        <Suspense fallback={null}><MeruPainting scene="duel" /></Suspense>
+        <p>The captain offers three rounds of practice. One shot each per round. A touch scores one point.
+          Nobody will be hurt. Move either archer after the watch takes aim. Call ceasefire to stop at once.</p>
+        <button className="folio-stone" onClick={()=>{
+          setInvitation(false);
+          EventBus.emitEvent('field-challenge','watch');
+        }}>Accept friendly duel</button>
+        <button className="folio-stone" onClick={()=>setInvitation(false)}>Decline</button>
+      </MenuSheet>}
       {archeryOpen && !expeditionTravel.preparing && <Suspense fallback={null}>
         <ArcheryControls roadside={expeditionTravel.open} view={archeryView} seed={seed} party={party} updateParty={updateParty}
           prepareExpedition={!expeditionTravel.open && expeditionAt(fieldMapId, standingOn) && !expeditionAt(fieldMapId, standingOn)?.corridor ? () => void expeditionTravel.prepare() : undefined} />
@@ -2629,6 +2706,7 @@ export function App({ initialSeed, bootJourney, resetNotice }: {
           <section className="arrival folio folio-framed transition-paper notebook-settings" data-paper="fibre" aria-live="polite">
             <NarrativeCorners />
             <h2>{arrivalPage.title}</h2>
+            {arrivalPage.painting && <Suspense fallback={null}><MeruPainting scene={arrivalPage.painting} /></Suspense>}
             <p>{arrivalPage.body}</p>
             <p className="arrival-closing">{arrivalPage.closing}</p>
             <div className="arrival-actions">

@@ -75,16 +75,10 @@ player experience at the real caller, including what happens when data or a depe
 
 ## Preserve the game's decisions
 
-- Mixed art forms are deliberate. Inspect the actual element and its approved references before
-  creating or replacing art. Follow the established style where it is clear; ask the owner when
-  uncertain. Show representative samples of new/replacement art and get the owner's selection
-  before applying it, including code-drawn art. A request for options is review-only until chosen.
-  Preserve accepted exceptions; never flatten the whole map into one style. See the current art guide.
-
-- Art forms are element-specific: read [the current guide](docs/art-direction.md#current-element-by-element-direction--17-november-2026).
-  New overworld people, wandering animals and trams explicitly use “nes jrpg sprite”; accepted
-  Beedu alone keeps small SNES art. Portraits/events/place views use their separate painted styles.
-  New delivery preserves colours/alpha through crop/resize only; older quantized briefs are history.
+- **Before any artwork, open the [authoritative visual style guide](docs/art-direction.md).**
+  Inspect the actual category and identity references. Compare one sample visually before
+  expanding the study. Get owner selection before a batch, animation sheet or integration,
+  including code-drawn assets. Passing CI is never artistic approval.
 
 - Follow [product direction](docs/product-design.md). Preserve knowledge and relationship
   progression. Limit combat to designated threats. No unrestricted attacks or combat XP.
@@ -97,8 +91,8 @@ player experience at the real caller, including what happens when data or a depe
   data/making/ belongs to the game. Keep the adapter boundary and cross-repository ID checks.
   When both repositories change, verify the actual exported bundle against canon; its local
   lock alone does not prove the two repositories agree.
-- Preserve accepted art and its manifest. Read the art handover and relevant briefs before
-  touching it; inspect source and built images visually, retain reproducible build inputs,
+- Preserve accepted art and its manifest. Use the handover for file placement and provenance only.
+  Before changing an asset, inspect source and built images visually, retain reproducible build inputs,
   and prove the game loads the intended asset rather than a fallback.
 - Respect the existing dock, modal, accessibility and map-space budgets. Measure at the
   affected device sizes before changing layout thresholds. Guidance pointers must respect fog.
@@ -115,25 +109,25 @@ player experience at the real caller, including what happens when data or a depe
 For a requested Windows launch follow [desktop verification](docs/testing.md#windows-desktop-manual-review).
 Use host permission, confirm host HTTP access and report timeouts as unverified.
 
-Read [docs/testing.md](docs/testing.md) before changing tests. Verify real callers and the
-player-visible path: a pure function passing its own tests does not prove gameplay uses it.
-For visual changes, inspect actual images/screenshots as well as runtime loading and console
-errors. Never claim a playthrough, screenshot or test that was not performed.
+### Codex testing and CI policy
 
-Use current package.json and CI workflows as the command authority. Typical checks are
-`npm run typecheck`, `npm test`, `npm run build`, `npm run check:data` and
-`npm run check:size` (after building). Run relevant browser tests for gameplay/UI wiring;
-local fast subsets do not replace required CI checks. Check both push and pull-request
-runs for the exact head SHA; a passing PR run can coexist with a failed push run. Documentation-only changes need link,
-command and policy consistency checks rather than new gameplay tests.
+- Read the [testing guide](docs/testing.md#codex-verification-policy) before changing tests.
+  Limit local verification to typechecking, targeted unit tests, deterministic simulations
+  and essential asset validation. Use [battle verification](docs/testing.md#battle-verification)
+  for combat. Do not start local Chromium for routine verification.
+- Use GitHub Actions for browser suites, battle integration, full regression and production
+  artwork checks. Preserve coverage, mandatory push and pull-request CI, branch and release
+  protections. Verify actual callers. Never claim a playthrough or result you did not observe.
+- Finish a cohesive batch before pushing. Report the exact commit SHA, PR URL and links to
+  both workflow runs for that SHA. Look up links once. If unavailable, link the filtered
+  Actions view and disclose the gap. The owner monitors CI. Do not wait, poll, repeatedly
+  fetch logs, investigate unsolicited failures or push solely to retrigger checks.
+- Only on owner request, inspect the reported failure and reproduce just that case.
+  Respect the local limits above. Keep browser reproduction hosted unless explicitly
+  requested locally, then use one worker and one session. Measure before changing
+  thresholds and never weaken a check based on speculation.
 
-Measure a failure before changing a threshold. When adding a meaningful regression guard,
-verify it fails for the defect it claims to catch, then restore the implementation. For
-CI-only browser failures, use the repository's CI reproduction guidance with the current
-pinned browser version and runner resources; do not weaken tests based on speculation.
-For deployment checks, build and preview with the same DEPLOY_BASE.
-
-Session-craft contains lessons from a different runtime. Keep the lessons, but recheck the
+For explicitly requested diagnostics only, session-craft contains lessons from a different runtime. Keep the lessons, but recheck the
 environment before applying its commands:
 - Discover available GitHub tools and prefer them for repository/PR operations. Do not assume
   gh is missing, GraphQL is blocked, or branch deletion/artifact downloads are forbidden here.

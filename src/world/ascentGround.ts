@@ -21,8 +21,13 @@ export function section(y: number) {
 export const lakeRadius = (x: number, y: number) => ((x - 12) / 3.5) ** 2 + ((y - 7) / 2.5) ** 2;
 export const lake = ({ x, y }: Point) => lakeRadius(x, y) < 1;
 
+// The living beds are visible above the bank. Water itself is a walking surface.
+export const protectedBed = ({ x, y }: Point) => (y === 7 && (x === 16 || x === 17)) || (x === 14 && y === 10);
+export const forkDistance = (x: number, y: number) =>
+  Math.max(Math.abs(y - 59 - .28 * Math.sin(x - 23)), Math.abs(x - 23) - 3);
+
 export function onSlope({ x, y }: Point) {
   if (y < 2 || y > 67) return false;
   const { centre, radius } = section(y);
-  return Math.abs(x - centre) <= radius + .78 * Math.sin(x * .87 + y) && !lake({ x, y });
+  return Math.abs(x - centre) <= radius + .78 * Math.sin(x * .87 + y) && !protectedBed({ x, y });
 }

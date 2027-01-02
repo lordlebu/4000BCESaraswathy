@@ -1,9 +1,11 @@
 # Northeast cave — NES JRPG props and household
 
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
+
 
 ## Cave household and road follow-up - 18 November 2026
 
-Implemented the owner's follow-up: Yamantaka at double map scale; a 1.5-tile cave body with
+Implemented the owner's follow-up: cave residents at [their approved scales](art-direction.md#overworld-humanoids); a 1.5-tile cave body with
 half-tile entrance; 75% Icmic cooker; reused Maru cook portrait/nomad sprite; sparse existing-style
 highland trees/frozen conifers; stone/sandstone/brick road masks and small grassy path stones.
 Every cave rest now selects shared-meal and three-companion sleeping paintings through the

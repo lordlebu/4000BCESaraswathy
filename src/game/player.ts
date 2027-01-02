@@ -51,17 +51,24 @@ export function figureScale(tileSize: number): number {
   return Math.max(1, Math.floor(tileSize / FIGURE_CELL));
 }
 
-/**
- * How much smaller everybody else on the road is drawn than the person you are.
- *
- * Leave room for the conveyance. A 4x leader leaves a 2x rider,
- * while the walking profile's 2x leader leaves the native 1x rider.
- */
-export const TRAVELLER_SHRINK = 2;
+// Scale by standing artwork, keeping the same transform on every stride and seat.
+// The two cave sheets have one transparent row below the feet and different
+// amounts of headroom. Snap the outer bounds to whole pixels about the centre.
+export function walkingSize(key: string, frame: { width: number; height: number }, leaderScale: number) {
+  const standing = key === 'yamantaka' ? 29 : key === 'mirlepa' ? 36 : 0;
+  if (!standing) return { width: frame.width * leaderScale, height: frame.height * leaderScale, foot: 1 };
+  const ratio = key === 'yamantaka' ? 1.1 : .9;
+  const scale = PLAYER_FRAME.height * leaderScale * ratio / standing;
+  return {
+    width: 2 * Math.round(frame.width * scale / 2),
+    height: Math.round(frame.height * scale),
+    foot: (frame.height - 1) / frame.height
+  };
+}
 
-/** The scale everybody else on the road is drawn at. Whole, for `figureScale`'s reason. */
+// The road renderer supplies the same profile as the walking protagonist.
 export function travellerScale(tileSize: number, leaderScale = figureScale(tileSize)): number {
-  return Math.max(1, Math.floor(leaderScale / TRAVELLER_SHRINK));
+  return leaderScale;
 }
 
 /**
@@ -186,7 +193,7 @@ export function loadCharacterSheet(
  * Idles are slow on purpose. This is a game about walking somewhere quiet; a briskly bobbing
  * character would be at odds with everything else on the screen.
  */
-export function createCharacterAnimations(scene: Phaser.Scene, key: string): void {
+export function createCharacterAnimations(scene: Phaser.Scene, key: string, seated = true): void {
   const define = (action: string, facing: Facing, frames: number[], frameRate: number) => {
     const name = animKey(key, action, facing);
     if (scene.anims.exists(name)) return;
@@ -207,7 +214,7 @@ export function createCharacterAnimations(scene: Phaser.Scene, key: string): voi
 
     // One frame, so there is nothing to cycle. Kept as an animation rather than a static frame so
     // `animFor` returns the same shape for all three actions and the scene needs no special case.
-    define('sit', facing, [sitFrame(facing).frame], 0.9);
+    if (seated) define('sit', facing, [sitFrame(facing).frame], 0.9);
   }
 }
 

@@ -14,6 +14,11 @@ Soma’s role, threat-only focused combat and presentation references. It supers
 conflicting early constraints. It does not choose a storage architecture or settle
 the following details. D01–D05 retain their original subjects.
 
+The [visual guide](art-direction.md) governs new art. Meru C01–C12, the passage,
+blue lotus and corrected Brahmakamalam are approved. The owner approved the six revised
+Gandharvas alongside Varuna and Mithra for directional animation. S01, S02
+and their archery frames remain rejected.
+
 ## Owner review
 
 ### D01 — Field archery and disclosure
@@ -214,3 +219,16 @@ optional activities, developer tools and voluntary return. Any future restrictio
 of exploration needs a separate decision. Tracking expresses intent only. Existing
 activity owners control permissions, transactions and outcomes. See
 [Diary and Goals](diary-and-events.md#adventure-links).
+
+### D17 — Walking the mountain
+
+Owner decision for R0–R5. Accept the University commission at Base Camp and
+walk to a separate woodland mouth. D13 keeps North Scar a viewpoint. Preserve
+fog, local decisions, passage permission, custody and an explicit report at camp.
+Use knee-deep water on the playable Meru surface. Keep the beds closed. Blue
+lotus belongs in shallow pools and Brahmakamalam on damp rocky margins.
+Apply Lothal foreground fading to new regions, starting with Meru.
+
+The watch offers an optional friendly archery match after the sentinel grants
+passage. Three exchanges are a gameplay default. Results have no bearing on
+the gardeners' consent, Mariçi's inherited charge or the commission report.

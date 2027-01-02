@@ -35,3 +35,15 @@ These are targets for future convergence, not a schema change.
 Compare uninterrupted and interrupted runs with the same seed and actions. Check
 the stored result and the next playable action. A successful load alone proves neither.
 Keep version 22 and existing storage scopes unless a separate migration is approved.
+
+## Meru passage
+
+Keep v22. The optional commission field `foothills` records `accepted` or
+`descended`. In these stages normal travel and the saved foothill walking
+position control the landing. On the mountain, the original position and
+validated decision log remain authoritative. Replaying the log confirms
+exposure, permission, custody and descent limits. Only a confirmed return
+and a separate filing at Base Camp can write the unique University report.
+
+The watch borrows the walking position. A reload drops unfinished volleys
+and restores the journey. Only a completed greeting enters the Diary.

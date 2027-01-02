@@ -29,14 +29,22 @@ const read = (page: Page) =>
     () => (window as unknown as { __travellers?: () => Seen[] }).__travellers?.() ?? null
   ) as Promise<Seen[] | null>;
 
+// A canvas can be visible before the roster exists. Wait for the first
+// placement, including nights when all the road figures are hidden.
+async function waitForRoster(page: Page) {
+  await expect.poll(async () => {
+    const roster = await read(page);
+    return roster?.some(t => !t.visible || t.x !== 0 || t.y !== 0);
+  }, { timeout: 20_000 }).toBe(true);
+}
+
 // `?hour=` is a clock hour from 0 to 24, not a phase -- and phase 0 is first light at six in the
 // morning rather than midnight, which is exactly the confusion that put the first version of the
 // walking window at noon-to-midnight. Named here so the next reader does not have to rediscover it.
 async function bootAt(page: Page, hour: string): Promise<Seen[]> {
   await page.goto(`/?seed=road-company&hour=${hour}`);
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
-  // The scene moves them on its half-second gate, so they arrive a beat after the canvas.
-  await page.waitForTimeout(1500);
+  await waitForRoster(page);
   const seen = await read(page);
   expect(seen, 'the scene exposes no travellers at all -- is TravellerView.create still called?')
     .not.toBeNull();
@@ -68,22 +76,13 @@ test('the map carries other people, and they are drawn from the built sheets', a
   expect(warnings, 'a traveller sheet did not load').toEqual([]);
 });
 
-test('they are drawn smaller than the player, to leave the mount room', async ({ page }) => {
-  // **The ratio, asserted where it is actually applied.** `test/characters.test.ts` proves
-  // `travellerScale` halves `figureScale`; nothing under Node can prove the scene calls the right
-  // one, and it called the same one for both for as long as travellers have existed -- so every
-  // figure on the road was the player's own 104x160, which covers a 128 tile outright and leaves
-  // nowhere to draw the cart or the raft each of them is carrying.
-  //
-  // Half is the target and the bounds are loose on purpose: this is guarding against "the same
-  // size" and "a speck", not pinning a number that the grid could legitimately move.
+test('road travellers share the walking protagonist’s human scale', async ({ page }) => {
   const seen = await bootAt(page, '12');
   expect(seen.length, 'nobody to measure').toBeGreaterThan(0);
   for (const t of seen) {
-    expect(t.h, `${t.id} is drawn at the player's own height`).toBeLessThan(t.playerH);
-    expect(t.h / t.playerH, `${t.id} is barely smaller than the player`).toBeLessThanOrEqual(0.55);
-    expect(t.h / t.playerH, `${t.id} is drawn as a speck`).toBeGreaterThanOrEqual(0.25);
-    // Still the same 26x40 art, so the aspect cannot have been squashed on the way down.
+    expect(t.h, t.id).toBe(t.playerH);
+    expect(t.w, t.id).toBe(52);
+    expect(t.h, t.id).toBe(80);
     expect(t.w / t.h, `${t.id} is drawn out of shape`).toBeCloseTo(26 / 40, 1);
   }
 });
@@ -143,7 +142,7 @@ test('a dolmen-keeper walks the Narmada beside the Maru, a head taller', async (
   // round with nothing drawing it, which is the fault this exists to catch.
   await page.goto('/?seed=road-company&hour=12&map=field_map_narmada&door=open');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(1500);
+  await waitForRoster(page);
   const seen = (await read(page))!;
   const keeper = seen.find((t) => t.id === 'company_keeper');
   expect(keeper, `no dolmen-keeper among ${seen.map((t) => t.id).join(', ')}`).toBeDefined();

@@ -1,4 +1,6 @@
 export const MERU_MAP = 'field_map_meru_foothills';
+export const MERU_PASSAGE = 'meru-woodland-mouth';
+export const MERU_GATE = { x: 24, y: 26 } as const;
 export const MERU_BASE_AT = { x: 24, y: 28 } as const;
 export const MERU_BASE_CAMP = 'poi_meru_base_camp';
 

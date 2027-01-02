@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 // Who can be walked, and what happens when the answer is nonsense.
 //
 // The scene names one character in four places until it is told otherwise, and the id it is told
@@ -21,7 +22,7 @@ import {
   NAMED_ART
 } from '../src/game/characters';
 import { trailView } from '../src/game/fieldView';
-import { PLAYER_FRAME, TRAVELLER_SHRINK, figureScale, travellerScale } from '../src/game/player';
+import { PLAYER_FRAME, figureScale, travellerScale, walkingSize } from '../src/game/player';
 
 describe('the cast', () => {
   it('holds every traveller the build makes a sheet for', () => {
@@ -104,18 +105,10 @@ describe('how big a figure is drawn', () => {
     expect(figureScale(32)).toBe(1);
   });
 
-  it('draws everybody else at half that, and never smaller', () => {
-    // **The requirement, stated as the ratio rather than the pixels**: a traveller is half the
-    // player so there is room to draw the mount they are riding. At the 128 grid that is 52x80
-    // against 104x160.
-    expect(travellerScale(128, trailView.figureScale)).toBe(trailView.figureScale / TRAVELLER_SHRINK);
-    expect(travellerScale(128)).toBe(figureScale(128) / TRAVELLER_SHRINK);
-    expect(PLAYER_FRAME.width * travellerScale(128)).toBe(52);
-    expect(PLAYER_FRAME.height * travellerScale(128)).toBe(80);
-
-    // A quarter was the other end of what was asked for and is not reachable by halving twice:
-    // 1x is the art at native size, 26 pixels across a 128 tile, and the floor stops it going
-    // below that on any grid.
+  it('matches the leader on the road and keeps an integer scale', () => {
+    expect(travellerScale(128)).toBe(figureScale(128));
+    expect(PLAYER_FRAME.width * travellerScale(128, trailView.figureScale)).toBe(52);
+    expect(PLAYER_FRAME.height * travellerScale(128, trailView.figureScale)).toBe(80);
     for (const tile of [32, 48, 64, 96, 128]) {
       const scale = travellerScale(tile);
       expect(Number.isInteger(scale), `tile ${tile} scales a traveller by a fraction`).toBe(true);
@@ -209,4 +202,103 @@ describe('who may be walked as', () => {
     expect(characterFor('malacite').key).toBe('varuna');
     expect(characterFor('mehtar').key).toBe('varuna');
   });
+});
+
+it.each(['varuna', 'mithra'])('keeps %s walking frames transparent and foot-aligned', id => {
+  const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js');
+  const sheet = decodePng(join(process.cwd(), 'assets', id + '-overworld.png'));
+  const { width, height } = PLAYER_FRAME;
+  expect([sheet.width, sheet.height]).toEqual([20 * width, height]);
+  // First 16 frames are upright. Measure the silhouette, excluding transparent padding.
+  const spans: number[] = [];
+  for (let frame = 0; frame < 16; frame++) {
+    let left: number = width, right = -1, top: number = height, foot = -1, transparent = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const alpha = sheet.data[4 * (y * sheet.width + frame * width + x) + 3];
+      if (!alpha) { transparent++; continue; }
+      left = Math.min(x, left);
+      right = Math.max(x, right);
+      top = Math.min(y, top);
+      foot = y;
+    }
+    expect(transparent).toBeGreaterThan(width);
+    expect([top, foot], id + ' frame ' + frame).toEqual([0, height - 1]);
+    spans.push(right - left + 1);
+  }
+  expect(Math.min(...spans)).toBeGreaterThanOrEqual(20);
+  expect(Math.max(...spans) - Math.min(...spans)).toBeLessThanOrEqual(4);
+});
+
+it.each(['sentinel', 'gardener', 'keeper', 'captain', 'east', 'west'])(
+  'keeps the Meru %s on the protagonist baseline in every pose', id => {
+    const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js');
+    const sheet = decodePng(join(process.cwd(), 'assets/meru', id + '-walk.png'));
+    const archer = id === 'east' || id === 'west';
+    const frames = archer ? 21 : 16;
+    const { width, height } = PLAYER_FRAME;
+    const margin = archer ? 12 : 0;
+    const stride = width + 2 * margin;
+    expect([sheet.width, sheet.height]).toEqual([frames * stride, height]);
+    const poses = new Set<string>();
+    for (let frame = 0; frame < frames; frame++) {
+      const rows = [];
+      let top: number = height, ink = 0;
+      const feet = [];
+      for (let y = 0; y < height; y++) {
+        const offset = 4 * (y * sheet.width + frame * stride);
+        const row = sheet.data.subarray(offset, offset + 4 * stride);
+        rows.push(row);
+        for (let x = 0; x < stride; x++) {
+          const alpha = row[4 * x + 3];
+          if (!alpha) continue;
+          if (alpha !== 255) throw Error(id + ' partial alpha in frame ' + frame);
+          if (x >= margin && x < margin + width) ink++;
+          top = Math.min(top, y);
+          if (y === height - 1) feet.push(x - margin);
+        }
+      }
+      expect(top).toBeLessThanOrEqual(2);
+      expect(ink).toBeGreaterThan(380);
+      expect(ink).toBeLessThan(900);
+      expect(feet.length).toBeGreaterThanOrEqual(5);
+      expect(Math.min(...feet)).toBeGreaterThanOrEqual(4);
+      expect(Math.max(...feet)).toBeLessThanOrEqual(21);
+      if (frame >= 16) expect(feet).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
+      poses.add(Buffer.concat(rows).toString('base64'));
+    }
+    expect(poses.size).toBe(frames);
+  }
+);
+
+it.each([['varuna', 80], ['mithra', 80], ['yamantaka', 88], ['mirlepa', 72]] as const)(
+  'grounds %s at the shared foot line through walking and seated poses', (id, expected) => {
+    const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js');
+    const sheet = decodePng(join(process.cwd(), 'assets', id + '-overworld.png'));
+    const frame = frameOf(id);
+    const size = walkingSize(id, frame, trailView.figureScale);
+    expect(size.width % 2).toBe(0);
+    const heights = [];
+    for (let pose = 0; pose < 20; pose++) {
+      let head = sheet.height, foot = 0;
+      for (let y = 0; y < frame.height; y++) for (let x = 0; x < frame.width; x++) {
+        if (!sheet.data[4 * (y * sheet.width + pose * frame.width + x) + 3]) continue;
+        head = Math.min(head, y);
+        foot = y + 1;
+      }
+      expect(foot / frame.height, 'pose ' + pose).toBe(size.foot);
+      heights.push(Math.round((foot - head) * size.height / frame.height));
+    }
+    expect(heights[0]).toBe(expected);
+    expect(heights.slice(0, 16).sort((a, b) => a - b)[8]).toBe(expected);
+    if (id === 'mirlepa' || id === 'yamantaka') expect(Math.max(...heights.slice(16))).toBeLessThan(expected);
+  }
+);
+
+it('retains the original field dimensions for every other sheet', () => {
+  for (const { key } of everySheet()) {
+    if (key === 'yamantaka' || key === 'mirlepa') continue;
+    const frame = frameOf(key);
+    const scale = trailView.figureScale;
+    expect(walkingSize(key, frame, scale)).toEqual({width: frame.width * scale, height: frame.height * scale, foot: 1});
+  }
 });

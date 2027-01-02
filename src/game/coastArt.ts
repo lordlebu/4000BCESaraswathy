@@ -1,3 +1,4 @@
+import { revealForeground } from './foreground';
 import Phaser from 'phaser';
 import atlas from '../../assets/coast/districts.png?no-inline';
 import type { CoastCell } from './coastPlan';
@@ -80,12 +81,7 @@ export function showDistricts(scene: Phaser.Scene, plan: CoastCell[][],
     plant() { sluice?.setFrame(22); },
     // Only fade the foreground that covers the walker's head, on tile arrival.
     reveal(x: number, y: number) {
-      for (const sprite of foreground) {
-        const covers = sprite.depth > depthFor(y, ROW_SLOT.walker) &&
-          Math.abs(sprite.x - (x + .5) * GRID) < sprite.displayWidth * .46 &&
-          sprite.y - .94 * sprite.displayHeight < (y + .85) * GRID;
-        sprite.setAlpha(covers ? .55 : 1);
-      }
+      revealForeground(foreground, [{ x, y }]);
     }
   };
 }

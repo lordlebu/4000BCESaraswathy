@@ -1,6 +1,6 @@
 # Twin-city portrait prompts
 
-> **Cave follow-up:** Yamantaka now draws at double map scale in both poses. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](archive/twin-cave-roads-phase.md).
+> **Cave follow-up:** Both cave residents follow the [standing scale rules](art-direction.md#overworld-humanoids) in every pose. The visiting cook reuses a stable Maru face/nomad sprite. Cave nights use the three-companion watercolor meal/sleep pair; highlands add sparse trees, conifers and masonry roads. [Current scope and art provenance](archive/twin-cave-roads-phase.md).
 
 > **Current checkpoint - 18 November 2026:** Muted sage is approved; terrain softening, shrubs, slow cave walks and bounded ambience are implemented. Required illustration backlog: **0**. [Current completion audit](twin-cities-art-status.md) and [terrain decision/evidence](archive/twin-terrain-softening.md) override earlier dated counts and production instructions below.
 
@@ -13,7 +13,7 @@ paintings, not a generic event fallback. Full-colour resize only. The current re
 backlog is **36 images**; see [the phased checklist](twin-cities-art-status.md) and
 [original plan checkpoint](twin-cities-art-plan.md#conclusion-checkpoint--17-november-2026).
 
-> **Current art forms (17 November 2026):** Follow [the element-by-element guide](art-direction.md#current-element-by-element-direction--17-november-2026). New overworld people, wandering animals and trams use **“nes jrpg sprite”**; Beedu alone keeps its accepted small SNES art. Terrain/buildings remain simple NES; off-map portraits/events/places/plates remain painted, with the two Denisovan portrait exceptions. Older prompts below are production history where they conflict; new delivery uses resize only, without colour reduction.
+> **Before generating**, inspect the category references in the [visual guide](art-direction.md). Compare one sample first. Batch and sheet instructions apply only after selection.
 
 ## Final Kia costume correction — controls earlier prompts
 
@@ -45,24 +45,6 @@ Built-in imagegen only. Palette retained; selected outputs resized to 256×256 u
 `node tools/build-plates.js --portraits --only=<id>-painted --full-colour --force`.
 No colour quantization or dithering. Earlier Kia prompts above are retained as production history;
 the following edits control the shipped portraits.
-
-### reedwright-irekha-painted
-
-```text
-Use case: identity-preserve. Edit this portrait of Irekha, an older adult Kia reedwright. Preserve her exact face, age, deep brown skin, grey braid, expression, reed-working needle, river background, naturalistic watercolor and fine ink style, cream/ochre/olive palette and square composition. Change only dress/accessories to more visibly tribal Kia craft clothing: a broad handwoven geometric ochre-and-olive border along the cream shawl, a narrow woven hair band, a few small shell beads woven into the braid and a short plain bone-bead necklace. Keep practical worker clothing and modest coverage. Individual fictional Kia design, not a caricature. Broad simple patterns readable at 256px. Do not turn her into anime. No gold, text, watermark or modern objects.
-```
-
-Selected raw: `exec-5606a101-627c-46e4-b9d0-cfc0f7d717ac.png`.
-Delivery: `src/ui/portraits/reedwright-irekha-painted.png`.
-
-### cove-watcher-ulenna-painted
-
-```text
-Use case: identity-preserve. Edit this portrait of Ulenna, an adult Kia cove watcher. Preserve her exact face, medium brown skin, cheekbones, two dark braids, searching expression, feather and observation cord, shoreline background, naturalistic watercolor and fine ink style, cream/ochre/slate-blue palette and square composition. Change only dress/accessories to more visibly tribal Kia craft clothing: handwoven geometric cream-and-ochre edging on her slate blue shoulder cloth, a narrow braided forehead band, shell and dark wooden beads on the lower braids and a small simple shell necklace. Practical modest working clothes, weather-worn natural fibres. Individual fictional Kia design, not a caricature. Broad simple patterns readable at 256px. Do not turn her into anime. No gold, text, watermark or modern objects.
-```
-
-Selected raw: `exec-7743ceed-cf00-4ef0-a922-af4bccf46308.png`.
-Delivery: `src/ui/portraits/cove-watcher-ulenna-painted.png`.
 
 ### mirlepa-painted
 
@@ -131,16 +113,4 @@ Use case: illustration-story. Asset type: square 1024x1024 production NPC face p
 
 ```text
 Use case: illustration-story. Asset type: square 1024x1024 production NPC face portrait for Varuna's Field Diary, an invented ancient South Asian river-valley setting. Subject: Denu, causeway maintainer along the Saraswati. A lean middle-aged man with medium brown sun-weathered skin, an angular face, a slightly crooked nose and a short dark moustache. Plain sun-worn ochre headwrap, off-white working tunic, muted brown shoulder cloth. A small wooden repair mallet held low at the edge. Patient focused expression; a few broad bridge timbers and river colours behind him. Style: naturalistic watercolor and fine ink on warm off-cream paper, visible pigment pooling, softly modelled facial planes, restrained earth colours; richer off-map portrait art, not pixel art. Head and shoulders, three-quarter view, face large and readable in a 40px UI crop; modest fully clothed working person, quiet unposed dignity. Minimal atmospheric background. Fill canvas edge to edge. No text, frame, logos, watermark, jewellery, royal insignia, modern objects, photorealism or 3D.
-```
-
-## Irekha: reedwright-irekha-painted
-
-```text
-Use case: illustration-story. Asset type: square 1024x1024 production NPC face portrait for Varuna's Field Diary, an invented ancient South Asian river-valley setting. Subject: Irekha, a Kia reed-boat repairer on the Saraswati bank. An older woman around sixty-five with deep brown skin, a softly rounded face, fine laugh lines, dark observant eyes and grey hair in a long low braid. Muted reed-green and ochre clothing, a simple cream shawl. A blunt wooden reed-binding needle and a few cut reeds at the lower edge. Quiet confident expression; bundled reeds and pale river light behind her. Style: naturalistic watercolor and fine ink on warm off-cream paper, visible pigment pooling, softly modelled facial planes, restrained earth colours; richer off-map portrait art, not pixel art. Head and shoulders, three-quarter view, face large and readable in a 40px UI crop; modest fully clothed working person, quiet unposed dignity. Minimal atmospheric background. Fill canvas edge to edge. No text, frame, logos, watermark, jewellery, royal insignia, modern objects, photorealism or 3D.
-```
-
-## Ulenna: cove-watcher-ulenna-painted
-
-```text
-Use case: illustration-story. Asset type: square 1024x1024 production NPC face portrait for Varuna's Field Diary, an invented ancient South Asian river-valley setting. Subject: Ulenna, a Kia cove watcher at the southern nesting shore. A young adult woman with medium brown skin, a long face, pronounced cheekbones, dark eyebrows and dark hair in two low braids. Blue-grey shoulder cloth over undyed working clothing. A white shorebird feather and knotted observation cord at the lower edge. A still, searching gaze off to one side; pale coastal water and a few reed strokes behind her. Style: naturalistic watercolor and fine ink on warm off-cream paper, visible pigment pooling, softly modelled facial planes, restrained earth colours; richer off-map portrait art, not pixel art. Head and shoulders, three-quarter view, face large and readable in a 40px UI crop; modest fully clothed working person, quiet unposed dignity. Minimal atmospheric background. Fill canvas edge to edge. No text, frame, logos, watermark, jewellery, royal insignia, modern objects, photorealism or 3D.
 ```

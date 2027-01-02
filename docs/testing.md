@@ -2,7 +2,26 @@
 
 Use [AGENTS](../AGENTS.md) for required gates. Read the [diagnostic history](archive/testing-evidence.md) for sharding measurements, component traps, timing budgets, freeze investigations and incident traces. Recheck workflow settings before using historical numbers.
 
+## Codex verification policy
+
+This policy takes precedence over manual recipes and historical diagnostics below.
+
+- **Local** — typecheck, run targeted unit tests and deterministic simulations, and validate
+  only essential assets. Skip local browser launches, full suites and production builds.
+- **GitHub Actions** — keep browser suites, battle integration, full regression and production
+  artwork verification hosted. Preserve existing coverage, both required push and pull-request
+  checks, and all release protections.
+- **Handoff** — finish a cohesive batch before pushing. Look up workflow links once for
+  the pushed SHA. Report that exact SHA, PR link and both run links. If unavailable,
+  give the filtered Actions link and say what is missing. The owner monitors CI.
+  Do not wait, poll, repeatedly fetch logs or push to retrigger jobs.
+- **Failure diagnosis** — only when requested, read the relevant failure and target that
+  test alone. Keep browser reproduction hosted unless explicitly requested locally.
+  In that case use one sequential Chromium session with one worker.
+
 ## Verification commands
+
+The following is a command reference for maintainers and hosted jobs.
 
 Use Node 22 and `npm ci`. Install matching Chromium with `npx playwright install chromium`
 for browser work. Use Linux or WSL for the Git and Bash fixtures. Browser-only
@@ -255,6 +274,8 @@ server, build and namespace.
 
 ## Reproduce CI before diagnosing CI
 
+Historical maintainer reference. Apply the [Codex limits](#codex-verification-policy) first.
+
 **Four failures in a row were diagnosed by reading a log**, because the suite passed locally every
 time. Three commits went out against a failure nobody could reproduce and one of them broke `main`.
 An attempt to stand in for CI with 4× CPU throttling *disproved itself*: the version that had just
@@ -371,3 +392,25 @@ events, firsts and chatter. Use the full journey specs for those behaviours.
 Append `--check` to stop headlessly at the entry condition or run
 `npm run lab -- all --check` for every entry in sequence. These are setup
 checks. Use the regression suite to verify outcomes.
+
+## Battle verification
+
+- Run `npm run test:battle` first. Exercise production projectile math, AI, scoring,
+  three rounds, ceasefire and withdrawal with fixed inputs. Inspect frame bounds,
+  alpha and feet in the decoded sheets. Keep weapon overhang separate from body
+  measurements. Add future battle cases to these tests or the command.
+- Set `BATTLE_LOG=1` for a single JSON record of targets, scores, pending shots
+  and round outcomes. Reproduce rules failures here before opening a browser.
+- GitHub Actions runs the field bow and friendly watch integration specs. Tag new
+  essential interactions `@battle-smoke` and reuse isolated Developer Test Lab saves
+  via `openScenario`. The focused command `npm run test:battle:ui` groups them in
+  one Chromium worker for maintainers. Skip separate lab and walkthrough runs.
+- Keep failure screenshots and retry traces. Use `BATTLE_CAPTURE=1` only for requested
+  visual evidence. For cost comparisons record matching scenarios, browser launches,
+  wall time and peak summed Chromium RSS at a fixed sampling interval.
+
+## Meru walking checkpoints
+
+Use `npm test -- meruCommission meruAscent meruFoothills somaFoot` for travel
+and permissions. The watch checkpoint starts after permission. Hosted
+`meru-passage.spec.ts` covers the physical approach, return and withdrawal.

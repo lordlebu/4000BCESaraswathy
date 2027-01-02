@@ -73,6 +73,7 @@ const walk = async (page: Page, keys: string[], axis: 'x' | 'd', distance: numbe
   await expect(status(page)).toHaveText('Ready');
 };
 const evidence = async (page: Page, info: TestInfo, name: string) => {
+  if (process.env.BATTLE_CAPTURE !== '1') return;
   const path = info.outputPath(name);
   await page.screenshot({ path });
   await info.attach(name, { path, contentType: 'image/png' });
