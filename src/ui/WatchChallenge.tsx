@@ -41,7 +41,8 @@ export default function WatchChallenge({site,close,complete}:{
   useEffect(()=>{
     if(!end)return;
     finish.current();
-    const timer=window.setTimeout(()=>setGreet(true),850);
+    // Give the handshake a full beat after the 700 ms approach.
+    const timer=window.setTimeout(()=>setGreet(true),1400);
     return ()=>window.clearTimeout(timer);
   },[end]);
   const names=[site.actor.texture.key,site.friends[0]!.texture.key];

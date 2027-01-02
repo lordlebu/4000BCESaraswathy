@@ -50,5 +50,5 @@ regression in `e2e/adventure-records.spec.ts`.
   adds a Diary entry. See `watchDuel.test.ts` and `meru-watch.spec.ts`.
 - F0. Meru paintings use exact event keys. If one fails, hide the broken image
   and keep the prose and controls. Custody art follows a successful seal save only.
-- F1. The watch still uses animated road figures and the custodians retain
-  their approved studies until the owner selects replacement sprites.
+- Resolved. Six dedicated directional sheets replace the temporary road figures
+  and static custodians. Both archers use their own bow and greeting poses.

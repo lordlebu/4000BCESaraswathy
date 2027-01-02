@@ -15,8 +15,8 @@ conflicting early constraints. It does not choose a storage architecture or sett
 the following details. D01–D05 retain their original subjects.
 
 The [visual guide](art-direction.md) governs new art. Meru C01–C12, the passage,
-blue lotus and corrected Brahmakamalam are approved. The six Gandharva studies
-require review together against Varuna and Mithra before animation. S01, S02
+blue lotus and corrected Brahmakamalam are approved. The owner approved the six revised
+Gandharvas alongside Varuna and Mithra for directional animation. S01, S02
 and their archery frames remain rejected.
 
 ## Owner review

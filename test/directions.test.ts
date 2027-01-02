@@ -1,6 +1,9 @@
+import { fieldMap } from '../src/content/places';
+import { buildFieldMap, startTileFor } from '../src/world/fieldMap';
+import { hoursToPhase } from '../src/game/dayNight';
 import { expect, it } from 'vitest';
 import { destination, markerFor, nearestDestination, personDirection, type LocationFacts } from '../src/content/directions';
-import { travellersOn } from '../src/content/travellers';
+import { hoursFor, nearby, placedCircuit, travellerState, travellersOn, whereabouts } from '../src/content/travellers';
 const f: LocationFacts = { from: { x: 0, y: 0 }, seen: new Set(['0,0', '2,0', '3,0']), routes: new Map([
   ['0,0', { cost: 0, steps: 0, previous: null }], ['2,0', { cost: 8, steps: 4, previous: null }]
 ]), places: [] };
@@ -33,4 +36,20 @@ it('does not invent the whereabouts of an unreported walking person', () => {
   expect(result.destination).toBeNull();
   expect(result.line).toContain('not known yet');
   expect(personDirection(traveller.npcId!, 'field_map_lothal', 0, [], [{ npcId: traveller.npcId }], f).line).toContain('talk control');
+});
+
+it('directs the settling-road walker to Bekh on the road in the morning and at the tower after dusk', () => {
+  const map = 'field_map_lothal', npcId = 'npc_bekh';
+  const built = buildFieldMap(fieldMap(map)!, { seed: 'settling-road' });
+  const from = startTileFor(built, '');
+  const person = travellersOn(map).find(t => t.npcId === npcId)!;
+  const circuit = placedCircuit(person, built.placed);
+  function guidance(hour: number) {
+    const at = whereabouts(built.world, circuit.map(s => s.at), 0, hoursToPhase(hour), hoursFor(person.id), map)!;
+    const drawn = at.resting ? new Map() : new Map([[person.id, at.at]]);
+    return personDirection(npcId, map, 0, [{ npcId, state: travellerState(circuit, at)! }],
+      nearby(drawn, from).map(() => ({ npcId })), { from, places: circuit, routes: new Map(), seen: new Set() });
+  }
+  expect(guidance(8)).toMatchObject({ nearby: true, destination: null, line: expect.stringContaining('Bekh is nearby') });
+  expect(guidance(18)).toMatchObject({ nearby: false, line: "Talk to Bekh at Kavik's Tower. It lies north." });
 });

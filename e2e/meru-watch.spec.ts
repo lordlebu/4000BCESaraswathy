@@ -9,6 +9,13 @@ test('friendly watch keeps injury, permission and position through ceasefire and
   const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),journeyStorageKey(seed));
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await openScenario(page, 'watch', 10, true);
+  const roster = await page.evaluate(() => {
+    type Actor = { key: string; height: number; frame: number };
+    return (window as unknown as { __walker: () => { gandharvas: Actor[] } }).__walker().gandharvas;
+  });
+  expect(roster.map(p => p.key)).toEqual(['meru:sentinel', 'meru:gardener', 'meru:keeper',
+    'meru:captain', 'meru:east', 'meru:west']);
+  expect(roster.every(p => p.height === 80 && p.frame >= 0 && p.frame < 16)).toBe(true);
   const invite=button('Challenge the watch');
   await invite.tap();
   await expect(page.locator('.meru-painting')).toHaveAttribute('src', /meru-duel/);

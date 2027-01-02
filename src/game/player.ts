@@ -178,7 +178,7 @@ export function loadCharacterSheet(
  * Idles are slow on purpose. This is a game about walking somewhere quiet; a briskly bobbing
  * character would be at odds with everything else on the screen.
  */
-export function createCharacterAnimations(scene: Phaser.Scene, key: string): void {
+export function createCharacterAnimations(scene: Phaser.Scene, key: string, seated = true): void {
   const define = (action: string, facing: Facing, frames: number[], frameRate: number) => {
     const name = animKey(key, action, facing);
     if (scene.anims.exists(name)) return;
@@ -199,7 +199,7 @@ export function createCharacterAnimations(scene: Phaser.Scene, key: string): voi
 
     // One frame, so there is nothing to cycle. Kept as an animation rather than a static frame so
     // `animFor` returns the same shape for all three actions and the scene needs no special case.
-    define('sit', facing, [sitFrame(facing).frame], 0.9);
+    if (seated) define('sit', facing, [sitFrame(facing).frame], 0.9);
   }
 }
 

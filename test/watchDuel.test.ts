@@ -1,5 +1,6 @@
 import { writeSync } from 'node:fs';
 import {describe,expect,it} from 'vitest';
+import { watchPose } from '../src/game/watchView';
 import {WatchDuel} from '../src/world/watchDuel';
 import {greeting,watchSite} from '../src/content/meruCommission';
 import {onSlope,protectedBed,lake,ascentSites} from '../src/world/ascentGround';
@@ -82,9 +83,15 @@ it('replays watch targeting, evasion and ceasefire using the live fixed-step due
       const targets = [...duel.targets];
       expect(targets).toEqual(round === 2 ? [3, 2, 1, 0] : [2, 3, 0, 1]);
       duel.prepare();
-      step(duel, 70);
+      const poses = new Set<number | null>();
+      for (let i = 0; i < 70; i++) {
+        poses.add(watchPose(duel));
+        duel.step();
+      }
+      expect([...poses]).toEqual([16, 17, 18]);
       if (round === 1) duel.move(0, 1);
       duel.release();
+      expect(watchPose(duel)).toBe(19);
       expect(duel.shots.map(s => s.to)).toEqual(targets);
       // Watch aims at the marked position, even if the leader sidesteps.
       if (round === 1) expect(duel.shots[2]!.flight.end.d).toBe(-19);
@@ -96,6 +103,7 @@ it('replays watch targeting, evasion and ceasefire using the live fixed-step due
       if (duel.phase === 'halt') break;
     }
     expect(duel.targets).toHaveLength(0);
+    expect(watchPose(duel)).toBe(withdraw ? null : 20);
     return log;
   }
   const complete = simulate(false), withdrawal = simulate(true);

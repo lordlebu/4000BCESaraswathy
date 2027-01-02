@@ -495,7 +495,10 @@ The staggered cut separates the ends of the brook and granite without repainting
 ### Upper Meru
 
 `assets/meru/ascent.png` retains the approved environmental rows at source resolution
-(1254×794). Frame bounds live in `src/game/ascentArt.ts`. The owner also approved
-the three studies. Native transparent crops in `assets/meru/{sentinel,gardener,keeper}.png`
-represent the passage watch, the lake gardener and the current Mariçi respectively.
+(1254×794). Frame bounds live in `src/game/ascentArt.ts`. The six approved Gandharvas
+use `assets/meru/{sentinel,gardener,keeper,captain,east,west}-walk.png`. Frame zero
+preserves each approved study. Mariçi carries the glass flask. The first 16 frames
+use the protagonist layout. East and west add 12 transparent pixels per side for
+weapon clearance and poses 16–20 for nock, raise, aim, release and greeting.
+The original static custodian crops remain as references only.
 The office passes between custodians. Appearance establishes no genealogy.

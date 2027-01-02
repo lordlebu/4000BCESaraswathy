@@ -1,8 +1,5 @@
-import { valleyPeople } from '../valleyPeople';
+import { loadValleyPeople, valleyPeople } from '../valleyPeople';
 import { watchSite } from '../../content/meruCommission';
-import sentinel from '../../../assets/meru/sentinel.png?no-inline';
-import gardener from '../../../assets/meru/gardener.png?no-inline';
-import keeper from '../../../assets/meru/keeper.png?no-inline';
 import { assessment } from '../../content/meruCommission';
 import { coastReview } from '../../coastReview';
 import regionalUrl from '../../../assets/regional-rims.png';
@@ -870,9 +867,7 @@ export class WorldScene extends Phaser.Scene {
       loadFoothillAtlas(this);
       if (!this.textures.exists(SHEET_KEY.meruLotus)) this.load.image(SHEET_KEY.meruLotus, lotus);
       if (!this.textures.exists(SHEET_KEY.meruBrahma)) this.load.image(SHEET_KEY.meruBrahma, brahma);
-      for (const [key, url] of Object.entries({ sentinel, gardener, keeper })) {
-        if (!this.textures.exists('meru:' + key)) this.load.image('meru:' + key, url);
-      }
+      loadValleyPeople(this);
       if (!this.textures.exists(ASCENT_ART)) this.load.image(ASCENT_ART, ascentAtlas);
     }
     if ([DELTA, BASIN].includes(this.fieldMapId)) {
@@ -2935,6 +2930,9 @@ export class WorldScene extends Phaser.Scene {
         terrainRounding:this.tileSprites[this.at.y]?.[this.at.x]?.vertexRoundMode,
         fogRounding:this.softFog?.sprite.vertexRoundMode,
         filter:this.tileSprites[this.at.y]?.[this.at.x]?.texture.source[0]?.scaleMode}:null,
+      gandharvas: this.valley?.people.map(({ sprite }) => ({
+        key: sprite.texture.key, height: sprite.displayHeight, frame: Number(sprite.frame.name)
+      })),
       meru: this.fieldMapId === MERU_MAP && this.softFog ? {
         terrain: this.tileSprites[this.at.y]?.[this.at.x]?.texture.key,
         cameraSettled: !this.cameras.main.fadeEffect.isRunning,

@@ -228,3 +228,44 @@ it.each(['varuna', 'mithra'])('keeps %s walking frames transparent and foot-alig
   expect(Math.min(...spans)).toBeGreaterThanOrEqual(20);
   expect(Math.max(...spans) - Math.min(...spans)).toBeLessThanOrEqual(4);
 });
+
+it.each(['sentinel', 'gardener', 'keeper', 'captain', 'east', 'west'])(
+  'keeps the Meru %s on the protagonist baseline in every pose', id => {
+    const { decodePng } = createRequire(import.meta.url)('../tools/sprite-png.js');
+    const sheet = decodePng(join(process.cwd(), 'assets/meru', id + '-walk.png'));
+    const archer = id === 'east' || id === 'west';
+    const frames = archer ? 21 : 16;
+    const { width, height } = PLAYER_FRAME;
+    const margin = archer ? 12 : 0;
+    const stride = width + 2 * margin;
+    expect([sheet.width, sheet.height]).toEqual([frames * stride, height]);
+    const poses = new Set<string>();
+    for (let frame = 0; frame < frames; frame++) {
+      const rows = [];
+      let top: number = height, ink = 0;
+      const feet = [];
+      for (let y = 0; y < height; y++) {
+        const offset = 4 * (y * sheet.width + frame * stride);
+        const row = sheet.data.subarray(offset, offset + 4 * stride);
+        rows.push(row);
+        for (let x = 0; x < stride; x++) {
+          const alpha = row[4 * x + 3];
+          if (!alpha) continue;
+          if (alpha !== 255) throw Error(id + ' partial alpha in frame ' + frame);
+          if (x >= margin && x < margin + width) ink++;
+          top = Math.min(top, y);
+          if (y === height - 1) feet.push(x - margin);
+        }
+      }
+      expect(top).toBeLessThanOrEqual(2);
+      expect(ink).toBeGreaterThan(380);
+      expect(ink).toBeLessThan(900);
+      expect(feet.length).toBeGreaterThanOrEqual(5);
+      expect(Math.min(...feet)).toBeGreaterThanOrEqual(4);
+      expect(Math.max(...feet)).toBeLessThanOrEqual(21);
+      if (frame >= 16) expect(feet).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
+      poses.add(Buffer.concat(rows).toString('base64'));
+    }
+    expect(poses.size).toBe(frames);
+  }
+);

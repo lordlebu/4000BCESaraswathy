@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { openRecords } from './records';
 
 test('Goals keeps nearby conversations without repeating the next step in the notes', async ({ page }) => {
-  await page.goto('?seed=settling-road&map=field_map_lothal');
+  // Bekh walks near the starting tile at 08:00 and rests at Kavik’s Tower after dusk.
+  await page.goto('?seed=settling-road&map=field_map_lothal&hour=8');
   await expect(page.locator('.map-surface canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.journal h2')).toBeVisible({ timeout: 20_000 });
 
